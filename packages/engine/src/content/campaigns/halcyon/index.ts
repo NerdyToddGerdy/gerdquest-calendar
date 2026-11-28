@@ -2,7 +2,11 @@ import { HALCYON_ENTRY } from './meta'
 import type { Campaign } from '../../../engine/types'
 import { CRAFT, CREW, ENEMIES, ITEMS, SHIPS, UPGRADES } from './gear'
 import { ABILITIES, HEROES } from './heroes'
-import { PAGES } from './pages'
+import { PAGES as DRAFT_PAGES } from './pages'
+import { OPENINGS } from './openings'
+import { withOpenings } from '../../openings'
+
+const PAGES = withOpenings(DRAFT_PAGES, OPENINGS)
 
 /**
  * The Halcyon Debt — an original sci-fi campaign on the frontier rules

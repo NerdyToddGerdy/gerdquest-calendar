@@ -269,7 +269,7 @@ export const OPENINGS: Record<string, string | Opening[]> = {
   'va-175': F('va-174',
     'With the statues in rubble behind you, you find a small round room at the heart of the temple.',
     'Winded and sore, you find a small round room at the heart of the temple.'),
-  'va-176': 'You rest, and go down.',
+  'va-176': 'You sleep on the warm clay benches, and in the morning you start down the spiral stair.',
   'va-177': 'At the bottom of the stair, past a red glow, is the Kiln’s workshop.',
   'va-178': 'Beyond the workshop is the door to the lava chamber, and it is guarded.',
   'va-179': F('va-178',
