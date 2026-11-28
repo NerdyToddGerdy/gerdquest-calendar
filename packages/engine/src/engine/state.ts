@@ -159,6 +159,48 @@ export function meetsRequirement(s: Pick<GameState, 'legacy'>, requires: string 
   return negate ? !has : has
 }
 
+/** Like meetsRequirement, but a story flag counts as well as a legacy mark. */
+export function meetsCondition(s: Pick<GameState, 'legacy' | 'flags'>, cond: string | undefined): boolean {
+  if (!cond) return true
+  const negate = cond.startsWith('!')
+  const id = negate ? cond.slice(1) : cond
+  const has = (s.legacy ?? []).includes(id) || (s.flags ?? []).includes(id)
+  return negate ? !has : has
+}
+
+/** The flag a fight page records when it is left: `won:<pageId>` or `lost:<pageId>`. */
+export const fightFlag = (pageId: string, won: boolean) => `${won ? 'won' : 'lost'}:${pageId}`
+
+/** Every authored outcome line a page can produce (option results, check bands, fight endings). */
+function outcomeTexts(day: Day): Set<string> {
+  const out = new Set<string>()
+  for (const st of day.steps) for (const o of st.options) {
+    if (o.result) out.add(o.result)
+    for (const b of o.bands ?? []) out.add(b.text)
+  }
+  for (const f of [day.dogfight, day.combat]) if (f) [f.winText, f.loseText].forEach((t) => out.add(t))
+  return out
+}
+
+/**
+ * "Last time…": how the previous page ended for this run, i.e. the last
+ * story line (not a dice or bookkeeping line) in its journal entry. Null on
+ * the first page, or when that page left no story line.
+ */
+export function recapFor(s: Pick<GameState, 'campaignId' | 'dayIndex' | 'journal'>): string | null {
+  const prev = s.journal?.at(-1)
+  if (!prev || prev.page !== s.dayIndex - 1) return null
+  const day = campaignPages(s.campaignId)[prev.page]
+  if (!day) return null
+  const texts = outcomeTexts(day)
+  return [...prev.lines].reverse().find((l) => texts.has(l)) ?? null
+}
+
+/** The opening line for the page in play, chosen from what happened earlier in this run (or null). */
+export function openingFor(s: Pick<GameState, 'legacy' | 'flags'>, day: Day | undefined): string | null {
+  return day?.opening?.find((o) => meetsCondition(s, o.if))?.text ?? null
+}
+
 export function stepsDone(s: GameState): boolean {
   return s.progress.steps.every((x) => x !== null)
 }
@@ -319,6 +361,11 @@ export function applyEffects(s: Draft, effects: Effect[] | undefined, rng: Rng) 
       case 'ship':
         applyShipEffect(s, e, { log, applyEffects, checkDeath })
         break
+      case 'flag': {
+        const flags = s.flags ?? []
+        if (!flags.includes(e.id)) s.flags = [...flags, e.id]
+        break
+      }
       case 'legacy': {
         const marks = s.legacy ?? []
         if (!marks.includes(e.id)) {
@@ -781,6 +828,9 @@ function step(s: Draft, day: Day, action: Action, rng: Rng): boolean {
       // Future pages stay locked until their real date in the play year.
       if (s.dayIndex + 1 < pages.length && !isPageUnlocked(camp, s.dayIndex + 1, s.startDate, action.today)) return false
       s.journal = [...(s.journal ?? []), journalEntry(s)]
+      // Remember how this page's fight (or dogfight) went, for later openings.
+      const fought = s.progress.combat ?? s.progress.dogfight
+      if (fought) s.flags = [...(s.flags ?? []), fightFlag(pages[s.dayIndex].id, fought.won)]
       s.dayIndex += 1
       s.hero = { ...s.hero, usedPage: {}, pageBonus: {} }
       s.party = s.party.map((p) => ({ ...p, usedPage: false }))

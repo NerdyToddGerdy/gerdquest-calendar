@@ -183,6 +183,11 @@ export type Effect =
   | { type: 'ship'; give?: string; parts?: number; repair?: number }
   /** Record a legacy mark (a chapter's lasting outcome); later options can require it. */
   | { type: 'legacy'; id: string }
+  /**
+   * Record a story flag: a small, run-only fact ("took the coal-mine path")
+   * that later page openings can react to. Not shown anywhere and not a legacy.
+   */
+  | { type: 'flag'; id: string }
 
 export interface Check {
   trait: Trait
@@ -659,6 +664,26 @@ export interface Option {
 export interface GameState {
   /** Legacy marks earned so far in this run, oldest first. */
   legacy?: string[]
+  /**
+   * Story flags set so far in this run: explicit `flag` effects, plus
+   * `won:<pageId>` / `lost:<pageId>` recorded when a fight page is left.
+   */
+  flags?: string[]
+}
+
+/**
+ * A line that opens a page, bridging from what happened before. The first
+ * entry whose `if` holds is shown above the page text; an entry without `if`
+ * is the default. `if` is a flag or legacy mark, or `!id` for its absence;
+ * it may only refer to earlier pages.
+ */
+export interface Opening {
+  text: string
+  if?: string
+}
+
+export interface Day {
+  opening?: Opening[]
 }
 
 // ---------- Return rewards and achievements ----------
