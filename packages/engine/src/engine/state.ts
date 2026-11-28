@@ -159,12 +159,37 @@ export function meetsRequirement(s: Pick<GameState, 'legacy'>, requires: string 
   return negate ? !has : has
 }
 
-/** Like meetsRequirement, but a story flag counts as well as a legacy mark. */
-export function meetsCondition(s: Pick<GameState, 'legacy' | 'flags'>, cond: string | undefined): boolean {
+type FlagSource = Pick<GameState, 'legacy' | 'flags'> & Partial<Pick<GameState, 'campaignId' | 'journal'>>
+
+/**
+ * How a fight page went, from the run's journal: its win or lose line is in
+ * that page's entry. Used for runs saved before fight flags were recorded.
+ */
+function fightOutcomeFromJournal(s: FlagSource, pageId: string): boolean | null {
+  if (!s.campaignId || !s.journal) return null
+  const pages = campaignPages(s.campaignId)
+  const index = pages.findIndex((p) => p.id === pageId)
+  const fight = pages[index]?.combat ?? pages[index]?.dogfight
+  const entry = s.journal.find((j) => j.page === index)
+  if (!fight || !entry) return null
+  if (entry.lines.includes(fight.winText)) return true
+  if (entry.lines.includes(fight.loseText)) return false
+  return null
+}
+
+function hasFlag(s: FlagSource, id: string): boolean {
+  if ((s.legacy ?? []).includes(id) || (s.flags ?? []).includes(id)) return true
+  const fight = /^(won|lost):(.+)$/.exec(id)
+  if (!fight || (s.flags ?? []).some((f) => f.endsWith(`:${fight[2]}`) && /^(won|lost):/.test(f))) return false
+  const won = fightOutcomeFromJournal(s, fight[2])
+  return won !== null && won === (fight[1] === 'won')
+}
+
+/** Like meetsRequirement, but a story flag counts as well as a legacy mark (and a fight's outcome can come from the journal). */
+export function meetsCondition(s: FlagSource, cond: string | undefined): boolean {
   if (!cond) return true
   const negate = cond.startsWith('!')
-  const id = negate ? cond.slice(1) : cond
-  const has = (s.legacy ?? []).includes(id) || (s.flags ?? []).includes(id)
+  const has = hasFlag(s, negate ? cond.slice(1) : cond)
   return negate ? !has : has
 }
 
@@ -197,7 +222,7 @@ export function recapFor(s: Pick<GameState, 'campaignId' | 'dayIndex' | 'journal
 }
 
 /** The opening line for the page in play, chosen from what happened earlier in this run (or null). */
-export function openingFor(s: Pick<GameState, 'legacy' | 'flags'>, day: Day | undefined): string | null {
+export function openingFor(s: FlagSource, day: Day | undefined): string | null {
   return day?.opening?.find((o) => meetsCondition(s, o.if))?.text ?? null
 }
 

@@ -1,5 +1,5 @@
 // Page openings: every page carries the story on from the one before it.
-// Rules (for every campaign listed in COVERED):
+// Rules (for every bundled campaign):
 //   - every page after the first has an opening, ending in a default line;
 //   - after a fight (or dogfight), the opening reacts to how it went;
 //   - an opening's condition only refers to something an earlier page can set;
@@ -7,10 +7,12 @@
 import { describe, expect, it } from 'vitest'
 import { campaign } from '@questender/engine/campaign'
 import { heroDef } from '@questender/engine/content'
+import { BUNDLED_CATALOG } from '@questender/engine/content/bundled'
 import { fightFlag, initialState, openingFor, reduce, recapFor } from '@questender/engine/state'
 import type { Campaign, Day, Effect } from '@questender/engine/types'
 
-const COVERED = ['santa', 'verdant', 'emberroad', 'starwake', 'halcyon']
+/** Every bundled campaign: a new campaign must come with openings. */
+const COVERED = BUNDLED_CATALOG.map((e) => e.id)
 
 function effectsOf(p: Day): Effect[] {
   const out: Effect[] = []
@@ -80,6 +82,16 @@ describe('openings and recap in play', () => {
     expect(openingFor(s, c.pages[3])).toMatch(/half the village comes out/)
     expect(recapFor(s)).toBe(c.pages[2].combat!.winText)
     expect(openingFor({ ...s, flags: [fightFlag('ss-3', false)] }, c.pages[3])).toMatch(/hoarse and whispering/)
+  })
+
+  it('reads an older run’s fight outcome from its journal when no flag was recorded', () => {
+    const c = campaign('santa')
+    const base = reduce(initialState(), { type: 'NEW_GAME', seed: 3, campaignId: 'santa', heroId: 'ss_rowan', startDate: '2026-12-01' })
+    const at = (line: string, flags?: string[]) => ({ ...base, dayIndex: 3, flags, journal: [{ page: 2, date: '2026-12-03', lines: [line] }] })
+    expect(openingFor(at(c.pages[2].combat!.winText), c.pages[3])).toMatch(/half the village comes out/)
+    expect(openingFor(at(c.pages[2].combat!.loseText), c.pages[3])).toMatch(/hoarse and whispering/)
+    // A recorded flag wins over the journal.
+    expect(openingFor(at(c.pages[2].combat!.winText, [fightFlag('ss-3', false)]), c.pages[3])).toMatch(/hoarse and whispering/)
   })
 
   it('records won:/lost: for a fight page when it is left', () => {

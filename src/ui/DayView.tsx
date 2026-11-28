@@ -97,7 +97,7 @@ export function DayView({ state, day, dispatch, today, onNext, nextHint }: Props
         </p>
       )}
       <p className="narrative">
-        {opening && <span className="opening">{opening} </span>}
+        {opening && <span className="page-opening">{opening} </span>}
         {day.text}
       </p>
       {day.note && <p className="note">{day.note}</p>}
