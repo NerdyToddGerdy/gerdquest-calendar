@@ -10,7 +10,7 @@ import { heroDef } from '@questender/engine/content'
 import { fightFlag, initialState, openingFor, reduce, recapFor } from '@questender/engine/state'
 import type { Campaign, Day, Effect } from '@questender/engine/types'
 
-const COVERED = ['santa', 'verdant', 'emberroad']
+const COVERED = ['santa', 'verdant', 'emberroad', 'starwake']
 
 function effectsOf(p: Day): Effect[] {
   const out: Effect[] = []
