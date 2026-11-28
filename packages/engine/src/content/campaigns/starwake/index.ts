@@ -1,7 +1,11 @@
 import { STARWAKE_ENTRY } from './meta'
 import type { Campaign } from '../../../engine/types'
 import { STARWAKE_CONTENT } from './content'
-import { DAYS } from './days/index'
+import { DAYS as DRAFT_DAYS } from './days/index'
+import { OPENINGS } from './days/openings'
+import { withOpenings } from '../../openings'
+
+const DAYS = withOpenings(DRAFT_DAYS, OPENINGS)
 
 /** The Saltreach calendar: one in-world month per chapter. Skymoon, Mendmoon and Longnight carry the voyage home. */
 const MONTHS = ['Driftmoon', 'Brinemoon', 'Galemoon', 'Reedmoon', 'Stillmoon', 'Deepmoon', 'Thundermoon', 'Gearmoon', 'Rimmoon', 'Skymoon', 'Mendmoon', 'Longnight']

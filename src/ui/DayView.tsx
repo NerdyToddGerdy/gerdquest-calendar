@@ -6,7 +6,7 @@ import { campaign, isLotteryPage, pageDate, pageEndDate } from '@questender/engi
 import { dayLabel, enemy } from '@questender/engine/content'
 import { rules } from '@questender/engine/ruleset'
 import { nextPageLockedUntil } from '@questender/engine/status'
-import { canAdvance, maxRounds, meetsRequirement, stepAvailable, stepLocked, stepsDone, type Action } from '@questender/engine/state'
+import { canAdvance, maxRounds, meetsRequirement, openingFor, recapFor, stepAvailable, stepLocked, stepsDone, type Action } from '@questender/engine/state'
 import { TRAIT_NAMES } from '@questender/engine/types'
 import type { Day, GameState } from '@questender/engine/types'
 import { HeroPreviewButton } from './HeroPreview'
@@ -58,6 +58,8 @@ export function DayView({ state, day, dispatch, today, onNext, nextHint }: Props
   const sheet = sheetParts(realDate, realEnd)
   const letters = 'ABCDEFG'
   const [handoff, setHandoff] = useState<{ step: number; option: number; heroId: string } | null>(null)
+  const recap = recapFor(state)
+  const opening = openingFor(state, day)
 
   return (
     <article className="day">
@@ -89,7 +91,15 @@ export function DayView({ state, day, dispatch, today, onNext, nextHint }: Props
         </div>
       </header>
 
-      <p className="narrative">{day.text}</p>
+      {recap && (
+        <p className="recap">
+          <span className="recap-label">Last time</span> {recap}
+        </p>
+      )}
+      <p className="narrative">
+        {opening && <span className="page-opening">{opening} </span>}
+        {day.text}
+      </p>
       {day.note && <p className="note">{day.note}</p>}
 
       {pend?.type === 'pickpocket' && (

@@ -1503,3 +1503,8 @@ fieldset.looks legend { font-family: var(--display); font-size: 1.1rem; padding:
 @keyframes festive-swing { 0%, 70%, 100% { transform: rotate(0); } 76% { transform: rotate(-5deg); } 82% { transform: rotate(4deg); } 88% { transform: rotate(-2deg); } 94% { transform: rotate(1deg); } }
 @keyframes festive-snow { from { background-position: 0 -30px; } to { background-position: 8px 30px; } }
 @media (prefers-reduced-motion: reduce) { .new-btn.festive, .new-btn.festive::after { animation: none; } }
+
+/* Page flow: how the last page ended, and the line that carries the story on. */
+.recap { margin: 0 0 6px; font-size: 0.88rem; color: var(--muted); font-style: italic; }
+.recap-label { font-style: normal; font-weight: 600; font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; margin-right: 4px; color: var(--accent); }
+.narrative .page-opening { font-style: italic; }

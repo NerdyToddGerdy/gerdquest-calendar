@@ -78,7 +78,7 @@ const heroes: HeroDef[] = [
     id: 'ss_marigold',
     name: 'Marigold Puddingstone',
     title: 'Kitchen Witch',
-    blurb: 'Marigold runs the cocoa house on Pinecrook’s green, where the fire has not gone out in sixty winters. Her recipes are mostly spice and partly spell, and she will not say which part is which.',
+    blurb: 'Marigold came to Pinecrook for the winter fair with a cart full of spice jars and never quite left. Her recipes are mostly spice and partly spell, and she will not say which part is which.',
     color: '#e0a23a',
     traits: { str: -1, dex: 0, con: 1, int: 1, wis: 3, cha: 2 },
     maxHp: 11,

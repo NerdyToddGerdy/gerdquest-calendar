@@ -2,6 +2,8 @@
 // Christmas morning. No weekend pages: an advent calendar has a door for
 // every day. Bosses on the 7th, 14th, 21st (the longest night) and the 24th.
 import type { Day, Effect } from '../../../../engine/types'
+import { withOpenings } from '../../../openings'
+import { OPENINGS } from './openings'
 import { boss, buff, check, check3, dmg, fight, gold, haven, heal, item, page, pick, plain, task, travel, virtue, type Draft } from '../../emberroad/days/build'
 
 const SHOP_GREEN = [
@@ -50,7 +52,7 @@ export const DRAFTS: Draft[] = [
     ['The last hushling bursts into a puff of snow, and all the sound it swallowed comes back at once: birdsong, bells, a very surprised owl.', [gold(3)]],
     ['They scatter into the trees with a mouthful of your voice. You can only whisper for an hour.', [dmg(1)]]),
   page('The Torn List', 'ss_cocoa',
-    'Back in Pinecrook you spread the letters out on a table in Marigold’s cocoa house. Among them is a long scroll, torn in half: a list of names, each with a little mark beside it. Half the names are missing. Someone has scrawled across the bottom in frost that hasn’t melted, even by the fire: NO MORE NOISE.',
+    'Back in Pinecrook you spread the letters out on a table in the cocoa house on the green, where old Hob Tallow keeps the fire. Among them is a long scroll, torn in half: a list of names, each with a little mark beside it. Half the names are missing. Someone has scrawled across the bottom in frost that hasn’t melted, even by the fire: NO MORE NOISE.',
     [pick('Choose one',
       check('Write back to the children whose letters got wet', 'cha', ['social'], 'Your handwriting is not what it was, but you try.', ['You write a short note for each one: your letter arrived, it is being looked after. It feels important.', [nice, virtue(1)]]),
       check('Work out what the frost-writing is made of', 'int', ['lore'], 'It’s cold and it won’t melt. That’s all you can tell.', ['It isn’t frost at all. It’s silence, pressed flat and written down. Someone very old and very powerful did this.', [buff('roll', 1)]]),
@@ -62,7 +64,7 @@ export const DRAFTS: Draft[] = [
       task('2. Bring her home', check3('Talk her into following you back', 'wis', ['social', 'travel'], ['She bolts, slips, and knocks you flat before she finds her feet.', [dmg(1)]], 'Step by careful step, she follows you to the shore.', ['She follows you home and nuzzles your pocket for the rest of the day. The whole village cheers.', [nice, gold(2)]])),
     ]),
   haven('The Cocoa House on the Green', 'ss_cocoa',
-    'Marigold Puddingstone throws another log on the fire that hasn’t gone out in sixty winters and fills the biggest mug she owns. Half of Pinecrook crowds in to warm up and talk about the sleigh. Sixpence has been given the stable behind the bakery and an alarming quantity of carrots.',
+    'Hob Tallow throws another log on the fire that hasn’t gone out in sixty winters and fills the biggest mug he owns. Half of Pinecrook crowds in to warm up and talk about the sleigh. Sixpence has been given the stable behind the bakery and an alarming quantity of carrots.',
     { shop: SHOP_GREEN, icons: [{ kind: 'pickpocket', x: 30, y: 64 }], note: 'Rest and resupply.' }),
   boss('The Gingerbread Brute', 'ss_village',
     'At dusk the bakery wall bursts open. Something enormous lurches out onto the green: a gingerbread giant, ten feet tall, with a frozen icing grin and gumdrop buttons hard as stone. Frost curls off its shoulders. It turns its head towards the stable where Sixpence is sleeping.',
@@ -73,7 +75,7 @@ export const DRAFTS: Draft[] = [
 
   // ---- Week two: the road north and the silent workshop ----
   page('The North Road', 'ss_snowwood',
-    'You set out at first light with Sixpence pulling a borrowed sled and the silver map tucked in your mitten. The road north is old and narrow, cut between pines so tall and so loaded with snow that the sky is just a pale stripe overhead.',
+    'You set out at first light with Sixpence pulling a borrowed sled, following the narrow tracks that lead north from the sleigh. The road north is old and narrow, cut between pines so tall and so loaded with snow that the sky is just a pale stripe overhead.',
     [task('Travel', check3('Keep the sled on the road through the drifts', 'con', ['travel'], ['A drift swallows the sled to its rails. Digging it out costs you supper.', [travel(1), dmg(1)]], ['Long, cold miles, but Sixpence knows the way better than the map.', [travel(1)]], ['Sixpence finds a snowed-under woodcutter’s hut with a full woodpile and a tin of biscuits left out for travellers.', [travel(1), heal(2)]]))]),
   page('Bells Under the Ice', 'ss_frozenlake',
     'The road crosses a long lake frozen clear as glass. Far below, sunk in the dark water, something glitters: a whole string of silver sleigh bells, still on their strap. When you put your ear to the ice, very faintly, they are ringing.',
@@ -138,7 +140,7 @@ export const DRAFTS: Draft[] = [
     ['The last wolf comes apart into a flurry of sleet. Sixpence snorts, unimpressed.', [gold(4)]],
     ['You drive them off, but not before they’ve bitten through your scarf.', [dmg(2)]]),
   haven('The Aurora Inn', 'ss_aurora',
-    'The last inn before the lights is a round stone hut with a turf roof, kept by a very old woman who has seen the sleigh fly over every year of her life and never once spoken to its driver. She gives you the bed nearest the stove. Above the hut, green and violet lights ripple across the sky like curtains.',
+    'The last inn before the lights is a round stone hut with a turf roof, kept by a very old woman who has seen the sleigh fly over every year of her life and never once spoken to its driver. She gives you the bed nearest the stove. Above the hut, green and violet lights ripple across the sky like curtains. In the night, reindeer come in out of the hills one by one, following the sound of the ice bell, and lie down in the snow around Sixpence.',
     { shop: SHOP_AURORA, level: 'Bell, lantern, and the miles behind you. You are stronger than the person who opened the first door.' }),
   boss('The Longest Night', 'ss_aurora',
     'It is the longest night of the year, and something wakes under the snowfield beyond the inn. It rises in a long white coil, bigger than the workshop, bigger than Pinecrook: a wyrm of packed snow and blue ice. It opens its mouth, and all the sound in the world starts to pour into it.',
@@ -149,25 +151,25 @@ export const DRAFTS: Draft[] = [
 
   // ---- The last doors ----
   page('Over the Lights', 'ss_aurora',
-    'The workshop folk have mended the sleigh and sent it up the road on a sledge pulled by forty elves. Sixpence’s cousins have come in out of the hills, one by one, following the sound of the ice bell. With the Star-Lantern hung at the front, the sleigh lifts off the snow, and rises up into the lights.',
+    'The sleigh is waiting outside the inn at dawn, its runners straightened and its paint touched up: forty workshop folk hauled it all the way up from Pinecrook while you were in the mine. Sixpence and her herd stamp in the traces. With the Star-Lantern hung at the front, the sleigh lifts off the snow, and rises up into the lights.',
     [task('Fly', check3('Hold the reins steady through the aurora', 'wis', ['travel'], ['The sleigh spins through a ribbon of green fire. You hang on, but only just.', [dmg(2)]], 'You fly through curtains of light, and out the other side.', ['You fly as if you’d been born to it. Sixpence leads, and the bells ring all the way.', [nice, heal(2)]]))]),
   page('The Silent Palace', 'ss_palace',
     'Beyond the lights, on a sheet of ice that goes on forever, stands a palace of snow-glass where nothing makes any sound at all. Not your boots, not your heartbeat. Through the walls you can see him: a big man in a red coat gone grey with frost, asleep in a chair of ice, his beard frozen to his chest.',
     [
       task('1. Get inside', check('Creep through the halls without a sound', 'dex', ['stealth'], ['Your sleeve brushes a pillar and a hundred hushlings turn their heads.', [dmg(2)]], 'Silent as the palace itself, you slip inside.')),
       pick('2. Wake him',
-        check('Hold the Star-Lantern close to warm him', 'int', ['lore'], 'The frost on his coat steams, but he doesn’t wake.', ['The frost melts off his eyelashes. He opens one eye. “Ah,” he says, in a voice like a crackling fire. “You got my letter.”', [nice]]),
-        check('Sing him the carol from the ice bells', 'cha', ['social'], 'Your voice vanishes in the silence before it reaches him.', ['He stirs, and hums along, very quietly, and then opens his eyes. “That one was always my favourite,” he says.', [nice]]),
+        check('Hold the Star-Lantern close to warm him', 'int', ['lore'], 'The frost on his coat steams, but he doesn’t wake.', ['The frost melts off his eyelashes. He opens one eye. “Ah,” he says, in a voice like a crackling fire. “You got my letter.”', [nice, { type: 'flag', id: 'ss_woke' }]]),
+        check('Sing him the carol from the ice bells', 'cha', ['social'], 'Your voice vanishes in the silence before it reaches him.', ['He stirs, and hums along, very quietly, and then opens his eyes. “That one was always my favourite,” he says.', [nice, { type: 'flag', id: 'ss_woke' }]]),
       ),
     ]),
   boss('Christmas Eve', 'ss_palace',
-    'She comes down the great stair as he gets to his feet: tall and pale, in a gown of falling snow, with no mouth at all. The Hush. She lifts one long hand, and the silence in the palace grows so heavy you can hardly stand. You raise your voice anyway.',
+    'She comes down the great stair: tall and pale, in a gown of falling snow, with no mouth at all. The Hush. She lifts one long hand, and the silence in the palace grows so heavy you can hardly stand. You raise your voice anyway.',
     'ss_hush', 4,
     'Make as much noise as you can!',
     ['The Hush comes apart like the first snowfall, slowly, gently, until there is nothing left but quiet. Not her quiet: the good kind, the hush of a house on Christmas Eve when everyone is asleep. Santa laughs, and the palace walls ring like a bell.', [gold(8), heal(4)]],
     ['She falls back, and back, and finally drifts away on the wind, not beaten but outnumbered: Santa’s voice, and yours, and the bells. “She’ll be back next year,” he says, helping you up. “She always is. So will we.”', [dmg(2)]]),
   page('Christmas Morning', 'ss_village',
-    'You land on Pinecrook green just as the sun comes up, with the sleigh empty and the sack delivered and every bell in the village ringing. Every chimney is smoking, every door is open, and somebody has set out a plate of mince pies the size of a cartwheel. On your own doorstep is a small parcel in brown paper. The tag says: To the one who opened the doors. —S.',
+    'You land on Pinecrook green just as the sun comes up, with the sack empty at last and every bell in the village ringing. Every chimney is smoking, every door is open, and somebody has set out a plate of mince pies the size of a cartwheel. On your own doorstep is a small parcel in brown paper. The tag says: To the one who opened the doors. —S.',
     [
       task('1. Open your present', plain('Untie the string', 'Inside is a silver bell on a red ribbon. When you ring it, far off in the North, someone laughs.', [item('ss_figgypudding'), gold(5)])),
       pick('2. Spend the day',
@@ -188,4 +190,4 @@ export function dateAdvent(drafts: Draft[]): Day[] {
   })
 }
 
-export const DAYS: Day[] = dateAdvent(DRAFTS)
+export const DAYS: Day[] = withOpenings(dateAdvent(DRAFTS), OPENINGS)
