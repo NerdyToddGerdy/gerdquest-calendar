@@ -471,9 +471,20 @@ export interface ContentPack {
 export interface Campaign {
   /** The campaign's own heroes, items, enemies… (ids must be unique across all campaigns). */
   content?: ContentPack
-  /** In-world date label for page N (default: "Firstfrost N+1"). */
-  inWorldDate?: (pageIndex: number) => string
+  /** How in-world dates are written under the real date (default: "Firstfrost N+1"). Plain data; see engine/inWorldDate.ts. */
+  calendar?: InWorldCalendar
 }
+
+/**
+ * An in-world calendar, as data so a pack can be plain JSON.
+ * - `months`: twelve month names, one per authored month ("Firstleaf 12", weekend pages "Firstleaf 12–13").
+ * - `doors`: an advent count ("The 1st door"), with an optional label for the last page.
+ * - `count`: a running number from `start` ("Ring-cycle 412").
+ */
+export type InWorldCalendar =
+  | { kind: 'months'; months: string[] }
+  | { kind: 'doors'; last?: string }
+  | { kind: 'count'; prefix: string; start: number }
 
 // ---------- Prologue & vehicles (frontier rules) ----------
 

@@ -15,8 +15,8 @@ const entry = (id: string): CampaignEntry => ({
 })
 const pack = (id: string, itemId = `${id}_item`): Campaign => ({
   ...entry(id),
-  pages: [{ id: `${id}-1`, month: 1, day: 1, title: 'One', scene: 'harbor', text: '' } as never],
-  content: { items: [{ id: itemId, name: itemId } as never] },
+  pages: [{ id: `${id}-1`, month: 1, day: 1, title: 'One', scene: 'harbor', text: '', steps: [] }],
+  content: { items: [{ id: itemId, name: itemId, text: '', price: 1, kind: 'boon' }] },
 })
 
 describe('campaign registry', () => {
@@ -91,6 +91,28 @@ describe('campaign loader', () => {
     expect(e.isCampaignLoaded('a')).toBe(false)
     fail = false
     await expect(e.loadCampaign('a')).resolves.toMatchObject({ id: 'a' })
+  })
+
+  it('validates what a loader returns, and an invalid pack stays unloaded', async () => {
+    const e = await fresh()
+    e.registerCatalog(entry('a'))
+    const bad = { ...pack('a'), pages: [{ ...pack('a').pages[0], steps: [{ options: [{ label: 'Take it', effects: [{ type: 'item', id: 'nowhere' }] }] }], scene: 'harbor', mystery: 1 }] }
+    e.registerCampaignLoader('a', async () => JSON.parse(JSON.stringify(bad)))
+    const err = await e.loadCampaign('a').catch((x: unknown) => x)
+    expect(err).toBeInstanceOf(Error)
+    expect((err as Error).message).toMatch(/Campaign pack "a" is invalid/)
+    expect((err as Error).message).toMatch(/pages\.0: Unrecognized key: "mystery"/)
+    expect(e.isCampaignLoaded('a')).toBe(false)
+    const { mystery: _, ...page } = bad.pages[0]
+    e.registerCampaignLoader('a', async () => ({ ...bad, pages: [page] }))
+    await expect(e.loadCampaign('a')).rejects.toThrow(/page 1 \(a-1\): unknown item "nowhere"/)
+  })
+
+  it('rejects a pack whose id is not the one asked for', async () => {
+    const e = await fresh()
+    e.registerCatalog(entry('a'))
+    e.registerCampaignLoader('a', async () => pack('b'))
+    await expect(e.loadCampaign('a')).rejects.toThrow(/id is "b", expected "a"/)
   })
 
   it('rejects unknown campaigns', async () => {

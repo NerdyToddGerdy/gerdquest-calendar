@@ -2,6 +2,7 @@
 // availability, content integrity, scene art, holiday rewards and
 // achievements, and a seeded playthrough with every hero.
 import { describe, expect, it } from 'vitest'
+import { inWorldDate } from '@questender/engine/inWorldDate'
 import { addDays } from '@questender/engine/calendar'
 import {
   authoredDate,
@@ -72,11 +73,11 @@ describe('Saving Santa: calendar shape', () => {
   })
 
   it('names doors, not dates, in the in-world label', () => {
-    expect(ss.inWorldDate!(0)).toBe('The 1st door')
-    expect(ss.inWorldDate!(1)).toBe('The 2nd door')
-    expect(ss.inWorldDate!(10)).toBe('The 11th door')
-    expect(ss.inWorldDate!(22)).toBe('The 23rd door')
-    expect(ss.inWorldDate!(24)).toBe('Christmas morning')
+    expect(inWorldDate(ss, 0)).toBe('The 1st door')
+    expect(inWorldDate(ss, 1)).toBe('The 2nd door')
+    expect(inWorldDate(ss, 10)).toBe('The 11th door')
+    expect(inWorldDate(ss, 22)).toBe('The 23rd door')
+    expect(inWorldDate(ss, 24)).toBe('Christmas morning')
   })
 
   it('puts the bosses on the 7th, 14th, 21st (the longest night) and the 24th', () => {

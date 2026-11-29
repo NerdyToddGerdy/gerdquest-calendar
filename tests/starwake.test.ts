@@ -1,6 +1,7 @@
 // The Starwake (the full year): calendar shape, content integrity, scene art,
 // and a seeded playthrough with every hero.
 import { describe, expect, it } from 'vitest'
+import { inWorldDate } from '@questender/engine/inWorldDate'
 import { addDays, weekday } from '@questender/engine/calendar'
 import { authoredDate, campaign, pageSpan } from '@questender/engine/campaign'
 import { ability, enemy, heroDef, item, member } from '@questender/engine/content'
@@ -64,11 +65,11 @@ describe('Starwake: calendar shape', () => {
   })
 
   it('in-world dates follow the Saltreach months', () => {
-    expect(sw.inWorldDate!(0)).toBe('Driftmoon 1–2')
-    expect(sw.inWorldDate!(sw.pages.length - 1)).toBe('Longnight 31')
+    expect(inWorldDate(sw, 0)).toBe('Driftmoon 1–2')
+    expect(inWorldDate(sw, sw.pages.length - 1)).toBe('Longnight 31')
     const lastSep = sw.pages.findIndex((p) => p.month === 10) - 1
-    expect(sw.inWorldDate!(lastSep)).toBe('Rimmoon 30')
-    expect(sw.inWorldDate!(lastSep + 1)).toBe('Skymoon 1–2')
+    expect(inWorldDate(sw, lastSep)).toBe('Rimmoon 30')
+    expect(inWorldDate(sw, lastSep + 1)).toBe('Skymoon 1–2')
   })
 
   it('has one boss per month, and two in December (Ashe, then the longest night)', () => {

@@ -1,6 +1,7 @@
 // The Verdant Accord (Chapters 1–10): calendar shape, content integrity, legacy
 // marks, scene art, and a seeded playthrough with every hero.
 import { describe, expect, it } from 'vitest'
+import { inWorldDate } from '@questender/engine/inWorldDate'
 import { addDays, parseISO, weekday } from '@questender/engine/calendar'
 import { authoredDate, campaign, pageSpan } from '@questender/engine/campaign'
 import { ability, enemy, heroDef, item, member } from '@questender/engine/content'
@@ -76,9 +77,9 @@ describe('Verdant Accord: calendar shape', () => {
   })
 
   it('in-world dates follow the Fernreach months', () => {
-    expect(va.inWorldDate!(0)).toBe('Firstleaf 1–2')
-    expect(va.inWorldDate!(103)).toBe('Greenmoon 2')
-    expect(va.inWorldDate!(va.pages.length - 1)).toBe('Ledgermoon 31')
+    expect(inWorldDate(va, 0)).toBe('Firstleaf 1–2')
+    expect(inWorldDate(va, 103)).toBe('Greenmoon 2')
+    expect(inWorldDate(va, va.pages.length - 1)).toBe('Ledgermoon 31')
   })
 
   it('has one boss per chapter, on its month’s last Friday', () => {
