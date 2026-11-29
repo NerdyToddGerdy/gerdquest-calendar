@@ -6,11 +6,15 @@ for (const { id, title } of CAMPAIGNS) {
     page.on('request', (r) => r.url().includes('/packs/') && packRequests.push(r.url()))
 
     await openDesk(page)
-    // Packs are lazy JSON (packs/<id>/<hash>.json): this one is not downloaded until it is needed.
+    // Packs are lazy JSON: a manifest (packs/<id>/<hash>.json) plus month files
+    // (packs/<id>/m<MM>-<hash>.json). This one is not downloaded until it is needed.
     expect(packRequests.filter((u) => u.includes(`/packs/${id}/`))).toEqual([])
     await startCampaign(page, title)
 
-    expect(packRequests.filter((u) => new RegExp(`/packs/${id}/[0-9a-f]{12}\\.json$`).test(u)).length).toBeGreaterThan(0)
+    const mine = [...new Set(packRequests.filter((u) => u.includes(`/packs/${id}/`)).map((u) => u.split(`/packs/${id}/`)[1]))]
+    expect(mine.filter((f) => /^[0-9a-f]{12}\.json$/.test(f))).toHaveLength(1)
+    // A new run starts a week back, so only the first authored month is fetched: no later month's pages.
+    expect(mine.filter((f) => f.startsWith('m')).map((f) => f.slice(0, 3))).toEqual(['m01'])
     const tab = page.getByRole('tab', { name: new RegExp(title) })
     await expect(tab).toHaveAttribute('aria-selected', 'true')
     // The desk shows a page: a title, story text and something to choose.
@@ -88,6 +92,22 @@ test('a mid-story hand-off asks first, names who steps aside, and Go back change
   expect(await hero()).not.toBe(before)
   await expect(page.locator('article.day')).toContainText('Brannoc')
   await expect(page.locator('body')).not.toContainText('Agathe Rook’s story ends here')
+})
+
+test('coming back months later fetches the months reached since, and none after them', async ({ page }) => {
+  await openDesk(page)
+  await startCampaign(page, 'The Ember Road')
+  const months: string[] = []
+  page.on('request', (r) => {
+    const m = /\/packs\/emberroad\/(m\d\d)-[0-9a-f]{12}\.json$/.exec(r.url())
+    if (m) months.push(m[1]!)
+  })
+  // About nine weeks on, the run's pages have reached its third authored month.
+  await openDesk(page, '2026-05-20')
+  await expect(page.getByRole('tab', { name: /The Ember Road/ })).toBeVisible()
+  // (m01 may come from the browser cache; m02 and m03 are new, and nothing past m03 is fetched.)
+  await expect.poll(() => [...new Set(months)].filter((m) => m !== 'm01').sort()).toEqual(['m02', 'm03'])
+  await expect(page.locator('article.day h2').first()).not.toBeEmpty()
 })
 
 for (const theme of ['light', 'dark'] as const) {

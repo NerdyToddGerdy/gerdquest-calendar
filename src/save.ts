@@ -5,7 +5,7 @@
 // v1 slots are upgraded and rewritten on load.
 // The single-save format from v1 (questender.save.v1) is migrated on first load.
 import { toISO, type ISODate } from '@questender/engine/calendar'
-import { alignedOnOrBefore, campaign, campaignEntry, DEFAULT_CAMPAIGN, defaultStartDate, listCatalog, loadCampaigns, pageDate } from '@questender/engine/campaign'
+import { alignedOnOrBefore, campaign, campaignEntry, DEFAULT_CAMPAIGN, defaultStartDate, listCatalog, loadForRuns, pageDate, type RunNeed } from '@questender/engine/campaign'
 import type { GameState, JournalEntry } from '@questender/engine/types'
 import { loadEntries, sanitizeEntries, type CalendarEntry } from './calendarNotes'
 import { sanitizeProgress, type Progress } from '@questender/engine/progress'
@@ -98,11 +98,33 @@ function validState(s: GameState | StoredState | null): s is GameState | StoredS
  * (slots, plus a v1 save and its default campaign). Unknown ids are skipped.
  */
 export function savedCampaignIds(): string[] {
-  const ids = new Set(listSlots().map((m) => m.campaignId))
+  return [...new Set(savedRuns().map((r) => r.campaignId))]
+}
+
+/** Where a raw (not yet decoded) saved run is: enough to know which months it needs. */
+function runNeedOf(raw: unknown, fallbackCampaign: string): RunNeed | null {
+  if (!raw || typeof raw !== 'object') return null
+  const s = raw as { campaignId?: unknown; startDate?: unknown; dayIndex?: unknown }
+  const campaignId = typeof s.campaignId === 'string' && s.campaignId ? s.campaignId : fallbackCampaign
+  return {
+    campaignId,
+    startDate: typeof s.startDate === 'string' ? s.startDate : undefined,
+    dayIndex: typeof s.dayIndex === 'number' && Number.isFinite(s.dayIndex) ? s.dayIndex : undefined,
+  }
+}
+
+/**
+ * The saved runs on this device (slots, plus a v1 save), read without decoding
+ * them, so the app can load their campaigns and the months they've reached
+ * before anything reads their journals. Unknown campaigns are skipped.
+ */
+export function savedRuns(): RunNeed[] {
+  const runs: RunNeed[] = []
+  for (const m of listSlots()) runs.push(runNeedOf(read<unknown>(SLOT_PREFIX + m.slotId), m.campaignId) ?? { campaignId: m.campaignId, startDate: m.startDate })
   const legacy = read<GameState>(LEGACY_KEY)
-  if (legacy) ids.add(legacy.campaignId || DEFAULT_CAMPAIGN)
+  if (legacy) runs.push(runNeedOf(legacy, DEFAULT_CAMPAIGN)!)
   const known = new Set(listCatalog().map((e) => e.id))
-  return [...ids].filter((id) => known.has(id))
+  return runs.filter((r) => known.has(r.campaignId))
 }
 
 export function listSlots(): SlotMeta[] {
@@ -240,21 +262,24 @@ export function parseSaves(text: string, today: ISODate): GameState[] {
   })
 }
 
-/** Campaign ids named by an export file (unparseable or odd files name none). */
-function campaignIdsIn(text: string): string[] {
+/** Runs named by an export file (unparseable or odd files name none). */
+function runsIn(text: string): RunNeed[] {
   try {
     const raw = JSON.parse(text) as { campaigns?: unknown; campaignId?: unknown } | null
-    const list = Array.isArray(raw?.campaigns) ? (raw.campaigns as { campaignId?: unknown }[]) : [raw]
-    return list.flatMap((s) => (typeof s?.campaignId === 'string' ? [s.campaignId] : []))
+    const list = Array.isArray(raw?.campaigns) ? (raw.campaigns as unknown[]) : [raw]
+    return list.flatMap((s) => runNeedOf(s, DEFAULT_CAMPAIGN) ?? [])
   } catch {
     return []
   }
 }
 
-/** Fetch the packs an export file needs, so the synchronous parse below can use them. */
-async function loadPacksFor(text: string) {
+/**
+ * Fetch the packs an export file needs, and every month its runs have reached
+ * (issue #95), so the synchronous parse below can resolve their journals.
+ */
+async function loadPacksFor(text: string, today: ISODate) {
   const known = new Set(listCatalog().map((e) => e.id))
-  await loadCampaigns(campaignIdsIn(text).filter((id) => known.has(id)))
+  await loadForRuns(runsIn(text).filter((r) => known.has(r.campaignId)), today)
 }
 
 /**
@@ -268,6 +293,6 @@ export async function importText(raw: string): Promise<string> {
 /** Read an import (pasted code or JSON text): its campaigns plus any calendar entries. */
 export async function importSaveText(raw: string, today: ISODate): Promise<{ states: GameState[]; calendar: CalendarEntry[]; progress: Progress | null }> {
   const text = await importText(raw)
-  await loadPacksFor(text)
+  await loadPacksFor(text, today)
   return { states: parseSaves(text, today), calendar: parseCalendar(text), progress: parseProgress(text) }
 }

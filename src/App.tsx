@@ -1,21 +1,22 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { playDiceSound, setSoundEnabled, soundEnabled } from './sound/audio'
 import { diceSoundFor } from './sound/diceEvents'
-import type { ISODate } from '@questender/engine/calendar'
+import { addDays, type ISODate } from '@questender/engine/calendar'
 import { nextDeskDate, pickTab, startingDate, tabView, turnThrough } from '@questender/engine/desk'
 import { achievementDef, newlyEarned } from '@questender/engine/achievements'
 import type { Progress } from '@questender/engine/progress'
 import { mergeProgress, recordAchievements, recordChest, recordVisit, syncProgress, welcomeDue } from '@questender/engine/progress'
 import { keepsakesEarned, stylesUnlocked } from '@questender/engine/rewards'
-import { campaign } from '@questender/engine/campaign'
+import { campaign, loadForRuns } from '@questender/engine/campaign'
 import { newSeed } from '@questender/engine/rng'
 import { canWelcomeBack, initialState, playedDates, reduce, type Action } from '@questender/engine/state'
 import { importEntries } from './calendarNotes'
 import { requestPersistence } from './deviceStorage'
-import { deleteSlot, importSaveText, listSlots, loadSlot, migrateLegacySave, saveSlot, savedCampaignIds, slotIdFor } from './save'
+import { deleteSlot, importSaveText, listSlots, loadSlot, migrateLegacySave, saveSlot, savedCampaignIds, savedRuns, slotIdFor } from './save'
 import { useCampaignPacks } from './useCampaignPacks'
 import { loadProgress, saveProgress } from './progressStore'
 import { Toasts, type ToastItem } from './ui/Toasts'
+import { UpdatePrompt } from './ui/UpdatePrompt'
 import { avatarName, borderName } from './ui/tokenNames'
 import type { ImportResult } from './ui/ImportDialog'
 import { ImportDialog, NewCampaign } from './ui/lazyScreens'
@@ -24,6 +25,9 @@ import { Desk, type DeskSlot } from './ui/Desk'
 import { useToday } from './ui/today'
 import { readTheme, writeTheme, type ThemePref } from './theme'
 import './App.css'
+
+/** How far ahead (days) to fetch a run's next month, so it unlocks offline. */
+const OFFLINE_LOOKAHEAD_DAYS = 7
 
 const TAB_KEY = 'questender.selectedTab'
 
@@ -61,14 +65,24 @@ function settleProgress(progress: Progress, slots: DeskSlot[], today: ISODate): 
 }
 
 /**
- * Loading boundary: the campaigns on this device load their packs first, so
+ * Loading boundary: the campaigns on this device load their packs first (and,
+ * for built packs, every month their runs have reached by today), so
  * everything below (reducer, desk, calendar) can use the engine synchronously.
  */
 export default function App() {
+  const [runs] = useState(savedRuns)
+  const [today] = useToday()
   const [ids] = useState(savedCampaignIds)
-  const packs = useCampaignPacks(ids)
-  if (!packs.ready) return <Opening what="your campaigns" status={packs} />
-  return <Game />
+  const packs = useCampaignPacks(ids, runs, today)
+  // Once open, stay open: later months load in the background (see Game).
+  const [opened, setOpened] = useState(false)
+  if (packs.ready && !opened) setOpened(true)
+  return (
+    <>
+      <UpdatePrompt />
+      {opened || packs.ready ? <Game /> : <Opening what="your campaigns" status={packs} />}
+    </>
+  )
 }
 
 function Game() {
@@ -84,6 +98,22 @@ function Game() {
   const [screen, setScreen] = useState<'desk' | 'new'>('desk')
   const [importOpen, setImportOpen] = useState(false)
   const dirty = useRef(new Set<string>())
+
+  // Built packs arrive a month at a time (issue #95): whenever the date or the runs move on,
+  // fetch any month a run can now reach. Until it lands, those pages stay locked (the engine
+  // treats a page whose month isn't loaded as locked), so nothing shows or plays early.
+  const runs = useMemo(() => slots.map((s) => ({ campaignId: s.state.campaignId, startDate: s.state.startDate, dayIndex: s.state.dayIndex })), [slots])
+  const months = useCampaignPacks([], runs, today)
+  const retryMonths = months.retry
+  useEffect(() => {
+    // Coming back to the tab: re-check the date (it may be a new day) and retry a failed fetch.
+    const onFocus = () => {
+      refreshToday()
+      retryMonths()
+    }
+    window.addEventListener('focus', onFocus)
+    return () => window.removeEventListener('focus', onFocus)
+  }, [refreshToday, retryMonths])
 
   // Desk-wide progress: days played, achievements, weekly chests. Local to this device.
   // Starts already synced, so what was earned before this page opened is not announced again.
@@ -102,6 +132,12 @@ function Game() {
     if (settled.fresh.length) setToasts((q) => [...q, ...settled.fresh.filter((f) => !q.some((x) => x.id === f.id))])
   }
   useEffect(() => saveProgress(progress), [progress])
+  // Offline play (issue #94): fetch each run's next month a week before it unlocks, so it opens
+  // without a connection (the service worker caches whatever is fetched). Never further ahead,
+  // so future months still don't reach the browser early (issue #95). Pages stay date-locked.
+  useEffect(() => {
+    loadForRuns(runs, addDays(today, OFFLINE_LOOKAHEAD_DAYS)).catch(() => {})
+  }, [runs, today])
 
   // Per-campaign milestones (keepsakes and looks): announce the ones that appeared since the last list of campaigns.
   const [seenSlots, setSeenSlots] = useState(slots)

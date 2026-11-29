@@ -12,7 +12,8 @@ test('play a check, finish the page and turn it with the arrow', async ({ page }
   await expect(page.locator('.roll-panel .total')).toContainText(/total\s*-?\d+/i)
   await page.getByRole('button', { name: 'Accept result' }).click()
   await expect(page.locator('.roll-panel')).toHaveCount(0)
-  await expect(page.locator('.result').first()).toContainText(/You rolled \d+/)
+  // (A natural 1 reads "Natural 1 — automatic failure." instead.)
+  await expect(page.locator('.result').first()).toContainText(/You rolled \d+|Natural 1 — automatic failure/)
 
   await finishPage(page)
   const next = page.getByRole('button', { name: 'Next day' })
@@ -23,7 +24,7 @@ test('play a check, finish the page and turn it with the arrow', async ({ page }
   // The page just played is in the Journal.
   await page.getByRole('button', { name: 'Journal' }).click()
   await expect(page.getByRole('button', { name: 'Journal' })).toHaveAttribute('aria-pressed', 'true')
-  await expect(page.getByText(/You rolled \d+/).first()).toBeVisible()
+  await expect(page.getByText(/You rolled \d+|Natural 1 — automatic failure/).first()).toBeVisible()
 })
 
 test('the selected campaign decides when the arrow moves on; the other one reads "behind"', async ({ page }) => {

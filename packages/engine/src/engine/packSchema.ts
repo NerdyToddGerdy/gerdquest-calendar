@@ -7,7 +7,8 @@
 // enemy, item or hero no pack defines. Objects are strict, so an unknown key
 // (a misspelt field) fails rather than being silently ignored.
 import { z } from 'zod'
-import type { Campaign, ContentPack } from './types'
+import { EMBLEM_ARTS, RIM_MOTIFS, type Campaign, type ContentPack } from './types'
+import { fromManifest, withMonth, type MonthChunk, type MonthRef, type PackManifest } from './packChunks'
 
 const trait = z.enum(['str', 'dex', 'con', 'int', 'wis', 'cha'])
 const statKey = z.enum(['str', 'dex', 'con', 'int', 'wis', 'cha', 'atk', 'def', 'dmg', 'maxHp', 'roll'])
@@ -168,8 +169,37 @@ const calendar = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('count'), prefix: z.string().min(1), start: int }),
 ])
 
-/** The schema for a whole pack: catalog entry fields, pages, content, calendar and legacy marks. */
-export const packSchema = z.strictObject({
+// ---------- rewards and looks (catalog entry) ----------
+
+// Colours from a pack end up in inline CSS, so only plain hex colours are allowed.
+const hex = z.string().regex(/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i, 'a hex colour like #3fa2c7')
+const name = text.min(1)
+const named = z.strictObject({ name, text: name })
+const styleLook = z.strictObject({ name, tint: hex.optional() })
+const rim = z.strictObject({ name, outer: hex, inner: hex, motif: z.enum(RIM_MOTIFS).optional() })
+
+const rewards = z.strictObject({
+  milestones: z
+    .array(int.min(1))
+    .length(5)
+    .refine((m) => m.every((d, i) => i === 0 || d > m[i - 1]!), 'milestones must rise'),
+  keepsakes: z.array(named).length(5),
+  styles: z.strictObject({ paper: styleLook, dice: styleLook, edge: styleLook }),
+  rims: z.tuple([rim, rim]),
+  emblem: z.strictObject({ name, art: z.enum(EMBLEM_ARTS) }),
+  finish: named,
+})
+
+const theme = z.strictObject({
+  scene: z.string().min(1),
+  mood: name,
+  tags: z.array(name),
+  color: z.strictObject({ light: hex, dark: hex }),
+  className: z.string().regex(/^theme-[a-z-]+$/, 'a theme-… class').optional(),
+})
+
+/** The catalog entry fields every pack carries (the small, always-loaded part). */
+export const entryShape = {
   id: z.string().regex(/^[a-z0-9-]+$/, 'lower-case letters, digits and dashes'),
   title: text.min(1),
   blurb: text,
@@ -186,6 +216,16 @@ export const packSchema = z.strictObject({
   prologuePages: int.min(0).optional(),
   season: z.strictObject({ month: int.min(1).max(12), label: text.min(1) }).optional(),
   version: z.string().optional(),
+  rewards: rewards.optional(),
+  theme: theme.optional(),
+}
+
+/** The schema for a catalog entry on its own (e.g. a catalog listing fetched from storage). */
+export const entrySchema = z.strictObject(entryShape)
+
+/** The schema for a whole pack: catalog entry fields, pages, content, calendar and legacy marks. */
+export const packSchema = z.strictObject({
+  ...entryShape,
   pages: z.array(day).min(1),
   content: contentPack.optional(),
   calendar: calendar.optional(),
@@ -276,4 +316,59 @@ export function parsePack(data: unknown, known: KnownIds, expectedId?: string): 
   if (expectedId && c.id !== expectedId) problems.unshift(`id is "${c.id}", expected "${expectedId}"`)
   if (problems.length) throw new PackError(cid, problems)
   return c
+}
+
+// ---------- monthly pack files (issue #95) ----------
+// A built pack is a manifest (the pack without page bodies) plus one file per
+// authored month. Derived from packSchema, so fields added to a pack are
+// accepted in the manifest too.
+
+const monthRef = z.strictObject({ month: int.min(1).max(12), first: int.min(0), count: int.min(1), file: z.string().regex(/^[\w.-]+\.json$/) })
+
+export const manifestSchema = packSchema.omit({ pages: true }).extend({
+  format: z.literal('monthly'),
+  stamp: z.string().min(1),
+  dates: z.array(z.tuple([int.min(1).max(12), int.min(1).max(31), int.min(1)])).min(1),
+  lastFight: int.min(-1),
+  months: z.array(monthRef).min(1),
+})
+
+export const monthChunkSchema = z.strictObject({ campaignId: id, month: int.min(1).max(12), first: int.min(0), pages: z.array(day).min(1) })
+
+const issues = (e: z.ZodError) => e.issues.map((i) => `${i.path.join('.') || '(root)'}: ${i.message}`)
+
+/**
+ * Validate an untrusted manifest and turn it into a campaign whose pages are
+ * all stubs (see packChunks.ts). Checks that the months tile the pages exactly.
+ */
+export function parseManifest(data: unknown, known: KnownIds, expectedId: string): { manifest: PackManifest; campaign: Campaign } {
+  const r = manifestSchema.safeParse(data)
+  if (!r.success) throw new PackError(expectedId, issues(r.error))
+  const m = data as PackManifest
+  const c = fromManifest(m)
+  const problems = referenceProblems(c, known)
+  if (m.id !== expectedId) problems.unshift(`id is "${m.id}", expected "${expectedId}"`)
+  let next = 0
+  for (const ref of m.months) {
+    if (ref.first !== next) problems.push(`month ${ref.month} starts at page ${ref.first + 1}, expected ${next + 1}`)
+    next = ref.first + ref.count
+  }
+  if (next !== m.dates.length) problems.push(`months cover ${next} pages but the pack has ${m.dates.length}`)
+  if (problems.length) throw new PackError(expectedId, problems)
+  return { manifest: m, campaign: c }
+}
+
+/** Validate an untrusted month file and put its pages into `c` (returns a new object). */
+export function parseMonth(data: unknown, c: Campaign, ref: MonthRef, known: KnownIds): Campaign {
+  const r = monthChunkSchema.safeParse(data)
+  if (!r.success) throw new PackError(c.id, issues(r.error).map((x) => `month ${ref.month}: ${x}`))
+  let next: Campaign
+  try {
+    next = withMonth(c, ref, data as MonthChunk)
+  } catch (e) {
+    throw new PackError(c.id, [(e as Error).message])
+  }
+  const problems = referenceProblems(next, known)
+  if (problems.length) throw new PackError(c.id, problems)
+  return next
 }

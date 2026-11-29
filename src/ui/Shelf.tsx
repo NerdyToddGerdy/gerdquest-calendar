@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { formatLong, formatShort, type ISODate } from '@questender/engine/calendar'
 import { campaign } from '@questender/engine/campaign'
-import { ACHIEVEMENTS } from '@questender/engine/achievements'
+import { allAchievements } from '@questender/engine/achievements'
 import { CHEST_DAYS, chestsAvailable, daysInWeek, type Progress } from '@questender/engine/progress'
 import { earnedOn, rewardTheme } from '@questender/engine/rewards'
 import { chestLoot } from '@questender/engine/chest'
@@ -22,6 +22,7 @@ interface Props {
 /** The desk's shelf: the weekly chest, each campaign's keepsakes, and the achievements. */
 export function Shelf({ slots, progress, today, onOpenChest }: Props) {
   const earned = new Map(progress.achievements.map((a) => [a.id, a.date]))
+  const achievements = allAchievements()
   return (
     <main className="shelf">
       <h2>Shelf</h2>
@@ -75,10 +76,10 @@ export function Shelf({ slots, progress, today, onOpenChest }: Props) {
       <section aria-labelledby="ach-h">
         <h3 id="ach-h">Achievements</h3>
         <p className="muted small" aria-live="polite">
-          {earned.size} of {ACHIEVEMENTS.length} earned
+          {earned.size} of {achievements.length} earned
         </p>
         <ul className="achievements">
-          {ACHIEVEMENTS.map((a) => {
+          {achievements.map((a) => {
             const date = earned.get(a.id)
             return date ? (
               <li key={a.id} className="ach earned">

@@ -665,6 +665,12 @@ export interface LegacyDef {
 export interface Campaign {
   /** Legacy marks this campaign can award. */
   legacy?: LegacyDef[]
+  /**
+   * Index of the last page with a (ground) fight, carried by a monthly pack's
+   * manifest (issue #95) so it's known before the last month loads. Absent on
+   * whole packs, which find it from their pages.
+   */
+  lastFight?: number
 }
 
 export interface Option {
@@ -717,4 +723,73 @@ export interface GameState {
 export interface DayProgress {
   /** A natural 1 came up in this page's fight. */
   nat1?: boolean
+}
+
+// ---------- Rewards and looks as data (issue #90) ----------
+// A campaign's keepsakes, page looks, token rims, emblem, finish achievement
+// and New Campaign card live on its catalog entry, so a campaign that arrives
+// as data brings its own. Everything here is earned by play only.
+
+/** A small motif repeated around a token rim. */
+export type RimMotif = 'dots' | 'stars' | 'snow' | 'leaf' | 'waves' | 'dash' | 'ticks' | 'diamond' | 'pearl'
+export const RIM_MOTIFS: RimMotif[] = ['dots', 'stars', 'snow', 'leaf', 'waves', 'dash', 'ticks', 'diamond', 'pearl']
+
+/** A token rim: its name, two colours (outer to inner) and an optional motif. */
+export interface RimLook {
+  name: string
+  outer: string
+  inner: string
+  motif?: RimMotif
+}
+
+/** Emblem drawings in the app's shared library (src/ui/Token.tsx). */
+export type EmblemArt = 'lighthouse' | 'waystone' | 'ringed-planet' | 'compass-star' | 'leaf' | 'star-tree'
+export const EMBLEM_ARTS: EmblemArt[] = ['lighthouse', 'waystone', 'ringed-planet', 'compass-star', 'leaf', 'star-tree']
+
+/**
+ * A page look (paper, dice or edge). Bundled campaigns have hand-written CSS
+ * for theirs in App.css; a campaign without CSS gives a `tint` and gets a
+ * generic look in that colour.
+ */
+export interface StyleLook {
+  name: string
+  tint?: string
+}
+
+export interface CampaignRewards {
+  /**
+   * Five days-played milestones, ascending. Keepsake n comes at milestone n;
+   * the edge, paper and dice looks at milestones 1–3; the rims at 1 and 3;
+   * the emblem token at 5.
+   */
+  milestones: number[]
+  /** Five keepsakes, one per milestone. The second is the free weekly reroll. */
+  keepsakes: { name: string; text: string }[]
+  styles: { paper: StyleLook; dice: StyleLook; edge: StyleLook }
+  rims: [RimLook, RimLook]
+  emblem: { name: string; art: EmblemArt }
+  /** The "finish this campaign" achievement. */
+  finish: { name: string; text: string }
+}
+
+/** How the campaign looks on the New Campaign screen and on the desk. */
+export interface CampaignTheme {
+  /** Scene art for the card's banner (an unknown name draws the generic scene). */
+  scene: string
+  /** Short mood line, e.g. "Ocean". */
+  mood: string
+  /** A few words hinting at the story. */
+  tags: string[]
+  /** The campaign's colour on the desk and calendar, for the light and dark themes. */
+  color: { light: string; dark: string }
+  /**
+   * A hand-written card theme in App.css (colours plus an ambient effect).
+   * Without one, the card is coloured from `color`.
+   */
+  className?: string
+}
+
+export interface CampaignEntry {
+  rewards?: CampaignRewards
+  theme?: CampaignTheme
 }
