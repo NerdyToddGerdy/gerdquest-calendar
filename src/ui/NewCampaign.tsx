@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { daysBetween, formatLong, WEEKDAY_NAMES, type ISODate } from '@questender/engine/calendar'
-import { CAMPAIGN_THEMES } from './campaignThemes'
+import { campaignTheme } from './campaignThemes'
 import { Scene } from './Scene'
 import { anchorWeekday, availableCatalog, campaign, defaultStartDate, seasonDaysLeft, seasonalEvents, startDateOptions, unlockedThrough } from '@questender/engine/campaign'
 import { ability, campaignHeroes, heroDef } from '@questender/engine/content'
@@ -53,11 +53,11 @@ export function NewCampaign({ today, onStart, onCancel }: Props) {
       </p>
 
       {events.map((c) => {
-        const theme = CAMPAIGN_THEMES[c.id]
+        const theme = campaignTheme(c.id)
         const left = seasonDaysLeft(c, today)
         const selected = c.id === campaignId
         return (
-          <section key={c.id} className={`event-highlight ${theme?.className ?? ''} ${selected ? 'selected' : ''}`} aria-label={`${c.season!.label}: ${c.title}`}>
+          <section key={c.id} className={`event-highlight ${theme?.className ?? ''} ${selected ? 'selected' : ''}`} style={theme?.style} aria-label={`${c.season!.label}: ${c.title}`}>
             {theme && (
               <div className="campaign-banner" aria-hidden="true">
                 <Scene scene={theme.scene} icons={[]} found={[]} disabled onFind={() => {}} />
@@ -83,11 +83,12 @@ export function NewCampaign({ today, onStart, onCancel }: Props) {
 
       <div className="campaign-picks">
         {yearRound.map((c) => {
-          const theme = CAMPAIGN_THEMES[c.id]
+          const theme = campaignTheme(c.id)
           return (
             <button
               key={c.id}
               className={`campaign-pick ${theme?.className ?? ''} ${c.id === campaignId ? 'selected' : ''}`}
+              style={theme?.style}
               aria-pressed={c.id === campaignId}
               onClick={() => {
                 setCampaignId(c.id)

@@ -20,14 +20,14 @@ import {
 } from '@questender/engine/campaign'
 import { ability, enemy, heroDef, item } from '@questender/engine/content'
 import { BUNDLED_CATALOG } from '@questender/engine/content/bundled'
-import { ACHIEVEMENTS, adventYears, everyDoorOnItsDay, NICE_LIST_VIRTUE, type AchievementContext } from '@questender/engine/achievements'
+import { allAchievements, adventYears, everyDoorOnItsDay, NICE_LIST_VIRTUE, type AchievementContext } from '@questender/engine/achievements'
 import { emptyProgress } from '@questender/engine/progress'
-import { keepsakesEarned, REWARDS } from '@questender/engine/rewards'
-import { TOKEN_REWARDS } from '@questender/engine/tokens'
+import { keepsakesEarned, rewardTheme } from '@questender/engine/rewards'
+import { tokenRewards } from '@questender/engine/tokens'
 import { canAdvance, initialState, reduce } from '@questender/engine/state'
 import { SANTA_SCENES, type Day, type Effect, type GameState } from '@questender/engine/types'
 import { SANTA_ART, SANTA_SKIES } from '../src/ui/scenes/santa'
-import { CAMPAIGN_THEMES } from '../src/ui/campaignThemes'
+import { campaignTheme } from '../src/ui/campaignThemes'
 import { hasPortrait } from '../src/ui/portraits/art'
 
 const ss = campaign('santa')
@@ -159,7 +159,7 @@ describe('Saving Santa: content', () => {
       expect(SANTA_SKIES[s], s).toHaveLength(2)
     }
     for (const p of ss.pages) expect(SANTA_SCENES as readonly string[], p.title).toContain(p.scene)
-    expect(SANTA_SCENES).toContain(CAMPAIGN_THEMES.santa.scene)
+    expect(SANTA_SCENES).toContain(campaignTheme('santa')!.scene)
   })
 
   it('has a portrait for every hero and boss', () => {
@@ -180,11 +180,11 @@ describe('Saving Santa: content', () => {
 
 describe('Saving Santa: holiday rewards', () => {
   it('unlocks its keepsakes and looks within one December', () => {
-    const days = REWARDS.santa.keepsakes.map((k) => k.days)
+    const days = rewardTheme('santa').keepsakes.map((k) => k.days)
     expect(days).toEqual([3, 7, 12, 18, 25])
     expect(keepsakesEarned('santa', 25)).toHaveLength(5)
-    expect(REWARDS.santa.styles.map((s) => s.name).sort()).toEqual(['Candy-cane dice', 'Tinsel edge', 'Wrapping paper'])
-    expect(TOKEN_REWARDS.filter((t) => t.campaignId === 'santa').map((t) => t.name)).toEqual(['Holly rim', 'Candy-stripe rim', 'Star-topper emblem'])
+    expect(rewardTheme('santa').styles.map((s) => s.name).sort()).toEqual(['Candy-cane dice', 'Tinsel edge', 'Wrapping paper'])
+    expect(tokenRewards().filter((t) => t.campaignId === 'santa').map((t) => t.name)).toEqual(['Holly rim', 'Candy-stripe rim', 'Star-topper emblem'])
   })
 })
 
@@ -240,7 +240,7 @@ describe('Saving Santa: seeded playthrough', () => {
 
 describe('Saving Santa: holiday achievements', () => {
   const ctx = (states: GameState[], days: string[] = []): AchievementContext => ({ states, progress: { ...emptyProgress(), days }, today: '2026-12-31' })
-  const earned = (c: AchievementContext) => ACHIEVEMENTS.filter((a) => a.check(c)).map((a) => a.id)
+  const earned = (c: AchievementContext) => allAchievements().filter((a) => a.check(c)).map((a) => a.id)
   const done = play('ss_marigold', 7, 0)
   const december = Array.from({ length: 25 }, (_, i) => addDays('2026-12-01', i))
 

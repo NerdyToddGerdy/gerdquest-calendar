@@ -17,4 +17,29 @@ export const SANTA_ENTRY: CampaignEntry = {
   heroIds: ['ss_juniper', 'ss_rowan', 'ss_marigold', 'ss_nell'],
   startItems: { ration: 2, ss_cocoa: 1 },
   season: { month: 12, label: 'Holiday event' },
+  // 25 doors, one a day, so the milestones fit inside one December.
+  rewards: {
+    milestones: [3, 7, 12, 18, 25],
+    keepsakes: [
+      { name: 'Paper snowflake', text: 'Cut from the corner of a letter. No two are the same, and this one is yours.' },
+      { name: 'Jingle bell', text: 'It came off the sleigh’s harness. Once a week, give it a shake and try again.' },
+      { name: 'Glass icicle ornament', text: 'It catches the firelight and throws it back in little blue sparks.' },
+      { name: 'Sixpence’s harness tag', text: 'Dented, silver, and still faintly smelling of carrots.' },
+      { name: 'Star from the top of the tree', text: 'A gold paper star with a note on the back in silver ink: Thank you. See you next year.' },
+    ],
+    styles: { paper: { name: 'Wrapping paper' }, dice: { name: 'Candy-cane dice' }, edge: { name: 'Tinsel edge' } },
+    rims: [
+      { name: 'Holly rim', outer: '#3f9a5a', inner: '#c8342e', motif: 'leaf' },
+      { name: 'Candy-stripe rim', outer: '#f4f0f0', inner: '#d02a32', motif: 'dash' },
+    ],
+    emblem: { name: 'Star-topper emblem', art: 'star-tree' },
+    finish: { name: 'Santa saved', text: 'Christmas morning came, and the bells rang all over the North.' },
+  },
+  theme: {
+    scene: 'ss_village',
+    mood: 'Holiday',
+    tags: ['Advent doors', 'Snow & sleigh bells', 'Christmas Eve'],
+    color: { light: '#b8262e', dark: '#ef5a5a' },
+    className: 'theme-holiday',
+  },
 }

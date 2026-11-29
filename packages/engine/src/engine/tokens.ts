@@ -6,7 +6,11 @@
 //   - A rare gilded border comes with finishing any campaign.
 // Entries share the cosmetics registry shape (id, campaignId, category, days,
 // name, hint); a new category means adding entries and a renderer.
-import { REWARDS } from './rewards'
+//
+// A campaign's rims and emblem are data on its catalog entry (`rewards.rims`,
+// `rewards.emblem`), so a campaign that arrives as data brings its own.
+import { listCatalog } from './campaign'
+import type { EmblemArt, RimLook } from './types'
 
 export type TokenCategory = 'avatar' | 'border'
 
@@ -31,27 +35,32 @@ export const GILDED_ACHIEVEMENT = 'completionist'
 /** Hero tokens use the hero's own id as their id. */
 export const emblemId = (campaignId: string) => `${campaignId}-emblem`
 
-const LOOKS: Record<string, { title: string; borders: [string, string]; emblem: string }> = {
-  brightwatch: { title: 'The Lamp at Brightwatch', borders: ['Lamp-gold rim', 'Sea-glass rim'], emblem: 'Lighthouse emblem' },
-  emberroad: { title: 'The Ember Road', borders: ['Frost rim', 'Ember rim'], emblem: 'Waystone emblem' },
-  halcyon: { title: 'The Halcyon Debt', borders: ['Neon rim', 'Starfield rim'], emblem: 'Ringed-planet emblem' },
-  starwake: { title: 'The Starwake', borders: ['Tide-pearl rim', 'Star-gold rim'], emblem: 'Constellation emblem' },
-  verdant: { title: 'The Verdant Accord', borders: ['Moss rim', 'Bark rim'], emblem: 'Green-leaf emblem' },
-  santa: { title: 'Saving Santa', borders: ['Holly rim', 'Candy-stripe rim'], emblem: 'Star-topper emblem' },
+/** A campaign's two rim ids (1st and 3rd milestones). */
+export const borderIds = (campaignId: string): [string, string] => [`${campaignId}-border1`, `${campaignId}-border2`]
+
+/** Rims not tied to a campaign: the default and the gilded one for finishing any campaign. */
+const SHARED_RIMS: Record<string, RimLook> = {
+  [DEFAULT_BORDER]: { name: 'Plain rim', outer: 'var(--muted)', inner: 'var(--line)' },
+  [GILDED_BORDER]: { name: 'Gilded rim', outer: '#fff0a6', inner: '#c6911f', motif: 'stars' },
 }
 
-export const BORDER_IDS: Record<string, [string, string]> = Object.fromEntries(Object.keys(LOOKS).map((c) => [c, [`${c}-border1`, `${c}-border2`]]))
-
-/** Milestone rewards: the 1st and 3rd milestones give a border, the last an emblem token. */
-export const TOKEN_REWARDS: TokenCosmetic[] = Object.entries(LOOKS).flatMap(([cid, look]) => {
-  const days = REWARDS[cid].keepsakes.map((k) => k.days)
-  const hint = (n: number) => `Play ${n} days in ${look.title}.`
-  return [
-    { id: BORDER_IDS[cid][0], campaignId: cid, category: 'border' as const, days: days[0], name: look.borders[0], hint: hint(days[0]) },
-    { id: BORDER_IDS[cid][1], campaignId: cid, category: 'border' as const, days: days[2], name: look.borders[1], hint: hint(days[2]) },
-    { id: emblemId(cid), campaignId: cid, category: 'avatar' as const, days: days[4], name: look.emblem, hint: hint(days[4]) },
-  ]
-})
+/**
+ * Milestone rewards, from each catalogued campaign's `rewards` data: the 1st
+ * and 3rd milestones give a rim, the last an emblem token.
+ */
+export function tokenRewards(): TokenCosmetic[] {
+  return listCatalog().flatMap((e) => {
+    if (!e.rewards) return []
+    const days = e.rewards.milestones
+    const [b1, b2] = borderIds(e.id)
+    const hint = (n: number) => `Play ${n} days in ${e.title}.`
+    return [
+      { id: b1, campaignId: e.id, category: 'border' as const, days: days[0]!, name: e.rewards.rims[0].name, hint: hint(days[0]!) },
+      { id: b2, campaignId: e.id, category: 'border' as const, days: days[2]!, name: e.rewards.rims[1].name, hint: hint(days[2]!) },
+      { id: emblemId(e.id), campaignId: e.id, category: 'avatar' as const, days: days[4]!, name: e.rewards.emblem.name, hint: hint(days[4]!) },
+    ]
+  })
+}
 
 export const RARE_REWARDS: TokenCosmetic[] = [
   { id: GILDED_BORDER, campaignId: null, category: 'border', days: null, name: 'Gilded rim', hint: 'Finish any campaign.' },
@@ -63,13 +72,30 @@ export const DEFAULT_COSMETICS: TokenCosmetic[] = [
 ]
 
 /** Every cosmetic that is not a hero token. */
-export const COSMETICS: TokenCosmetic[] = [...DEFAULT_COSMETICS, ...TOKEN_REWARDS, ...RARE_REWARDS]
+export function cosmetics(): TokenCosmetic[] {
+  return [...DEFAULT_COSMETICS, ...tokenRewards(), ...RARE_REWARDS]
+}
 
 export function cosmeticDef(id: string): TokenCosmetic | undefined {
-  return COSMETICS.find((c) => c.id === id)
+  return cosmetics().find((c) => c.id === id)
+}
+
+/** How a rim is drawn: its colours and motif (from the campaign's data), or undefined for an unknown id. */
+export function rimLook(id: string): RimLook | undefined {
+  if (SHARED_RIMS[id]) return SHARED_RIMS[id]
+  for (const e of listCatalog()) {
+    const i = borderIds(e.id).indexOf(id)
+    if (i >= 0 && e.rewards) return e.rewards.rims[i]
+  }
+  return undefined
+}
+
+/** Which emblem drawing a campaign's emblem token uses (the leaf when it doesn't say). */
+export function emblemArt(campaignId: string): EmblemArt {
+  return listCatalog().find((e) => e.id === campaignId)?.rewards?.emblem.art ?? 'leaf'
 }
 
 /** Ids of the borders and emblems a run with this many days played has earned. */
 export function tokenUnlocksFor(campaignId: string, days: number): string[] {
-  return TOKEN_REWARDS.filter((c) => c.campaignId === campaignId && c.days !== null && days >= c.days).map((c) => c.id)
+  return tokenRewards().filter((c) => c.campaignId === campaignId && c.days !== null && days >= c.days).map((c) => c.id)
 }
