@@ -8,8 +8,8 @@ import { baseHeroIds } from '@questender/engine/content'
 import { emptyProgress, mergeProgress, recordAchievements, sanitizeProgress, syncProgress } from '@questender/engine/progress'
 import { applyEffects, initialState, reduce } from '@questender/engine/state'
 import { makeRng } from '@questender/engine/rng'
-import { COSMETICS, DEFAULT_AVATAR, DEFAULT_BORDER, TOKEN_REWARDS, emblemId, tokenUnlocksFor } from '@questender/engine/tokens'
-import { REWARDS } from '@questender/engine/rewards'
+import { DEFAULT_AVATAR, DEFAULT_BORDER, cosmetics, emblemId, tokenRewards, tokenUnlocksFor } from '@questender/engine/tokens'
+import { allRewardThemes } from '@questender/engine/rewards'
 import type { GameState } from '@questender/engine/types'
 import { bundleSaves, parseProgress } from '../src/save'
 import { PORTRAITS } from '../src/ui/portraits/specs'
@@ -66,14 +66,14 @@ describe('hero tokens', () => {
 
 describe('milestone borders', () => {
   it('each campaign unlocks its own two borders and an emblem at its milestones', () => {
-    for (const cid of Object.keys(REWARDS)) {
-      const days = REWARDS[cid].keepsakes.map((k) => k.days)
+    for (const cid of Object.keys(allRewardThemes())) {
+      const days = allRewardThemes()[cid]!.keepsakes.map((k) => k.days)
       expect(tokenUnlocksFor(cid, days[0] - 1)).toEqual([])
       expect(tokenUnlocksFor(cid, days[0])).toEqual([`${cid}-border1`])
       expect(tokenUnlocksFor(cid, days[2])).toEqual([`${cid}-border1`, `${cid}-border2`])
       expect(tokenUnlocksFor(cid, days[4])).toEqual([`${cid}-border1`, `${cid}-border2`, emblemId(cid)])
     }
-    expect(TOKEN_REWARDS).toHaveLength(18)
+    expect(tokenRewards()).toHaveLength(18)
   })
 
   it('a run unlocks only its own campaign’s rims, recorded desk-wide', () => {
@@ -99,12 +99,12 @@ describe('milestone borders', () => {
 
 describe('registry', () => {
   it('has unique ids, hints that do not reveal story, and nothing for sale', () => {
-    expect(new Set(COSMETICS.map((c) => c.id)).size).toBe(COSMETICS.length)
-    for (const c of COSMETICS) {
+    expect(new Set(cosmetics().map((c) => c.id)).size).toBe(cosmetics().length)
+    for (const c of cosmetics()) {
       expect(JSON.stringify(c)).not.toMatch(/price|buy|premium|purchase|paid/i)
       expect(c.hint).not.toMatch(/·/)
     }
-    expect(COSMETICS.map((c) => c.id)).toEqual(expect.arrayContaining([DEFAULT_AVATAR, DEFAULT_BORDER]))
+    expect(cosmetics().map((c) => c.id)).toEqual(expect.arrayContaining([DEFAULT_AVATAR, DEFAULT_BORDER]))
   })
 })
 

@@ -5,7 +5,7 @@ import { BUNDLED_CATALOG } from '@questender/engine/content/bundled'
 import { campaign, pageDate } from '@questender/engine/campaign'
 import { item } from '@questender/engine/content'
 import { chestLoot, CHEST_CURRENCY } from '@questender/engine/chest'
-import { ACHIEVEMENTS, hasQuietStretch, newlyEarned, seenBothRoads, type AchievementContext } from '@questender/engine/achievements'
+import { allAchievements, hasQuietStretch, newlyEarned, seenBothRoads, type AchievementContext } from '@questender/engine/achievements'
 import {
   chestsAvailable,
   emptyProgress,
@@ -18,7 +18,7 @@ import {
   welcomeDue,
   type Progress,
 } from '@questender/engine/progress'
-import { REWARDS, hasRerollKeepsake, keepsakesEarned, stylesUnlocked } from '@questender/engine/rewards'
+import { allRewardThemes, rewardTheme, hasRerollKeepsake, keepsakesEarned, stylesUnlocked } from '@questender/engine/rewards'
 import { canAdvance, initialState, playedDates, reduce } from '@questender/engine/state'
 import type { GameState } from '@questender/engine/types'
 import { bundleSaves, parseProgress, parseSaves } from '../src/save'
@@ -187,7 +187,7 @@ describe('weekly chest', () => {
 
 describe('per-campaign keepsakes and looks', () => {
   it('unlocks at each campaign’s own milestones', () => {
-    for (const [cid, theme] of Object.entries(REWARDS)) {
+    for (const [cid, theme] of Object.entries(allRewardThemes())) {
       expect(theme.keepsakes.length, cid).toBe(5)
       const days = theme.keepsakes.map((k) => k.days)
       expect(days).toEqual([...days].sort((a, b) => a - b))
@@ -197,9 +197,9 @@ describe('per-campaign keepsakes and looks', () => {
       expect(keepsakesEarned(cid, days[4])).toHaveLength(5)
       expect(stylesUnlocked(cid, days[2]).map((s) => s.category).sort()).toEqual(['dice', 'edge', 'paper'])
     }
-    expect(REWARDS.brightwatch.keepsakes.map((k) => k.days)).toEqual([7, 30, 100, 200, 365])
+    expect(rewardTheme('brightwatch').keepsakes.map((k) => k.days)).toEqual([7, 30, 100, 200, 365])
     // Verdant is a partial year, so every milestone is reachable
-    expect(Math.max(...REWARDS.verdant.keepsakes.map((k) => k.days))).toBeLessThanOrEqual(campaign('verdant').pages.length)
+    expect(Math.max(...rewardTheme('verdant').keepsakes.map((k) => k.days))).toBeLessThanOrEqual(campaign('verdant').pages.length)
   })
 
   it('one run reaching a milestone unlocks nothing for another', () => {
@@ -240,9 +240,9 @@ describe('achievements', () => {
   const ids = (c: AchievementContext) => earned(c)
 
   it('has about fifteen, all with a hint that does not use meta strings or all caps', () => {
-    expect(ACHIEVEMENTS.length).toBeGreaterThanOrEqual(15)
-    expect(new Set(ACHIEVEMENTS.map((a) => a.id)).size).toBe(ACHIEVEMENTS.length)
-    for (const a of ACHIEVEMENTS) {
+    expect(allAchievements().length).toBeGreaterThanOrEqual(15)
+    expect(new Set(allAchievements().map((a) => a.id)).size).toBe(allAchievements().length)
+    for (const a of allAchievements()) {
       for (const t of [a.name, a.hint, a.text]) {
         expect(t).not.toMatch(/·/)
         expect(t).not.toMatch(/\b[A-Z]{4,}\b/)

@@ -7,7 +7,7 @@
 // enemy, item or hero no pack defines. Objects are strict, so an unknown key
 // (a misspelt field) fails rather than being silently ignored.
 import { z } from 'zod'
-import type { Campaign, ContentPack } from './types'
+import { EMBLEM_ARTS, RIM_MOTIFS, type Campaign, type ContentPack } from './types'
 
 const trait = z.enum(['str', 'dex', 'con', 'int', 'wis', 'cha'])
 const statKey = z.enum(['str', 'dex', 'con', 'int', 'wis', 'cha', 'atk', 'def', 'dmg', 'maxHp', 'roll'])
@@ -168,8 +168,37 @@ const calendar = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('count'), prefix: z.string().min(1), start: int }),
 ])
 
-/** The schema for a whole pack: catalog entry fields, pages, content, calendar and legacy marks. */
-export const packSchema = z.strictObject({
+// ---------- rewards and looks (catalog entry) ----------
+
+// Colours from a pack end up in inline CSS, so only plain hex colours are allowed.
+const hex = z.string().regex(/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i, 'a hex colour like #3fa2c7')
+const name = text.min(1)
+const named = z.strictObject({ name, text: name })
+const styleLook = z.strictObject({ name, tint: hex.optional() })
+const rim = z.strictObject({ name, outer: hex, inner: hex, motif: z.enum(RIM_MOTIFS).optional() })
+
+const rewards = z.strictObject({
+  milestones: z
+    .array(int.min(1))
+    .length(5)
+    .refine((m) => m.every((d, i) => i === 0 || d > m[i - 1]!), 'milestones must rise'),
+  keepsakes: z.array(named).length(5),
+  styles: z.strictObject({ paper: styleLook, dice: styleLook, edge: styleLook }),
+  rims: z.tuple([rim, rim]),
+  emblem: z.strictObject({ name, art: z.enum(EMBLEM_ARTS) }),
+  finish: named,
+})
+
+const theme = z.strictObject({
+  scene: z.string().min(1),
+  mood: name,
+  tags: z.array(name),
+  color: z.strictObject({ light: hex, dark: hex }),
+  className: z.string().regex(/^theme-[a-z-]+$/, 'a theme-… class').optional(),
+})
+
+/** The catalog entry fields every pack carries (the small, always-loaded part). */
+export const entryShape = {
   id: z.string().regex(/^[a-z0-9-]+$/, 'lower-case letters, digits and dashes'),
   title: text.min(1),
   blurb: text,
@@ -186,6 +215,16 @@ export const packSchema = z.strictObject({
   prologuePages: int.min(0).optional(),
   season: z.strictObject({ month: int.min(1).max(12), label: text.min(1) }).optional(),
   version: z.string().optional(),
+  rewards: rewards.optional(),
+  theme: theme.optional(),
+}
+
+/** The schema for a catalog entry on its own (e.g. a catalog listing fetched from storage). */
+export const entrySchema = z.strictObject(entryShape)
+
+/** The schema for a whole pack: catalog entry fields, pages, content, calendar and legacy marks. */
+export const packSchema = z.strictObject({
+  ...entryShape,
   pages: z.array(day).min(1),
   content: contentPack.optional(),
   calendar: calendar.optional(),

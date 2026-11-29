@@ -2,7 +2,7 @@
 // campaign states plus the progress record and today's date; the web app runs
 // them after every action and records what is newly earned. Hints never say
 // anything about future story or page titles.
-import { campaign } from './campaign'
+import { campaign, listCatalog } from './campaign'
 import { pagesOwed } from './desk'
 import { FEAT_BOSS_CRIT, FEAT_NAT1_WON, hasFeat } from './feats'
 import type { Progress } from './progress'
@@ -57,15 +57,6 @@ export function seenBothRoads(marks: string[]): boolean {
   return [...chapters].some((n) => marks.includes(`va_l${n}_win`) && marks.includes(`va_l${n}_loss`))
 }
 
-const FINISHES: [string, string, string, string][] = [
-  ['brightwatch', 'The Lamp at Brightwatch', 'The lamp stayed lit', 'You saw the Lamp at Brightwatch through to its last page.'],
-  ['emberroad', 'The Ember Road', 'Kept the embers', 'You walked the Ember Road to its end.'],
-  ['halcyon', 'The Halcyon Debt', 'Paid in full', 'The Halcyon Debt is closed.'],
-  ['starwake', 'The Starwake', 'Followed the wake', 'You sailed the Starwake to its last page.'],
-  ['verdant', 'The Verdant Accord', 'Green to the end', 'You finished every page of the Verdant Accord.'],
-  ['santa', 'Saving Santa', 'Santa saved', 'Christmas morning came, and the bells rang all over the North.'],
-]
-
 /** Virtue a Saving Santa run needs at the end to make the Nice List. */
 export const NICE_LIST_VIRTUE = 6
 
@@ -87,7 +78,8 @@ export function adventYears(states: GameState[]): number {
   return new Set(states.filter((s) => s.campaignId === 'santa').map((s) => s.startDate.slice(0, 4))).size
 }
 
-export const ACHIEVEMENTS: AchievementDef[] = [
+/** Achievements that aren't a campaign's own finish (see finishAchievements). */
+const SHARED: AchievementDef[] = [
   { id: 'first-light', name: 'First light', hint: 'Finish a page.', text: 'Your first page is done. The calendar has begun to fill.', check: (c) => c.progress.days.length >= 1 },
   { id: 'week-of-pages', name: 'A week of pages', hint: 'Play on seven different days.', text: 'Seven different days at the desk. They needn’t have been in a row.', check: (c) => c.progress.days.length >= 7 },
   { id: 'juggler', name: 'Juggler', hint: 'Keep three campaigns on one desk.', text: 'Three stories going at once, and none of them dropped.', check: (c) => c.states.length >= 3 },
@@ -135,21 +127,31 @@ export const ACHIEVEMENTS: AchievementDef[] = [
     text: 'The doors opened again this year, and so did you.',
     check: (c) => adventYears(c.states) >= 2,
   },
-  ...FINISHES.map(([id, title, name, text]): AchievementDef => ({
-    id: `finish-${id}`,
-    name,
-    hint: `Finish ${title}.`,
-    text,
-    check: (c) => anyRun(c, (s) => s.campaignId === id && s.finished),
-  })),
 ]
+
+/**
+ * One "finish this campaign" achievement per catalogued campaign, from its
+ * `rewards.finish` data, in catalog order.
+ */
+export function finishAchievements(): AchievementDef[] {
+  return listCatalog().flatMap((e): AchievementDef[] => {
+    if (!e.rewards) return []
+    const { name, text } = e.rewards.finish
+    return [{ id: `finish-${e.id}`, name, hint: `Finish ${e.title}.`, text, check: (c) => anyRun(c, (s) => s.campaignId === e.id && s.finished) }]
+  })
+}
+
+/** Every achievement on the shelf, in shelf order. */
+export function allAchievements(): AchievementDef[] {
+  return [...SHARED, ...finishAchievements()]
+}
 
 /** Ids of achievements whose condition holds now and that the record doesn't have yet. */
 export function newlyEarned(c: AchievementContext): string[] {
   const have = new Set(c.progress.achievements.map((a) => a.id))
-  return ACHIEVEMENTS.filter((a) => !have.has(a.id) && a.check(c)).map((a) => a.id)
+  return allAchievements().filter((a) => !have.has(a.id) && a.check(c)).map((a) => a.id)
 }
 
 export function achievementDef(id: string): AchievementDef | undefined {
-  return ACHIEVEMENTS.find((a) => a.id === id)
+  return allAchievements().find((a) => a.id === id)
 }
