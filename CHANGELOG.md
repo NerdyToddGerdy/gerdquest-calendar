@@ -9,6 +9,24 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.16.0] — 2026-11-29
+
+### Added
+- **Offline play** (#94, #96): build-generated service worker (`scripts/sw-template.js` → `sw.js`) precaches the app
+  shell from the bundle output and caches `packs/` cache-first at runtime; versioned caches, stale packs dropped on
+  activate, update check on visibility change, and an accessible Reload / Later notice (`src/ui/UpdatePrompt.tsx`).
+  Registered in production builds only. Privacy page gains a paragraph on the offline cache (policy still v1.1).
+
+### Changed
+- **Monthly pack files** (#95, #96): each campaign builds to a manifest plus one content-hashed file per month; the
+  app loads only months its runs have reached (`loadForRuns`), plus the next month up to 7 days ahead for offline.
+  Unloaded pages are locked date-only stubs; content-version stamps unchanged.
+- **Rewards and looks as data** (#90, #96): keepsakes, looks, rims, emblem, finish achievement and card theme live
+  on each catalog entry (`rewards`, `theme`), validated by `packSchema`; id-keyed tables removed.
+
+### Fixed
+- Flaky `play.e2e` text check when the dice rolled a natural 1.
+
 ## [0.15.0] — 2026-11-28
 
 ### Added

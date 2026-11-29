@@ -14,6 +14,17 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.16.0',
+    date: '2026-11-29',
+    title: 'Play offline',
+    changes: [
+      'After your first visit, the game opens and plays without a connection, including the campaigns already on your desk.',
+      'When a new version is out, a small notice at the top offers to reload now or later. Your saves are never touched.',
+      'Campaigns open faster: the game now downloads only the months you have reached, and the next month shortly before it unlocks.',
+      'The privacy page explains the offline copy of the game\'s files that your browser keeps.',
+    ],
+  },
+  {
     version: '0.15.0',
     date: '2026-11-28',
     title: 'Saving Santa, and stories that flow',
