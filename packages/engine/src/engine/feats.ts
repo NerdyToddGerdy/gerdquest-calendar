@@ -18,10 +18,11 @@ export function addFeat(s: GameState, id: string) {
  * A boss page: a fight that records a chapter's legacy mark when won, or the
  * last fight of the campaign.
  */
-export function isBossPage(c: Pick<Campaign, 'pages'>, page: number): boolean {
+export function isBossPage(c: Pick<Campaign, 'pages' | 'lastFight'>, page: number): boolean {
   const day = c.pages[page]
   if (!day?.combat) return false
   if ((day.combat.win ?? []).some((e) => e.type === 'legacy')) return true
+  if (c.lastFight !== undefined) return c.lastFight === page
   for (let i = c.pages.length - 1; i >= 0; i--) if (c.pages[i].combat) return i === page
   return false
 }

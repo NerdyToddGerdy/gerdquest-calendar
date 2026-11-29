@@ -8,6 +8,7 @@
 // line up with the real calendar — no need to wait for January.
 import { KNOWN_IDS, registerContent } from './content'
 import { addDays, daysBetween, parseISO, toISO, weekday, type ISODate } from './calendar'
+import { isManifest, isStub, monthsThrough, type MonthRef, type PackManifest } from './packChunks'
 import { packVersion } from './packVersion'
 import { rulesFor } from './ruleset'
 import type { Campaign, CampaignEntry, Day } from './types'
@@ -17,6 +18,11 @@ const loaded = new Map<string, Campaign>()
 const loaders = new Map<string, () => Promise<unknown>>()
 const inFlight = new Map<string, Promise<Campaign>>()
 const versions = new Map<string, string>()
+// Monthly packs (issue #95): the manifest, how to fetch a month file, and which months are in.
+const manifests = new Map<string, PackManifest>()
+const monthLoaders = new Map<string, (file: string) => Promise<unknown>>()
+const monthsIn = new Map<string, Set<number>>()
+const monthsInFlight = new Map<string, Promise<void>>()
 
 /** Campaign a new game starts in when nothing else is chosen. */
 export const DEFAULT_CAMPAIGN = 'brightwatch'
@@ -36,13 +42,14 @@ export function registerCatalog(entry: CampaignEntry): void {
  * Add a loaded campaign (pages and content). Idempotent for the same object; a
  * different campaign with a taken id throws. Also catalogs it if needed.
  */
-export function registerCampaign(c: Campaign): void {
+export function registerCampaign(c: Campaign, stamp?: string): void {
   if (loaded.get(c.id) === c) return
   if (loaded.has(c.id)) throw new Error(`Duplicate campaign id: ${c.id}`)
   if (!entries.has(c.id)) registerCatalog(c)
   registerContent(c.id, c.content ?? {})
   loaded.set(c.id, c)
-  versions.set(c.id, packVersion(c))
+  // A monthly pack brings the stamp of its full pages (computed at build time).
+  versions.set(c.id, stamp ?? packVersion(c))
 }
 
 /** Content version stamp of a loaded campaign pack (see packVersion.ts); '' if it isn't loaded. */
@@ -55,14 +62,20 @@ export function contentVersion(id: string): string {
  * fetch JSON: whatever it returns is validated (see packSchema.ts) before it
  * is registered, so it can be untrusted data.
  */
-export function registerCampaignLoader(id: string, loader: () => Promise<unknown>): void {
+export function registerCampaignLoader(id: string, loader: () => Promise<unknown>, monthLoader?: (file: string) => Promise<unknown>): void {
   loaders.set(id, loader)
+  if (monthLoader) monthLoaders.set(id, monthLoader)
+  else monthLoaders.delete(id)
 }
 
 /**
  * Fetch a campaign's pack (if it isn't loaded yet), validate it and register
  * it. Concurrent calls share one fetch; a failed fetch can be retried by
  * calling again. An invalid pack rejects with a PackError listing its problems.
+ *
+ * The loader may return a whole pack, or a monthly manifest (issue #95): then
+ * the first month is fetched too before the campaign is registered, so page 1
+ * is always real. Later months come with loadPagesThrough().
  */
 export function loadCampaign(id: string): Promise<Campaign> {
   const done = loaded.get(id)
@@ -73,14 +86,102 @@ export function loadCampaign(id: string): Promise<Campaign> {
   if (!loader) return Promise.reject(new Error(`Unknown campaign: ${id}`))
   // The schema (and zod) is imported only when a pack loads, keeping it off the first page load.
   const p = Promise.all([loader(), import('./packSchema')])
-    .then(([data, { parsePack }]) => {
-      const c = parsePack(data, KNOWN_IDS, id)
-      registerCampaign(c)
+    .then(async ([data, schema]) => {
+      if (!isManifest(data)) {
+        const c = schema.parsePack(data, KNOWN_IDS, id)
+        registerCampaign(c)
+        return c
+      }
+      const { manifest, campaign: stubs } = schema.parseManifest(data, KNOWN_IDS, id)
+      const first = manifest.months[0]!
+      const c = schema.parseMonth(await fetchMonth(id, first), stubs, first, KNOWN_IDS)
+      manifests.set(id, manifest)
+      monthsIn.set(id, new Set([first.first]))
+      registerCampaign(c, manifest.stamp)
       return c
     })
     .finally(() => inFlight.delete(id))
   inFlight.set(id, p)
   return p
+}
+
+function fetchMonth(id: string, ref: MonthRef): Promise<unknown> {
+  const load = monthLoaders.get(id)
+  return load ? load(ref.file) : Promise.reject(new Error(`No month loader for campaign ${id}`))
+}
+
+/** Fetch one month file and swap its pages in. Concurrent calls share one fetch. */
+function loadMonth(id: string, ref: MonthRef): Promise<void> {
+  if (monthsIn.get(id)?.has(ref.first)) return Promise.resolve()
+  const key = `${id}:${ref.first}`
+  const running = monthsInFlight.get(key)
+  if (running) return running
+  const p = Promise.all([fetchMonth(id, ref), import('./packSchema')])
+    .then(([data, { parseMonth }]) => {
+      // Applied synchronously against the latest object, so months landing together never undo each other.
+      loaded.set(id, parseMonth(data, campaign(id), ref, KNOWN_IDS))
+      monthsIn.get(id)!.add(ref.first)
+    })
+    .finally(() => monthsInFlight.delete(key))
+  monthsInFlight.set(key, p)
+  return p
+}
+
+/**
+ * Make sure pages 0…index of a campaign are real (not stubs), fetching the
+ * months they're in. A whole pack is always complete. Resolves to the
+ * campaign as now registered (a new object whenever a month was added).
+ */
+export async function loadPagesThrough(id: string, index: number): Promise<Campaign> {
+  await loadCampaign(id)
+  const m = manifests.get(id)
+  if (m) await Promise.all(monthsThrough(m, index).map((ref) => loadMonth(id, ref)))
+  return campaign(id)
+}
+
+/** What one run needs: its campaign, and (when known) where it is and when it started. */
+export interface RunNeed {
+  campaignId: string
+  startDate?: string
+  dayIndex?: number
+}
+
+/** The last page a run can reach by `today`: where it is, or the last page unlocked by date. */
+function neededThrough(c: Campaign, r: RunNeed, today: ISODate): number {
+  const byDate = r.startDate ? unlockedThrough(c, r.startDate, today) : -1
+  return Math.min(c.pages.length - 1, Math.max(0, r.dayIndex ?? 0, byDate))
+}
+
+/** Are the campaigns of these runs loaded, with every page they can reach by `today`? */
+export function runsCovered(runs: RunNeed[], today: ISODate): boolean {
+  return runs.every((r) => {
+    const c = loaded.get(r.campaignId)
+    if (!c) return false
+    const last = neededThrough(c, r, today)
+    for (let i = 0; i <= last; i++) if (isStub(c.pages[i])) return false
+    return true
+  })
+}
+
+/**
+ * Load the campaigns of these runs, and every month any of them can reach by
+ * `today` (the furthest-ahead run of a campaign decides). Call it again when
+ * the date changes.
+ */
+export async function loadForRuns(runs: RunNeed[], today: ISODate): Promise<void> {
+  const ids = [...new Set(runs.map((r) => r.campaignId))]
+  await Promise.all(
+    ids.map(async (id) => {
+      const c = await loadCampaign(id)
+      const last = Math.max(...runs.filter((r) => r.campaignId === id).map((r) => neededThrough(c, r, today)))
+      await loadPagesThrough(id, last)
+    }),
+  )
+}
+
+/** Is page `index` here (not a stub waiting for its month)? Always true for whole packs. */
+export function isPageLoaded(c: Campaign, index: number): boolean {
+  return index >= 0 && index < c.pages.length && !isStub(c.pages[index])
 }
 
 export function loadCampaigns(ids: Iterable<string>): Promise<Campaign[]> {
@@ -153,7 +254,8 @@ export function pageDates(c: Campaign, index: number, startDate: ISODate): ISODa
 }
 
 export function isPageUnlocked(c: Campaign, index: number, startDate: ISODate, today: ISODate): boolean {
-  return index >= 0 && index < c.pages.length && pageDate(c, index, startDate) <= today
+  // A page whose month hasn't loaded stays locked until it has (issue #95).
+  return index >= 0 && index < c.pages.length && pageDate(c, index, startDate) <= today && !isStub(c.pages[index])
 }
 
 /** Index of the last page unlocked by `today`, or −1 if none yet. */

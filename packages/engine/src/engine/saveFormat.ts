@@ -29,6 +29,7 @@
 // longer exists shows NEUTRAL_LINE instead of crashing.
 import { campaign, contentVersion, pageDate } from './campaign'
 import { contentNames } from './content'
+import { isStub } from './packChunks'
 import { COMPARTMENT_NAMES } from './vehicle'
 import type { Day, GameState, JournalEntry } from './types'
 
@@ -259,6 +260,9 @@ export function decodeJournal(j: StoredJournal, campaignId: string, startDate: s
   return (Array.isArray(j.p) ? j.p : []).map((stored, i) => {
     const entry: StoredPageX = Array.isArray(stored) ? { l: stored } : (stored ?? { l: [] })
     const page = typeof entry.p === 'number' ? entry.p : i
+    // Never resolve references against a page whose month hasn't loaded (issue #95): the lines
+    // would decode as NEUTRAL_LINE and be lost on the next save. Callers load first (loadForRuns).
+    if (camp && isStub(camp.pages[page])) throw new Error(`${campaignId}: page ${page + 1} isn't loaded yet; load its month before reading this save`)
     let date = entry.d
     if (!date) {
       try {

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { playDiceSound, setSoundEnabled, soundEnabled } from './sound/audio'
 import { diceSoundFor } from './sound/diceEvents'
 import type { ISODate } from '@questender/engine/calendar'
@@ -12,7 +12,7 @@ import { newSeed } from '@questender/engine/rng'
 import { canWelcomeBack, initialState, playedDates, reduce, type Action } from '@questender/engine/state'
 import { importEntries } from './calendarNotes'
 import { requestPersistence } from './deviceStorage'
-import { deleteSlot, importSaveText, listSlots, loadSlot, migrateLegacySave, saveSlot, savedCampaignIds, slotIdFor } from './save'
+import { deleteSlot, importSaveText, listSlots, loadSlot, migrateLegacySave, saveSlot, savedCampaignIds, savedRuns, slotIdFor } from './save'
 import { useCampaignPacks } from './useCampaignPacks'
 import { loadProgress, saveProgress } from './progressStore'
 import { Toasts, type ToastItem } from './ui/Toasts'
@@ -61,13 +61,19 @@ function settleProgress(progress: Progress, slots: DeskSlot[], today: ISODate): 
 }
 
 /**
- * Loading boundary: the campaigns on this device load their packs first, so
+ * Loading boundary: the campaigns on this device load their packs first (and,
+ * for built packs, every month their runs have reached by today), so
  * everything below (reducer, desk, calendar) can use the engine synchronously.
  */
 export default function App() {
+  const [runs] = useState(savedRuns)
+  const [today] = useToday()
   const [ids] = useState(savedCampaignIds)
-  const packs = useCampaignPacks(ids)
-  if (!packs.ready) return <Opening what="your campaigns" status={packs} />
+  const packs = useCampaignPacks(ids, runs, today)
+  // Once open, stay open: later months load in the background (see Game).
+  const [opened, setOpened] = useState(false)
+  if (packs.ready && !opened) setOpened(true)
+  if (!opened && !packs.ready) return <Opening what="your campaigns" status={packs} />
   return <Game />
 }
 
@@ -84,6 +90,22 @@ function Game() {
   const [screen, setScreen] = useState<'desk' | 'new'>('desk')
   const [importOpen, setImportOpen] = useState(false)
   const dirty = useRef(new Set<string>())
+
+  // Built packs arrive a month at a time (issue #95): whenever the date or the runs move on,
+  // fetch any month a run can now reach. Until it lands, those pages stay locked (the engine
+  // treats a page whose month isn't loaded as locked), so nothing shows or plays early.
+  const runs = useMemo(() => slots.map((s) => ({ campaignId: s.state.campaignId, startDate: s.state.startDate, dayIndex: s.state.dayIndex })), [slots])
+  const months = useCampaignPacks([], runs, today)
+  const retryMonths = months.retry
+  useEffect(() => {
+    // Coming back to the tab: re-check the date (it may be a new day) and retry a failed fetch.
+    const onFocus = () => {
+      refreshToday()
+      retryMonths()
+    }
+    window.addEventListener('focus', onFocus)
+    return () => window.removeEventListener('focus', onFocus)
+  }, [refreshToday, retryMonths])
 
   // Desk-wide progress: days played, achievements, weekly chests. Local to this device.
   // Starts already synced, so what was earned before this page opened is not announced again.
