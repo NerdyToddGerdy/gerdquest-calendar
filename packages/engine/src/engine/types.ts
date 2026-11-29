@@ -665,6 +665,12 @@ export interface LegacyDef {
 export interface Campaign {
   /** Legacy marks this campaign can award. */
   legacy?: LegacyDef[]
+  /**
+   * Index of the last page with a (ground) fight, carried by a monthly pack's
+   * manifest (issue #95) so it's known before the last month loads. Absent on
+   * whole packs, which find it from their pages.
+   */
+  lastFight?: number
 }
 
 export interface Option {

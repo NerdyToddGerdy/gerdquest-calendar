@@ -32,28 +32,28 @@ function sitePlugin(command: string): Plugin {
   }
 }
 
-// Campaign packs as data (issue #90). A build writes every bundled campaign
-// pack to packs/<id>/<hash>.json, and the app fetches those (see
-// src/campaignPacks.ts) instead of importing pages as JS. The hash is of the
-// whole file, so a pack's URL changes whenever any of it does and can be
-// cached forever. __PACK_FILES__ tells the app each pack's file name, and
+// Campaign packs as data (issues #90, #95). A build writes each bundled
+// campaign as a manifest (packs/<id>/<hash>.json: everything but page bodies)
+// plus one file per authored month (packs/<id>/m<MM>-<hash>.json), and the app
+// fetches only the months its runs have reached (see src/campaignPacks.ts).
+// Hashes are of each file's contents, so URLs can be cached forever.
+// __PACK_FILES__ tells the app each manifest's file name, and
 // __PACKS_AS_JSON__ is false in dev and tests, which import packs from source.
-async function bundledPacks(): Promise<{ id: string; file: string; json: string }[]> {
-  const { module } = await runnerImport<{ ALL_PACKS: { id: string }[] }>('./packages/engine/src/content/allPacks.ts', {
+type BuiltPacks = { files: { path: string; json: string }[]; manifests: Record<string, string> }
+
+async function bundledPacks(): Promise<BuiltPacks> {
+  const { module } = await runnerImport<{ monthlyPackFiles: (hash: (text: string) => string) => BuiltPacks }>('./packages/engine/src/content/monthlyPacks.ts', {
     configFile: false,
     logLevel: 'silent',
   })
-  return module.ALL_PACKS.map((c) => {
-    const json = JSON.stringify(c)
-    return { id: c.id, file: `${createHash('sha256').update(json).digest('hex').slice(0, 12)}.json`, json }
-  })
+  return module.monthlyPackFiles((text) => createHash('sha256').update(text).digest('hex').slice(0, 12))
 }
 
-function packsPlugin(packs: { id: string; file: string; json: string }[]): Plugin {
+function packsPlugin(packs: BuiltPacks): Plugin {
   return {
     name: 'gerdquest-packs',
     generateBundle() {
-      for (const p of packs) this.emitFile({ type: 'asset', fileName: `packs/${p.id}/${p.file}`, source: p.json })
+      for (const f of packs.files) this.emitFile({ type: 'asset', fileName: f.path, source: f.json })
     },
   }
 }
@@ -63,12 +63,12 @@ function packsPlugin(packs: { id: string; file: string; json: string }[]): Plugi
 // such as GitHub Pages (https://<user>.github.io/gerdquest-calendar/).
 // Pages: index.html (landing), play/index.html (the game), 404.html.
 export default defineConfig(async ({ command }) => {
-  const packs = command === 'build' ? await bundledPacks() : []
+  const packs: BuiltPacks = command === 'build' ? await bundledPacks() : { files: [], manifests: {} }
   return {
   base: command === 'build' ? './' : '/',
   define: {
     __PACKS_AS_JSON__: JSON.stringify(command === 'build'),
-    __PACK_FILES__: JSON.stringify(Object.fromEntries(packs.map((p) => [p.id, p.file]))),
+    __PACK_FILES__: JSON.stringify(packs.manifests),
   },
   plugins: [react(), sitePlugin(command), packsPlugin(packs)],
   build: {
