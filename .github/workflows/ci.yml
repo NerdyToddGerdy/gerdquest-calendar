@@ -63,6 +63,9 @@ jobs:
       - run: npm run build
       # The test-only ?today= date pin must never ship in the Pages build.
       - run: "! grep -rl e2eToday dist"
+      # Load budget: gzipped first-load scripts/styles per page and the size of
+      # opening each campaign must stay within load-budget.json.
+      - run: npm run budget
       - if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v5
         with:
@@ -89,6 +92,34 @@ jobs:
       - run: npm test
       - run: npm run synth
       - run: npm run synth:prod
+
+  # Mobile page speed: Lighthouse (mobile preset, simulated throttling) on the
+  # production build, median of three runs per page against the minimums in
+  # load-budget.json. Uses the Playwright Chromium, cached like e2e.
+  speed:
+    name: speed
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - id: pw
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v5
+        id: browsers
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}
+      - if: steps.browsers.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps chromium
+      - if: steps.browsers.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium
+      - run: npm run build
+      - run: npm run speed
 
   # End-to-end: builds once with the test-only date pin and drives the
   # production bundle (served under /gerdquest-calendar/) in Chromium. Runs in parallel

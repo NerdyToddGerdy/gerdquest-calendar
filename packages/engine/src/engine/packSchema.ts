@@ -333,7 +333,14 @@ export const manifestSchema = packSchema.omit({ pages: true }).extend({
   months: z.array(monthRef).min(1),
 })
 
-export const monthChunkSchema = z.strictObject({ campaignId: id, month: int.min(1).max(12), first: int.min(0), pages: z.array(day).min(1) })
+export const monthChunkSchema = z.strictObject({
+  campaignId: id,
+  month: int.min(1).max(12),
+  first: int.min(0),
+  pages: z.array(day).min(1),
+  // Foes first fought this month (their definitions stay out of the manifest).
+  content: z.strictObject({ enemies: z.array(enemy).optional(), craft: z.array(craft).optional() }).optional(),
+})
 
 const issues = (e: z.ZodError) => e.issues.map((i) => `${i.path.join('.') || '(root)'}: ${i.message}`)
 

@@ -3,6 +3,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { contentById } from './helpers/contentById'
 import { build, type Rollup } from 'vite'
 import { authoredDate, listCampaigns } from '@questender/engine/campaign'
 import { fromManifest, withMonth, type MonthChunk, type PackManifest } from '@questender/engine/packChunks'
@@ -51,7 +52,7 @@ describe('built bundle', () => {
       let assembled = fromManifest(manifest)
       for (const ref of manifest.months) assembled = withMonth(assembled, ref, json(months.find((m) => m.fileName.endsWith(`/${ref.file}`))!) as MonthChunk)
       const { lastFight: _, ...rest } = assembled
-      expect(rest, c.id).toEqual(JSON.parse(JSON.stringify(c)))
+      expect(contentById(rest), c.id).toEqual(contentById(JSON.parse(JSON.stringify(c))))
     }
   })
 
