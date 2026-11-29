@@ -1,8 +1,10 @@
 import { createHash } from 'node:crypto'
-import { resolve } from 'node:path'
+import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { join, relative, resolve } from 'node:path'
 import react from '@vitejs/plugin-react'
 import { runnerImport, type Plugin } from 'vite'
 import { configDefaults, defineConfig } from 'vitest/config'
+import { renderServiceWorker, type BuiltFile } from './scripts/offline.ts'
 
 // Where the site lives. Used for absolute URLs that cannot be relative
 // (Open Graph tags, sitemap.xml, robots.txt) and for 404.html, which GitHub
@@ -58,6 +60,35 @@ function packsPlugin(packs: BuiltPacks): Plugin {
   }
 }
 
+// Offline play (issue #94). After everything else is emitted, write sw.js at
+// the site root with the exact list of files to precache: every built page,
+// script and stylesheet, plus the public/ files (fonts, icons, manifest).
+// See scripts/offline.ts and scripts/sw-template.js.
+function offlinePlugin(command: string): Plugin {
+  let publicDir = ''
+  const walk = (dir: string): string[] =>
+    readdirSync(dir).flatMap((n) => {
+      const p = join(dir, n)
+      return statSync(p).isDirectory() ? walk(p) : [p]
+    })
+  return {
+    name: 'gerdquest-offline',
+    configResolved(config) {
+      publicDir = config.publicDir
+    },
+    generateBundle: {
+      order: 'post',
+      handler(_options, bundle) {
+        if (command !== 'build') return
+        const files: BuiltFile[] = Object.values(bundle).map((o) => ({ fileName: o.fileName, source: o.type === 'chunk' ? o.code : o.source }))
+        if (publicDir) for (const p of walk(publicDir)) files.push({ fileName: relative(publicDir, p), source: readFileSync(p) })
+        const template = readFileSync(resolve(import.meta.dirname, 'scripts/sw-template.js'), 'utf8')
+        this.emitFile({ type: 'asset', fileName: 'sw.js', source: renderServiceWorker(template, files) })
+      },
+    },
+  }
+}
+
 // https://vite.dev/config/
 // Builds use relative asset paths so the game works from a sub-path
 // such as GitHub Pages (https://<user>.github.io/gerdquest-calendar/).
@@ -69,8 +100,10 @@ export default defineConfig(async ({ command }) => {
   define: {
     __PACKS_AS_JSON__: JSON.stringify(command === 'build'),
     __PACK_FILES__: JSON.stringify(packs.manifests),
+    // The service worker is registered only in builds (src/offline.ts).
+    __OFFLINE__: JSON.stringify(command === 'build'),
   },
-  plugins: [react(), sitePlugin(command), packsPlugin(packs)],
+  plugins: [react(), sitePlugin(command), packsPlugin(packs), offlinePlugin(command)],
   build: {
     rollupOptions: {
       input: {
