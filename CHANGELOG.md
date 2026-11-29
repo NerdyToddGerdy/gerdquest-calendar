@@ -9,6 +9,26 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.15.0] — 2026-11-28
+
+### Added
+- **Saving Santa** (#89): a 25-page December advent campaign (`season: { month: 12 }`) that can only be started in
+  December and returns every year; runs always start on December 1 (`isInSeason`, `availableCatalog`,
+  `seasonalEvents`, `eventsToStart`, `seasonDaysLeft`). Holiday keepsakes at doors 3/7/12/18/25, looks, token rims
+  and emblem, 8 SVG scenes, `theme-holiday`, and achievements (finish, every door, nice list, back next year).
+  Festive New campaign button and an event highlight on the New campaign screen.
+- **Story flow** (#91): `Day.opening` lines on every page of every campaign (about 1,520), with won/lost variants
+  after fights. `GameState.flags`, the `flag` effect, and `won:<id>` / `lost:<id>` recorded on `NEXT_DAY`, with a
+  journal fallback for older saves. "Last time" recap in `DayView`. `tests/openings.test.ts` covers every campaign.
+- Contact address in every footer and on privacy and terms, now version 1.1 (#22, #87).
+- Infra: CDK app in `infra/cdk`, one stack per service (platform, identity, saves), synth only; ADR 0005 (#88).
+
+### Changed
+- **Campaign packs as data** (#90, #92): in-world dates are `calendar` data; `loadCampaign` validates every pack
+  with a strict zod schema plus id-reference checks (`engine/packSchema.ts`, lazy-loaded); the web build writes
+  packs to `packs/<id>/<hash>.json` and fetches them (`src/campaignPacks.ts`). Unknown scene names draw a generic
+  scene. Content-version stamps are unchanged, so saves resolve as before.
+
 ## [0.14.0] — 2026-11-27
 
 ### Added

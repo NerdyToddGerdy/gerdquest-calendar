@@ -14,6 +14,20 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.15.0',
+    date: '2026-11-28',
+    title: 'Saving Santa, and stories that flow',
+    changes: [
+      'New holiday event, Saving Santa: a 25-door advent campaign you can start only in December, and again every December. Each door opens on its day, from December 1 to Christmas morning.',
+      'Saving Santa has its own holiday keepsakes, looks, avatar borders and achievements, including one for playing it in more than one year.',
+      'In December, the New campaign button sparkles until you start the event, and the New campaign screen shows it at the top.',
+      'Every page in every campaign now opens with a line carrying on from the page before, and it changes depending on whether you won or lost the last fight.',
+      'A short "Last time" line at the top of each page reminds you how the previous one ended.',
+      'Runs already in progress get the right opening lines too.',
+      'There\'s now a contact email address in the site footer and on the privacy and terms pages.',
+    ],
+  },
+  {
     version: '0.14.0',
     date: '2026-11-27',
     title: 'Quicker on phones, fairer fights',
