@@ -16,6 +16,8 @@ import { deleteSlot, importSaveText, listSlots, loadSlot, migrateLegacySave, sav
 import { useCampaignPacks } from './useCampaignPacks'
 import { loadProgress, saveProgress } from './progressStore'
 import { Toasts, type ToastItem } from './ui/Toasts'
+import { UpdatePrompt } from './ui/UpdatePrompt'
+import { cacheCampaigns } from './offline'
 import { avatarName, borderName } from './ui/tokenNames'
 import type { ImportResult } from './ui/ImportDialog'
 import { ImportDialog, NewCampaign } from './ui/lazyScreens'
@@ -67,8 +69,12 @@ function settleProgress(progress: Progress, slots: DeskSlot[], today: ISODate): 
 export default function App() {
   const [ids] = useState(savedCampaignIds)
   const packs = useCampaignPacks(ids)
-  if (!packs.ready) return <Opening what="your campaigns" status={packs} />
-  return <Game />
+  return (
+    <>
+      <UpdatePrompt />
+      {packs.ready ? <Game /> : <Opening what="your campaigns" status={packs} />}
+    </>
+  )
 }
 
 function Game() {
@@ -102,6 +108,9 @@ function Game() {
     if (settled.fresh.length) setToasts((q) => [...q, ...settled.fresh.filter((f) => !q.some((x) => x.id === f.id))])
   }
   useEffect(() => saveProgress(progress), [progress])
+  // Keep every campaign on the desk playable offline (no-op outside production builds).
+  const deskIds = [...new Set(slots.map((s) => s.state.campaignId))].sort().join(',')
+  useEffect(() => cacheCampaigns(deskIds ? deskIds.split(',') : []), [deskIds])
 
   // Per-campaign milestones (keepsakes and looks): announce the ones that appeared since the last list of campaigns.
   const [seenSlots, setSeenSlots] = useState(slots)

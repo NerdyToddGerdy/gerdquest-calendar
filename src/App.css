@@ -1364,6 +1364,15 @@ fieldset.looks legend { font-family: var(--display); font-size: 1.1rem; padding:
 @keyframes toast-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .toast { animation: none; } }
 
+/* A new version is ready (offline play, src/ui/UpdatePrompt.tsx). Top centre, clear of the toasts. */
+.update-prompt { position: fixed; z-index: 210; top: max(10px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); width: min(460px, calc(100vw - 24px));
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; background: var(--panel); color: var(--text); border: 1px solid var(--accent);
+  border-radius: var(--radius); padding: 10px 12px; box-shadow: 0 10px 30px -8px var(--shadow); }
+.update-text { flex: 1 1 200px; font-size: 0.92rem; }
+.update-btn, .update-later { min-height: 36px; padding: 6px 12px; border-radius: var(--radius); font: inherit; cursor: pointer; }
+.update-btn { background: var(--accent); color: var(--panel); border: 1px solid var(--accent); font-weight: 600; }
+.update-later { background: transparent; color: var(--text); border: 1px solid var(--muted); }
+
 /* ---------- Player token (top bar) and its picker ---------- */
 .token-btn { border-radius: 50%; padding: 0; background: transparent; border-color: transparent; width: 40px; height: 40px; }
 .token-btn:hover:not(:disabled) { border-color: var(--accent); }
