@@ -18,6 +18,7 @@ import type {
   ShipDef,
   ShipUpgradeDef,
 } from './types'
+import { inWorldDate } from './inWorldDate'
 
 type Kind = keyof ContentPack
 
@@ -69,6 +70,16 @@ function lookup<T extends { id: string }>(kind: Kind) {
   }
 }
 
+/** Is a definition of this kind with this id registered (by any pack)? */
+export function hasContent(kind: Kind, id: string): boolean {
+  return table(kind).has(id)
+}
+
+/** Registry lookups for packSchema's reference checks. */
+export const KNOWN_IDS = Object.fromEntries((Object.keys(WHAT) as Kind[]).map((k) => [k, (id: string) => hasContent(k, id)])) as {
+  [K in Kind]: (id: string) => boolean
+}
+
 export const ability = lookup<AbilityDef>('abilities')
 export const item = lookup<ItemDef>('items')
 export const enemy = lookup<EnemyDef>('enemies')
@@ -101,7 +112,7 @@ export function campaignHeroes(c: CampaignEntry): HeroDef[] {
 
 /** In-world date shown under the real calendar date. */
 export function dayLabel(c: Campaign, index: number) {
-  return { date: c.inWorldDate ? c.inWorldDate(index) : `Firstfrost ${index + 1}` }
+  return { date: inWorldDate(c, index) }
 }
 
 /** Default d10 loot table for hidden backpack icons (campaigns may override). */

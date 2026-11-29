@@ -3,14 +3,14 @@ import { CAMPAIGNS, expect, finishPage, openDesk, startCampaign, test } from './
 for (const { id, title } of CAMPAIGNS) {
   test(`start ${title} from New campaign`, async ({ page }) => {
     const packRequests: string[] = []
-    page.on('request', (r) => /\/assets\/.+\.js$/.test(r.url()) && packRequests.push(r.url()))
+    page.on('request', (r) => r.url().includes('/packs/') && packRequests.push(r.url()))
 
     await openDesk(page)
-    // Packs are lazy: this one is not downloaded until it is needed.
-    expect(packRequests.filter((u) => u.includes(`/${id}-`))).toEqual([])
+    // Packs are lazy JSON (packs/<id>/<hash>.json): this one is not downloaded until it is needed.
+    expect(packRequests.filter((u) => u.includes(`/packs/${id}/`))).toEqual([])
     await startCampaign(page, title)
 
-    expect(packRequests.filter((u) => u.includes(`/${id}-`)).length).toBeGreaterThan(0)
+    expect(packRequests.filter((u) => new RegExp(`/packs/${id}/[0-9a-f]{12}\\.json$`).test(u)).length).toBeGreaterThan(0)
     const tab = page.getByRole('tab', { name: new RegExp(title) })
     await expect(tab).toHaveAttribute('aria-selected', 'true')
     // The desk shows a page: a title, story text and something to choose.

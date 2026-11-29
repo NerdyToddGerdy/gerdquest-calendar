@@ -1,6 +1,7 @@
+import { createHash } from 'node:crypto'
 import { resolve } from 'node:path'
 import react from '@vitejs/plugin-react'
-import type { Plugin } from 'vite'
+import { runnerImport, type Plugin } from 'vite'
 import { configDefaults, defineConfig } from 'vitest/config'
 
 // Where the site lives. Used for absolute URLs that cannot be relative
@@ -31,13 +32,45 @@ function sitePlugin(command: string): Plugin {
   }
 }
 
+// Campaign packs as data (issue #90). A build writes every bundled campaign
+// pack to packs/<id>/<hash>.json, and the app fetches those (see
+// src/campaignPacks.ts) instead of importing pages as JS. The hash is of the
+// whole file, so a pack's URL changes whenever any of it does and can be
+// cached forever. __PACK_FILES__ tells the app each pack's file name, and
+// __PACKS_AS_JSON__ is false in dev and tests, which import packs from source.
+async function bundledPacks(): Promise<{ id: string; file: string; json: string }[]> {
+  const { module } = await runnerImport<{ ALL_PACKS: { id: string }[] }>('./packages/engine/src/content/allPacks.ts', {
+    configFile: false,
+    logLevel: 'silent',
+  })
+  return module.ALL_PACKS.map((c) => {
+    const json = JSON.stringify(c)
+    return { id: c.id, file: `${createHash('sha256').update(json).digest('hex').slice(0, 12)}.json`, json }
+  })
+}
+
+function packsPlugin(packs: { id: string; file: string; json: string }[]): Plugin {
+  return {
+    name: 'gerdquest-packs',
+    generateBundle() {
+      for (const p of packs) this.emitFile({ type: 'asset', fileName: `packs/${p.id}/${p.file}`, source: p.json })
+    },
+  }
+}
+
 // https://vite.dev/config/
 // Builds use relative asset paths so the game works from a sub-path
 // such as GitHub Pages (https://<user>.github.io/gerdquest-calendar/).
 // Pages: index.html (landing), play/index.html (the game), 404.html.
-export default defineConfig(({ command }) => ({
+export default defineConfig(async ({ command }) => {
+  const packs = command === 'build' ? await bundledPacks() : []
+  return {
   base: command === 'build' ? './' : '/',
-  plugins: [react(), sitePlugin(command)],
+  define: {
+    __PACKS_AS_JSON__: JSON.stringify(command === 'build'),
+    __PACK_FILES__: JSON.stringify(Object.fromEntries(packs.map((p) => [p.id, p.file]))),
+  },
+  plugins: [react(), sitePlugin(command), packsPlugin(packs)],
   build: {
     rollupOptions: {
       input: {
@@ -50,4 +83,5 @@ export default defineConfig(({ command }) => ({
     },
   },
   test: { setupFiles: ['./tests/setup.ts'], exclude: [...configDefaults.exclude, 'tests/e2e/**', 'infra/**'] },
-}))
+  }
+})

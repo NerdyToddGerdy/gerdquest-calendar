@@ -1,6 +1,7 @@
 // The Ember Road across the whole year: calendar shape, content integrity,
 // and a seeded playthrough with every hero.
 import { describe, expect, it } from 'vitest'
+import { inWorldDate } from '@questender/engine/inWorldDate'
 import { addDays, weekday } from '@questender/engine/calendar'
 import { authoredDate, campaign, pageSpan } from '@questender/engine/campaign'
 import { ability, enemy, heroDef, item, member } from '@questender/engine/content'
@@ -58,9 +59,9 @@ describe('Ember Road year: calendar shape', () => {
   })
 
   it('in-world dates follow the northern months', () => {
-    expect(er.inWorldDate!(0)).toBe('Hearthmoon 1–2')
+    expect(inWorldDate(er, 0)).toBe('Hearthmoon 1–2')
     const lastFeb = er.pages.findIndex((p) => p.month === 3) - 1
-    expect(er.inWorldDate!(lastFeb)).toMatch(/^Deepsnow /)
+    expect(inWorldDate(er, lastFeb)).toMatch(/^Deepsnow /)
   })
 })
 

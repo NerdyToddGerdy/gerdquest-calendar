@@ -2,7 +2,7 @@
 // the engine, then render. The engine and the reducer stay synchronous.
 import { useEffect, useState } from 'react'
 import { isCampaignLoaded, loadCampaigns } from '@questender/engine/campaign'
-import '@questender/engine/content/bundled'
+import './campaignPacks'
 
 export interface PackStatus {
   /** Every requested pack is registered, so engine lookups are safe. */

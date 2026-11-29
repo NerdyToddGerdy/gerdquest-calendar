@@ -16,7 +16,7 @@ const PAGES = withOpenings(DRAFT_PAGES, OPENINGS)
 export const halcyon: Campaign = {
   ...HALCYON_ENTRY,
   pages: PAGES,
-  inWorldDate: (i) => `Ring-cycle ${412 + i}`,
+  calendar: { kind: 'count', prefix: 'Ring-cycle', start: 412 },
   content: {
     heroes: HEROES,
     abilities: ABILITIES,

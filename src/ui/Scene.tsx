@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react'
 import type { HiddenIcon, Scene as SceneKind } from '@questender/engine/types'
-import { EMBER_SKIES, EMBER_ART } from './scenes/emberroad'
-import { STARWAKE_SKIES, STARWAKE_ART } from './scenes/starwake'
-import { VERDANT_SKIES, VERDANT_ART } from './scenes/verdant'
-import { SANTA_SKIES, SANTA_ART } from './scenes/santa'
+import { drawableScene, SKIES } from './sceneSkies'
+import { EMBER_ART } from './scenes/emberroad'
+import { STARWAKE_ART } from './scenes/starwake'
+import { VERDANT_ART } from './scenes/verdant'
+import { SANTA_ART } from './scenes/santa'
 import { SceneActor } from './Portrait'
 
 interface Props {
@@ -16,29 +17,14 @@ interface Props {
   actors?: { hero?: string; foe?: string }
 }
 
-const SKIES: Record<SceneKind, [string, string]> = {
-  ...EMBER_SKIES,
-  ...STARWAKE_SKIES,
-  ...VERDANT_SKIES,
-  ...SANTA_SKIES,
-  harbor: ['#1d3149', '#7b6a62'],
-  tower: ['#22324a', '#c08a52'],
-  cellar: ['#14110f', '#3a2d24'],
-  depths: ['#07090c', '#1a2027'],
-  seacave: ['#071a22', '#1e4a52'],
-  inn: ['#2a1a12', '#7a4a26'],
-  station: ['#101826', '#2c3b52'],
-  bridge: ['#0b1220', '#1b2a3a'],
-  space: ['#03040a', '#0d1430'],
-  wreck: ['#0a0c10', '#2a2320'],
-}
 
 /**
  * Procedural scene art, drawn in SVG so the game ships with no image assets.
  * The art is decorative (aria-hidden): the day's text already describes the
  * place. Hidden finds are real buttons, so keyboard users can tab to them.
  */
-export function Scene({ scene, icons, found, disabled, onFind, actors }: Props) {
+export function Scene({ scene: asked, icons, found, disabled, onFind, actors }: Props) {
+  const scene = drawableScene(asked)
   const [top, bottom] = SKIES[scene]
   return (
     <div className="scene">

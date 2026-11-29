@@ -1,32 +1,18 @@
 // The bundled free campaigns, registered with the engine at runtime.
 //
 // Importing this module registers the shared base content and every bundled
-// campaign's small catalog entry, and says how to fetch each campaign's pack
-// (its pages and own content) with a dynamic import(), so bundlers emit one
-// chunk per campaign. Nothing here loads a pack: call loadCampaign(id) first.
-import { registerCampaignLoader, registerCatalog } from '../engine/campaign'
-import { registerContent } from '../engine/content'
-import type { CampaignEntry } from '../engine/types'
-import { ABILITIES } from './abilities'
-import { ENEMIES } from './enemies'
-import { HEROES } from './heroes'
-import { ITEMS } from './items'
-import { MEMBERS } from './members'
-import { BRIGHTWATCH_ENTRY } from './campaigns/brightwatch/meta'
-import { EMBER_ROAD_ENTRY } from './campaigns/emberroad/meta'
-import { HALCYON_ENTRY } from './campaigns/halcyon/meta'
-import { STARWAKE_ENTRY } from './campaigns/starwake/meta'
-import { VERDANT_ENTRY } from './campaigns/verdant/meta'
-import { SANTA_ENTRY } from './campaigns/santa/meta'
+// campaign's catalog entry (catalog.ts), and says how to fetch each pack with a
+// dynamic import() (packs.ts). Nothing here loads a pack: call loadCampaign(id)
+// first. The web app's production build fetches the same packs as JSON instead
+// (src/campaignPacks.ts).
+import { registerCampaignLoader } from '../engine/campaign'
+import { BUNDLED_CATALOG } from './catalog'
+import { BUNDLED_PACKS } from './packs'
 
-/** Every bundled campaign's catalog entry, in menu order. Add new campaigns here. */
-export const BUNDLED_CATALOG: CampaignEntry[] = [BRIGHTWATCH_ENTRY, EMBER_ROAD_ENTRY, HALCYON_ENTRY, STARWAKE_ENTRY, VERDANT_ENTRY, SANTA_ENTRY]
+export { BUNDLED_CATALOG }
 
-registerContent('base', { abilities: ABILITIES, enemies: ENEMIES, heroes: HEROES, items: ITEMS, members: MEMBERS })
-for (const e of BUNDLED_CATALOG) registerCatalog(e)
-registerCampaignLoader('brightwatch', () => import('./campaigns/brightwatch').then((m) => m.brightwatch))
-registerCampaignLoader('emberroad', () => import('./campaigns/emberroad').then((m) => m.emberRoad))
-registerCampaignLoader('halcyon', () => import('./campaigns/halcyon').then((m) => m.halcyon))
-registerCampaignLoader('starwake', () => import('./campaigns/starwake').then((m) => m.starwake))
-registerCampaignLoader('verdant', () => import('./campaigns/verdant').then((m) => m.verdant))
-registerCampaignLoader('santa', () => import('./campaigns/santa').then((m) => m.santa))
+for (const e of BUNDLED_CATALOG) {
+  const load = BUNDLED_PACKS[e.id]
+  if (!load) throw new Error(`No bundled pack for catalog entry ${e.id}`)
+  registerCampaignLoader(e.id, load)
+}

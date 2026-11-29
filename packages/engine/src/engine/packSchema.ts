@@ -1,0 +1,279 @@
+// Runtime schema for a campaign pack (the full Campaign: catalog entry, pages
+// and content), so a pack that arrives as JSON (built to dist/packs, or later
+// fetched from storage) is checked before the engine sees it.
+//
+// Bundled packs are also checked by tsc; this catches what tsc can't: a
+// hand-edited or stale JSON file, a typo'd field, or a page that names an
+// enemy, item or hero no pack defines. Objects are strict, so an unknown key
+// (a misspelt field) fails rather than being silently ignored.
+import { z } from 'zod'
+import type { Campaign, ContentPack } from './types'
+
+const trait = z.enum(['str', 'dex', 'con', 'int', 'wis', 'cha'])
+const statKey = z.enum(['str', 'dex', 'con', 'int', 'wis', 'cha', 'atk', 'def', 'dmg', 'maxHp', 'roll'])
+const gearSlot = z.enum(['head', 'body', 'hands', 'feet', 'trinket'])
+const slotKind = z.enum(['check', 'attack', 'damage', 'defense', 'aim', 'evasion'])
+const poolId = z.enum(['spell', 'chi', 'charges', 'surge'])
+const suit = z.enum(['hearts', 'diamonds', 'clubs', 'spades'])
+const compartment = z.enum(['drive', 'helm', 'sickbay', 'guns', 'bunks', 'hold'])
+const int = z.number().int()
+const text = z.string()
+const id = z.string().min(1)
+const partial = <K extends z.ZodEnum>(k: K) => z.partialRecord(k, z.number())
+
+// ---------- content definitions ----------
+
+const abilityBase = { id, name: text, text, cost: z.strictObject({ pool: poolId, amount: int }).optional() }
+const per = z.enum(['page', 'rest'])
+const ability = z.discriminatedUnion('kind', [
+  z.strictObject({ ...abilityBase, kind: z.literal('passive'), bonus: int, tags: z.array(z.string()) }),
+  z.strictObject({ ...abilityBase, kind: z.literal('reroll'), per, uses: int }),
+  z.strictObject({ ...abilityBase, kind: z.literal('addDie'), per, uses: int, die: int, slots: z.array(slotKind) }),
+  z.strictObject({ ...abilityBase, kind: z.literal('heal'), per, uses: int, die: int, bonus: int }),
+])
+
+const itemBase = { id, name: text, text, price: int }
+const item = z.discriminatedUnion('kind', [
+  z.strictObject({ ...itemBase, kind: z.literal('heal'), die: int, bonus: int }),
+  z.strictObject({ ...itemBase, kind: z.literal('slotDie'), die: int, slots: z.array(slotKind) }),
+  z.strictObject({ ...itemBase, kind: z.literal('pageBonus'), stat: statKey, amount: int, die: int.optional() }),
+  z.strictObject({ ...itemBase, kind: z.literal('boon') }),
+  z.strictObject({ ...itemBase, kind: z.literal('ration') }),
+  z.strictObject({ ...itemBase, kind: z.literal('cure') }),
+  z.strictObject({ ...itemBase, kind: z.literal('gear'), slot: gearSlot, bonus: partial(statKey), magical: z.boolean().optional() }),
+  z.strictObject({ ...itemBase, kind: z.literal('upgrade'), bonus: partial(statKey), stackMax: int, tags: z.array(z.string()).optional() }),
+])
+
+const levelSpec = z.strictObject({
+  maxHp: int,
+  atk: int.optional(),
+  def: int.optional(),
+  dmgDie: int.optional(),
+  traits: partial(trait).optional(),
+  ability: z.string().optional(),
+  pools: partial(poolId).optional(),
+})
+
+const hero = z.strictObject({
+  id,
+  name: text,
+  title: text,
+  blurb: text,
+  color: text,
+  traits: z.record(trait, int),
+  maxHp: int,
+  atk: int,
+  def: int,
+  dmgDie: int,
+  weapon: text,
+  glint: int,
+  abilities: z.array(z.string()),
+  levels: z.record(z.string().regex(/^\d+$/), levelSpec),
+  pools: partial(poolId).optional(),
+})
+
+const memberEffect = z.discriminatedUnion('type', [
+  z.strictObject({ type: z.literal('slotBonus'), slots: z.array(slotKind), amount: int }),
+  z.strictObject({ type: z.literal('heal'), amount: int }),
+])
+const member = z.strictObject({
+  id,
+  name: text,
+  kind: z.enum(['critter', 'bug']),
+  maxHp: int,
+  fee: int,
+  text,
+  abilities: z.array(z.strictObject({ name: text, suits: z.array(suit), target: int, effect: memberEffect })),
+  follower: z.strictObject({ upkeep: int, grants: z.array(z.string()) }).optional(),
+})
+
+const enemy = z.strictObject({ id, name: text, text, ac: int, toughness: int, hits: int, dmg: int })
+
+const shipStats = z.strictObject({ aim: int.optional(), evasion: int.optional(), shield: int.optional(), integrity: int.optional() })
+const ship = z.strictObject({ id, name: text, text, aim: int, evasion: int, shield: int, integrity: int })
+const crew = z.strictObject({ id, name: text, text, fee: int, bonus: shipStats })
+const upgrade = z.strictObject({ id, name: text, text, price: int, compartment, bonus: shipStats })
+const craft = z.strictObject({ id, name: text, text, evade: int, aim: int, dmg: int, reduced: int })
+
+const contentPack = z.strictObject({
+  heroes: z.array(hero).optional(),
+  abilities: z.array(ability).optional(),
+  items: z.array(item).optional(),
+  enemies: z.array(enemy).optional(),
+  members: z.array(member).optional(),
+  ships: z.array(ship).optional(),
+  crew: z.array(crew).optional(),
+  upgrades: z.array(upgrade).optional(),
+  craft: z.array(craft).optional(),
+})
+
+// ---------- pages ----------
+
+const effect = z.discriminatedUnion('type', [
+  z.strictObject({ type: z.literal('damage'), amount: int }),
+  z.strictObject({ type: z.literal('heal'), amount: int }),
+  z.strictObject({ type: z.literal('glint'), amount: int }),
+  z.strictObject({ type: z.literal('virtue'), amount: int }),
+  z.strictObject({ type: z.literal('item'), id, qty: int.optional() }),
+  z.strictObject({ type: z.literal('condition'), poisoned: z.boolean().optional(), cursed: z.boolean().optional() }),
+  z.strictObject({ type: z.literal('pageBonus'), stat: statKey, amount: int }),
+  z.strictObject({ type: z.literal('travel'), rations: int }),
+  z.strictObject({ type: z.literal('levelUp') }),
+  z.strictObject({ type: z.literal('boon') }),
+  z.strictObject({ type: z.literal('setHero'), heroId: id, carry: z.array(z.enum(['glint', 'inventory', 'gear'])).optional() }),
+  z.strictObject({ type: z.literal('ship'), give: z.string().optional(), parts: int.optional(), repair: int.optional() }),
+  z.strictObject({ type: z.literal('legacy'), id }),
+  z.strictObject({ type: z.literal('flag'), id }),
+])
+const effects = z.array(effect).optional()
+
+const band = z.strictObject({ min: int.optional(), max: int.optional(), text, effects })
+const option = z.strictObject({
+  label: text,
+  check: z.strictObject({ trait, tags: z.array(z.string()).optional() }).optional(),
+  bands: z.array(band).optional(),
+  result: text.optional(),
+  effects,
+  requires: z.string().optional(),
+})
+const step = z.strictObject({ title: text.optional(), options: z.array(option).min(1) })
+const fight = { rounds: int, intro: text, winText: text, loseText: text, win: effects, lose: effects }
+
+const day = z.strictObject({
+  id,
+  title: text,
+  // Any scene name: an unknown one is drawn with a generic background.
+  scene: z.string().min(1),
+  text,
+  note: text.optional(),
+  steps: z.array(step),
+  anyOrder: z.boolean().optional(),
+  combat: z.strictObject({ enemies: z.array(id).min(1), ...fight }).optional(),
+  dogfight: z.strictObject({ craft: z.array(id).min(1), ...fight }).optional(),
+  icons: z.array(z.strictObject({ kind: z.enum(['pickpocket', 'loot']), x: z.number(), y: z.number() })).optional(),
+  shop: z.strictObject({ items: z.array(z.strictObject({ id, price: int })), hires: z.array(id).optional() }).optional(),
+  dock: z
+    .strictObject({ crew: z.array(id).optional(), upgrades: z.array(z.strictObject({ id, price: int })).optional(), partsPrice: int.optional() })
+    .optional(),
+  rest: z.boolean().optional(),
+  month: int.min(1).max(12).optional(),
+  day: int.min(1).max(31).optional(),
+  span: int.min(1).optional(),
+  opening: z.array(z.strictObject({ text: text.min(1), if: z.string().min(1).optional() })).min(1).optional(),
+})
+
+const calendar = z.discriminatedUnion('kind', [
+  z.strictObject({ kind: z.literal('months'), months: z.array(z.string().min(1)).length(12) }),
+  z.strictObject({ kind: z.literal('doors'), last: z.string().min(1).optional() }),
+  z.strictObject({ kind: z.literal('count'), prefix: z.string().min(1), start: int }),
+])
+
+/** The schema for a whole pack: catalog entry fields, pages, content, calendar and legacy marks. */
+export const packSchema = z.strictObject({
+  id: z.string().regex(/^[a-z0-9-]+$/, 'lower-case letters, digits and dashes'),
+  title: text.min(1),
+  blurb: text,
+  authoredYear: int,
+  rulesetId: z.enum(['classic', 'frontier', 'modern']),
+  pageCount: int.min(1),
+  chaptersWritten: int.optional(),
+  chaptersPlanned: int.optional(),
+  firstDate: z.iso.date(),
+  heroIds: z.array(id).min(1).optional(),
+  startHero: id.optional(),
+  startItems: z.record(z.string(), int).optional(),
+  lootTable: z.array(id).optional(),
+  prologuePages: int.min(0).optional(),
+  season: z.strictObject({ month: int.min(1).max(12), label: text.min(1) }).optional(),
+  version: z.string().optional(),
+  pages: z.array(day).min(1),
+  content: contentPack.optional(),
+  calendar: calendar.optional(),
+  legacy: z.array(z.strictObject({ id, chapter: int, name: text, text })).optional(),
+})
+
+export class PackError extends Error {
+  readonly campaignId: string
+  readonly problems: string[]
+  constructor(campaignId: string, problems: string[]) {
+    const shown = problems.slice(0, 8).join('\n  ')
+    const more = problems.length > 8 ? `\n  …and ${problems.length - 8} more` : ''
+    super(`Campaign pack "${campaignId}" is invalid:\n  ${shown}${more}`)
+    this.name = 'PackError'
+    this.campaignId = campaignId
+    this.problems = problems
+  }
+}
+
+/**
+ * Ids a pack's pages may refer to besides its own: the shared base content,
+ * and anything else already registered.
+ */
+export type KnownIds = { [K in keyof ContentPack]-?: (id: string) => boolean }
+
+/**
+ * Check every id a pack's pages refer to (enemies, items, heroes, crew…)
+ * against the pack's own content plus `known` (the registry).
+ */
+export function referenceProblems(c: Campaign, known: KnownIds): string[] {
+  const own = Object.fromEntries(
+    (Object.keys(known) as (keyof ContentPack)[]).map((k) => [k, new Set(((c.content?.[k] ?? []) as { id: string }[]).map((x) => x.id))]),
+  ) as Record<keyof ContentPack, Set<string>>
+  const what: Record<keyof ContentPack, string> = {
+    heroes: 'hero', abilities: 'ability', items: 'item', enemies: 'enemy', members: 'party member',
+    ships: 'ship', crew: 'crew member', upgrades: 'ship upgrade', craft: 'enemy craft',
+  }
+  const out: string[] = []
+  const need = (kind: keyof ContentPack, ref: string, where: string) => {
+    if (!own[kind].has(ref) && !known[kind](ref)) out.push(`${where}: unknown ${what[kind]} "${ref}"`)
+  }
+  for (const h of c.heroIds ?? []) need('heroes', h, 'heroIds')
+  if (c.startHero) need('heroes', c.startHero, 'startHero')
+  for (const i of Object.keys(c.startItems ?? {})) need('items', i, 'startItems')
+  for (const h of c.content?.heroes ?? []) for (const a of h.abilities) need('abilities', a, `hero ${h.id}`)
+  for (const h of c.content?.heroes ?? []) for (const l of Object.values(h.levels)) if (l.ability) need('abilities', l.ability, `hero ${h.id} levels`)
+  for (const m of c.content?.members ?? []) for (const a of m.follower?.grants ?? []) need('abilities', a, `member ${m.id}`)
+  const seen = new Set<string>()
+  c.pages.forEach((p, i) => {
+    const at = `page ${i + 1} (${p.id})`
+    if (seen.has(p.id)) out.push(`${at}: duplicate page id`)
+    seen.add(p.id)
+    const fx = [
+      ...p.steps.flatMap((s) => s.options.flatMap((o) => [...(o.effects ?? []), ...(o.bands ?? []).flatMap((b) => b.effects ?? [])])),
+      ...(p.combat?.win ?? []),
+      ...(p.combat?.lose ?? []),
+      ...(p.dogfight?.win ?? []),
+      ...(p.dogfight?.lose ?? []),
+    ]
+    for (const e of fx) {
+      if (e.type === 'item') need('items', e.id, at)
+      if (e.type === 'setHero') need('heroes', e.heroId, at)
+      if (e.type === 'ship' && e.give) need('ships', e.give, at)
+    }
+    for (const e of p.combat?.enemies ?? []) need('enemies', e, at)
+    for (const k of p.dogfight?.craft ?? []) need('craft', k, at)
+    for (const s of p.shop?.items ?? []) need('items', s.id, `${at} shop`)
+    for (const h of p.shop?.hires ?? []) need('members', h, `${at} shop`)
+    for (const k of p.dock?.crew ?? []) need('crew', k, `${at} dock`)
+    for (const u of p.dock?.upgrades ?? []) need('upgrades', u.id, `${at} dock`)
+  })
+  if (c.pageCount !== c.pages.length) out.push(`pageCount is ${c.pageCount} but the pack has ${c.pages.length} pages`)
+  return out
+}
+
+/**
+ * Validate an untrusted pack (e.g. parsed JSON). Returns it typed as a
+ * Campaign, or throws a PackError listing every problem with its path.
+ */
+export function parsePack(data: unknown, known: KnownIds, expectedId?: string): Campaign {
+  const fallbackId = (data as { id?: unknown } | null)?.id
+  const cid = expectedId ?? (typeof fallbackId === 'string' ? fallbackId : '?')
+  const r = packSchema.safeParse(data)
+  if (!r.success) throw new PackError(cid, r.error.issues.map((i) => `${i.path.join('.') || '(root)'}: ${i.message}`))
+  // Keep the original object (not zod's copy) so content identity and key order are untouched.
+  const c = data as Campaign
+  const problems = referenceProblems(c, known)
+  if (expectedId && c.id !== expectedId) problems.unshift(`id is "${c.id}", expected "${expectedId}"`)
+  if (problems.length) throw new PackError(cid, problems)
+  return c
+}

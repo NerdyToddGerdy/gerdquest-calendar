@@ -6,7 +6,7 @@
 // same weekday as the campaign's first page. Every page then shifts by the
 // same number of days, so weekdays, weekend pages and the Sunday lottery all
 // line up with the real calendar — no need to wait for January.
-import { registerContent } from './content'
+import { KNOWN_IDS, registerContent } from './content'
 import { addDays, daysBetween, parseISO, toISO, weekday, type ISODate } from './calendar'
 import { packVersion } from './packVersion'
 import { rulesFor } from './ruleset'
@@ -14,7 +14,7 @@ import type { Campaign, CampaignEntry, Day } from './types'
 
 const entries = new Map<string, CampaignEntry>()
 const loaded = new Map<string, Campaign>()
-const loaders = new Map<string, () => Promise<Campaign>>()
+const loaders = new Map<string, () => Promise<unknown>>()
 const inFlight = new Map<string, Promise<Campaign>>()
 const versions = new Map<string, string>()
 
@@ -50,14 +50,19 @@ export function contentVersion(id: string): string {
   return versions.get(id) ?? ''
 }
 
-/** Say how to fetch a campaign's pack later. The loader may import() it. */
-export function registerCampaignLoader(id: string, loader: () => Promise<Campaign>): void {
+/**
+ * Say how to fetch a campaign's pack later. The loader may import() it, or
+ * fetch JSON: whatever it returns is validated (see packSchema.ts) before it
+ * is registered, so it can be untrusted data.
+ */
+export function registerCampaignLoader(id: string, loader: () => Promise<unknown>): void {
   loaders.set(id, loader)
 }
 
 /**
- * Fetch a campaign's pack (if it isn't loaded yet) and register it. Concurrent
- * calls share one fetch; a failed fetch can be retried by calling again.
+ * Fetch a campaign's pack (if it isn't loaded yet), validate it and register
+ * it. Concurrent calls share one fetch; a failed fetch can be retried by
+ * calling again. An invalid pack rejects with a PackError listing its problems.
  */
 export function loadCampaign(id: string): Promise<Campaign> {
   const done = loaded.get(id)
@@ -66,8 +71,10 @@ export function loadCampaign(id: string): Promise<Campaign> {
   if (running) return running
   const loader = loaders.get(id)
   if (!loader) return Promise.reject(new Error(`Unknown campaign: ${id}`))
-  const p = loader()
-    .then((c) => {
+  // The schema (and zod) is imported only when a pack loads, keeping it off the first page load.
+  const p = Promise.all([loader(), import('./packSchema')])
+    .then(([data, { parsePack }]) => {
+      const c = parsePack(data, KNOWN_IDS, id)
       registerCampaign(c)
       return c
     })
