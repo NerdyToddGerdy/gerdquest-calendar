@@ -8,7 +8,7 @@
 // line up with the real calendar — no need to wait for January.
 import { KNOWN_IDS, registerContent } from './content'
 import { addDays, daysBetween, parseISO, toISO, weekday, type ISODate } from './calendar'
-import { isManifest, isStub, monthsThrough, type MonthRef, type PackManifest } from './packChunks'
+import { isManifest, isStub, monthsThrough, type MonthChunk, type MonthRef, type PackManifest } from './packChunks'
 import { packVersion } from './packVersion'
 import { rulesFor } from './ruleset'
 import type { Campaign, CampaignEntry, Day } from './types'
@@ -119,7 +119,11 @@ function loadMonth(id: string, ref: MonthRef): Promise<void> {
   const p = Promise.all([fetchMonth(id, ref), import('./packSchema')])
     .then(([data, { parseMonth }]) => {
       // Applied synchronously against the latest object, so months landing together never undo each other.
-      loaded.set(id, parseMonth(data, campaign(id), ref, KNOWN_IDS))
+      const next = parseMonth(data, campaign(id), ref, KNOWN_IDS)
+      // Foes first met this month register now (their ids were checked against the registry above).
+      const more = (data as MonthChunk).content
+      if (more) registerContent(`${id}#m${ref.month}`, more)
+      loaded.set(id, next)
       monthsIn.get(id)!.add(ref.first)
     })
     .finally(() => monthsInFlight.delete(key))

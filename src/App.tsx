@@ -17,6 +17,7 @@ import { useCampaignPacks } from './useCampaignPacks'
 import { loadProgress, saveProgress } from './progressStore'
 import { Toasts, type ToastItem } from './ui/Toasts'
 import { UpdatePrompt } from './ui/UpdatePrompt'
+import { MonthsNotice } from './ui/MonthsNotice'
 import { avatarName, borderName } from './ui/tokenNames'
 import type { ImportResult } from './ui/ImportDialog'
 import { ImportDialog, NewCampaign } from './ui/lazyScreens'
@@ -112,7 +113,12 @@ function Game() {
       retryMonths()
     }
     window.addEventListener('focus', onFocus)
-    return () => window.removeEventListener('focus', onFocus)
+    // Back online after a failed download: try again straight away.
+    window.addEventListener('online', retryMonths)
+    return () => {
+      window.removeEventListener('focus', onFocus)
+      window.removeEventListener('online', retryMonths)
+    }
   }, [refreshToday, retryMonths])
 
   // Desk-wide progress: days played, achievements, weekly chests. Local to this device.
@@ -296,6 +302,7 @@ function Game() {
     <>
       {importOpen && <ImportDialog onImport={onImport} onClose={() => setImportOpen(false)} />}
       <Toasts items={toasts} onDismiss={(id) => setToasts((q) => q.filter((x) => x.id !== id))} />
+      <MonthsNotice error={months.error} onRetry={retryMonths} />
       {screen === 'new' ? (
         <NewCampaign
           today={today}

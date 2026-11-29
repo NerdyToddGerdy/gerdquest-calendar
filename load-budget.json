@@ -1,0 +1,32 @@
+{
+  "$comment": "Gzipped kB each page loads before it can show anything, and what opening a campaign downloads. Checked in CI by scripts/load-budget.mjs; raise a budget only on purpose, in the PR that needs it. Set 2026-11-29 at about 10% over the sizes then.",
+  "pages": {
+    "index.html": {
+      "js": 2,
+      "css": 4
+    },
+    "play/index.html": {
+      "js": 168,
+      "css": 17
+    }
+  },
+  "campaigns": {
+    "ids": [
+      "brightwatch",
+      "emberroad",
+      "halcyon",
+      "starwake",
+      "verdant",
+      "santa"
+    ],
+    "openKb": 22
+  },
+  "lighthouse": {
+    "$comment": "Mobile preset, simulated throttling; median of `runs` per page must reach its minimum. Set 2026-11-29 a few points under the scores then (landing 99-100, play 82-83).",
+    "runs": 3,
+    "pages": {
+      "": 90,
+      "play/": 78
+    }
+  }
+}

@@ -13,7 +13,7 @@
 import { authoredDate } from './campaign'
 import { parseISO } from './calendar'
 import { packVersion } from './packVersion'
-import type { Campaign, Day } from './types'
+import type { Campaign, CraftDef, Day, EnemyDef } from './types'
 
 /** One month file, as listed in the manifest. */
 export interface MonthRef {
@@ -38,12 +38,23 @@ export type PackManifest = Omit<Campaign, 'pages'> & {
   months: MonthRef[]
 }
 
-/** One month's page bodies. */
+/**
+ * Definitions a month brings with it: enemies and enemy craft whose first
+ * fight is in this month, so late bosses' names and text stay out of the
+ * manifest until their month arrives.
+ */
+export interface MonthContent {
+  enemies?: EnemyDef[]
+  craft?: CraftDef[]
+}
+
+/** One month's page bodies (and the foes first met in it). */
 export interface MonthChunk {
   campaignId: string
   month: number
   first: number
   pages: Day[]
+  content?: MonthContent
 }
 
 const STUBS = new WeakSet<Day>()
@@ -81,15 +92,39 @@ export function splitPack(c: Campaign, fileFor: (chunk: MonthChunk) => string): 
       chunks.push({ ref: { month, first: i, count: 0, file: '' }, chunk: { campaignId: c.id, month, first: i, pages: [p] } })
     }
   })
-  for (const x of chunks) {
-    x.ref.count = x.chunk.pages.length
-    x.ref.file = fileFor(x.chunk)
+  for (const x of chunks) x.ref.count = x.chunk.pages.length
+  // Foes first fought after the opening month travel with that month, not the manifest.
+  const firstChunk = new Map<string, number>()
+  chunks.forEach((x, k) => {
+    for (const p of x.chunk.pages) for (const ref of [...(p.combat?.enemies ?? []), ...(p.dogfight?.craft ?? [])]) if (!firstChunk.has(ref)) firstChunk.set(ref, k)
+  })
+  const later = (d: { id: string }) => (firstChunk.get(d.id) ?? 0) > 0
+  const content = rest.content && { ...rest.content }
+  for (const kind of ['enemies', 'craft'] as const) {
+    const defs = content?.[kind]
+    if (!content || !defs) continue
+    for (const d of defs.filter(later)) {
+      const chunk = chunks[firstChunk.get(d.id)!]!.chunk
+      const into = (chunk.content ??= {})
+      ;((into[kind] ??= []) as { id: string }[]).push(d)
+    }
+    content[kind] = defs.filter((d) => !later(d)) as never
   }
+  // Month files are named from their final contents.
+  for (const x of chunks) x.ref.file = fileFor(x.chunk)
   let lastFight = -1
   pages.forEach((p, i) => {
     if (p.combat) lastFight = i
   })
-  const manifest: PackManifest = { ...rest, format: 'monthly', stamp: packVersion(c), dates, lastFight, months: chunks.map((x) => x.ref) }
+  const manifest: PackManifest = {
+    ...rest,
+    ...(content ? { content } : {}),
+    format: 'monthly',
+    stamp: packVersion(c),
+    dates,
+    lastFight,
+    months: chunks.map((x) => x.ref),
+  }
   return { manifest, chunks }
 }
 
@@ -114,7 +149,12 @@ export function withMonth(c: Campaign, ref: MonthRef, chunk: MonthChunk): Campai
     }
     pages[at] = p
   })
-  return { ...c, pages }
+  const more = chunk.content
+  if (!more || (!more.enemies?.length && !more.craft?.length)) return { ...c, pages }
+  const content = { ...c.content }
+  if (more.enemies?.length) content.enemies = [...(content.enemies ?? []), ...more.enemies]
+  if (more.craft?.length) content.craft = [...(content.craft ?? []), ...more.craft]
+  return { ...c, pages, content }
 }
 
 /** Months (in the manifest) holding pages 0…index. */

@@ -1517,3 +1517,4 @@ fieldset.looks legend { font-family: var(--display); font-size: 1.1rem; padding:
 .recap { margin: 0 0 6px; font-size: 0.88rem; color: var(--muted); font-style: italic; }
 .recap-label { font-style: normal; font-weight: 600; font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; margin-right: 4px; color: var(--accent); }
 .narrative .page-opening { font-style: italic; }
+.months-notice { z-index: 209; }

@@ -5,6 +5,7 @@
 // does) and check that nothing changes for play or saves, and that a page whose
 // month hasn't arrived can't be shown or played.
 import { describe, expect, it, vi } from 'vitest'
+import { contentById } from './helpers/contentById'
 import { campaign, contentVersion, listCampaigns } from '@questender/engine/campaign'
 import { isBossPage } from '@questender/engine/feats'
 import { monthlyPackFiles, type PackFile } from '@questender/engine/content/monthlyPacks'
@@ -44,7 +45,7 @@ describe('splitting a pack into months', () => {
       let a = fromManifest(m)
       for (const ref of m.months) a = withMonth(a, ref, JSON.parse(fileAt(c.id, ref.file).json) as MonthChunk)
       const { lastFight, ...rest } = a
-      expect(rest).toEqual(JSON.parse(JSON.stringify(c)))
+      expect(contentById(rest)).toEqual(contentById(JSON.parse(JSON.stringify(c))))
       // The boss check gives the same answer from the manifest's lastFight as from the full pages.
       c.pages.forEach((_, i) => expect(isBossPage({ pages: c.pages, lastFight }, i), `page ${i}`).toBe(isBossPage(c, i)))
     })
@@ -190,5 +191,48 @@ describe('monthly file validation', () => {
     await expect(engine.loadCampaign('santa')).rejects.toThrow(/months cover 24 pages but the pack has 25/)
     engine.registerCampaignLoader('santa', () => Promise.resolve({ ...m, stmap: 'x' }), () => Promise.resolve(null))
     await expect(engine.loadCampaign('santa')).rejects.toThrow(/Unrecognized key: "stmap"/)
+  })
+})
+
+describe('late foes travel with their month', () => {
+  for (const c of listCampaigns()) {
+    it(`${c.id}: each enemy and craft is defined in the file of the month it is first fought in`, () => {
+      const m = manifestOf(c.id)
+      const chunks = m.months.map((ref) => JSON.parse(fileAt(c.id, ref.file).json) as MonthChunk)
+      const firstIn = new Map<string, number>()
+      chunks.forEach((ch, k) => {
+        for (const p of ch.pages) for (const r of [...(p.combat?.enemies ?? []), ...(p.dogfight?.craft ?? [])]) if (!firstIn.has(r)) firstIn.set(r, k)
+      })
+      const manifestJson = fileAt(c.id, built.manifests[c.id]!).json
+      for (const kind of ['enemies', 'craft'] as const) {
+        for (const d of c.content?.[kind] ?? []) {
+          const k = firstIn.get(d.id) ?? 0
+          const inManifest = (m.content?.[kind] ?? []).some((x) => x.id === d.id)
+          const holders = chunks.map((ch, i) => ((ch.content?.[kind] ?? []) as { id: string }[]).some((x) => x.id === d.id) ? i : -1).filter((i) => i >= 0)
+          if (k === 0) {
+            expect(inManifest, `${d.id} (first month) stays in the manifest`).toBe(true)
+            expect(holders).toEqual([])
+          } else {
+            expect(inManifest, `${d.id} is left out of the manifest`).toBe(false)
+            expect(holders, `${d.id} is in month file ${k} only`).toEqual([k])
+            // Its text, and its name unless something earlier uses it too, isn't in the manifest.
+            expect(manifestJson.includes(JSON.stringify(d.text)), `${d.id} text leaked`).toBe(false)
+          }
+        }
+      }
+    })
+  }
+
+  it('a later month registers its foes when it arrives, so its fights work', async () => {
+    const { engine } = await monthlyEngine()
+    const content = await import('@questender/engine/content')
+    const m = manifestOf('verdant')
+    const lastRef = m.months[m.months.length - 1]!
+    const late = (JSON.parse(fileAt('verdant', lastRef.file).json) as MonthChunk).content?.enemies ?? []
+    expect(late.length).toBeGreaterThan(0)
+    await engine.loadCampaign('verdant')
+    expect(() => content.enemy(late[0]!.id)).toThrow(/Unknown enemy/)
+    await engine.loadPagesThrough('verdant', lastRef.first)
+    expect(content.enemy(late[0]!.id).name).toBe(late[0]!.name)
   })
 })
