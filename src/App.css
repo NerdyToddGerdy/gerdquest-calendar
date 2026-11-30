@@ -1518,3 +1518,142 @@ fieldset.looks legend { font-family: var(--display); font-size: 1.1rem; padding:
 .recap-label { font-style: normal; font-weight: 600; font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; margin-right: 4px; color: var(--accent); }
 .narrative .page-opening { font-style: italic; }
 .months-notice { z-index: 209; }
+
+/* ---------- Hero dock (phones) ----------
+   On wider screens the dock is invisible scaffolding: the sheet sits in the
+   layout as before. On phones the hero lives in a bar locked to the bottom,
+   the token raised off its top edge with health drawn on its rim, and the
+   full sheet slides up beneath it on a tap. */
+.hero-dock, .dock-drawer, .dock-drawer-inner { display: contents; }
+.dock-bar, .dock-scrim { display: none; }
+
+@media (max-width: 600px) {
+  .hero-dock {
+    --dock-h: 64px;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 60;
+    display: flex;
+    flex-direction: column;
+    pointer-events: none;
+  }
+  .hero-dock > * { pointer-events: auto; }
+  .dock-scrim { display: block; position: fixed; inset: 0; z-index: -1; background: rgba(0, 0, 0, 0.55); }
+
+  .dock-bar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 84px minmax(0, 1fr);
+    align-items: end;
+    width: 100%;
+    min-height: var(--dock-h);
+    margin: 0;
+    padding: 6px 10px calc(8px + env(safe-area-inset-bottom));
+    border: 0;
+    border-top: 1px solid var(--line);
+    border-radius: 0;
+    background: var(--panel);
+    color: var(--text);
+    font: inherit;
+    text-align: center;
+    box-shadow: 0 -10px 24px -14px var(--shadow);
+    cursor: pointer;
+  }
+  .dock-bar:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
+  .dock-bar:hover:not(:disabled) { background: var(--panel); }
+
+  .dock-side { display: flex; gap: 4px; }
+  .dock-left { justify-content: space-evenly; }
+  .dock-right { justify-content: space-evenly; }
+  .dock-stat { display: flex; flex-direction: column; align-items: center; min-width: 0; }
+  .dock-stat b {
+    font-family: var(--display);
+    font-size: 1.45rem;
+    font-weight: 700;
+    line-height: 1;
+    font-variant-numeric: lining-nums tabular-nums;
+    white-space: nowrap;
+  }
+  .dock-stat small { margin-top: 3px; font-size: 0.68rem; color: var(--muted); white-space: nowrap; }
+  .hp-stat .of { font-size: 0.85rem; font-weight: 600; color: var(--muted); }
+  .hp-stat.mid b { color: #d9962b; }
+  .hp-stat.low b { color: var(--bad); }
+
+  /* The token, raised off the bar: its rim drains as the hero is hurt. */
+  .dock-center { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  .dock-token {
+    --hp: var(--good);
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 72px;
+    height: 72px;
+    margin-top: -34px;
+    border-radius: 50%;
+    background: var(--panel);
+    box-shadow: 0 -6px 14px -8px var(--shadow);
+  }
+  .dock-token.mid { --hp: #d9962b; }
+  .dock-token.low { --hp: var(--bad); }
+  .dock-ring { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+  .dock-ring circle { fill: none; stroke-width: 4.5; }
+  .dock-ring .track { stroke: var(--line); }
+  .dock-ring .fill { stroke: var(--hp); stroke-linecap: round; transition: stroke-dasharray 0.4s ease, stroke 0.4s; }
+  .dock-trouble {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--bad);
+    border: 2px solid var(--panel);
+  }
+  .dock-name {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    max-width: 84px;
+    font-family: var(--display);
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1.1;
+    color: var(--accent);
+  }
+  .dock-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .dock-chevron { flex: none; color: var(--muted); transition: transform 0.25s ease; }
+  .hero-dock.open .dock-chevron { transform: rotate(180deg); }
+
+  /* The full sheet, sliding up beneath the bar. */
+  .dock-drawer {
+    display: grid;
+    grid-template-rows: 0fr;
+    background: var(--panel);
+    transition: grid-template-rows 0.28s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  .hero-dock.open .dock-drawer { grid-template-rows: 1fr; }
+  .dock-drawer-inner { display: block; min-height: 0; overflow: hidden; visibility: hidden; transition: visibility 0s 0.28s; }
+  .hero-dock.open .dock-drawer-inner {
+    visibility: visible;
+    transition-delay: 0s;
+    max-height: min(70vh, calc(100dvh - 160px));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .hero-dock .sheet-wrap { position: static; }
+  .hero-dock .sheet { border: 0; border-radius: 0; padding: 14px 16px 20px; }
+  /* The bar already shows health and the headline numbers; the drawer starts with who the hero is. */
+  .hero-dock .sheet .hp, .hero-dock .sheet .stat-grid { display: none; }
+  /* The bar sits above the drawer, so its safe-area padding moves down with it. */
+  .hero-dock.open .dock-bar { padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+
+  /* Keep the page and toasts clear of the bar. */
+  .layout:has(.hero-dock) { padding-bottom: calc(var(--dock-pad, 104px) + env(safe-area-inset-bottom)); }
+  body:has(.hero-dock) .toast-region { bottom: calc(96px + env(safe-area-inset-bottom)); }
+}
+
+@media (max-width: 600px) and (prefers-reduced-motion: reduce) {
+  .dock-drawer, .dock-drawer-inner, .dock-chevron, .dock-ring .fill { transition: none; }
+}

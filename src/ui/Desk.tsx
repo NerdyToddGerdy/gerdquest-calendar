@@ -12,6 +12,8 @@ import { campColor } from './colors'
 import { DayView } from './DayView'
 import { turnPage } from './pageTurn'
 import { HeroSheet } from './HeroSheet'
+import { HeroDock } from './HeroDock'
+import { DEFAULT_BORDER } from '@questender/engine/tokens'
 import { Log } from './Log'
 import { revealTab } from './revealTab'
 import { TabStrip } from './TabStrip'
@@ -350,6 +352,7 @@ export function Desk(p: Props) {
             onExport={() => exportOne(active.state)}
             onNext={forward ? goForward : undefined}
             nextHint={forwardHint}
+            border={p.progress.token.border}
           />
         </>
       )}
@@ -391,10 +394,12 @@ interface PanelProps {
   onNext?: () => void
   /** Why › is unavailable, or a note about other campaigns. */
   nextHint?: string
+  /** The player's chosen token rim, worn by the hero's token in the phone dock. */
+  border?: string
 }
 
 /** One campaign's page for the viewed date, plus its hero sheet. */
-export function CampaignPanel({ slot, viewDate, today, dispatch, onDate, onDelete, onExport, onNext, nextHint }: PanelProps) {
+export function CampaignPanel({ slot, viewDate, today, dispatch, onDate, onDelete, onExport, onNext, nextHint, border = DEFAULT_BORDER }: PanelProps) {
   const [panel, setPanel] = useState<'page' | 'journal' | 'notes'>('page')
   const state = slot.state
   const c = campaign(state.campaignId)
@@ -487,9 +492,11 @@ export function CampaignPanel({ slot, viewDate, today, dispatch, onDate, onDelet
         {main}
       </div>
       {/* The sheet is only interactive on the page being played. */}
-      <fieldset className="sheet-wrap" disabled={view.kind !== 'play' || panel !== 'page'}>
-        <HeroSheet state={state} dispatch={dispatch} />
-      </fieldset>
+      <HeroDock state={state} border={border}>
+        <fieldset className="sheet-wrap" disabled={view.kind !== 'play' || panel !== 'page'}>
+          <HeroSheet state={state} dispatch={dispatch} />
+        </fieldset>
+      </HeroDock>
     </div>
   )
 }
