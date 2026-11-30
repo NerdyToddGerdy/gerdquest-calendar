@@ -17,12 +17,11 @@ import { DEFAULT_BORDER } from '@questender/engine/tokens'
 import { Log } from './Log'
 import { revealTab } from './revealTab'
 import { TabStrip } from './TabStrip'
-import { CalendarView, ExportDialog, Journal, Notes, Settings, Shelf, Tutorial } from './lazyScreens'
+import { CalendarView, Customize, ExportDialog, Journal, Notes, Settings, Shelf, Tutorial } from './lazyScreens'
 import { BackupNotice } from './BackupNotice'
 import type { Progress } from '@questender/engine/progress'
 import { styleAttrs } from './styleAttrs'
-import { Token, TokenPicker } from './Token'
-import { tokenLabel } from './tokenNames'
+import { TokenMenu } from './TokenMenu'
 import { recordExport } from '../deviceStorage'
 import { readDevOverride, writeDevOverride } from './today'
 
@@ -61,20 +60,20 @@ interface Props {
 export function Desk(p: Props) {
   const [mode, setMode] = useState<'day' | 'calendar' | 'shelf'>('day')
   const [calView, setCalView] = useState<CalView>('month')
-  const [settings, setSettings] = useState(false)
+  // The pop-out panels the token menu opens.
+  const [panel, setPanel] = useState<'customize' | 'settings' | null>(null)
   // In an event's month (e.g. December), until this year's run is on the desk.
   const festive = eventsToStart(p.today, p.slots.map((s) => s.state))[0]
-  const [tokenOpen, setTokenOpen] = useState(false)
   const [news, setNews] = useState(() => !seenLatest())
   const openSettings = () => {
-    setSettings(true)
+    setPanel('settings')
     markSeen()
     setNews(false)
   }
   const [exportedAt, setExportedAt] = useState(0)
   const [exporting, setExporting] = useState<{ title: string; name: string; payload: unknown } | null>(null)
   const exportAll = () => {
-    setSettings(false)
+    setPanel(null)
     setExporting({ title: 'Export all campaigns', name: 'all', payload: allPayload(p.slots.map((s) => s.state), p.today) })
   }
   const exportOne = (state: GameState) =>
@@ -187,39 +186,27 @@ export function Desk(p: Props) {
             </svg>
             <span className="new-label">New campaign</span>
           </button>
-          <button className="icon-btn settings-toggle" aria-label={news ? 'Settings (new updates)' : 'Settings'} title={news ? 'Settings · see what’s new' : 'Settings'} onClick={openSettings}>
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <circle cx="12" cy="12" r="8.6" strokeWidth="3" strokeDasharray="3 3.67" />
-              <circle cx="12" cy="12" r="6.6" />
-              <circle cx="12" cy="12" r="2.6" />
-            </svg>
-            {news && <span className="news-dot" aria-hidden="true" />}
-          </button>
-          <button className="icon-btn token-btn" aria-label={tokenLabel(p.progress.token.avatar, p.progress.token.border)} title="Your token" onClick={() => setTokenOpen(true)}>
-            <Token avatar={p.progress.token.avatar} border={p.progress.token.border} size={36} />
-          </button>
+          <TokenMenu token={p.progress.token} news={news} onCustomize={() => setPanel('customize')} onSettings={openSettings} />
         </div>
       </nav>
 
-      {tokenOpen && <TokenPicker progress={p.progress} onChoose={p.onToken} onClose={() => setTokenOpen(false)} />}
+      {panel === 'customize' && (
+        <Customize progress={p.progress} onToken={p.onToken} theme={p.theme} onTheme={p.onTheme} slots={p.slots} onDispatch={p.onDispatch} onClose={() => setPanel(null)} />
+      )}
 
       {exporting && <ExportDialog {...exporting} date={p.today} onExported={exported} onClose={() => setExporting(null)} />}
 
-      {settings && (
+      {panel === 'settings' && (
         <Settings
-          theme={p.theme}
-          onTheme={p.onTheme}
           sound={p.sound}
           onToggleSound={p.onToggleSound}
           campaigns={p.slots.length}
-          slots={p.slots}
-          onDispatch={p.onDispatch}
           onImport={() => {
-            setSettings(false)
+            setPanel(null)
             p.onImport()
           }}
           onExportAll={exportAll}
-          onClose={() => setSettings(false)}
+          onClose={() => setPanel(null)}
         />
       )}
 

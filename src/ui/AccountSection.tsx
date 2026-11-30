@@ -11,15 +11,16 @@ function syncText(s: SyncStatus): string {
 }
 
 /**
- * Settings → Account (#2): optional sign-in that backs up the desk and keeps
- * it the same on every device. Shown only where cloud saves are configured.
+ * Settings → Account (#2), while signed in: who, how sync is going, Sync now
+ * and Delete account. Signing in and out is in the token menu.
  */
 export function AccountSection() {
   const a = useAccount()
   const [busy, setBusy] = useState(false)
   const [confirmText, setConfirmText] = useState('')
   const [message, setMessage] = useState<string | null>(null)
-  if (!a.available) return null
+  // Signed out, sign-in is the last item of the token menu; this section is for the account itself.
+  if (!a.available || (a.email === null && !message)) return null
 
   const run = (job: () => Promise<unknown> | undefined, done?: string) => async () => {
     setBusy(true)
@@ -37,19 +38,7 @@ export function AccountSection() {
   return (
     <section className="settings-section account" aria-label="Account">
       <h3>Account</h3>
-      {a.email === null ? (
-        <>
-          <p className="muted small">Sign in to back up your campaigns, notes and progress, and to play them on any device. Without an account, everything stays in this browser, as it does now.</p>
-          <div className="row">
-            <button className="primary" disabled={busy} onClick={run(account.signIn)}>
-              Sign in or create an account
-            </button>
-          </div>
-          <p className="muted small">
-            <a href="../privacy.html#accounts">What an account keeps</a>
-          </p>
-        </>
-      ) : (
+      {a.email !== null && (
         <>
           <p className="small">
             Signed in{a.email ? ' as ' : ''}
@@ -59,9 +48,6 @@ export function AccountSection() {
           <div className="row">
             <button disabled={busy || a.sync.phase === 'syncing'} onClick={run(account.syncNow)}>
               Sync now
-            </button>
-            <button disabled={busy} onClick={run(account.signOut, 'Signed out. Your campaigns are still on this device.')}>
-              Sign out
             </button>
           </div>
           <details className="delete-account">

@@ -8,6 +8,8 @@ import type { GameState } from '@questender/engine/types'
 import { initialState, reduce } from '@questender/engine/state'
 import { CalendarView } from '../src/ui/CalendarView'
 import { Settings } from '../src/ui/Settings'
+import { Customize } from '../src/ui/Customize'
+import { emptyProgress } from '@questender/engine/progress'
 
 const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { version: string }
 const md = readFileSync(new URL('../CHANGELOG.md', import.meta.url), 'utf8')
@@ -36,32 +38,45 @@ describe('changelog', () => {
   })
 })
 
-describe('Settings menu', () => {
-  const html = (campaigns = 1, slots: { id: string; state: GameState }[] = []) =>
-    renderToStaticMarkup(<Settings theme="light" onTheme={() => {}} campaigns={campaigns} slots={slots} onDispatch={() => {}} onImport={() => {}} onExportAll={() => {}} onClose={() => {}} />)
+describe('Settings panel', () => {
+  const html = (campaigns = 1) => renderToStaticMarkup(<Settings sound onToggleSound={() => {}} campaigns={campaigns} onImport={() => {}} onExportAll={() => {}} onClose={() => {}} />)
 
-  it('offers appearance, import/export and what’s new', () => {
+  it('offers sound, import/export and what’s new, but no looks (those are in Customize)', () => {
     const out = html()
-    for (const label of ['System', 'Light', 'Dark', 'Export all campaigns', 'Import a save…', 'What’s new', `v${APP_VERSION}`]) expect(out).toContain(label)
-    expect(out).toMatch(/aria-checked="true"[^>]*>Light</)
+    for (const label of ['Dice sounds', 'Export all campaigns', 'Import a save…', 'What’s new', `v${APP_VERSION}`]) expect(out).toContain(label)
     for (const r of CHANGELOG) expect(out).toContain(r.title)
+    expect(out).not.toContain('aria-label="Appearance"')
+    expect(out).not.toContain('aria-label="Token"')
+    expect(out).toContain('aria-label="Settings"')
+  })
+
+  it('Export all is disabled with no campaigns', () => {
+    expect(html(0)).toMatch(/<button[^>]*disabled=""[^>]*>Export all campaigns/)
+  })
+})
+
+describe('Customize panel', () => {
+  const html = (slots: { id: string; state: GameState }[] = []) =>
+    renderToStaticMarkup(<Customize progress={emptyProgress()} onToken={() => {}} theme="light" onTheme={() => {}} slots={slots} onDispatch={() => {}} onClose={() => {}} />)
+
+  it('holds the token, appearance and campaign looks', () => {
+    const out = html()
+    for (const label of ['Your token', 'Tokens', 'Borders', 'System', 'Light', 'Dark']) expect(out).toContain(label)
+    expect(out).toMatch(/aria-checked="true"[^>]*>Light</)
+    expect(out).toContain('aria-label="Customize"')
   })
 
   it('shows each campaign’s looks: unlocked ones by name, locked ones as ???', () => {
     const c = campaign('brightwatch')
     const base = reduce(initialState(), { type: 'NEW_GAME', heroId: 'wren', seed: 1, campaignId: 'brightwatch', startDate: '2026-01-05' })
     const journal = Array.from({ length: 7 }, (_, page) => ({ page, date: pageDate(c, page, base.startDate), lines: [] }))
-    const out = html(1, [{ id: 'a', state: { ...base, journal, dayIndex: 7 } }])
+    const out = html([{ id: 'a', state: { ...base, journal, dayIndex: 7 } }])
     expect(out).toContain('Campaign looks')
     expect(out).toContain('Lamp-gold edge')
     expect(out).not.toContain('Fog chart')
     expect(out).toContain('???')
     expect(out).toContain('Play 30 days in this campaign.')
     expect(out).not.toMatch(/price|buy|premium|purchase/i)
-  })
-
-  it('Export all is disabled with no campaigns', () => {
-    expect(html(0)).toMatch(/<button[^>]*disabled=""[^>]*>Export all campaigns/)
   })
 })
 
