@@ -1,0 +1,92 @@
+name: Deploy dev backend
+
+# Deploys the CDK stacks to the dev stage after a merge to main that touches
+# the backend, or by hand (Actions → Deploy dev backend → Run workflow).
+#
+# No AWS key is stored anywhere. The deploy job asks GitHub for a short-lived
+# OIDC token and trades it for the gerdquest-dev-github-deploy role (one hour),
+# which can only drive the CDK bootstrap roles. That role trusts only jobs in
+# this repository's `dev` environment, and the environment only lets `main`
+# deploy, after the owner approves. See infra/cdk/README.md.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - infra/cdk/**
+      - packages/api-types/**
+      - .github/workflows/deploy-dev.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-dev
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    services:
+      dynamodb:
+        image: amazon/dynamodb-local:latest
+        ports:
+          - 8000:8000
+    env:
+      DYNAMODB_ENDPOINT: http://localhost:8000
+    defaults:
+      run:
+        working-directory: infra/cdk
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            infra/cdk/package-lock.json
+      - run: npm ci --ignore-scripts
+        working-directory: .
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+
+  deploy:
+    needs: check
+    runs-on: ubuntu-latest
+    environment:
+      name: dev
+      url: https://xw91vkhzlh.execute-api.us-east-1.amazonaws.com/v1/health
+    permissions:
+      contents: read
+      id-token: write # the OIDC token; nothing else
+    defaults:
+      run:
+        working-directory: infra/cdk
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            infra/cdk/package-lock.json
+      - run: npm ci --ignore-scripts
+        working-directory: .
+      - run: npm ci
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: us-east-1
+          role-duration-seconds: 3600
+      # Google sign-in turns on when the environment has its (public) client
+      # id; the secret stays in SSM, never in GitHub or the template.
+      - run: >-
+          npx cdk deploy --all --require-approval never --ci --progress events
+          ${GOOGLE_CLIENT_ID:+-c googleClientId=$GOOGLE_CLIENT_ID}
+        env:
+          GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
+      - run: curl -fsS https://xw91vkhzlh.execute-api.us-east-1.amazonaws.com/v1/health

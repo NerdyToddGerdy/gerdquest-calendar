@@ -21,6 +21,13 @@ export interface Config {
   budgetEmail: string;
   /** Google sign-in is optional. Off until a client id is supplied (see README). */
   googleClientId?: string;
+  /** GitHub repository whose `<stage>` environment may deploy this stage (OIDC, no stored keys). */
+  githubRepo: string;
+  /**
+   * The account's GitHub OIDC provider, if something else already made one
+   * (an account has at most one per URL). Unset: the deploy stack creates it.
+   */
+  githubOidcProviderArn?: string;
 }
 
 const SITE_ORIGIN = 'https://nerdytoddgerdy.github.io';
@@ -46,5 +53,7 @@ export function loadConfig(context: (key: string) => unknown): Config {
     budgetUsd: 10,
     budgetEmail: str('budgetEmail') ?? 'toadimous+calendarquest@gmail.com',
     googleClientId: str('googleClientId'),
+    githubRepo: str('githubRepo') ?? 'NerdyToddGerdy/gerdquest-calendar',
+    githubOidcProviderArn: str('githubOidcProviderArn'),
   };
 }
