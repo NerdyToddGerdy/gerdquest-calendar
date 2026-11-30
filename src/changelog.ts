@@ -14,6 +14,16 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.20.0',
+    date: '2026-11-30',
+    title: 'A thank-you when you sign in',
+    changes: [
+      'The first time you sign in on a device, the game now tells you what happened: how many campaigns are backed up, how many came over from your other devices, and that your desk will match everywhere you sign in.',
+      'It shows once per sign-in. Pick “Back to your desk”, or start a campaign if your desk is empty.',
+      'If the first backup can’t finish right away, the game says so and keeps trying on its own.',
+    ],
+  },
+  {
     version: '0.18.1',
     date: '2026-11-30',
     title: 'Steadier syncing on phones',

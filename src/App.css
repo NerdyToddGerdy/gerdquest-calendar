@@ -1745,3 +1745,8 @@ fieldset.looks legend { font-family: var(--display); font-size: 1.1rem; padding:
 .look-swatch.own.edge { box-shadow: none; }
 .look-swatch.dice { display: grid; place-items: center; }
 .look-group { display: flex; flex-direction: column; gap: 6px; }
+
+/* Thank-you after a finished action (sign-in now, purchases later). */
+.thank-you { max-width: 460px; padding: 16px 20px 20px; }
+.thank-you-body p { margin: 8px 0; line-height: 1.45; }
+.thank-you-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
