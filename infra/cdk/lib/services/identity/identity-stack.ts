@@ -1,4 +1,4 @@
-import { Duration, SecretValue, Stack, type StackProps } from 'aws-cdk-lib';
+import { CfnOutput, Duration, SecretValue, Stack, type StackProps } from 'aws-cdk-lib';
 import {
   AccountRecovery,
   FeaturePlan,
@@ -9,11 +9,17 @@ import {
   UserPoolClientIdentityProvider,
   UserPoolIdentityProviderGoogle,
 } from 'aws-cdk-lib/aws-cognito';
+import { Effect, PolicyStatement, Role, WebIdentityPrincipal } from 'aws-cdk-lib/aws-iam';
 import { StringParameter } from 'aws-cdk-lib/aws-ssm';
 import type { Construct } from 'constructs';
 import type { Config } from '../../shared/config.js';
 import { params } from '../../shared/contracts.js';
 import { dataRemovalPolicy } from '../../shared/naming.js';
+
+/** Stands in for the Google client secret in the template; the workflow replaces it in Cognito. */
+export const GOOGLE_SECRET_PLACEHOLDER = 'set-by-workflow';
+
+export const googleSecretRoleName = (config: Config) => `${config.prefix}-google-secret`;
 
 export interface IdentityStackProps extends StackProps {
   config: Config;
@@ -61,18 +67,37 @@ export class IdentityStack extends Stack {
     const providers = [UserPoolClientIdentityProvider.COGNITO];
     let google: UserPoolIdentityProviderGoogle | undefined;
     if (config.googleClientId) {
-      // The secret is read from an SSM parameter at deploy time, so it never
-      // appears in the template. Standard parameters are free (Secrets
-      // Manager would be $0.40/month). Create it by hand once; see README.
-      const secret = StringParameter.valueForStringParameter(this, `/gerdquest/${config.stage}/identity/google-client-secret`);
+      // The client secret never passes through CloudFormation or SSM: the
+      // template holds a placeholder, and the deploy workflow writes the real
+      // secret straight into Cognito afterwards (GitHub environment secret,
+      // via the narrow role below). See README, "Google sign-in".
       google = new UserPoolIdentityProviderGoogle(this, 'Google', {
         userPool: pool,
         clientId: config.googleClientId,
-        clientSecretValue: SecretValue.unsafePlainText(secret),
+        clientSecretValue: SecretValue.unsafePlainText(GOOGLE_SECRET_PLACEHOLDER),
         scopes: ['openid', 'email', 'profile'],
         attributeMapping: { email: ProviderAttribute.GOOGLE_EMAIL },
       });
       providers.push(UserPoolClientIdentityProvider.GOOGLE);
+
+      // The one thing the workflow may do besides deploy: replace this pool's
+      // Google client secret. Only this repo's `<stage>` environment can assume
+      // it, and it is limited to this pool, so the stage's deploy role needs no
+      // Cognito rights (and prod's job can't touch dev's pool).
+      const setter = new Role(this, 'GoogleSecretSetter', {
+        roleName: googleSecretRoleName(config),
+        description: `GitHub Actions (environment ${config.stage}) writes the Google client secret into this user pool`,
+        maxSessionDuration: Duration.hours(1),
+        assumedBy: new WebIdentityPrincipal(config.githubOidcProviderArn ?? `arn:${this.partition}:iam::${this.account}:oidc-provider/token.actions.githubusercontent.com`, {
+          StringEquals: {
+            'token.actions.githubusercontent.com:aud': 'sts.amazonaws.com',
+            'token.actions.githubusercontent.com:sub': `repo:${config.githubSubjectRepo}:environment:${config.stage}`,
+          },
+        }),
+      });
+      setter.addToPolicy(
+        new PolicyStatement({ effect: Effect.ALLOW, actions: ['cognito-idp:UpdateIdentityProvider'], resources: [pool.userPoolArn] }),
+      );
     }
 
     // Public browser client: authorization code + PKCE, no client secret.
@@ -103,6 +128,8 @@ export class IdentityStack extends Stack {
       // Essentials stays inside the free MAU allowance (ADR 0004).
       managedLoginVersion: ManagedLoginVersion.CLASSIC_HOSTED_UI,
     });
+
+    new CfnOutput(this, 'UserPoolId', { value: pool.userPoolId, description: 'Public id; the workflow reads it to set the Google secret' });
 
     const publish = (id: string, parameterName: string, stringValue: string) =>
       new StringParameter(this, id, { parameterName, stringValue });
