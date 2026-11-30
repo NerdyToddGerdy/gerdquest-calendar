@@ -9,7 +9,7 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
-## [0.21.0] — 2026-11-30
+## [0.22.0] — 2026-11-30
 
 ### Added
 - **Install analytics** (#21, PR #122): our own AWS endpoint, no third party, cookieless, $0 within the free tier.
@@ -36,6 +36,33 @@ Versions before 0.5.0 were reconstructed after the fact from the code.
 ### Turning it on
 Deploy dev (`gerdquest-dev-analytics`), then prod, then set `VITE_ANALYTICS_URL` in `.env.production` to the prod
 stack's URL. Until then the live site sends nothing.
+
+## [0.21.0] — 2026-11-30
+
+### Added
+- **Form error states** (#16, PR #121): inline `.field-error` messages linked with `aria-describedby`, `aria-invalid`
+  on bad fields, checked on blur and submit. `validateEntry` (`src/calendarNotes.ts`) checks calendar entries (blank,
+  over `ENTRY_TEXT_MAX` = 500, bad `HH:MM`); the day panel form is `noValidate`, no longer capped at 200 characters by
+  `maxLength`, and its buttons are no longer disabled. Campaign notes no longer use `maxLength`; over `NOTES_MAX` the
+  draft stays in the box, is not saved, and shows a message. The import dialog names the file, rejects empty and
+  over-10 MB input and has clearer `parseSaves` messages. Account: the Delete confirm validates on blur/submit, and
+  failed Sync now / Delete account show `accountErrorText` (`src/cloud/errors.ts`) with a Try again button; the typed
+  confirm text is kept. New campaign: the "already have this run" error is linked to the start-date group and buttons.
+- Not covered: there is no hero name field, no contact form, and HeroSheet has no text inputs; the dev-only date input
+  in Desk is unchanged.
+
+## [0.20.0] — 2026-11-30
+
+### Added
+- **Thank-you view** (#17, PR #119; purchase use waits on #3): `ThankYou` (`src/ui/ThankYou.tsx`) is a reusable
+  `Modal` that confirms a finished action (title, plain lines, primary and optional secondary action, `kind`).
+  First use: after a sign-in redirect completes and the first sync has run, `start()` in `src/cloud/index.ts`
+  records a `SignInWelcome` (`src/cloud/welcome.ts`: synced or not, campaigns backed up, campaigns brought in).
+  The desk takes it once (`takeSignInWelcome`), so reloads don't repeat it. It is in-app, not a separate URL, so
+  no new page, `noindex` or sitemap entry is needed. The purchase flow (#3) can render it from its
+  `success_url` with the campaign name once the entitlement is confirmed server-side.
+- **Analytics hook point** (#21): `trackEvent` in `src/analytics.ts` is a no-op called from `ThankYou`.
+  No analytics provider exists.
 
 ## [0.18.1] — 2026-11-30
 

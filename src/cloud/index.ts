@@ -8,7 +8,8 @@ import { completeSignIn, deleteUser, takeSignInError, isSignedIn, signedInEmail,
 import { track } from '../analytics'
 import { cloudConfig } from './config'
 import { savesApi } from './savesClient'
-import { createCloudSync, emptyLedger, type CloudSync, type Ledger, type SyncStatus } from './sync'
+import { createCloudSync, emptyLedger, type CloudSync, type Ledger, type RemoteChanges, type SyncStatus } from './sync'
+import { setSignInWelcome, welcomeFor } from './welcome'
 
 const LEDGER_KEY = 'gerdquest.cloud.ledger'
 
@@ -89,13 +90,24 @@ export function startCloud(waitMs = 6000): Promise<void> {
 
 async function start(waitMs: number): Promise<void> {
   if (!cloudConfig || !cloud) return
+  let fresh = false
   try {
-    if (await completeSignIn(cloudConfig)) track({ event: 'signed_in' })
+    fresh = await completeSignIn(cloudConfig)
+    if (fresh) track({ event: 'signed_in' })
   } catch (e) {
     console.warn("Couldn't finish signing in:", e)
   }
   if (!isSignedIn()) return
-  await Promise.race([cloud.syncAll().then(() => (startupSynced = true)), new Promise((r) => setTimeout(r, waitMs))])
+  let changes: RemoteChanges | null = null
+  await Promise.race([
+    cloud.syncAll().then((c) => {
+      changes = c
+      startupSynced = true
+    }),
+    new Promise((r) => setTimeout(r, waitMs)),
+  ])
+  // A sign-in just finished and the first sync has run: let the desk say so, once (#17).
+  if (fresh) setSignInWelcome(welcomeFor(changes, cloud.status().phase, listSlots().length))
 }
 
 let startupSynced = false
@@ -103,6 +115,7 @@ let startupSynced = false
 export const syncedAtStartup = () => startupSynced
 
 export { takeSignInError }
+export { takeSignInWelcome, type SignInWelcome } from './welcome'
 
 export interface AccountView {
   available: boolean

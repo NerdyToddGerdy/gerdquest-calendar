@@ -14,6 +14,9 @@ export interface CalendarEntry {
   time?: string
 }
 
+/** The longest calendar entry. */
+export const ENTRY_TEXT_MAX = 500
+
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/
 
@@ -25,11 +28,33 @@ export function sanitizeEntries(raw: unknown): CalendarEntry[] {
     const e = r as Partial<CalendarEntry> | null
     if (!e || typeof e.id !== 'string' || typeof e.date !== 'string' || typeof e.text !== 'string') continue
     if (!e.id || !DATE_RE.test(e.date) || !e.text.trim()) continue
-    const entry: CalendarEntry = { id: e.id, date: e.date, text: e.text.trim().slice(0, 500) }
+    const entry: CalendarEntry = { id: e.id, date: e.date, text: e.text.trim().slice(0, ENTRY_TEXT_MAX) }
     if (typeof e.time === 'string' && TIME_RE.test(e.time)) entry.time = e.time
     out.push(entry)
   }
   return out
+}
+
+export interface EntryProblems {
+  text?: string
+  time?: string
+}
+
+/**
+ * Check what the player typed for a calendar entry. `timeBad` is true when
+ * the time field holds something the browser could not turn into a time (a
+ * half-typed "14:"). Returns a message for each bad field, or an empty object.
+ */
+export function validateEntry(text: string, time: string, timeBad = false): EntryProblems {
+  const problems: EntryProblems = {}
+  const t = text.trim()
+  if (!t) problems.text = 'Write something for this entry.'
+  else if (t.length > ENTRY_TEXT_MAX) {
+    const over = t.length - ENTRY_TEXT_MAX
+    problems.text = `This entry is ${over.toLocaleString()} character${over === 1 ? '' : 's'} over the ${ENTRY_TEXT_MAX}-character limit. Shorten it, or split it into two entries.`
+  }
+  if (timeBad || (time && !TIME_RE.test(time))) problems.time = 'Enter the time as hours and minutes, like 14:30, or clear it to leave the entry without a time.'
+  return problems
 }
 
 /** Union by id; existing entries win over incoming duplicates. */

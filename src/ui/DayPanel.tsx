@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { formatLong, type ISODate } from '@questender/engine/calendar'
 import { holidaysOn, moonOn, MOON_GLYPH, MOON_NAME } from '@questender/engine/almanac'
-import { newEntryId, type CalendarEntry } from '../calendarNotes'
+import { newEntryId, validateEntry, type CalendarEntry, type EntryProblems } from '../calendarNotes'
 import type { DayStatus } from '@questender/engine/desk'
 
 export interface PanelCampaign {
@@ -32,6 +32,7 @@ export function DayPanel({ date, entries, campaigns, notedBy, canOpen, onOpen, o
   const [editing, setEditing] = useState<string | null>(null)
   const [text, setText] = useState('')
   const [time, setTime] = useState('')
+  const [problems, setProblems] = useState<EntryProblems>({})
   const holidays = holidaysOn(date)
   const moon = moonOn(date)
 
@@ -39,11 +40,29 @@ export function DayPanel({ date, entries, campaigns, notedBy, canOpen, onOpen, o
     setEditing(null)
     setText('')
     setTime('')
+    setProblems({})
   }
-  const submit = (ev: FormEvent) => {
+  const timeField = (el: HTMLInputElement | null) => Boolean(el?.validity.badInput)
+  /** Check one field when it loses focus; submit checks both. */
+  // Blur only adds a message; typing clears it once fixed. (Removing it on blur would shift the
+  // buttons under a click that is already under way.)
+  const checkText = () => {
+    const m = text.trim() ? validateEntry(text, '').text : undefined
+    if (m) setProblems((p) => ({ ...p, text: m }))
+  }
+  const checkTime = (el: HTMLInputElement) => {
+    const m = validateEntry('x', time, timeField(el)).time
+    if (m) setProblems((p) => ({ ...p, time: m }))
+  }
+  const submit = (ev: FormEvent<HTMLFormElement>) => {
     ev.preventDefault()
+    const found = validateEntry(text, time, timeField(ev.currentTarget.elements.namedItem('entry-time') as HTMLInputElement | null))
+    setProblems(found)
+    if (found.text || found.time) {
+      ;(ev.currentTarget.elements.namedItem(found.text ? 'entry-text' : 'entry-time') as HTMLElement | null)?.focus()
+      return
+    }
     const t = text.trim()
-    if (!t) return
     onSave({ id: editing ?? newEntryId(), date, text: t, ...(time ? { time } : {}) })
     reset()
   }
@@ -51,6 +70,7 @@ export function DayPanel({ date, entries, campaigns, notedBy, canOpen, onOpen, o
     setEditing(e.id)
     setText(e.text)
     setTime(e.time ?? '')
+    setProblems({})
   }
 
   return (
@@ -142,19 +162,50 @@ export function DayPanel({ date, entries, campaigns, notedBy, canOpen, onOpen, o
         ))}
       </ul>
 
-      <form className="dp-form" onSubmit={submit}>
+      <form className="dp-form" onSubmit={submit} noValidate>
         <label>
           <span className="small muted">{editing ? 'Edit entry' : 'New entry'}</span>
-          <input type="text" value={text} maxLength={200} placeholder="Write something…" onChange={(e) => setText(e.target.value)} />
+          <input
+            name="entry-text"
+            type="text"
+            value={text}
+            placeholder="Write something…"
+            aria-invalid={problems.text ? true : undefined}
+            aria-describedby={problems.text ? 'entry-text-error' : undefined}
+            onChange={(e) => {
+              setText(e.target.value)
+              if (problems.text && !validateEntry(e.target.value, '').text) setProblems((p) => ({ ...p, text: undefined }))
+            }}
+            onBlur={checkText}
+          />
         </label>
+        {problems.text && (
+          <p id="entry-text-error" className="field-error" role="alert">
+            {problems.text}
+          </p>
+        )}
         <label>
           <span className="small muted">Time (optional)</span>
-          <input type="time" value={time} onChange={(e) => setTime(e.target.value)} />
+          <input
+            name="entry-time"
+            type="time"
+            value={time}
+            aria-invalid={problems.time ? true : undefined}
+            aria-describedby={problems.time ? 'entry-time-error' : undefined}
+            onChange={(e) => {
+              setTime(e.target.value)
+              if (problems.time && !validateEntry('x', e.target.value, e.target.validity.badInput).time) setProblems((p) => ({ ...p, time: undefined }))
+            }}
+            onBlur={(e) => checkTime(e.currentTarget)}
+          />
         </label>
+        {problems.time && (
+          <p id="entry-time-error" className="field-error" role="alert">
+            {problems.time}
+          </p>
+        )}
         <div className="row">
-          <button type="submit" disabled={!text.trim()}>
-            {editing ? 'Save changes' : 'Add entry'}
-          </button>
+          <button type="submit">{editing ? 'Save changes' : 'Add entry'}</button>
           {editing && (
             <button type="button" onClick={reset}>
               Cancel

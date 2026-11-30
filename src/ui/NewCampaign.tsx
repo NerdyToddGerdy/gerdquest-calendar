@@ -137,7 +137,7 @@ export function NewCampaign({ today, onStart, onCancel }: Props) {
 
       {camp ? (
         <>
-      <fieldset className="start-picks">
+      <fieldset className="start-picks" aria-invalid={taken ? true : undefined} aria-describedby={taken ? 'start-taken-error' : undefined}>
         <legend>
           When does your story begin?{' '}
           <span className="muted small">
@@ -163,7 +163,7 @@ export function NewCampaign({ today, onStart, onCancel }: Props) {
         })}
       </fieldset>
       {taken && (
-        <p className="error">
+        <p id="start-taken-error" className="field-error" role="alert">
           {entry.season
             ? `You already have this year’s ${camp.title} on your desk. It comes back next year.`
             : `You already have ${camp.title} starting on that date. Pick another start date, or delete that run first.`}
@@ -182,7 +182,7 @@ export function NewCampaign({ today, onStart, onCancel }: Props) {
               : "You'll meet the other heroes as the story goes on."}
           </p>
           <HeroPreviewButton heroId={camp.startHero} label={`Preview ${heroDef(camp.startHero).name.split(' ')[0]}`} />{' '}
-          <button className="primary big" disabled={taken} onClick={() => setConfirming({})}>
+          <button className="primary big" disabled={taken} aria-describedby={taken ? 'start-taken-error' : undefined} onClick={() => setConfirming({})}>
             Begin
           </button>
         </div>
@@ -218,7 +218,7 @@ export function NewCampaign({ today, onStart, onCancel }: Props) {
               ))}
             </ul>
             <div className="hero-pick-actions">
-              <button className="primary" disabled={taken} onClick={() => setConfirming({ heroId: h.id })}>
+              <button className="primary" disabled={taken} aria-describedby={taken ? 'start-taken-error' : undefined} onClick={() => setConfirming({ heroId: h.id })}>
                 Choose {h.name.split(' ')[0]}
               </button>
               <button onClick={() => setPreviewId(h.id)}>Preview</button>
