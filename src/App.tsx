@@ -14,7 +14,7 @@ import { importEntries } from './calendarNotes'
 import { requestPersistence } from './deviceStorage'
 import { importSaveText, migrateLegacySave, savedCampaignIds, savedRuns, slotIdFor } from './save'
 import { localSaveStore, syncedSaveStore, type SaveStore } from './saveStore'
-import { cloud, startCloud, syncedAtStartup } from './cloud'
+import { cloud, startCloud, syncedAtStartup, takeSignInError } from './cloud'
 import { useCampaignPacks } from './useCampaignPacks'
 import { loadProgress, saveProgress } from './progressStore'
 import { Toasts, type ToastItem } from './ui/Toasts'
@@ -184,7 +184,10 @@ function Game({ initial }: { initial: DeskSlot[] }) {
   // Desk-wide progress: days played, achievements, weekly chests. Local to this device.
   // Starts already synced, so what was earned before this page opened is not announced again.
   const [progress, setProgress] = useState(() => syncProgress(recordVisit(loadProgress(), today), slots.map((s) => s.state), today))
-  const [toasts, setToasts] = useState<ToastItem[]>([])
+  const [toasts, setToasts] = useState<ToastItem[]>(() => {
+    const e = takeSignInError()
+    return e ? [{ id: 'sign-in', title: 'Not signed in', text: e, label: 'Account' }] : []
+  })
   // A new day (the page left open past midnight) is a new visit.
   const [visitDay, setVisitDay] = useState(today)
   if (visitDay !== today) {

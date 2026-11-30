@@ -4,7 +4,7 @@ import { useSyncExternalStore } from 'react'
 import { CALENDAR_EVENT, loadEntries, saveEntries } from '../calendarNotes'
 import { loadProgress, saveProgress } from '../progressStore'
 import { deleteSlot, listSlots, readStoredSlot, writeStoredSlot } from '../save'
-import { completeSignIn, deleteUser, isSignedIn, signedInEmail, signIn, signOut, subscribeAuth } from './auth'
+import { completeSignIn, deleteUser, takeSignInError, isSignedIn, signedInEmail, signIn, signOut, subscribeAuth } from './auth'
 import { cloudConfig } from './config'
 import { savesApi } from './savesClient'
 import { createCloudSync, emptyLedger, type CloudSync, type Ledger, type SyncStatus } from './sync'
@@ -85,6 +85,8 @@ async function start(waitMs: number): Promise<void> {
 let startupSynced = false
 /** Whether the start-up sync finished before the game opened (so the game already has its result). */
 export const syncedAtStartup = () => startupSynced
+
+export { takeSignInError }
 
 export interface AccountView {
   available: boolean

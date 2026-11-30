@@ -112,6 +112,14 @@ async function tokenRequest(cfg: CloudConfig, body: Record<string, string>): Pro
   return (await res.json()) as TokenResponse
 }
 
+let signInError: string | null = null
+/** Why the last sign-in redirect failed, once (then forgotten). */
+export function takeSignInError(): string | null {
+  const e = signInError
+  signInError = null
+  return e
+}
+
 /**
  * If this page was opened by Cognito's redirect (`?code=…&state=…`), finish
  * signing in and take the code out of the address bar. Returns true when that
@@ -123,6 +131,11 @@ export async function completeSignIn(cfg: CloudConfig): Promise<boolean> {
   const state = url.searchParams.get('state')
   const error = url.searchParams.get('error')
   if (!code && !error) return false
+  if (error) {
+    const detail = url.searchParams.get('error_description')
+    signInError = `Sign-in didn’t work (${detail && detail !== error ? `${error}: ${detail}` : error}). Try again later.`
+    console.warn(signInError)
+  }
   for (const k of ['code', 'state', 'error', 'error_description']) url.searchParams.delete(k)
   history.replaceState(history.state, '', url.pathname + url.search + url.hash)
   let pending: { verifier: string; state: string } | null = null
@@ -132,8 +145,17 @@ export async function completeSignIn(cfg: CloudConfig): Promise<boolean> {
   } catch {
     /* ignore */
   }
-  if (!code || !pending || pending.state !== state) return false
-  const t = await tokenRequest(cfg, { grant_type: 'authorization_code', code, redirect_uri: redirectUri(), code_verifier: pending.verifier })
+  if (!code || !pending || pending.state !== state) {
+    if (code && !signInError) signInError = 'Sign-in didn’t finish. Try signing in again.'
+    return false
+  }
+  let t: TokenResponse
+  try {
+    t = await tokenRequest(cfg, { grant_type: 'authorization_code', code, redirect_uri: redirectUri(), code_verifier: pending.verifier })
+  } catch (e) {
+    signInError = 'Sign-in didn’t finish. Try signing in again.'
+    throw e
+  }
   writeSession({ accessToken: t.access_token, idToken: t.id_token, refreshToken: t.refresh_token!, expiresAt: Date.now() + t.expires_in * 1000 })
   return true
 }
