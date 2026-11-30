@@ -9,6 +9,26 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.18.0] — 2026-11-30
+
+### Added
+- **Sign-in on the live site** (#113): production builds read the prod backend's public values from `.env.production`;
+  the token menu ends with Sign in. Signed-out players skip the cloud startup step (`cloudStartupNeeded`) and make
+  no backend calls. Privacy page says where Delete account is.
+- **Prod backend** (#111, #112): `gerdquest-prod-*` stacks in the shared account (`sharedAccount`: dev owns the
+  budget and the GitHub OIDC provider), deployed only by hand with `deploy-prod.yml` behind the `prod` environment.
+  Deploy roles trust GitHub's immutable OIDC subject (`githubSubjectRepo`).
+- **Desk-wide looks** (#114): page paper, page edge and dice are earned for the desk when any run reaches their
+  milestones (`Progress.looks`) and chosen once for every campaign (`Progress.lookChoice`, default each campaign's
+  own) in Customize → Looks. Older records adopt a run's picks once. Look attributes moved to the desk root.
+
+### Changed
+- Page edges are a colour (`--edge`) plus optional glow and frame the whole page and the selected tab (#114).
+
+### Fixed
+- Candy-cane dice rendered black: SVG dice can't use a CSS gradient fill; a test now guards dice fills (#114).
+- The prod deploy's health check no longer reads SSM, which the deploy role can't (#113).
+
 ## [0.17.0] — 2026-11-30
 
 ### Added
