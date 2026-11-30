@@ -31,8 +31,9 @@ playwright-report
 .env
 .env.*
 !.env.example
-# Public dev-backend values only (see the file); CI's secret scan covers it.
+# Public backend values only (see the files); CI's secret scan covers them.
 !.env.development
+!.env.production
 *.pem
 *.p12
 *.pfx
