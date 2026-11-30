@@ -1,6 +1,6 @@
 // The desk treats a weekend page as one stop: › goes Saturday → Monday.
 import { describe, expect, it } from 'vitest'
-import { deskSpanEnd, nextDeskDate, prevDeskDate, turnThrough } from '@questender/engine/desk'
+import { deskSpanEnd, deskSpanStart, nextDeskDate, prevDeskDate, turnThrough } from '@questender/engine/desk'
 import { canAdvance, initialState, reduce } from '@questender/engine/state'
 import type { GameState } from '@questender/engine/types'
 
@@ -37,6 +37,24 @@ describe('weekend pages on the desk', () => {
     expect(deskSpanEnd(states, '2026-01-03')).toBe('2026-01-04')
     expect(deskSpanEnd(states, '2026-01-05')).toBe('2026-01-05')
     expect(nextDeskDate(states, '2026-01-03', '2026-01-04')).toBe('2026-01-04')
+  })
+
+  it('opening on a Sunday shows the whole weekend from its Saturday', () => {
+    expect(deskSpanStart(states, '2026-01-04', '2026-01-03')).toBe('2026-01-03')
+    expect(deskSpanStart(states, '2026-01-03', '2026-01-03')).toBe('2026-01-03')
+    expect(deskSpanStart(states, '2026-01-05', '2026-01-03')).toBe('2026-01-05')
+    // The next weekend page (Sat Jan 10 + Sun Jan 11) too, and never before the earliest date.
+    expect(deskSpanStart(states, '2026-01-11', '2026-01-03')).toBe('2026-01-10')
+    expect(deskSpanStart(states, '2026-01-04', '2026-01-04')).toBe('2026-01-04')
+  })
+
+  it('keeps Sunday on its own when another campaign has a different page that day', () => {
+    expect(deskSpanStart([...states, game('halcyon', '2026-01-04')], '2026-01-04', '2026-01-03')).toBe('2026-01-04')
+  })
+
+  it('stops at once long after every last page and before any first page', () => {
+    expect(deskSpanStart(states, '2031-06-01', '2026-01-03')).toBe('2031-06-01')
+    expect(deskSpanStart([game('emberroad', '2026-02-07')], '2026-01-20', '2026-01-01')).toBe('2026-01-01')
   })
 
   it('a date long after the campaign’s last page ends the range at once (it used to loop forever)', () => {

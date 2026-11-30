@@ -104,6 +104,20 @@ export function deskSpanEnd(states: GameState[], date: ISODate): ISODate {
   return d
 }
 
+/**
+ * The first date of the page(s) showing on `date`, across every campaign: a
+ * Sunday that only continues Saturday's weekend page gives that Saturday, so
+ * the desk always shows a weekend as one Sat – Sun range, however it got
+ * there (opening on a Sunday, picking Sunday in the calendar). Never before
+ * `earliest`.
+ */
+export function deskSpanStart(states: GameState[], date: ISODate, earliest: ISODate): ISODate {
+  const live = (day: ISODate) => states.some((s) => pageIndexOn(s, day) < campaign(s.campaignId).pages.length)
+  let d = date
+  while (states.length && d > earliest && live(addDays(d, -1)) && samePages(states, addDays(d, -1), d)) d = addDays(d, -1)
+  return d
+}
+
 /** The date the ‹ arrow moves to: the previous day, landing on the first day of a multi-day page. Never before `earliest`. */
 export function prevDeskDate(states: GameState[], date: ISODate, earliest: ISODate): ISODate {
   let d = addDays(date, -1)

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { playDiceSound, setSoundEnabled, soundEnabled } from './sound/audio'
 import { diceSoundFor } from './sound/diceEvents'
 import { addDays, type ISODate } from '@questender/engine/calendar'
-import { nextDeskDate, pickTab, startingDate, tabView, turnThrough } from '@questender/engine/desk'
+import { deskSpanStart, earliestDate, nextDeskDate, pickTab, startingDate, tabView, turnThrough } from '@questender/engine/desk'
 import { achievementDef, newlyEarned } from '@questender/engine/achievements'
 import type { Progress } from '@questender/engine/progress'
 import { mergeProgress, recordAchievements, recordChest, recordVisit, syncProgress, welcomeDue } from '@questender/engine/progress'
@@ -93,8 +93,10 @@ function Game() {
     return loadAll(today)
   })
   const [pickedDate, setViewDate] = useState<ISODate>(() => startingDate(slots.map((s) => s.state), today))
-  // Never show a date past today (e.g. after changing the dev date).
-  const viewDate = pickedDate > today ? today : pickedDate
+  // Never show a date past today (e.g. after changing the dev date), and always the first
+  // day of what's showing: a Sunday that continues a weekend page shows as Sat – Sun.
+  const deskStates = slots.map((s) => s.state)
+  const viewDate = deskSpanStart(deskStates, pickedDate > today ? today : pickedDate, earliestDate(deskStates, today))
   const [selected, setSelected] = useState<string | null>(() => pickTab(slots, viewDate, readTab()))
   const [screen, setScreen] = useState<'desk' | 'new'>('desk')
   const [importOpen, setImportOpen] = useState(false)
