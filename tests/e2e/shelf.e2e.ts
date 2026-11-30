@@ -54,11 +54,11 @@ test('starting a campaign grants the hero’s token, which sits top right and is
   expect(bar.x + bar.width - (box.x + box.width)).toBeLessThan(40)
   expect(box.width).toBeGreaterThanOrEqual(36)
 
-  // The token opens a menu: Customize, Settings, and nothing else on a build without accounts.
+  // The token opens a menu: Customize, Settings, What's new (with the version); no sign-in on a build without accounts.
   await token.click()
   await expect(token).toHaveAttribute('aria-expanded', 'true')
   const menu = page.getByRole('menu', { name: 'Menu' })
-  await expect(menu.getByRole('menuitem')).toHaveText([/^Customize/, /^Settings/])
+  await expect(menu.getByRole('menuitem')).toHaveText([/^Customize/, /^Settings/, /^What’s new.*Version \d+\.\d+\.\d+/])
   await expect(menu.getByRole('menuitem', { name: /^Customize/ })).toBeFocused()
   await page.keyboard.press('ArrowDown')
   await expect(menu.getByRole('menuitem', { name: /^Settings/ })).toBeFocused()

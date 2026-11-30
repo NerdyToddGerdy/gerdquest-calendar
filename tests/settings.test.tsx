@@ -9,6 +9,7 @@ import { initialState, reduce } from '@questender/engine/state'
 import { CalendarView } from '../src/ui/CalendarView'
 import { Settings } from '../src/ui/Settings'
 import { Customize } from '../src/ui/Customize'
+import { WhatsNew } from '../src/ui/WhatsNew'
 import { emptyProgress } from '@questender/engine/progress'
 
 const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { version: string }
@@ -41,10 +42,10 @@ describe('changelog', () => {
 describe('Settings panel', () => {
   const html = (campaigns = 1) => renderToStaticMarkup(<Settings sound onToggleSound={() => {}} campaigns={campaigns} onImport={() => {}} onExportAll={() => {}} onClose={() => {}} />)
 
-  it('offers sound, import/export and what’s new, but no looks (those are in Customize)', () => {
+  it('offers sound and import/export, but no looks or release notes (Customize and What’s new have those)', () => {
     const out = html()
-    for (const label of ['Dice sounds', 'Export all campaigns', 'Import a save…', 'What’s new', `v${APP_VERSION}`]) expect(out).toContain(label)
-    for (const r of CHANGELOG) expect(out).toContain(r.title)
+    for (const label of ['Dice sounds', 'Export all campaigns', 'Import a save…', `v${APP_VERSION}`]) expect(out).toContain(label)
+    expect(out).not.toContain(CHANGELOG[0].title)
     expect(out).not.toContain('aria-label="Appearance"')
     expect(out).not.toContain('aria-label="Token"')
     expect(out).toContain('aria-label="Settings"')
@@ -52,6 +53,16 @@ describe('Settings panel', () => {
 
   it('Export all is disabled with no campaigns', () => {
     expect(html(0)).toMatch(/<button[^>]*disabled=""[^>]*>Export all campaigns/)
+  })
+})
+
+describe('What’s new', () => {
+  it('shows the current version, the latest notes, and every earlier release', () => {
+    const out = renderToStaticMarkup(<WhatsNew onClose={() => {}} />)
+    expect(out).toContain('aria-label="What’s new"')
+    expect(out).toContain(`GerdQuest Calendar v${APP_VERSION}`)
+    for (const r of CHANGELOG) expect(out).toContain(r.title)
+    expect(out).toMatch(/class="release latest"/)
   })
 })
 

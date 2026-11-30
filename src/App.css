@@ -1456,6 +1456,10 @@ fieldset.looks legend { font-family: var(--display); font-size: 1.1rem; padding:
 
 /* Save code dialogs (export and import). */
 .code-dialog { max-width: 560px; }
+.whats-new { max-width: 600px; padding: 16px 20px 20px; }
+.whats-new-version { display: flex; flex-direction: column; gap: 2px; margin: 4px 0 6px; }
+.whats-new-version strong { font-family: var(--display); font-size: 1.35rem; color: var(--accent); font-variant-numeric: lining-nums; }
+.whats-new details summary { cursor: pointer; color: var(--muted); margin-top: 10px; }
 .code-dialog .row { margin: 10px 0; }
 .code-label { display: grid; gap: 4px; margin-bottom: 8px; }
 .code-field {

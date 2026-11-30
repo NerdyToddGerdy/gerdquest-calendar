@@ -8,7 +8,7 @@ interface Props {
 }
 
 /** An accessible dialog: Esc closes, Tab stays inside, focus returns to where it came from. */
-export function Modal({ label, onClose, children }: Props) {
+export function Modal({ label, onClose, children, className = 'code-dialog' }: Props & { className?: string }) {
   const box = useRef<HTMLDivElement>(null)
   useDialogFocus(box, onClose)
 
@@ -16,7 +16,7 @@ export function Modal({ label, onClose, children }: Props) {
     // Backdrop click is a mouse convenience only; keyboard users close with Esc (handled above) or the Close button.
     // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
     <div className="hero-modal-backdrop" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div ref={box} className="hero-modal code-dialog"
+      <div ref={box} className={`hero-modal ${className}`}
         // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a modal with its own focus trap over a click-away backdrop; native <dialog> would need showModal() and a top-layer rewrite
         role="dialog" aria-modal="true" aria-label={label}>
         <div className="settings-bar">

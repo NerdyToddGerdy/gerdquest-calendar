@@ -17,7 +17,7 @@ import { DEFAULT_BORDER } from '@questender/engine/tokens'
 import { Log } from './Log'
 import { revealTab } from './revealTab'
 import { TabStrip } from './TabStrip'
-import { CalendarView, Customize, ExportDialog, Journal, Notes, Settings, Shelf, Tutorial } from './lazyScreens'
+import { CalendarView, Customize, ExportDialog, Journal, Notes, Settings, Shelf, Tutorial, WhatsNew } from './lazyScreens'
 import { BackupNotice } from './BackupNotice'
 import type { Progress } from '@questender/engine/progress'
 import { styleAttrs } from './styleAttrs'
@@ -61,12 +61,12 @@ export function Desk(p: Props) {
   const [mode, setMode] = useState<'day' | 'calendar' | 'shelf'>('day')
   const [calView, setCalView] = useState<CalView>('month')
   // The pop-out panels the token menu opens.
-  const [panel, setPanel] = useState<'customize' | 'settings' | null>(null)
+  const [panel, setPanel] = useState<'customize' | 'settings' | 'news' | null>(null)
   // In an event's month (e.g. December), until this year's run is on the desk.
   const festive = eventsToStart(p.today, p.slots.map((s) => s.state))[0]
   const [news, setNews] = useState(() => !seenLatest())
-  const openSettings = () => {
-    setPanel('settings')
+  const openNews = () => {
+    setPanel('news')
     markSeen()
     setNews(false)
   }
@@ -186,7 +186,7 @@ export function Desk(p: Props) {
             </svg>
             <span className="new-label">New campaign</span>
           </button>
-          <TokenMenu token={p.progress.token} news={news} onCustomize={() => setPanel('customize')} onSettings={openSettings} />
+          <TokenMenu token={p.progress.token} news={news} onCustomize={() => setPanel('customize')} onSettings={() => setPanel('settings')} onNews={openNews} />
         </div>
       </nav>
 
@@ -195,6 +195,8 @@ export function Desk(p: Props) {
       )}
 
       {exporting && <ExportDialog {...exporting} date={p.today} onExported={exported} onClose={() => setExporting(null)} />}
+
+      {panel === 'news' && <WhatsNew onClose={() => setPanel(null)} />}
 
       {panel === 'settings' && (
         <Settings

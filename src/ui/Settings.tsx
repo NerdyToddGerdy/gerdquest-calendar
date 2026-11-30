@@ -1,8 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { persistenceMessage } from '../backup'
 import { isPersisted, requestPersistence } from '../deviceStorage'
-import { APP_VERSION, CHANGELOG } from '../changelog'
-import { formatLong } from '@questender/engine/calendar'
+import { APP_VERSION } from '../changelog'
 import { AccountSection } from './AccountSection'
 import { Panel } from './Modal'
 import { TUTORIAL_DAYS, readTutorial, restartTutorial, skipTutorial, subscribeTutorial } from './tutorialPrefs'
@@ -19,10 +18,9 @@ interface Props {
 }
 
 
-/** Settings (from the token menu): sound, tips, account, your data and what's new. Looks live in Customize. */
+/** Settings (from the token menu): sound, tips, account and your data. Looks live in Customize; release notes in What's new. */
 export function Settings({ sound, onToggleSound, campaigns, onImport, onExportAll, onClose }: Props) {
   const tips = useSyncExternalStore(subscribeTutorial, readTutorial, readTutorial)
-  const [latest, ...rest] = CHANGELOG
   const [persisted, setPersisted] = useState<boolean | null>(null)
   const [canPersist] = useState(() => typeof navigator !== 'undefined' && !!navigator.storage?.persist)
   useEffect(() => {
@@ -75,42 +73,11 @@ export function Settings({ sound, onToggleSound, campaigns, onImport, onExportAl
           <p className="muted small">To export just one campaign, use Export on that campaign’s tab.</p>
         </section>
 
-        <section className="settings-section" aria-label="What’s new">
-          <h3>What’s new</h3>
-          <ReleaseNotes release={latest} open />
-          {rest.length > 0 && (
-            <details>
-              <summary className="small">Earlier updates</summary>
-              {rest.map((r) => (
-                <ReleaseNotes key={r.version} release={r} />
-              ))}
-            </details>
-          )}
-        </section>
-
         <p className="muted small center-text">GerdQuest Calendar v{APP_VERSION}</p>
         <nav className="settings-legal small center-text" aria-label="Legal">
           <a href="../privacy.html">Privacy</a>
           <a href="../terms.html">Terms</a>
         </nav>
     </Panel>
-  )
-}
-
-function ReleaseNotes({ release, open = false }: { release: (typeof CHANGELOG)[number]; open?: boolean }) {
-  return (
-    <article className={`release ${open ? 'latest' : ''}`}>
-      <header>
-        <strong>{release.title}</strong>
-        <span className="muted small">
-          v{release.version} · {formatLong(release.date).split(', ').slice(1).join(', ')}
-        </span>
-      </header>
-      <ul>
-        {release.changes.map((c, i) => (
-          <li key={i}>{c}</li>
-        ))}
-      </ul>
-    </article>
   )
 }
