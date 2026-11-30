@@ -1,0 +1,132 @@
+// The one cloud sync for this page, when cloud saves are configured (see
+// config.ts). Signed out, or without config, nothing here touches the network.
+import { useSyncExternalStore } from 'react'
+import { CALENDAR_EVENT, loadEntries, saveEntries } from '../calendarNotes'
+import { loadProgress, saveProgress } from '../progressStore'
+import { deleteSlot, listSlots, readStoredSlot, writeStoredSlot } from '../save'
+import { completeSignIn, deleteUser, isSignedIn, signedInEmail, signIn, signOut, subscribeAuth } from './auth'
+import { cloudConfig } from './config'
+import { savesApi } from './savesClient'
+import { createCloudSync, emptyLedger, type CloudSync, type Ledger, type SyncStatus } from './sync'
+
+const LEDGER_KEY = 'gerdquest.cloud.ledger'
+
+// Notes written by sync itself are not a local change to send back.
+let applyingRemote = false
+
+function makeSync(): CloudSync | null {
+  if (!cloudConfig) return null
+  const sync = createCloudSync({
+    api: savesApi(cloudConfig),
+    signedIn: isSignedIn,
+    local: {
+      metas: listSlots,
+      read: readStoredSlot,
+      write: writeStoredSlot,
+      remove: deleteSlot,
+      loadCalendar: loadEntries,
+      saveCalendar(entries) {
+        applyingRemote = true
+        try {
+          saveEntries(entries)
+        } finally {
+          applyingRemote = false
+        }
+      },
+      loadProgress,
+      saveProgress,
+    },
+    ledger: {
+      load() {
+        try {
+          return { ...emptyLedger(), ...(JSON.parse(localStorage.getItem(LEDGER_KEY) ?? '{}') as Partial<Ledger>) }
+        } catch {
+          return emptyLedger()
+        }
+      },
+      save(l) {
+        try {
+          localStorage.setItem(LEDGER_KEY, JSON.stringify(l))
+        } catch {
+          /* ignore */
+        }
+      },
+    },
+  })
+  window.addEventListener(CALENDAR_EVENT, () => {
+    if (!applyingRemote) sync.calendarChanged()
+  })
+  // Leaving the page: send what's waiting rather than wait for the timer.
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') void sync.flush()
+  })
+  return sync
+}
+
+export const cloud: CloudSync | null = makeSync()
+
+/** Finish a sign-in redirect, then bring this device up to date (bounded, so play never waits long). */
+let starting: Promise<void> | null = null
+export function startCloud(waitMs = 6000): Promise<void> {
+  return (starting ??= start(waitMs))
+}
+
+async function start(waitMs: number): Promise<void> {
+  if (!cloudConfig || !cloud) return
+  try {
+    await completeSignIn(cloudConfig)
+  } catch (e) {
+    console.warn("Couldn't finish signing in:", e)
+  }
+  if (!isSignedIn()) return
+  await Promise.race([cloud.syncAll().then(() => (startupSynced = true)), new Promise((r) => setTimeout(r, waitMs))])
+}
+
+let startupSynced = false
+/** Whether the start-up sync finished before the game opened (so the game already has its result). */
+export const syncedAtStartup = () => startupSynced
+
+export interface AccountView {
+  available: boolean
+  email: string | null
+  sync: SyncStatus
+}
+
+const NO_SYNC: SyncStatus = { phase: 'idle', lastSync: null }
+let last: AccountView | null = null
+function snapshot(): AccountView {
+  const next: AccountView = { available: !!cloud, email: cloud ? signedInEmail() : null, sync: cloud?.status() ?? NO_SYNC }
+  if (last && last.available === next.available && last.email === next.email && last.sync === next.sync) return last
+  return (last = next)
+}
+function subscribe(fn: () => void) {
+  const a = subscribeAuth(fn)
+  const b = cloud?.subscribe(fn)
+  return () => {
+    a()
+    b?.()
+  }
+}
+
+/** Who is signed in and how sync is going, for Settings. */
+export function useAccount(): AccountView {
+  return useSyncExternalStore(subscribe, snapshot, snapshot)
+}
+
+export const account = {
+  signIn: () => (cloudConfig ? signIn(cloudConfig) : Promise.resolve()),
+  async signOut() {
+    if (!cloudConfig || !cloud) return
+    await cloud.flush().catch(() => {})
+    cloud.reset()
+    await signOut(cloudConfig)
+  },
+  /** Delete the cloud data, then the account. This device's copy stays. */
+  async deleteAccount() {
+    if (!cloudConfig || !cloud) return
+    await cloud.deleteCloudData()
+    await deleteUser(cloudConfig)
+    cloud.reset()
+  },
+  syncNow: () => cloud?.syncAll(),
+}

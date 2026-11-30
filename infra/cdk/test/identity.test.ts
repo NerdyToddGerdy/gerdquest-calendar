@@ -12,6 +12,8 @@ describe('identity service', () => {
     expect(p.CallbackURLs).toEqual(['https://nerdytoddgerdy.github.io/gerdquest-calendar/play/']);
     expect(p.SupportedIdentityProviders).toEqual(['COGNITO']);
     expect(p.PreventUserExistenceErrors).toBe('ENABLED');
+    // Players delete their own account (privacy page): DeleteUser needs this scope.
+    expect(p.AllowedOAuthScopes).toContain('aws.cognito.signin.user.admin');
   });
 
   it('allows localhost only in dev', () => {

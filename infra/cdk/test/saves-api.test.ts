@@ -130,6 +130,15 @@ describe.skipIf(!endpoint)('saves API on DynamoDB Local', () => {
     expect(await repo.getCalendar('user-a')).toEqual({ entries: [] });
     expect((await call('GET /v1/slots', { sub: 'user-b' })).body.slots).toHaveLength(1);
   });
+
+  it('deletes the whole account’s data with DELETE /v1/me, and only that player’s', async () => {
+    await call('PUT /v1/calendar', { sub: 'user-c', body: { entries: [{ id: 'c1', date: '2026-12-01', text: 'C note' }] } });
+    expect((await call('DELETE /v1/me', { sub: 'user-b' })).status).toBe(204);
+    expect((await call('GET /v1/slots', { sub: 'user-b' })).body.slots).toEqual([]);
+    expect((await call('GET /v1/calendar', { sub: 'user-b' })).body.entries).toEqual([]);
+    expect((await call('GET /v1/calendar', { sub: 'user-c' })).body.entries).toHaveLength(1);
+    expect((await call('DELETE /v1/me', { sub: '' })).status).toBe(401);
+  });
 });
 
 // Static isolation check (ADR 0004): no key may come from request input.

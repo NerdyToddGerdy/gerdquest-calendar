@@ -24,8 +24,10 @@ export interface IdentityStackProps extends StackProps {
  * managed sign-in pages and the web client. Other services only see a JWT
  * (verified by API Gateway) and its `sub`; none of them call Cognito.
  *
- * Later (not built yet): account deletion and "Link Google" Lambdas, and the
- * `UserDeleted` event that tells every other service to drop that user's data.
+ * Account deletion: the game first calls each service's `DELETE /v1/me`
+ * (their data), then deletes the user with Cognito's DeleteUser and the
+ * player's own access token, so no service calls another.
+ * Later (not built yet): "Link Google" and the `UserDeleted` event.
  */
 export class IdentityStack extends Stack {
   constructor(scope: Construct, id: string, props: IdentityStackProps) {
@@ -80,7 +82,9 @@ export class IdentityStack extends Stack {
       authFlows: {},
       oAuth: {
         flows: { authorizationCodeGrant: true },
-        scopes: [OAuthScope.OPENID, OAuthScope.EMAIL, OAuthScope.PROFILE],
+        // COGNITO_ADMIN lets the signed-in player delete their own user
+        // (DeleteUser with their access token), as the privacy page promises.
+        scopes: [OAuthScope.OPENID, OAuthScope.EMAIL, OAuthScope.PROFILE, OAuthScope.COGNITO_ADMIN],
         callbackUrls: config.callbackUrls,
         logoutUrls: config.logoutUrls,
       },

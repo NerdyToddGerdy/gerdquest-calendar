@@ -1,0 +1,32 @@
+// Where the optional cloud saves live (#2). All three values are public: the
+// API URL, the Cognito sign-in domain and the browser client id (a public
+// PKCE client, with no secret). When any is missing, as on the live site
+// until the backend leaves dev, the game has no account features at all.
+export interface CloudConfig {
+  /** Saves API base, e.g. https://abc.execute-api.us-east-1.amazonaws.com */
+  apiUrl: string
+  /** Cognito hosted sign-in, e.g. https://gerdquest-dev.auth.us-east-1.amazoncognito.com */
+  authUrl: string
+  clientId: string
+  /** The AWS region of the user pool (for Cognito's DeleteUser). */
+  region: string
+}
+
+const trim = (s: string) => s.replace(/\/+$/, '')
+
+export function readCloudConfig(env: Record<string, string | undefined>): CloudConfig | null {
+  const apiUrl = env.VITE_CLOUD_API_URL
+  const authUrl = env.VITE_CLOUD_AUTH_URL
+  const clientId = env.VITE_CLOUD_CLIENT_ID
+  if (!apiUrl || !authUrl || !clientId) return null
+  const region = /\.auth\.([a-z0-9-]+)\.amazoncognito\.com/.exec(authUrl)?.[1]
+  if (!region) return null
+  return { apiUrl: trim(apiUrl), authUrl: trim(authUrl), clientId, region }
+}
+
+export const cloudConfig: CloudConfig | null = readCloudConfig(import.meta.env as Record<string, string | undefined>)
+
+/** Where Cognito sends the player back: this page, without `index.html` or a query. */
+export function redirectUri(loc: Pick<Location, 'origin' | 'pathname'> = location): string {
+  return loc.origin + loc.pathname.replace(/index\.html$/, '')
+}

@@ -4,11 +4,12 @@
 // cloud implementation (DynamoDB or Postgres behind an API) can slot in beside the
 // localStorage one. App.tsx loads, saves and deletes campaigns only through it.
 // Calendar notes still read and write this device directly: the cloud sync
-// layer (#2 step 5) mirrors that local copy rather than changing the UI.
+// (cloud/sync.ts) mirrors that local copy rather than changing the UI.
 // Engine logic stays synchronous: only the load/save edges become async.
 import type { ISODate } from '@questender/engine/calendar'
 import type { GameState } from '@questender/engine/types'
 import { loadEntries, saveEntries, type CalendarEntry } from './calendarNotes'
+import type { CloudSync } from './cloud/sync'
 import { deleteSlot, listSlots, loadSlot, saveSlot, type SlotMeta } from './save'
 
 export interface SaveStore {
@@ -42,4 +43,23 @@ export const localSaveStore: SaveStore = {
   async saveCalendar(entries) {
     saveEntries(entries)
   },
+}
+
+/**
+ * This device's storage, plus cloud sync when signed in (#2 step 5): every
+ * save lands here first, then is sent in the background.
+ */
+export function syncedSaveStore(sync: CloudSync): SaveStore {
+  return {
+    ...localSaveStore,
+    async saveSlot(state) {
+      const id = saveSlot(state)
+      if (id) sync.slotSaved(id)
+      return id
+    },
+    async deleteSlot(slotId) {
+      deleteSlot(slotId)
+      sync.slotDeleted(slotId)
+    },
+  }
 }

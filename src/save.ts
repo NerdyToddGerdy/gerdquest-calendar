@@ -150,6 +150,18 @@ export function saveSlot(s: GameState): string | null {
   return slotId
 }
 
+/** A slot as stored (not decoded), for cloud sync: decoding needs its campaign's pages loaded. */
+export function readStoredSlot(slotId: string): GameState | StoredState | null {
+  const raw = read<GameState | StoredState>(SLOT_PREFIX + slotId)
+  return validState(raw) ? raw : null
+}
+
+/** Put a slot from the cloud on this device, keeping its own `updated` time. */
+export function writeStoredSlot(meta: SlotMeta, stored: StoredState) {
+  write(SLOT_PREFIX + meta.slotId, stored)
+  write(INDEX_KEY, [meta, ...listSlots().filter((m) => m.slotId !== meta.slotId)])
+}
+
 export function deleteSlot(slotId: string) {
   remove(SLOT_PREFIX + slotId)
   write(INDEX_KEY, listSlots().filter((m) => m.slotId !== slotId))

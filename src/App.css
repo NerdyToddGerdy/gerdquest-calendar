@@ -724,6 +724,10 @@ button.active { border-color: var(--accent); }
 .settings-section h3 { font-size: 1.25rem; color: var(--accent); }
 .settings-section p { margin: 0; }
 .settings-section .segmented { align-self: flex-start; }
+.account .delete-account { display: flex; flex-direction: column; gap: 8px; }
+.account .delete-account[open] { padding-top: 4px; }
+.account .delete-account label { display: flex; flex-direction: column; gap: 4px; max-width: 16rem; }
+.account button.danger { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 60%, transparent); }
 .release { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin-top: 8px; }
 .release.latest { border-color: var(--accent); }
 .release header { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; align-items: baseline; }

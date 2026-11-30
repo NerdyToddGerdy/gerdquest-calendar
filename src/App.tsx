@@ -13,7 +13,8 @@ import { canWelcomeBack, initialState, playedDates, reduce, type Action } from '
 import { importEntries } from './calendarNotes'
 import { requestPersistence } from './deviceStorage'
 import { importSaveText, migrateLegacySave, savedCampaignIds, savedRuns, slotIdFor } from './save'
-import { localSaveStore, type SaveStore } from './saveStore'
+import { localSaveStore, syncedSaveStore, type SaveStore } from './saveStore'
+import { cloud, startCloud, syncedAtStartup } from './cloud'
 import { useCampaignPacks } from './useCampaignPacks'
 import { loadProgress, saveProgress } from './progressStore'
 import { Toasts, type ToastItem } from './ui/Toasts'
@@ -36,10 +37,14 @@ const TAB_KEY = 'questender.selectedTab'
 const byStart = (a: DeskSlot, b: DeskSlot) => a.state.startDate.localeCompare(b.state.startDate) || a.id.localeCompare(b.id)
 
 /**
- * Where saves live (#2, ADR 0004). Everything goes through this seam; today
- * it is this device's storage, and a cloud store slots in beside it later.
+ * Where saves live (#2, ADR 0004). Everything goes through this seam: this
+ * device's storage, plus cloud sync where cloud saves are configured (it only
+ * sends anything while the player is signed in).
  */
-const store: SaveStore = localSaveStore
+const store: SaveStore = cloud ? syncedSaveStore(cloud) : localSaveStore
+
+/** Sync again when the player comes back to the tab, at most this often (ms). */
+const FOCUS_SYNC_MS = 30_000
 
 /** Report a failed background save without interrupting play. */
 const warn = (what: string) => (e: unknown) => console.warn(`Couldn't ${what}:`, e)
@@ -84,6 +89,24 @@ function settleProgress(progress: Progress, slots: DeskSlot[], today: ISODate): 
  * calendar) can use the engine synchronously.
  */
 export default function App() {
+  // Signed in: finish a sign-in redirect and bring this device up to date first,
+  // so the campaigns below load from the newest copies.
+  const [cloudReady, setCloudReady] = useState(!cloud)
+  useEffect(() => {
+    if (cloudReady) return
+    void startCloud().finally(() => setCloudReady(true))
+  }, [cloudReady])
+  return cloudReady ? (
+    <Loader />
+  ) : (
+    <>
+      <UpdatePrompt />
+      <Opening what="your campaigns" status={{ error: null, retry: () => {} }} />
+    </>
+  )
+}
+
+function Loader() {
   const [runs] = useState(savedRuns)
   const [today] = useToday()
   const [ids] = useState(savedCampaignIds)
@@ -174,7 +197,44 @@ function Game({ initial }: { initial: DeskSlot[] }) {
     setProgress(settled.next)
     if (settled.fresh.length) setToasts((q) => [...q, ...settled.fresh.filter((f) => !q.some((x) => x.id === f.id))])
   }
-  useEffect(() => saveProgress(progress), [progress])
+  useEffect(() => {
+    saveProgress(progress)
+    cloud?.progressChanged()
+  }, [progress])
+
+  // Cloud sync (#2): show what another device changed, without a reload.
+  useEffect(() => {
+    if (!cloud) return
+    let live = true
+    const off = cloud.onRemote(async (c) => {
+      if (c.progress) setProgress((p) => mergeProgress(p, c.progress!))
+      if (c.removed.length) setSlots((prev) => prev.filter((s) => !c.removed.includes(s.id)))
+      if (!c.slots.length) return
+      try {
+        await loadForRuns(savedRuns(), today)
+        const fresh = (await Promise.all(c.slots.map(async (id) => ({ id, state: await store.loadSlot(id, today) })))).filter((s): s is DeskSlot => !!s.state)
+        if (!live || !fresh.length) return
+        const ids = new Set(fresh.map((s) => s.id))
+        setSlots((prev) => [...prev.filter((s) => !ids.has(s.id)), ...fresh].sort(byStart))
+      } catch (e) {
+        warn('show a campaign from another device')(e)
+      }
+    })
+    // The start-up sync ran out of time: run again, now that the desk is listening.
+    if (!syncedAtStartup()) void cloud.syncAll()
+    let lastSync = Date.now()
+    const onFocus = () => {
+      if (Date.now() - lastSync < FOCUS_SYNC_MS) return
+      lastSync = Date.now()
+      void cloud?.syncAll()
+    }
+    window.addEventListener('focus', onFocus)
+    return () => {
+      live = false
+      off()
+      window.removeEventListener('focus', onFocus)
+    }
+  }, [today])
   // Offline play (issue #94): fetch each run's next month a week before it unlocks, so it opens
   // without a connection (the service worker caches whatever is fetched). Never further ahead,
   // so future months still don't reach the browser early (issue #95). Pages stay date-locked.
