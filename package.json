@@ -17,6 +17,7 @@
     "sim": "vitest run --config vitest.sim.config.ts",
     "test:e2e": "playwright test -c tests/e2e/playwright.config.ts",
     "budget": "node scripts/load-budget.mjs",
+    "scan:secrets": "node scripts/scan-secrets.mjs dist",
     "speed": "node scripts/lighthouse.mjs"
   },
   "dependencies": {

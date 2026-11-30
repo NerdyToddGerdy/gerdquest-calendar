@@ -87,3 +87,18 @@ First-time setup, for a new account:
    template, but CloudFormation shows the resolved value to anyone in the
    account who can view the stack's parameters. That's acceptable for a
    one-person account; switch to Secrets Manager if others get access.
+
+## Secrets: what may go where
+
+Nothing that can be charged or misused may be visible: not in the repo, the
+built site, a template, a log or a PR. CI enforces it: gitleaks scans the
+repository and its history, `npm run scan:secrets` scans the built site, the
+build refuses any `VITE_*` variable named like a credential (those ship to
+every player), and a guardrail test scans every synthesized template.
+
+| Value | Where it lives |
+|---|---|
+| Google client **ID**, user pool ID, web client ID, API URL | Public by design: config, SSM `String`, the game's code |
+| Google client **secret** | SSM parameter referenced by the template (step 4); never in `-c` context, code or a `VITE_*` variable |
+| AWS credentials | Never stored: SSO locally; GitHub OIDC role for CI when deploys move there |
+| Future Stripe / Discord secrets | GitHub environment secrets or SSM, read by the Lambda at run time; never in the bundle |

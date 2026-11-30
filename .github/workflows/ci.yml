@@ -14,6 +14,24 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # Secret scan of the whole repository and its history (gitleaks). Any API
+  # key, client secret or token that could be charged fails the build.
+  secrets:
+    name: secrets
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Install gitleaks
+        env:
+          VERSION: 8.30.1
+        run: |
+          curl -sSfL "https://github.com/gitleaks/gitleaks/releases/download/v${VERSION}/gitleaks_${VERSION}_linux_x64.tar.gz" | tar -xz -C "$RUNNER_TEMP" gitleaks
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - run: gitleaks git . --redact --no-banner --exit-code 1
+      - run: gitleaks dir . --redact --no-banner --exit-code 1
+
   lint:
     name: lint
     runs-on: ubuntu-latest
@@ -66,6 +84,8 @@ jobs:
       # Load budget: gzipped first-load scripts/styles per page and the size of
       # opening each campaign must stay within load-budget.json.
       - run: npm run budget
+      # Nothing billable may ship: every file in dist/ is public.
+      - run: npm run scan:secrets
       - if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v5
         with:
