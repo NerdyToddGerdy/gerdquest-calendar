@@ -41,7 +41,7 @@ export class DeployStack extends Stack {
       assumedBy: new WebIdentityPrincipal(providerArn, {
         StringEquals: {
           [`${GITHUB_ISSUER}:aud`]: 'sts.amazonaws.com',
-          [`${GITHUB_ISSUER}:sub`]: `repo:${config.githubRepo}:environment:${config.stage}`,
+          [`${GITHUB_ISSUER}:sub`]: `repo:${config.githubSubjectRepo}:environment:${config.stage}`,
         },
       }),
     });

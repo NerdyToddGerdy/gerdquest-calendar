@@ -14,7 +14,8 @@ describe.each(['dev', 'prod'])('%s deploy role', (stage) => {
     expect(statement.Condition).toEqual({
       StringEquals: {
         'token.actions.githubusercontent.com:aud': 'sts.amazonaws.com',
-        'token.actions.githubusercontent.com:sub': `repo:NerdyToddGerdy/gerdquest-calendar:environment:${stage}`,
+        // Immutable subject (owner and repo ids), as this repository's tokens carry it.
+        'token.actions.githubusercontent.com:sub': `repo:NerdyToddGerdy@20600559/gerdquest-calendar@1468843679:environment:${stage}`,
       },
     });
     expect(role.Properties!.MaxSessionDuration).toBe(3600);

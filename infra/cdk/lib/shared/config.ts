@@ -24,6 +24,13 @@ export interface Config {
   /** GitHub repository whose `<stage>` environment may deploy this stage (OIDC, no stored keys). */
   githubRepo: string;
   /**
+   * How GitHub names that repository in its OIDC `sub` claim. This repo uses
+   * immutable subjects: `owner@ownerId/repo@repoId`, so a renamed or
+   * re-created repository with the same name can't deploy. Check it with
+   * `gh api repos/<owner>/<repo>/actions/oidc/customization/sub`.
+   */
+  githubSubjectRepo: string;
+  /**
    * The account's GitHub OIDC provider, if something else already made one
    * (an account has at most one per URL). Unset: the deploy stack creates it.
    */
@@ -66,6 +73,7 @@ export function loadConfig(context: (key: string) => unknown): Config {
     budgetEmail: str('budgetEmail') ?? 'toadimous+calendarquest@gmail.com',
     googleClientId: str('googleClientId'),
     githubRepo: str('githubRepo') ?? 'NerdyToddGerdy/gerdquest-calendar',
+    githubSubjectRepo: str('githubSubjectRepo') ?? 'NerdyToddGerdy@20600559/gerdquest-calendar@1468843679',
     githubOidcProviderArn: str('githubOidcProviderArn'),
     sharedAccount,
     ownsBudget: !sharedAccount || stage === 'dev',
