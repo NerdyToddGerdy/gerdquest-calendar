@@ -209,6 +209,8 @@ export function Desk(p: Props) {
         <Settings
           theme={p.theme}
           onTheme={p.onTheme}
+          sound={p.sound}
+          onToggleSound={p.onToggleSound}
           campaigns={p.slots.length}
           slots={p.slots}
           onDispatch={p.onDispatch}
