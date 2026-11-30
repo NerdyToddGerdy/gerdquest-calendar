@@ -12,7 +12,7 @@ Versions before 0.5.0 were reconstructed after the fact from the code.
 ## [0.20.0] — 2026-11-30
 
 ### Added
-- **Thank-you view** (#17, PR TBD; purchase use waits on #3): `ThankYou` (`src/ui/ThankYou.tsx`) is a reusable
+- **Thank-you view** (#17, PR #119; purchase use waits on #3): `ThankYou` (`src/ui/ThankYou.tsx`) is a reusable
   `Modal` that confirms a finished action (title, plain lines, primary and optional secondary action, `kind`).
   First use: after a sign-in redirect completes and the first sync has run, `start()` in `src/cloud/index.ts`
   records a `SignInWelcome` (`src/cloud/welcome.ts`: synced or not, campaigns backed up, campaigns brought in).
