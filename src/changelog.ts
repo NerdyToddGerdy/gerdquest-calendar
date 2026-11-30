@@ -14,12 +14,34 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
-    version: '0.18.2',
+    version: '0.21.1',
     date: '2026-11-30',
     title: 'Google sign-in, set up safely',
     changes: [
       'Behind the scenes, the way “Continue with Google” will be switched on was made safer, so no private key for it is ever stored where it could be seen.',
       'Nothing changes in the game itself. Google sign-in turns on later, and email sign-in keeps working as before.',
+    ],
+  },
+  {
+    version: '0.21.0',
+    date: '2026-11-30',
+    title: 'Clearer messages when something is wrong',
+    changes: [
+      'Forms now tell you what’s wrong right next to the field, and how to fix it.',
+      'Calendar entries over 500 characters, blank entries and times that don’t make sense are explained instead of being cut short or ignored.',
+      'Campaign notes over the size limit stay in the box with a message, instead of being cut off.',
+      'Importing a save that is damaged, empty, too big or from a newer version now says exactly what was wrong, including which file.',
+      'If syncing or deleting your account can’t reach the server, you get a message and a Try again button, and what you typed stays put.',
+    ],
+  },
+  {
+    version: '0.20.0',
+    date: '2026-11-30',
+    title: 'A thank-you when you sign in',
+    changes: [
+      'The first time you sign in on a device, the game now tells you what happened: how many campaigns are backed up, how many came over from your other devices, and that your desk will match everywhere you sign in.',
+      'It shows once per sign-in. Pick “Back to your desk”, or start a campaign if your desk is empty.',
+      'If the first backup can’t finish right away, the game says so and keeps trying on its own.',
     ],
   },
   {

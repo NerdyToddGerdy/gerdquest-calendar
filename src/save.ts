@@ -262,15 +262,19 @@ export function parseSaves(text: string, today: ISODate): GameState[] {
   try {
     raw = JSON.parse(text)
   } catch {
-    throw new Error('Not a GerdQuest Calendar save file.')
+    throw new Error('Not a GerdQuest Calendar save file. It is not a save code (those start with GQC2) or a .json export. Paste the whole code, or choose the file you exported.')
   }
   const bundle = raw as Partial<SaveBundle> | null
   const list = bundle?.format === 'questender.bundle' && Array.isArray(bundle.campaigns) ? bundle.campaigns : [raw as GameState | StoredState]
   if (!list.length) throw new Error('This export has no campaigns in it.')
   return list.map((s) => {
-    if (!validState(s)) throw new Error('Not a GerdQuest Calendar save file.')
+    if (!validState(s)) throw new Error('Not a GerdQuest Calendar save file. It is missing the data a campaign needs, so it may be damaged or from another app. Export it again from the original device.')
     const n = normalizeState(s, today)
-    campaignEntry(n.campaignId) // throws for unknown campaigns
+    try {
+      campaignEntry(n.campaignId)
+    } catch {
+      throw new Error(`This save is for a campaign this version does not have (“${n.campaignId}”). Update the game, then try again.`)
+    }
     return n
   })
 }

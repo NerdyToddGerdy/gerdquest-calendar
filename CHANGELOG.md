@@ -9,7 +9,7 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
-## [0.18.2] — 2026-11-30
+## [0.21.1] — 2026-11-30
 
 ### Changed
 - **Google sign-in secret never touches CloudFormation or SSM** (#120, part of #2): the identity stack creates the
@@ -20,6 +20,33 @@ Versions before 0.5.0 were reconstructed after the fact from the code.
   `cdk --outputs-file` (new public `UserPoolId` output). The deploy role is unchanged. README has the owner's
   Google console and GitHub setup; ADR 0005 updated. No game-client change: Cognito's hosted page shows
   "Continue with Google" once the provider is on the app client.
+
+## [0.21.0] — 2026-11-30
+
+### Added
+- **Form error states** (#16, PR #121): inline `.field-error` messages linked with `aria-describedby`, `aria-invalid`
+  on bad fields, checked on blur and submit. `validateEntry` (`src/calendarNotes.ts`) checks calendar entries (blank,
+  over `ENTRY_TEXT_MAX` = 500, bad `HH:MM`); the day panel form is `noValidate`, no longer capped at 200 characters by
+  `maxLength`, and its buttons are no longer disabled. Campaign notes no longer use `maxLength`; over `NOTES_MAX` the
+  draft stays in the box, is not saved, and shows a message. The import dialog names the file, rejects empty and
+  over-10 MB input and has clearer `parseSaves` messages. Account: the Delete confirm validates on blur/submit, and
+  failed Sync now / Delete account show `accountErrorText` (`src/cloud/errors.ts`) with a Try again button; the typed
+  confirm text is kept. New campaign: the "already have this run" error is linked to the start-date group and buttons.
+- Not covered: there is no hero name field, no contact form, and HeroSheet has no text inputs; the dev-only date input
+  in Desk is unchanged.
+
+## [0.20.0] — 2026-11-30
+
+### Added
+- **Thank-you view** (#17, PR #119; purchase use waits on #3): `ThankYou` (`src/ui/ThankYou.tsx`) is a reusable
+  `Modal` that confirms a finished action (title, plain lines, primary and optional secondary action, `kind`).
+  First use: after a sign-in redirect completes and the first sync has run, `start()` in `src/cloud/index.ts`
+  records a `SignInWelcome` (`src/cloud/welcome.ts`: synced or not, campaigns backed up, campaigns brought in).
+  The desk takes it once (`takeSignInWelcome`), so reloads don't repeat it. It is in-app, not a separate URL, so
+  no new page, `noindex` or sitemap entry is needed. The purchase flow (#3) can render it from its
+  `success_url` with the campaign name once the entitlement is confirmed server-side.
+- **Analytics hook point** (#21): `trackEvent` in `src/analytics.ts` is a no-op called from `ThankYou`.
+  No analytics provider exists.
 
 ## [0.18.1] — 2026-11-30
 

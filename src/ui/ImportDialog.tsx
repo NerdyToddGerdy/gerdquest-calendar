@@ -9,6 +9,8 @@ interface Props {
   onClose: () => void
 }
 
+const MAX_FILE = 10 * 1024 * 1024
+
 /** Paste a save code, or choose a code file or an older .json export. */
 export function ImportDialog({ onImport, onClose }: Props) {
   const [text, setText] = useState('')
@@ -16,13 +18,22 @@ export function ImportDialog({ onImport, onClose }: Props) {
   const [busy, setBusy] = useState(false)
   const file = useRef<HTMLInputElement>(null)
 
-  const run = async (raw: string) => {
+  const run = async (raw: string, source = '') => {
+    if (!raw.trim()) {
+      setError(source ? `${source} is empty. Choose a file that holds a save code, or an older .json export.` : 'Paste a save code first, or choose a file.')
+      return
+    }
     setBusy(true)
     setError('')
-    const result = await onImport(raw)
+    let result: ImportResult
+    try {
+      result = await onImport(raw)
+    } catch (e) {
+      result = (e as Error).message || 'This save could not be opened.'
+    }
     setBusy(false)
     if (result === 'done') onClose()
-    else if (result !== 'cancelled') setError(result)
+    else if (result !== 'cancelled') setError(source ? `${source}: ${result}` : result)
   }
 
   return (
@@ -38,16 +49,21 @@ export function ImportDialog({ onImport, onClose }: Props) {
           spellCheck={false}
           autoCapitalize="off"
           autoCorrect="off"
-          onChange={(e) => setText(e.target.value)}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? 'import-error' : undefined}
+          onChange={(e) => {
+            setText(e.target.value)
+            setError('')
+          }}
         />
       </label>
       {error && (
-        <p className="error" role="alert">
+        <p id="import-error" className="field-error" role="alert">
           {error}
         </p>
       )}
       <div className="row">
-        <button className="primary" disabled={busy || !text.trim()} onClick={() => run(text)}>
+        <button className="primary" disabled={busy} onClick={() => run(text)}>
           Open this code
         </button>
         <button disabled={busy} onClick={() => file.current?.click()}>
@@ -65,7 +81,16 @@ export function ImportDialog({ onImport, onClose }: Props) {
         onChange={(e) => {
           const f = e.target.files?.[0]
           e.target.value = ''
-          if (f) void f.text().then(run, () => setError('That file could not be read.'))
+          if (!f) return
+          const name = `“${f.name}”`
+          if (f.size > MAX_FILE) {
+            setError(`${name} is too large to be a save (over 10 MB). Choose the file you exported from GerdQuest Calendar.`)
+            return
+          }
+          void f.text().then(
+            (t) => run(t, name),
+            () => setError(`${name} could not be read. Check that it is a text file, then choose it again.`),
+          )
         }}
       />
     </Modal>
