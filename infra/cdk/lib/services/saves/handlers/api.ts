@@ -127,6 +127,12 @@ export function makeHandler(repo: SavesRepository) {
         return json(200, { rev }, etag(rev));
       }
 
+      case 'DELETE /v1/me':
+        // Account deletion (privacy page): everything this service keeps for
+        // the player. The game then deletes the Cognito user itself.
+        await repo.deleteEverything(sub);
+        return { statusCode: 204 };
+
       default:
         // POST /v1/slots/{slotId}/pages: the append-only page records from
         // ADR 0004 "Cloud save shape", once whole-save writes prove too big.

@@ -1,0 +1,327 @@
+// Cloud sync (#2 step 5). This device stays the source the game plays from:
+// everything is saved here first, exactly as without an account, and sync
+// copies it to and from the saves API in the background. Offline play is
+// unchanged; sync catches up when the connection is back.
+//
+// Slots: last writer wins, by the time each copy was last changed. A ledger
+// remembers each slot's server rev and change time as of the last sync, so
+// sync can tell "changed here", "changed elsewhere" and "deleted elsewhere"
+// apart. The server's rev check (If-Match) means two devices never silently
+// overwrite each other: a stale write gets 412 and is decided again.
+// Progress: merged (union of days, achievements and unlocks), never lost.
+// Calendar notes: merged on the first sync, then the last device to change
+// them wins (so a deleted note stays deleted).
+import type { PutSlot } from '@gerdquest/api-types/saves'
+import type { Progress } from '@questender/engine/progress'
+import { mergeProgress } from '@questender/engine/progress'
+import { isStored, type StoredState } from '@questender/engine/saveFormat'
+import { mergeEntries, type CalendarEntry } from '../calendarNotes'
+import type { SlotMeta } from '../save'
+import { ApiError, SignedOut, type RemoteSlotMeta, type SavesApi } from './savesClient'
+
+/** This device's saves, as sync sees them. */
+export interface LocalSide {
+  metas(): SlotMeta[]
+  read(slotId: string): unknown
+  write(meta: SlotMeta, stored: StoredState): void
+  remove(slotId: string): void
+  loadCalendar(): CalendarEntry[]
+  /** Write notes that came from the cloud (must not count as a local change). */
+  saveCalendar(entries: CalendarEntry[]): void
+  loadProgress(): Progress
+  saveProgress(p: Progress): void
+}
+
+export interface Ledger {
+  slots: Record<string, { rev: number; updated: number }>
+  /** The calendar has been merged with the cloud once (later syncs don't merge). */
+  calendarSynced: boolean
+  /** Notes changed here since they were last sent. */
+  calendarDirty: boolean
+}
+
+export const emptyLedger = (): Ledger => ({ slots: {}, calendarSynced: false, calendarDirty: false })
+
+/** What changed on this device because of the cloud; the game shows it without a reload. */
+export interface RemoteChanges {
+  /** Slots added or replaced from the cloud. */
+  slots: string[]
+  /** Slots deleted on another device. */
+  removed: string[]
+  /** Progress after merging in the cloud's copy, when that changed anything. */
+  progress?: Progress
+}
+
+export type SyncStatus = { phase: 'idle' | 'syncing' | 'offline' | 'error'; lastSync: number | null; error?: string }
+
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
+
+function describe(e: unknown): string {
+  if (e instanceof ApiError && e.status === 413) return 'A campaign is too big to back up (over 256 KB).'
+  if (e instanceof ApiError) return `The save server answered ${e.status}.`
+  return 'Couldn’t reach the save server.'
+}
+
+export interface CloudSync {
+  /** A full two-way sync. Calls are queued, never run at once. */
+  syncAll(): Promise<RemoteChanges>
+  /** A campaign was saved here: send it soon. */
+  slotSaved(slotId: string): void
+  /** A campaign was deleted here: delete it in the cloud too. */
+  slotDeleted(slotId: string): void
+  calendarChanged(): void
+  progressChanged(): void
+  /** Send anything waiting now (e.g. the page is being hidden). */
+  flush(): Promise<void>
+  /** Forget what was synced (sign-out). This device's copy stays. */
+  reset(): void
+  /** Delete everything the cloud keeps for this player. */
+  deleteCloudData(): Promise<void>
+  status(): SyncStatus
+  subscribe(fn: () => void): () => void
+  onRemote(fn: (c: RemoteChanges) => void): () => void
+}
+
+export interface SyncOptions {
+  api: SavesApi
+  local: LocalSide
+  ledger: { load(): Ledger; save(l: Ledger): void }
+  /** Only syncs while this is true. */
+  signedIn: () => boolean
+  /** How long to wait after a change before sending it (ms). */
+  delay?: number
+  now?: () => number
+}
+
+export function createCloudSync({ api, local, ledger: store, signedIn, delay = 2000, now = Date.now }: SyncOptions): CloudSync {
+  let ledger = store.load()
+  let status: SyncStatus = { phase: 'idle', lastSync: null }
+  const listeners = new Set<() => void>()
+  const remoteListeners = new Set<(c: RemoteChanges) => void>()
+  const setStatus = (s: SyncStatus) => {
+    status = s
+    listeners.forEach((fn) => fn())
+  }
+  const saveLedger = () => store.save(ledger)
+  const announce = (c: RemoteChanges) => {
+    if (c.slots.length || c.removed.length || c.progress) remoteListeners.forEach((fn) => fn(c))
+  }
+
+  // One thing at a time: syncs and pushes queue behind each other.
+  let queue: Promise<unknown> = Promise.resolve()
+  function serial<T>(job: () => Promise<T>): Promise<T> {
+    const run = queue.then(job, job)
+    queue = run.catch(() => {})
+    return run
+  }
+
+  async function pull(slotId: string, changes: RemoteChanges) {
+    const got = await api.getSlot(slotId)
+    if (!got) return
+    const { rev, ...meta } = got.meta
+    local.write(meta, got.state as unknown as StoredState)
+    ledger.slots[slotId] = { rev, updated: meta.updated }
+    changes.slots.push(slotId)
+  }
+
+  /** Send this device's copy of a slot; on a conflict the newer copy wins. */
+  async function push(slotId: string, changes: RemoteChanges) {
+    const meta = local.metas().find((m) => m.slotId === slotId)
+    const raw = local.read(slotId)
+    // An old (v1) slot is sent once the game has upgraded it on load.
+    if (!meta || !isStored(raw)) return
+    const body: PutSlot = { heroName: meta.heroName, updated: meta.updated, state: raw as unknown as PutSlot['state'] }
+    let rev = ledger.slots[slotId]?.rev ?? 0
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const res = await api.putSlot(slotId, body, rev)
+      if (res.ok) {
+        ledger.slots[slotId] = { rev: res.rev, updated: meta.updated }
+        return
+      }
+      const theirs = res.conflict.meta
+      if (theirs && theirs.updated >= meta.updated) return pull(slotId, changes)
+      rev = res.conflict.rev
+    }
+  }
+
+  async function syncSlots(changes: RemoteChanges) {
+    const remote = new Map<string, RemoteSlotMeta>((await api.listSlots()).map((m) => [m.slotId, m]))
+    const mine = new Map(local.metas().map((m) => [m.slotId, m]))
+    for (const id of new Set([...remote.keys(), ...mine.keys(), ...Object.keys(ledger.slots)])) {
+      const L = mine.get(id)
+      const R = remote.get(id)
+      const K = ledger.slots[id]
+      if (L && R) {
+        const remoteChanged = !K || K.rev !== R.rev
+        const localChanged = !K || L.updated > K.updated
+        if (remoteChanged && (!localChanged || R.updated >= L.updated)) await pull(id, changes)
+        else if (localChanged) await push(id, changes)
+      } else if (L) {
+        // Gone from the cloud: deleted on another device, unless it changed here since.
+        if (K && L.updated <= K.updated) {
+          local.remove(id)
+          delete ledger.slots[id]
+          changes.removed.push(id)
+        } else {
+          delete ledger.slots[id]
+          await push(id, changes)
+        }
+      } else if (R) {
+        // Only in the cloud: new from elsewhere, or deleted here while it couldn't be sent.
+        if (K && K.rev === R.rev) {
+          await api.deleteSlot(id)
+          delete ledger.slots[id]
+        } else await pull(id, changes)
+      } else delete ledger.slots[id]
+    }
+  }
+
+  async function syncCalendar() {
+    const mine = local.loadCalendar()
+    if (!ledger.calendarSynced) {
+      const merged = mergeEntries(mine, await api.getCalendar())
+      if (!same(merged, mine)) local.saveCalendar(merged)
+      await api.putCalendar(merged)
+      ledger.calendarSynced = true
+    } else if (ledger.calendarDirty) {
+      await api.putCalendar(mine)
+    } else {
+      const theirs = await api.getCalendar()
+      if (!same(theirs, mine)) local.saveCalendar(theirs)
+    }
+    ledger.calendarDirty = false
+  }
+
+  let lastProgress = ''
+  async function syncProgress(changes: RemoteChanges) {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const mine = local.loadProgress()
+      const theirs = await api.getProgress()
+      const merged = theirs ? mergeProgress(mine, theirs.progress) : mine
+      if (!same(merged, mine)) {
+        local.saveProgress(merged)
+        changes.progress = merged
+      }
+      if (theirs && same(merged, theirs.progress)) {
+        lastProgress = JSON.stringify(merged)
+        return
+      }
+      const res = await api.putProgress(merged, theirs?.rev ?? 0)
+      if (res.ok) {
+        lastProgress = JSON.stringify(merged)
+        return
+      }
+    }
+  }
+
+  async function guarded(job: (changes: RemoteChanges) => Promise<void>): Promise<RemoteChanges> {
+    const changes: RemoteChanges = { slots: [], removed: [] }
+    if (!signedIn()) return changes
+    setStatus({ ...status, phase: 'syncing', error: undefined })
+    try {
+      await job(changes)
+      setStatus({ phase: 'idle', lastSync: now() })
+    } catch (e) {
+      if (e instanceof SignedOut) setStatus({ phase: 'idle', lastSync: status.lastSync })
+      else setStatus({ phase: e instanceof ApiError ? 'error' : 'offline', lastSync: status.lastSync, error: describe(e) })
+    } finally {
+      saveLedger()
+      announce(changes)
+    }
+    return changes
+  }
+
+  const pendingSlots = new Set<string>()
+  const pendingDeletes = new Set<string>()
+  let pendingCalendar = false
+  let pendingProgress = false
+  let timer: ReturnType<typeof setTimeout> | null = null
+
+  function sendPending(): Promise<RemoteChanges> {
+    if (timer) clearTimeout(timer)
+    timer = null
+    return serial(() =>
+      guarded(async (changes) => {
+        for (const id of [...pendingDeletes]) {
+          pendingDeletes.delete(id)
+          await api.deleteSlot(id)
+          delete ledger.slots[id]
+        }
+        for (const id of [...pendingSlots]) {
+          pendingSlots.delete(id)
+          await push(id, changes)
+        }
+        if (pendingCalendar) {
+          pendingCalendar = false
+          await syncCalendar()
+        }
+        if (pendingProgress) {
+          pendingProgress = false
+          if (JSON.stringify(local.loadProgress()) !== lastProgress) await syncProgress(changes)
+        }
+      }),
+    )
+  }
+  const soon = () => {
+    if (!signedIn()) return
+    if (timer) clearTimeout(timer)
+    timer = setTimeout(() => void sendPending(), delay)
+  }
+
+  return {
+    syncAll: () =>
+      serial(() =>
+        guarded(async (changes) => {
+          await syncSlots(changes)
+          await syncCalendar()
+          await syncProgress(changes)
+        }),
+      ),
+    slotSaved(id) {
+      pendingSlots.add(id)
+      soon()
+    },
+    slotDeleted(id) {
+      pendingSlots.delete(id)
+      if (ledger.slots[id]) pendingDeletes.add(id)
+      soon()
+    },
+    calendarChanged() {
+      ledger.calendarDirty = true
+      saveLedger()
+      pendingCalendar = true
+      soon()
+    },
+    progressChanged() {
+      pendingProgress = true
+      soon()
+    },
+    async flush() {
+      if (timer) await sendPending()
+    },
+    reset() {
+      if (timer) clearTimeout(timer)
+      timer = null
+      pendingSlots.clear()
+      pendingDeletes.clear()
+      pendingCalendar = pendingProgress = false
+      lastProgress = ''
+      ledger = emptyLedger()
+      saveLedger()
+      setStatus({ phase: 'idle', lastSync: null })
+    },
+    deleteCloudData: () =>
+      serial(async () => {
+        await api.deleteMe()
+      }),
+    status: () => status,
+    subscribe(fn) {
+      listeners.add(fn)
+      return () => listeners.delete(fn)
+    },
+    onRemote(fn) {
+      remoteListeners.add(fn)
+      return () => remoteListeners.delete(fn)
+    },
+  }
+}

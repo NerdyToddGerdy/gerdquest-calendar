@@ -8,6 +8,7 @@ import { campaign } from '@questender/engine/campaign'
 import { STYLE_CATEGORIES, STYLE_LABELS, rewardTheme } from '@questender/engine/rewards'
 import { playedDates, type Action } from '@questender/engine/state'
 import type { DeskSlot } from './Desk'
+import { AccountSection } from './AccountSection'
 import { TUTORIAL_DAYS, readTutorial, restartTutorial, skipTutorial, subscribeTutorial } from './tutorialPrefs'
 
 interface Props {
@@ -150,6 +151,8 @@ export function Settings({ theme, onTheme, sound, onToggleSound, campaigns, slot
             })}
           </section>
         )}
+
+        <AccountSection />
 
         <section className="settings-section">
           <h3>Your data</h3>

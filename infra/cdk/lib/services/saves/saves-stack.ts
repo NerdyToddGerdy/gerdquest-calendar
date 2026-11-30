@@ -59,6 +59,7 @@ export class SavesStack extends Stack {
     api.route('/v1/calendar', [HttpMethod.GET, HttpMethod.PUT], integration);
     api.route('/v1/settings', [HttpMethod.GET, HttpMethod.PUT], integration);
     api.route('/v1/progress', [HttpMethod.GET, HttpMethod.PUT], integration);
+    api.route('/v1/me', [HttpMethod.DELETE], integration);
 
     new StringParameter(this, 'ApiUrlParam', { parameterName: params.savesApiUrl(config.stage), stringValue: api.url });
   }
