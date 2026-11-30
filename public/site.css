@@ -78,6 +78,9 @@ p { margin: 0; }
 .legal h2 { font-size: 1.6rem; margin: 32px 0 8px; }
 .legal .meta { color: var(--muted); font-size: 0.95rem; margin-bottom: 20px; }
 .legal p + p { margin-top: 0.8em; }
+.legal ul { margin: 0.6em 0 0.8em; padding-left: 1.4em; }
+.legal li + li { margin-top: 0.35em; }
+.legal ul + p { margin-top: 0.8em; }
 
 /* Long name on phones: keep the brand compact and on one or two tight lines. */
 @media (max-width: 480px) {
