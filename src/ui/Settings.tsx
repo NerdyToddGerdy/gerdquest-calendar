@@ -13,6 +13,9 @@ import { TUTORIAL_DAYS, readTutorial, restartTutorial, skipTutorial, subscribeTu
 interface Props {
   theme: ThemePref
   onTheme: (t: ThemePref) => void
+  /** Dice sounds (also a button in the top bar on wider screens). */
+  sound: boolean
+  onToggleSound: () => void
   /** Number of campaigns on the desk (Export all needs at least one). */
   campaigns: number
   /** The campaigns on the desk, for their per-campaign looks. */
@@ -30,7 +33,7 @@ const THEMES: { id: ThemePref; label: string; hint: string }[] = [
 ]
 
 /** The ⚙ menu: appearance, saving/loading your data, and what's new. */
-export function Settings({ theme, onTheme, campaigns, slots, onDispatch, onImport, onExportAll, onClose }: Props) {
+export function Settings({ theme, onTheme, sound, onToggleSound, campaigns, slots, onDispatch, onImport, onExportAll, onClose }: Props) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
     window.addEventListener('keydown', onKey)
@@ -76,6 +79,14 @@ export function Settings({ theme, onTheme, campaigns, slots, onDispatch, onImpor
               </button>
             ))}
           </div>
+        </section>
+
+        <section className="settings-section" aria-label="Sound">
+          <h3>Sound</h3>
+          <label className="small toggle">
+            <input type="checkbox" checked={sound} onChange={onToggleSound} />
+            Dice sounds
+          </label>
         </section>
 
         <section className="settings-section" aria-label="Tutorial tips">

@@ -1657,3 +1657,14 @@ fieldset.looks legend { font-family: var(--display); font-size: 1.1rem; padding:
 @media (max-width: 600px) and (prefers-reduced-motion: reduce) {
   .dock-drawer, .dock-drawer-inner, .dock-chevron, .dock-ring .fill { transition: none; }
 }
+
+/* Phones: the Day / Calendar / Shelf labels never shrink under their text.
+   Dice sounds move into Settings to give them room (a coarse-pointer
+   min-width used to squeeze them below their labels, so they overlapped). */
+@media (max-width: 600px) {
+  .topbar .sound-toggle { display: none; }
+  .topbar .segmented { flex: none; }
+  .topbar .segmented button { flex: none; }
+  .topbar .home-link ~ .view-switch .segmented button { padding: 0 5px; font-size: 0.875rem; }
+  .topbar:has(.home-link) { gap: 6px; }
+}
