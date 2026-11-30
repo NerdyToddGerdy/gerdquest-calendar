@@ -12,7 +12,7 @@ Versions before 0.5.0 were reconstructed after the fact from the code.
 ## [0.21.0] — 2026-11-30
 
 ### Added
-- **Install analytics** (#21, PR #PRNUM): our own AWS endpoint, no third party, cookieless, $0 within the free tier.
+- **Install analytics** (#21, PR #122): our own AWS endpoint, no third party, cookieless, $0 within the free tier.
   New `gerdquest-<stage>-analytics` stack: public `POST /v1/events` on its own HTTP API (CORS limited to the site
   origins and localhost in dev, throttled 5 rps / burst 10, no JWT), one 128 MB Lambda that validates against the
   zod allow-list in `packages/api-types/src/analytics.ts` (body at most 512 bytes) and does an atomic `ADD` on
