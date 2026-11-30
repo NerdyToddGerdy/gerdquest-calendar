@@ -26,9 +26,13 @@ export class DeployStack extends Stack {
     super(scope, id, props);
     const { config } = props;
 
+    // An account has one provider per URL: the owning stage makes it, the other
+    // stage (shared account) points at it by its fixed ARN.
     const providerArn =
       config.githubOidcProviderArn ??
-      new OidcProviderNative(this, 'GitHubOidc', { url: `https://${GITHUB_ISSUER}`, clientIds: ['sts.amazonaws.com'] }).oidcProviderArn;
+      (config.ownsOidcProvider
+        ? new OidcProviderNative(this, 'GitHubOidc', { url: `https://${GITHUB_ISSUER}`, clientIds: ['sts.amazonaws.com'] }).oidcProviderArn
+        : `arn:${this.partition}:iam::${this.account}:oidc-provider/${GITHUB_ISSUER}`);
 
     this.role = new Role(this, 'GitHubDeploy', {
       roleName: `${config.prefix}-github-deploy`,

@@ -1,0 +1,85 @@
+name: Deploy prod backend
+
+# Deploys the CDK stacks to the prod stage. Only by hand (Actions → Deploy
+# prod backend → Run workflow), after the same change has been tried on dev.
+#
+# Same keyless setup as deploy-dev.yml: a short-lived GitHub OIDC token is
+# traded for the gerdquest-prod-github-deploy role, which trusts only jobs in
+# this repository's `prod` environment. That environment only lets `main`
+# deploy, after the owner approves.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-prod
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    services:
+      dynamodb:
+        image: amazon/dynamodb-local:latest
+        ports:
+          - 8000:8000
+    env:
+      DYNAMODB_ENDPOINT: http://localhost:8000
+    defaults:
+      run:
+        working-directory: infra/cdk
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            infra/cdk/package-lock.json
+      - run: npm ci --ignore-scripts
+        working-directory: .
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run synth:prod
+
+  deploy:
+    needs: check
+    runs-on: ubuntu-latest
+    environment: prod
+    permissions:
+      contents: read
+      id-token: write # the OIDC token; nothing else
+    defaults:
+      run:
+        working-directory: infra/cdk
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            infra/cdk/package-lock.json
+      - run: npm ci --ignore-scripts
+        working-directory: .
+      - run: npm ci
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: us-east-1
+          role-duration-seconds: 3600
+      - run: >-
+          npx cdk deploy --all -c stage=prod --require-approval never --ci --progress events
+          ${GOOGLE_CLIENT_ID:+-c googleClientId=$GOOGLE_CLIENT_ID}
+        env:
+          GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
+      - name: Health check
+        run: |
+          url=$(aws ssm get-parameter --name /gerdquest/prod/saves/api-url --query Parameter.Value --output text)
+          curl -fsS "${url%/}/v1/health"

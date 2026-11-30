@@ -21,8 +21,9 @@ export class PlatformStack extends Stack {
     const { config } = props;
 
     // One monthly cost budget, alerting on actual spend at $1, $5 and $10.
+    // In a shared account dev's budget covers everything (config.ownsBudget).
     const limit = config.budgetUsd;
-    new CfnBudget(this, 'MonthlyBudget', {
+    if (config.ownsBudget) new CfnBudget(this, 'MonthlyBudget', {
       budget: {
         budgetName: `${config.prefix}-monthly`,
         budgetType: 'COST',

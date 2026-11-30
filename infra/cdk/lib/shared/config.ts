@@ -28,6 +28,17 @@ export interface Config {
    * (an account has at most one per URL). Unset: the deploy stack creates it.
    */
   githubOidcProviderArn?: string;
+  /**
+   * Dev and prod share one AWS account (the owner's main account; see README).
+   * Then the account-wide pieces belong to dev: its budget already watches the
+   * whole account, and its deploy stack made the account's one GitHub OIDC
+   * provider. Prod creates neither. Set `-c sharedAccount=false` for an account of its own.
+   */
+  sharedAccount: boolean;
+  /** This stage creates the account's budget alert. */
+  ownsBudget: boolean;
+  /** This stage creates the account's GitHub OIDC provider (unless an ARN is given). */
+  ownsOidcProvider: boolean;
 }
 
 const SITE_ORIGIN = 'https://nerdytoddgerdy.github.io';
@@ -43,6 +54,7 @@ export function loadConfig(context: (key: string) => unknown): Config {
     const v = context(key);
     return typeof v === 'string' && v.length > 0 ? v : undefined;
   };
+  const sharedAccount = str('sharedAccount') !== 'false';
   return {
     stage,
     prefix,
@@ -55,5 +67,8 @@ export function loadConfig(context: (key: string) => unknown): Config {
     googleClientId: str('googleClientId'),
     githubRepo: str('githubRepo') ?? 'NerdyToddGerdy/gerdquest-calendar',
     githubOidcProviderArn: str('githubOidcProviderArn'),
+    sharedAccount,
+    ownsBudget: !sharedAccount || stage === 'dev',
+    ownsOidcProvider: !sharedAccount || stage === 'dev',
   };
 }
