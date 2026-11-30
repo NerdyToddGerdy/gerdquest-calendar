@@ -9,6 +9,15 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.18.1] — 2026-11-30
+
+### Fixed
+- **Sync status on phones** (#118): requests that never get an answer are retried (0.4 s, then 1.5 s) by
+  `netFetch` (`src/cloud/net.ts`) for API calls and token refreshes, then fail as `Offline`. Only `Offline` shows
+  as offline; any other failure is an error and is logged. The status keeps the last sync time, and the `online`
+  event re-syncs after an offline failure. Before, one dropped request after a phone woke said changes would sync
+  later, even when the automatic push had already landed.
+
 ## [0.18.0] — 2026-11-30
 
 ### Added

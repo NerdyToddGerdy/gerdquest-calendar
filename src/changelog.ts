@@ -14,6 +14,16 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.18.1',
+    date: '2026-11-30',
+    title: 'Steadier syncing on phones',
+    changes: [
+      'Sync now tries again on its own when a phone drops the connection for a moment, which often happens right after the screen wakes.',
+      'Sync only says you’re offline when it really couldn’t reach the save server, and it always shows when you last synced.',
+      'When your connection comes back, sync catches up by itself.',
+    ],
+  },
+  {
     version: '0.18.0',
     date: '2026-11-30',
     title: 'Sign in, and looks for every campaign',
