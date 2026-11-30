@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react'
 import type { Progress } from '@questender/engine/progress'
 import { account, useAccount } from '../cloud'
+import { APP_VERSION } from '../changelog'
 import { Token } from './Token'
 import { avatarName, borderName, tokenLabel } from './tokenNames'
 
@@ -10,9 +11,10 @@ interface Props {
   news: boolean
   onCustomize: () => void
   onSettings: () => void
+  onNews: () => void
 }
 
-const icons: Record<'customize' | 'settings' | 'signIn' | 'signOut', ReactNode> = {
+const icons: Record<'customize' | 'settings' | 'news' | 'signIn' | 'signOut', ReactNode> = {
   // A brush: everything about how the desk looks.
   customize: <path d="M14.5 4.5l5 5L11 18H6v-5zM12.5 6.5l5 5M6 18c-.5 1.5-1.5 2.3-3 2.5 1-1 1-2 1-3" />,
   settings: (
@@ -22,6 +24,8 @@ const icons: Record<'customize' | 'settings' | 'signIn' | 'signOut', ReactNode> 
       <circle cx="12" cy="12" r="2.6" />
     </>
   ),
+  // A scroll: the release notes.
+  news: <path d="M7 4h10a2 2 0 0 1 2 2v1h-3M7 4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V7M7 4a2 2 0 0 1 2 2v13M12 10h3M12 14h3" />,
   signIn: <path d="M14 4h4.5A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5H14M4 12h11M11 8l4 4-4 4" />,
   signOut: <path d="M10 4H5.5A1.5 1.5 0 0 0 4 5.5v13A1.5 1.5 0 0 0 5.5 20H10M9 12h11M16 8l4 4-4 4" />,
 }
@@ -37,10 +41,11 @@ function Icon({ name }: { name: keyof typeof icons }) {
 /**
  * The token in the top corner is the player's menu: a small list that drops
  * down from it with Customize (token, appearance, campaign looks), Settings,
- * and, last, Sign in or Sign out where cloud saves exist. Customize and
- * Settings open as pop-out panels.
+ * What's new (with the version), and, last, Sign in or Sign out where cloud
+ * saves exist. Customize and Settings open as pop-out panels; What's new is a
+ * modal.
  */
-export function TokenMenu({ token, news, onCustomize, onSettings }: Props) {
+export function TokenMenu({ token, news, onCustomize, onSettings, onNews }: Props) {
   const [open, setOpen] = useState(false)
   const acct = useAccount()
   const wrap = useRef<HTMLDivElement>(null)
@@ -83,8 +88,9 @@ export function TokenMenu({ token, news, onCustomize, onSettings }: Props) {
     } else if (e.key === 'Tab') close(false)
   }
 
+  // Focus goes back to the token first, so a panel or modal opened from here returns focus to it on close.
   const choose = (fn: () => void) => () => {
-    close(false)
+    close()
     fn()
   }
 
@@ -131,7 +137,14 @@ export function TokenMenu({ token, news, onCustomize, onSettings }: Props) {
             <Icon name="settings" />
             <span>
               Settings
-              <small>Sound, tips, data, what’s new</small>
+              <small>Sound, tips, your data</small>
+            </span>
+          </button>
+          <button role="menuitem" onClick={choose(onNews)}>
+            <Icon name="news" />
+            <span>
+              What’s new
+              <small>Version {APP_VERSION}</small>
             </span>
             {news && <span className="menu-new">New</span>}
           </button>
