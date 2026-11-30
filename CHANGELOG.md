@@ -12,7 +12,7 @@ Versions before 0.5.0 were reconstructed after the fact from the code.
 ## [0.19.0] — 2026-11-30
 
 ### Added
-- **Form error states** (#16, PR PRNUM): inline `.field-error` messages linked with `aria-describedby`, `aria-invalid`
+- **Form error states** (#16, PR #121): inline `.field-error` messages linked with `aria-describedby`, `aria-invalid`
   on bad fields, checked on blur and submit. `validateEntry` (`src/calendarNotes.ts`) checks calendar entries (blank,
   over `ENTRY_TEXT_MAX` = 500, bad `HH:MM`); the day panel form is `noValidate`, no longer capped at 200 characters by
   `maxLength`, and its buttons are no longer disabled. Campaign notes no longer use `maxLength`; over `NOTES_MAX` the
