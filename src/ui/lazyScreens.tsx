@@ -15,6 +15,7 @@ function split<P extends object>(load: () => Promise<ComponentType<P>>): Compone
 }
 
 export const ExportDialog = split(() => import('./ExportDialog').then((m) => m.ExportDialog))
+export const Customize = split(() => import('./Customize').then((m) => m.Customize))
 export const Settings = split(() => import('./Settings').then((m) => m.Settings))
 export const Shelf = split(() => import('./Shelf').then((m) => m.Shelf))
 export const CalendarView = split(() => import('./CalendarView').then((m) => m.CalendarView))

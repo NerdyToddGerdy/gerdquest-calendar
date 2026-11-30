@@ -1,0 +1,164 @@
+import { useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react'
+import type { Progress } from '@questender/engine/progress'
+import { account, useAccount } from '../cloud'
+import { Token } from './Token'
+import { avatarName, borderName, tokenLabel } from './tokenNames'
+
+interface Props {
+  token: Progress['token']
+  /** There are release notes the player hasn't opened yet. */
+  news: boolean
+  onCustomize: () => void
+  onSettings: () => void
+}
+
+const icons: Record<'customize' | 'settings' | 'signIn' | 'signOut', ReactNode> = {
+  // A brush: everything about how the desk looks.
+  customize: <path d="M14.5 4.5l5 5L11 18H6v-5zM12.5 6.5l5 5M6 18c-.5 1.5-1.5 2.3-3 2.5 1-1 1-2 1-3" />,
+  settings: (
+    <>
+      <circle cx="12" cy="12" r="8.6" strokeWidth="3" strokeDasharray="3 3.67" />
+      <circle cx="12" cy="12" r="6.6" />
+      <circle cx="12" cy="12" r="2.6" />
+    </>
+  ),
+  signIn: <path d="M14 4h4.5A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5H14M4 12h11M11 8l4 4-4 4" />,
+  signOut: <path d="M10 4H5.5A1.5 1.5 0 0 0 4 5.5v13A1.5 1.5 0 0 0 5.5 20H10M9 12h11M16 8l4 4-4 4" />,
+}
+
+function Icon({ name }: { name: keyof typeof icons }) {
+  return (
+    <svg className="menu-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {icons[name]}
+    </svg>
+  )
+}
+
+/**
+ * The token in the top corner is the player's menu: a small list that drops
+ * down from it with Customize (token, appearance, campaign looks), Settings,
+ * and, last, Sign in or Sign out where cloud saves exist. Customize and
+ * Settings open as pop-out panels.
+ */
+export function TokenMenu({ token, news, onCustomize, onSettings }: Props) {
+  const [open, setOpen] = useState(false)
+  const acct = useAccount()
+  const wrap = useRef<HTMLDivElement>(null)
+  const button = useRef<HTMLButtonElement>(null)
+  const menu = useRef<HTMLDivElement>(null)
+  const id = useId()
+
+  const items = () => [...(menu.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? [])]
+  const close = (refocus = true) => {
+    setOpen(false)
+    if (refocus) button.current?.focus()
+  }
+
+  useEffect(() => {
+    if (!open) return
+    items()[0]?.focus()
+    // A click or tap anywhere else closes it.
+    const onDown = (e: PointerEvent) => {
+      if (!wrap.current?.contains(e.target as Node)) setOpen(false)
+    }
+    document.addEventListener('pointerdown', onDown)
+    return () => document.removeEventListener('pointerdown', onDown)
+  }, [open])
+
+  const onMenuKey = (e: ReactKeyboardEvent) => {
+    const list = items()
+    const at = list.indexOf(document.activeElement as HTMLElement)
+    const go = (i: number) => {
+      e.preventDefault()
+      list[(i + list.length) % list.length]?.focus()
+    }
+    if (e.key === 'ArrowDown') go(at + 1)
+    else if (e.key === 'ArrowUp') go(at - 1)
+    else if (e.key === 'Home') go(0)
+    else if (e.key === 'End') go(list.length - 1)
+    else if (e.key === 'Escape') {
+      e.preventDefault()
+      e.stopPropagation()
+      close()
+    } else if (e.key === 'Tab') close(false)
+  }
+
+  const choose = (fn: () => void) => () => {
+    close(false)
+    fn()
+  }
+
+  const who = acct.email ? acct.email : acct.email === '' ? 'Signed in' : acct.available ? 'Saved in this browser' : null
+
+  return (
+    <div className="token-menu-wrap" ref={wrap}>
+      <button
+        ref={button}
+        className="icon-btn token-btn"
+        aria-label={`${tokenLabel(token.avatar, token.border)}. Menu${news ? ' (new updates)' : ''}`}
+        title="Your menu"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-controls={open ? id : undefined}
+        onClick={() => setOpen(!open)}
+        onKeyDown={(e) => {
+          if (e.key === 'ArrowDown' && !open) {
+            e.preventDefault()
+            setOpen(true)
+          }
+        }}
+      >
+        <Token avatar={token.avatar} border={token.border} size={36} />
+        {news && <span className="news-dot" aria-hidden="true" />}
+      </button>
+      {open && (
+        <div id={id} ref={menu} className="token-menu" role="menu" aria-label="Menu" onKeyDown={onMenuKey}>
+          <div className="token-menu-head" role="presentation">
+            <Token avatar={token.avatar} border={token.border} size={44} />
+            <div>
+              <strong>{avatarName(token.avatar)}</strong>
+              <small>{who ?? borderName(token.border)}</small>
+            </div>
+          </div>
+          <button role="menuitem" onClick={choose(onCustomize)}>
+            <Icon name="customize" />
+            <span>
+              Customize
+              <small>Token, appearance, campaign looks</small>
+            </span>
+          </button>
+          <button role="menuitem" onClick={choose(onSettings)}>
+            <Icon name="settings" />
+            <span>
+              Settings
+              <small>Sound, tips, data, what’s new</small>
+            </span>
+            {news && <span className="menu-new">New</span>}
+          </button>
+          {acct.available && (
+            <>
+              <hr />
+              {acct.email === null ? (
+                <button role="menuitem" onClick={choose(() => void account.signIn())}>
+                  <Icon name="signIn" />
+                  <span>
+                    Sign in
+                    <small>Back up and play on any device</small>
+                  </span>
+                </button>
+              ) : (
+                <button role="menuitem" onClick={choose(() => void account.signOut())}>
+                  <Icon name="signOut" />
+                  <span>
+                    Sign out
+                    <small>Your campaigns stay on this device</small>
+                  </span>
+                </button>
+              )}
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}

@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef } from 'react'
+import { useId } from 'react'
 import { heroDef } from '@questender/engine/content'
 import {
   DEFAULT_AVATAR,
@@ -181,22 +181,13 @@ export function Token({ avatar, border, size = 40, label, className = '' }: Toke
 }
 
 
-interface PickerProps {
+interface ChooserProps {
   progress: Progress
   onChoose: (token: Progress['token']) => void
-  onClose: () => void
 }
 
-/** "Your token": pick among the tokens and borders earned so far; the rest show as ??? with a hint. */
-export function TokenPicker({ progress, onChoose, onClose }: PickerProps) {
-  const first = useRef<HTMLButtonElement>(null)
-  useEffect(() => {
-    first.current?.focus()
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
-
+/** "Your token" (in Customize): pick among the tokens and borders earned so far; the rest show as ??? with a hint. */
+export function TokenChooser({ progress, onChoose }: ChooserProps) {
   const ownedAvatars = [DEFAULT_AVATAR, ...progress.avatars.map((a) => a.id)]
   const ownedBorders = [DEFAULT_BORDER, ...progress.borders.map((b) => b.id)]
   const all = cosmetics()
@@ -212,61 +203,44 @@ export function TokenPicker({ progress, onChoose, onClose }: PickerProps) {
   )
 
   return (
-    // Backdrop click is a mouse convenience only; keyboard users close with Esc (handled above) or the Close button.
-    // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
-    <div className="hero-modal-backdrop" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="hero-modal token-picker"
-        // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a modal with its own focus trap over a click-away backdrop; native <dialog> would need showModal() and a top-layer rewrite
-        role="dialog" aria-modal="true" aria-label="Your token">
-        <div className="settings-bar">
-          <h2>Your token</h2>
-          <button onClick={onClose} aria-label="Close your token">
-            ✕
-          </button>
-        </div>
-        <div className="token-preview">
-          <Token avatar={avatar} border={border} size={96} label={tokenLabel(avatar, border)} />
-          <p className="muted small">Tokens and borders are earned by playing. Playing a hero earns their token; days played in a campaign earn its borders.</p>
-        </div>
-
-        <section className="settings-section">
-          <h3>Tokens</h3>
-          <ul className="token-grid" role="radiogroup" aria-label="Token">
-            {ownedAvatars.map((id, i) => (
-              <li key={id} className="token-opt">
-                <button ref={i === 0 ? first : undefined}
-                  // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a styled button in a radiogroup; native radio inputs would need a hidden-input restructure and new CSS
-                  role="radio" aria-checked={avatar === id} className={avatar === id ? 'active' : ''} onClick={() => onChoose({ avatar: id, border })}>
-                  <Token avatar={id} border={border} size={56} />
-                  <span>{avatarName(id)}</span>
-                </button>
-              </li>
-            ))}
-            {lockedAvatars.map(locked)}
-            <li className="token-opt locked">
-              <span className="token-q" aria-label="Not yet earned">???</span>
-              <small>Play as a hero to earn their token.</small>
-            </li>
-          </ul>
-        </section>
-
-        <section className="settings-section">
-          <h3>Borders</h3>
-          <ul className="token-grid" role="radiogroup" aria-label="Border">
-            {ownedBorders.map((id) => (
-              <li key={id} className="token-opt">
-                <button
-                  // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a styled button in a radiogroup; native radio inputs would need a hidden-input restructure and new CSS
-                  role="radio" aria-checked={border === id} className={border === id ? 'active' : ''} onClick={() => onChoose({ avatar, border: id })}>
-                  <Token avatar={avatar} border={id} size={56} />
-                  <span>{borderName(id)}</span>
-                </button>
-              </li>
-            ))}
-            {lockedBorders.map(locked)}
-          </ul>
-        </section>
+    <section className="settings-section token-chooser" aria-label="Your token">
+      <h3>Your token</h3>
+      <div className="token-preview">
+        <Token avatar={avatar} border={border} size={96} label={tokenLabel(avatar, border)} />
+        <p className="muted small">Tokens and borders are earned by playing. Playing a hero earns their token; days played in a campaign earn its borders.</p>
       </div>
-    </div>
+      <h4>Tokens</h4>
+      <ul className="token-grid" role="radiogroup" aria-label="Token">
+        {ownedAvatars.map((id) => (
+          <li key={id} className="token-opt">
+            <button
+              // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a styled button in a radiogroup; native radio inputs would need a hidden-input restructure and new CSS
+              role="radio" aria-checked={avatar === id} className={avatar === id ? 'active' : ''} onClick={() => onChoose({ avatar: id, border })}>
+              <Token avatar={id} border={border} size={56} />
+              <span>{avatarName(id)}</span>
+            </button>
+          </li>
+        ))}
+        {lockedAvatars.map(locked)}
+        <li className="token-opt locked">
+          <span className="token-q" aria-label="Not yet earned">???</span>
+          <small>Play as a hero to earn their token.</small>
+        </li>
+      </ul>
+      <h4>Borders</h4>
+      <ul className="token-grid" role="radiogroup" aria-label="Border">
+        {ownedBorders.map((id) => (
+          <li key={id} className="token-opt">
+            <button
+              // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a styled button in a radiogroup; native radio inputs would need a hidden-input restructure and new CSS
+              role="radio" aria-checked={border === id} className={border === id ? 'active' : ''} onClick={() => onChoose({ avatar, border: id })}>
+              <Token avatar={avatar} border={id} size={56} />
+              <span>{borderName(id)}</span>
+            </button>
+          </li>
+        ))}
+        {lockedBorders.map(locked)}
+      </ul>
+    </section>
   )
 }

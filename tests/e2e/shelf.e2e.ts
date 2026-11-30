@@ -1,4 +1,4 @@
-import { exportAllCode, expect, finishPage, importCode, openDesk, startCampaign, test } from './fixtures'
+import { exportAllCode, expect, finishPage, importCode, openDesk, startCampaign, test, openPanel } from './fixtures'
 
 const shelfTab = (page: import('@playwright/test').Page) => page.getByRole('tab', { name: 'Shelf', exact: true })
 
@@ -39,7 +39,7 @@ test('finishing a page earns First light, shown by a toast and on the shelf, and
   }
 })
 
-test('starting a campaign grants the hero’s token, which sits top right and can be picked', async ({ page }) => {
+test('starting a campaign grants the hero’s token, which sits top right and is picked in Customize', async ({ page }) => {
   await openDesk(page)
   // Before any campaign, the token button holds the plain token.
   const token = page.getByRole('button', { name: /^Your token: plain token, plain border/ })
@@ -48,14 +48,25 @@ test('starting a campaign grants the hero’s token, which sits top right and ca
   await startCampaign(page, 'The Lamp at Brightwatch')
   await expect(token).toBeVisible()
 
-  // Top right of the bar, beside the Settings button.
-  const settings = await page.getByRole('button', { name: /^Settings/ }).boundingBox()
-  const box = await token.boundingBox()
-  expect(box && settings && box.x > settings.x && Math.abs(box.y - settings.y) < 8).toBe(true)
-  expect(box?.width).toBeGreaterThanOrEqual(36)
+  // Top right of the bar: the last control in it.
+  const bar = (await page.locator('.topbar').boundingBox())!
+  const box = (await token.boundingBox())!
+  expect(bar.x + bar.width - (box.x + box.width)).toBeLessThan(40)
+  expect(box.width).toBeGreaterThanOrEqual(36)
 
+  // The token opens a menu: Customize, Settings, and nothing else on a build without accounts.
   await token.click()
-  const dialog = page.getByRole('dialog', { name: 'Your token' })
+  await expect(token).toHaveAttribute('aria-expanded', 'true')
+  const menu = page.getByRole('menu', { name: 'Menu' })
+  await expect(menu.getByRole('menuitem')).toHaveText([/^Customize/, /^Settings/])
+  await expect(menu.getByRole('menuitem', { name: /^Customize/ })).toBeFocused()
+  await page.keyboard.press('ArrowDown')
+  await expect(menu.getByRole('menuitem', { name: /^Settings/ })).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(menu).toHaveCount(0)
+  await expect(token).toBeFocused()
+
+  const dialog = await openPanel(page, 'Customize')
   await expect(dialog).toBeVisible()
   await expect(dialog.getByRole('radio', { name: /Wren Ashvale/ })).toBeVisible() // earned by starting with Wren
   await expect(dialog.getByText('???').first()).toBeVisible() // unearned rims and emblems stay hidden
