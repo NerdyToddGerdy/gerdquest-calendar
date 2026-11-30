@@ -12,7 +12,8 @@ import { newSeed } from '@questender/engine/rng'
 import { canWelcomeBack, initialState, playedDates, reduce, type Action } from '@questender/engine/state'
 import { importEntries } from './calendarNotes'
 import { requestPersistence } from './deviceStorage'
-import { deleteSlot, importSaveText, listSlots, loadSlot, migrateLegacySave, saveSlot, savedCampaignIds, savedRuns, slotIdFor } from './save'
+import { importSaveText, migrateLegacySave, savedCampaignIds, savedRuns, slotIdFor } from './save'
+import { localSaveStore, type SaveStore } from './saveStore'
 import { useCampaignPacks } from './useCampaignPacks'
 import { loadProgress, saveProgress } from './progressStore'
 import { Toasts, type ToastItem } from './ui/Toasts'
@@ -34,9 +35,20 @@ const TAB_KEY = 'questender.selectedTab'
 
 const byStart = (a: DeskSlot, b: DeskSlot) => a.state.startDate.localeCompare(b.state.startDate) || a.id.localeCompare(b.id)
 
-function loadAll(today: ISODate): DeskSlot[] {
-  return listSlots()
-    .map((m) => ({ id: m.slotId, state: loadSlot(m.slotId, today) }))
+/**
+ * Where saves live (#2, ADR 0004). Everything goes through this seam; today
+ * it is this device's storage, and a cloud store slots in beside it later.
+ */
+const store: SaveStore = localSaveStore
+
+/** Report a failed background save without interrupting play. */
+const warn = (what: string) => (e: unknown) => console.warn(`Couldn't ${what}:`, e)
+
+async function loadAll(today: ISODate): Promise<DeskSlot[]> {
+  const metas = await store.listSlots()
+  const states = await Promise.all(metas.map((m) => store.loadSlot(m.slotId, today)))
+  return metas
+    .map((m, i) => ({ id: m.slotId, state: states[i] }))
     .filter((s): s is DeskSlot => !!s.state)
     .sort(byStart)
 }
@@ -67,31 +79,54 @@ function settleProgress(progress: Progress, slots: DeskSlot[], today: ISODate): 
 
 /**
  * Loading boundary: the campaigns on this device load their packs first (and,
- * for built packs, every month their runs have reached by today), so
- * everything below (reducer, desk, calendar) can use the engine synchronously.
+ * for built packs, every month their runs have reached by today), then the
+ * saves load through the store, so everything below (reducer, desk,
+ * calendar) can use the engine synchronously.
  */
 export default function App() {
   const [runs] = useState(savedRuns)
   const [today] = useToday()
   const [ids] = useState(savedCampaignIds)
   const packs = useCampaignPacks(ids, runs, today)
+  const [loaded, setLoaded] = useState<DeskSlot[] | null>(null)
+  const [failed, setFailed] = useState(false)
+  const [attempt, setAttempt] = useState(0)
+  useEffect(() => {
+    if (!packs.ready || loaded) return
+    let live = true
+    migrateLegacySave(today)
+    loadAll(today).then(
+      (s) => live && setLoaded(s),
+      (e) => {
+        console.warn("Couldn't load saves:", e)
+        if (live) setFailed(true)
+      },
+    )
+    return () => {
+      live = false
+    }
+  }, [packs.ready, loaded, today, attempt])
+  const status = failed
+    ? {
+        error: 'saves',
+        retry: () => {
+          setFailed(false)
+          setAttempt((n) => n + 1)
+        },
+      }
+    : packs
   // Once open, stay open: later months load in the background (see Game).
-  const [opened, setOpened] = useState(false)
-  if (packs.ready && !opened) setOpened(true)
   return (
     <>
       <UpdatePrompt />
-      {opened || packs.ready ? <Game /> : <Opening what="your campaigns" status={packs} />}
+      {loaded ? <Game initial={loaded} /> : <Opening what="your campaigns" status={status} />}
     </>
   )
 }
 
-function Game() {
+function Game({ initial }: { initial: DeskSlot[] }) {
   const [today, refreshToday] = useToday()
-  const [slots, setSlots] = useState<DeskSlot[]>(() => {
-    migrateLegacySave(today)
-    return loadAll(today)
-  })
+  const [slots, setSlots] = useState<DeskSlot[]>(initial)
   const [pickedDate, setViewDate] = useState<ISODate>(() => startingDate(slots.map((s) => s.state), today))
   // Never show a date past today (e.g. after changing the dev date).
   const viewDate = pickedDate > today ? today : pickedDate
@@ -166,7 +201,7 @@ function Game() {
 
   // Autosave whichever campaigns changed.
   useEffect(() => {
-    for (const s of slots) if (dirty.current.has(s.id)) saveSlot(s.state)
+    for (const s of slots) if (dirty.current.has(s.id)) store.saveSlot(s.state).catch(warn('save a campaign'))
     dirty.current.clear()
   }, [slots])
 
@@ -268,7 +303,7 @@ function Game() {
   const addAll = (states: DeskSlot['state'][], replacing: string[] = []) => {
     const added = states.map((state) => ({ id: slotIdFor(state.campaignId, state.startDate), state }))
     if (!added.length) return
-    added.forEach((s) => saveSlot(s.state))
+    added.forEach((s) => store.saveSlot(s.state).catch(warn('save a campaign')))
     const ids = new Set([...added.map((s) => s.id), ...replacing])
     setSlots((prev) => [...prev.filter((s) => !ids.has(s.id)), ...added].sort(byStart))
     select(added[0].id)
@@ -280,12 +315,12 @@ function Game() {
     try {
       const { states, calendar, progress: incomingProgress } = await importSaveText(raw, today)
       const incoming = new Set(states.map((s) => slotIdFor(s.campaignId, s.startDate)))
-      const existing = listSlots().filter((m) => incoming.has(m.slotId))
+      const existing = (await store.listSlots()).filter((m) => incoming.has(m.slotId))
       if (existing.length) {
         const names = existing.map((m) => `${m.campaignId} from ${m.startDate}`).join(', ')
         if (!confirm(`Replace your existing run${existing.length > 1 ? 's' : ''} (${names}) with this save?`)) return 'cancelled'
       }
-      existing.forEach((m) => deleteSlot(m.slotId))
+      await Promise.all(existing.map((m) => store.deleteSlot(m.slotId)))
       if (calendar.length) importEntries(calendar)
       if (incomingProgress) setProgress((p) => mergeProgress(p, incomingProgress))
       addAll(
@@ -328,7 +363,7 @@ function Game() {
           sound={sound}
           onToggleSound={toggleSound}
           onDelete={(id) => {
-            deleteSlot(id)
+            store.deleteSlot(id).catch(warn('delete a campaign'))
             setSlots((prev) => prev.filter((s) => s.id !== id))
           }}
           onTodayChanged={refreshToday}

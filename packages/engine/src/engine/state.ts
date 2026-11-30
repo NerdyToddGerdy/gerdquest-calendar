@@ -43,6 +43,7 @@ import type {
   RollSlot,
   WoundKind,
 } from './types'
+import { NOTES_MAX } from './types'
 
 export type Action =
   | { type: 'NEW_GAME'; heroId?: string; seed: number; campaignId?: string; startDate?: string }
@@ -414,7 +415,7 @@ export function reduce(state: GameState, action: Action, injected?: Rng): GameSt
   if (action.type === 'SET_NOTES') {
     const dates = state.noteDates ?? []
     const noteDates = action.date && !dates.includes(action.date) ? [...dates, action.date].sort() : dates
-    return { ...state, notes: action.text, noteDates }
+    return { ...state, notes: action.text.slice(0, NOTES_MAX), noteDates }
   }
 
   // Looks are the player's choice and can change any time, but only among unlocked ones.
