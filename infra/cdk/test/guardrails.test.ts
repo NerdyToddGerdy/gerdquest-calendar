@@ -114,7 +114,9 @@ describe('data retention by stage', () => {
     for (const [id, r] of tables(prod)) {
       expect(r.DeletionPolicy, id).toBe('Retain');
       expect(r.Properties!.Replicas[0].DeletionProtectionEnabled, id).toBe(true);
-      expect(r.Properties!.Replicas[0].PointInTimeRecoverySpecification.PointInTimeRecoveryEnabled, id).toBe(true);
+      // Disposable analytics counters skip PITR in every stage; saves keeps it.
+      const counters = String(r.Properties!.TableName).endsWith('-analytics');
+      expect(r.Properties!.Replicas[0].PointInTimeRecoverySpecification.PointInTimeRecoveryEnabled, id).toBe(!counters);
     }
     for (const [id, r] of pools(prod)) {
       expect(r.DeletionPolicy, id).toBe('Retain');

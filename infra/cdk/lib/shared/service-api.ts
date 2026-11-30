@@ -13,6 +13,11 @@ export interface ServiceApiProps {
   /** Steady-state requests per second for the whole API (rate limiting, #32). */
   rateLimit?: number;
   burstLimit?: number;
+  /**
+   * A public, unauthenticated API (analytics): no JWT authorizer, no lookup of
+   * the identity service, and CORS limited to POST with a content-type header.
+   */
+  publicOnly?: boolean;
 }
 
 /**
@@ -26,25 +31,28 @@ export interface ServiceApiProps {
 export class ServiceApi extends Construct {
   readonly api: HttpApi;
   readonly url: string;
-  private readonly authorizer: HttpJwtAuthorizer;
+  private readonly authorizer?: HttpJwtAuthorizer;
 
   constructor(scope: Construct, id: string, props: ServiceApiProps) {
     super(scope, id);
     const { config } = props;
-    const issuer = StringParameter.valueForStringParameter(this, params.identityIssuer(config.stage));
-    const audience = StringParameter.valueForStringParameter(this, params.identityWebClientId(config.stage));
-
-    this.authorizer = new HttpJwtAuthorizer('Jwt', issuer, { jwtAudience: [audience] });
+    if (!props.publicOnly) {
+      const issuer = StringParameter.valueForStringParameter(this, params.identityIssuer(config.stage));
+      const audience = StringParameter.valueForStringParameter(this, params.identityWebClientId(config.stage));
+      this.authorizer = new HttpJwtAuthorizer('Jwt', issuer, { jwtAudience: [audience] });
+    }
     this.api = new HttpApi(this, 'Api', {
       apiName: `${config.prefix}-${props.service}`,
       createDefaultStage: false,
-      corsPreflight: {
-        allowOrigins: config.webOrigins,
-        allowMethods: [CorsHttpMethod.GET, CorsHttpMethod.PUT, CorsHttpMethod.POST, CorsHttpMethod.DELETE],
-        allowHeaders: ['authorization', 'content-type', 'if-match'],
-        exposeHeaders: ['etag'],
-        maxAge: Duration.hours(1),
-      },
+      corsPreflight: props.publicOnly
+        ? { allowOrigins: config.webOrigins, allowMethods: [CorsHttpMethod.POST], allowHeaders: ['content-type'], maxAge: Duration.hours(1) }
+        : {
+            allowOrigins: config.webOrigins,
+            allowMethods: [CorsHttpMethod.GET, CorsHttpMethod.PUT, CorsHttpMethod.POST, CorsHttpMethod.DELETE],
+            allowHeaders: ['authorization', 'content-type', 'if-match'],
+            exposeHeaders: ['etag'],
+            maxAge: Duration.hours(1),
+          },
     });
     const stage = new HttpStage(this, 'Stage', {
       httpApi: this.api,
@@ -56,6 +64,7 @@ export class ServiceApi extends Construct {
   }
 
   route(path: string, methods: HttpMethod[], integration: HttpRouteIntegration): void {
+    if (!this.authorizer) throw new Error('a public-only API has no authorizer; use publicRoute');
     this.api.addRoutes({ path, methods, integration, authorizer: this.authorizer });
   }
 

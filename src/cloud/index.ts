@@ -5,6 +5,7 @@ import { CALENDAR_EVENT, loadEntries, saveEntries } from '../calendarNotes'
 import { loadProgress, saveProgress } from '../progressStore'
 import { deleteSlot, listSlots, readStoredSlot, writeStoredSlot } from '../save'
 import { completeSignIn, deleteUser, takeSignInError, isSignedIn, signedInEmail, signIn, signOut, subscribeAuth } from './auth'
+import { track } from '../analytics'
 import { cloudConfig } from './config'
 import { savesApi } from './savesClient'
 import { createCloudSync, emptyLedger, type CloudSync, type Ledger, type RemoteChanges, type SyncStatus } from './sync'
@@ -92,6 +93,7 @@ async function start(waitMs: number): Promise<void> {
   let fresh = false
   try {
     fresh = await completeSignIn(cloudConfig)
+    if (fresh) track({ event: 'signed_in' })
   } catch (e) {
     console.warn("Couldn't finish signing in:", e)
   }
