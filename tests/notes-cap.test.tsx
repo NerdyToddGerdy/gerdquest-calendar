@@ -29,9 +29,9 @@ describe('notes cap', () => {
     expect(normalizeState({ ...s, notes: 'short' }, today).notes).toBe('short')
   })
 
-  it('stops typing at the cap and warns near it', () => {
+  it('warns near the cap, and never cuts text off while typing', () => {
     const near = renderToStaticMarkup(<Notes title="The Lamp" text={'z'.repeat(NOTES_MAX - 100)} onSave={() => {}} />)
-    expect(near).toContain(`maxLength="${NOTES_MAX}"`)
+    expect(near).not.toContain('maxLength')
     expect(near).toContain('100 characters left')
     expect(renderToStaticMarkup(<Notes title="The Lamp" text="A few words" onSave={() => {}} />)).not.toContain('characters left')
   })

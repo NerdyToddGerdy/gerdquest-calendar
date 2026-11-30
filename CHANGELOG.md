@@ -9,6 +9,20 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.21.0] — 2026-11-30
+
+### Added
+- **Form error states** (#16, PR #121): inline `.field-error` messages linked with `aria-describedby`, `aria-invalid`
+  on bad fields, checked on blur and submit. `validateEntry` (`src/calendarNotes.ts`) checks calendar entries (blank,
+  over `ENTRY_TEXT_MAX` = 500, bad `HH:MM`); the day panel form is `noValidate`, no longer capped at 200 characters by
+  `maxLength`, and its buttons are no longer disabled. Campaign notes no longer use `maxLength`; over `NOTES_MAX` the
+  draft stays in the box, is not saved, and shows a message. The import dialog names the file, rejects empty and
+  over-10 MB input and has clearer `parseSaves` messages. Account: the Delete confirm validates on blur/submit, and
+  failed Sync now / Delete account show `accountErrorText` (`src/cloud/errors.ts`) with a Try again button; the typed
+  confirm text is kept. New campaign: the "already have this run" error is linked to the start-date group and buttons.
+- Not covered: there is no hero name field, no contact form, and HeroSheet has no text inputs; the dev-only date input
+  in Desk is unchanged.
+
 ## [0.20.0] — 2026-11-30
 
 ### Added
