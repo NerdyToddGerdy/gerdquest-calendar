@@ -1,0 +1,41 @@
+// @vitest-environment node
+import { readFileSync } from 'node:fs'
+import { describe, expect, it } from 'vitest'
+
+// The privacy page must cover what ADR 0004 ("Privacy page (blocking for #2)")
+// lists before any account feature ships, and the terms must cover accounts.
+const text = (f: string) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
+
+describe('privacy page', () => {
+  const p = text('privacy.html')
+
+  it.each([
+    ['what an account stores', /your email address/],
+    ['that accounts are optional', /Accounts are optional/],
+    ['where data lives', /US East \(N\. Virginia\)/],
+    ['who processes it', /Amazon Cognito.*Amazon DynamoDB/],
+    ['what Google shares', /Google tells us your email address/],
+    ['sign-in cookies and tokens', /strictly necessary.*local storage/],
+    ['deletion and backup expiry', /delete your account yourself.*within 35 days/],
+    ['only service emails', /No newsletters and no marketing/],
+    ['a minimum age for accounts', /at least 13/],
+    ['how to ask about your data', /see, export or delete your data/],
+  ])('covers %s', (_, re) => expect(p).toMatch(re))
+
+  it('makes no promise that no longer holds once accounts exist', () => {
+    expect(p).not.toMatch(/has no accounts|no server of its own/)
+  })
+})
+
+describe('terms page', () => {
+  const t = text('terms.html')
+
+  it('covers accounts: age, one per person, the password, deletion and closing abusive accounts', () => {
+    for (const re of [/at least 13/, /One account per person/, /keep your password to yourself/, /delete your account at any time/, /suspend or close an account/]) expect(t).toMatch(re)
+  })
+
+  it('carries the same date as the privacy page', () => {
+    const date = (s: string) => /Version [\d.]+, ([^<]+?) </.exec(s)?.[1]
+    expect(date(t)).toBe(date(text('privacy.html')))
+  })
+})
