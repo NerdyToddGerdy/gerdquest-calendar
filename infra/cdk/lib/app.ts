@@ -1,5 +1,6 @@
 import type { App, Environment, Stack } from 'aws-cdk-lib';
 import { loadConfig } from './shared/config.js';
+import { DeployStack } from './platform/deploy-stack.js';
 import { PlatformStack } from './platform/platform-stack.js';
 import { IdentityStack } from './services/identity/identity-stack.js';
 import { SavesStack } from './services/saves/saves-stack.js';
@@ -17,7 +18,9 @@ export function buildStacks(app: App, env?: Environment): Stack[] {
   const identity = new IdentityStack(app, name('identity'), { env, config, description: 'GerdQuest identity service: Cognito user pool and managed login' });
   const saves = new SavesStack(app, name('saves'), { env, config, description: 'GerdQuest saves service: cloud saves API and table' });
 
+  const deploy = new DeployStack(app, name('deploy'), { env, config, description: 'GerdQuest: role GitHub Actions deploys with (OIDC, no stored keys)' });
+
   identity.addStackDependency(platform);
   saves.addStackDependency(identity);
-  return [platform, identity, saves];
+  return [platform, identity, saves, deploy];
 }
