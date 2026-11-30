@@ -50,7 +50,9 @@ jobs:
   deploy:
     needs: check
     runs-on: ubuntu-latest
-    environment: prod
+    environment:
+      name: prod
+      url: https://26u8w5j74j.execute-api.us-east-1.amazonaws.com/v1/health
     permissions:
       contents: read
       id-token: write # the OIDC token; nothing else
@@ -79,7 +81,6 @@ jobs:
           ${GOOGLE_CLIENT_ID:+-c googleClientId=$GOOGLE_CLIENT_ID}
         env:
           GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
+      # The role can't read SSM (by design), so the public URL is written here, as in .env.production.
       - name: Health check
-        run: |
-          url=$(aws ssm get-parameter --name /gerdquest/prod/saves/api-url --query Parameter.Value --output text)
-          curl -fsS "${url%/}/v1/health"
+        run: curl -fsS https://26u8w5j74j.execute-api.us-east-1.amazonaws.com/v1/health

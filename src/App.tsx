@@ -14,7 +14,7 @@ import { importEntries } from './calendarNotes'
 import { requestPersistence } from './deviceStorage'
 import { importSaveText, migrateLegacySave, savedCampaignIds, savedRuns, slotIdFor } from './save'
 import { localSaveStore, syncedSaveStore, type SaveStore } from './saveStore'
-import { cloud, startCloud, syncedAtStartup, takeSignInError } from './cloud'
+import { cloud, cloudStartupNeeded, startCloud, syncedAtStartup, takeSignInError } from './cloud'
 import { useCampaignPacks } from './useCampaignPacks'
 import { loadProgress, saveProgress } from './progressStore'
 import { Toasts, type ToastItem } from './ui/Toasts'
@@ -91,7 +91,7 @@ function settleProgress(progress: Progress, slots: DeskSlot[], today: ISODate): 
 export default function App() {
   // Signed in: finish a sign-in redirect and bring this device up to date first,
   // so the campaigns below load from the newest copies.
-  const [cloudReady, setCloudReady] = useState(!cloud)
+  const [cloudReady, setCloudReady] = useState(() => !cloudStartupNeeded())
   useEffect(() => {
     if (cloudReady) return
     void startCloud().finally(() => setCloudReady(true))

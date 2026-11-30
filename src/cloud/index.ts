@@ -66,6 +66,17 @@ function makeSync(): CloudSync | null {
 export const cloud: CloudSync | null = makeSync()
 
 /** Finish a sign-in redirect, then bring this device up to date (bounded, so play never waits long). */
+/**
+ * Whether opening the game has cloud work to do first: finishing a sign-in
+ * redirect, or syncing a signed-in player. Signed-out players (most of them)
+ * go straight to their desk.
+ */
+export function cloudStartupNeeded(): boolean {
+  if (!cloud) return false
+  const q = new URLSearchParams(location.search)
+  return isSignedIn() || q.has('code') || q.has('error')
+}
+
 let starting: Promise<void> | null = null
 export function startCloud(waitMs = 6000): Promise<void> {
   return (starting ??= start(waitMs))
