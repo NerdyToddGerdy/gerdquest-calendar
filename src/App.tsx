@@ -11,6 +11,7 @@ import { campaign, loadForRuns } from '@questender/engine/campaign'
 import { newSeed } from '@questender/engine/rng'
 import { canWelcomeBack, initialState, playedDates, reduce, type Action } from '@questender/engine/state'
 import { importEntries } from './calendarNotes'
+import { track, trackVisit } from './analytics'
 import { requestPersistence } from './deviceStorage'
 import { importSaveText, migrateLegacySave, savedCampaignIds, savedRuns, slotIdFor } from './save'
 import { localSaveStore, syncedSaveStore, type SaveStore } from './saveStore'
@@ -34,6 +35,8 @@ const OFFLINE_LOOKAHEAD_DAYS = 7
 
 const TAB_KEY = 'questender.selectedTab'
 
+// Days-played milestones to count anonymously; must match the server's allow-list (api-types/analytics).
+const MILESTONES = [3, 7, 14, 30, 60, 100] as const
 const byStart = (a: DeskSlot, b: DeskSlot) => a.state.startDate.localeCompare(b.state.startDate) || a.id.localeCompare(b.id)
 
 /**
@@ -205,6 +208,16 @@ function Game({ initial }: { initial: DeskSlot[] }) {
     cloud?.progressChanged()
   }, [progress])
 
+  // Anonymous counts (#21): the daily visit, and days-played milestones crossed in this session.
+  useEffect(() => trackVisit(), [])
+  const daysPlayed = progress.days.length
+  const prevDaysPlayed = useRef(daysPlayed)
+  useEffect(() => {
+    const before = prevDaysPlayed.current
+    prevDaysPlayed.current = daysPlayed
+    for (const days of MILESTONES) if (before < days && daysPlayed >= days) track({ event: 'days_played', days })
+  }, [daysPlayed])
+
   // Cloud sync (#2): show what another device changed, without a reload.
   useEffect(() => {
     if (!cloud) return
@@ -316,6 +329,8 @@ function Game({ initial }: { initial: DeskSlot[] }) {
     if (!a) return
     acted.current = null
     const now = slots.find((s) => s.id === a.id)?.state
+    // A page finished (anonymous count: campaign id and week of the page, nothing else).
+    if (now && now.dayIndex > a.before.dayIndex) track({ event: 'page_completed', campaign: now.campaignId, week: Math.min(60, Math.floor(a.before.dayIndex / 7) + 1) })
     const sfx = now && now !== a.before ? diceSoundFor(a.before, now) : null
     if (sfx) playDiceSound(sfx)
   }, [slots])
@@ -407,9 +422,10 @@ function Game({ initial }: { initial: DeskSlot[] }) {
         <NewCampaign
           today={today}
           onCancel={() => setScreen('desk')}
-          onStart={(campaignId, startDate, heroId) =>
+          onStart={(campaignId, startDate, heroId) => {
+            track({ event: 'campaign_started', campaign: campaignId })
             addAll([reduce(initialState(), { type: 'NEW_GAME', heroId, seed: newSeed(), campaignId, startDate })])
-          }
+          }}
         />
       ) : (
         <Desk

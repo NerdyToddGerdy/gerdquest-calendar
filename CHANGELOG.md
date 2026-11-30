@@ -9,6 +9,34 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.21.0] — 2026-11-30
+
+### Added
+- **Install analytics** (#21, PR #PRNUM): our own AWS endpoint, no third party, cookieless, $0 within the free tier.
+  New `gerdquest-<stage>-analytics` stack: public `POST /v1/events` on its own HTTP API (CORS limited to the site
+  origins and localhost in dev, throttled 5 rps / burst 10, no JWT), one 128 MB Lambda that validates against the
+  zod allow-list in `packages/api-types/src/analytics.ts` (body at most 512 bytes) and does an atomic `ADD` on
+  `pk=DAY#<utc date>`, `sk=<event>#<dimension>`; rows expire after 400 days. The Lambda is granted
+  `dynamodb:UpdateItem` only, logs no body or IP, and publishes its URL to SSM `/gerdquest/<stage>/analytics/api-url`.
+  The table is retained with deletion protection in prod but has no PITR in any stage (disposable counters);
+  `guardrails.test.ts` encodes that exception.
+- `src/analytics.ts`: `track(event)` and `trackVisit()` via `navigator.sendBeacon` (fetch keepalive fallback), no retries
+  or queue, never throws. Off without `VITE_ANALYTICS_URL`, in dev builds and on localhost, and with Do Not Track or
+  Global Privacy Control. Events: `visit` (once per local day, last day in localStorage), `campaign_started`,
+  `page_completed` (campaign and week), `days_played` milestones (3/7/14/30/60/100; days played rather than streaks,
+  since the game rewards showing up, not unbroken streaks), `signed_in`. `checkout_started`, `purchase_completed` and
+  `discord_linked` are reserved names the server refuses until #3 and #1.
+- `npm run analytics [-- --days 30 --stage prod]` prints daily active players and counters from the table with your
+  local AWS profile (`gerdquest-dev`, read-only Query).
+- `ServiceApi` takes `publicOnly` (no authorizer or identity lookup, POST-only CORS).
+
+### Changed
+- Privacy page 2.1 lists exactly what is counted, retention and how Do Not Track or Global Privacy Control turn it off.
+
+### Turning it on
+Deploy dev (`gerdquest-dev-analytics`), then prod, then set `VITE_ANALYTICS_URL` in `.env.production` to the prod
+stack's URL. Until then the live site sends nothing.
+
 ## [0.18.1] — 2026-11-30
 
 ### Fixed

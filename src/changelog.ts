@@ -14,6 +14,16 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.21.0',
+    date: '2026-11-30',
+    title: 'Anonymous play counts',
+    changes: [
+      'We now count a few things anonymously, such as how many people open the game each day, which campaigns get started and how far people reach. Each is a plain number with no name, account, IP address or cookie attached.',
+      'It runs on our own server, not an analytics company, and we never see your notes, hero or saves.',
+      'Your browser’s Do Not Track or Global Privacy Control setting turns it off completely. The Privacy page lists exactly what is counted.',
+    ],
+  },
+  {
     version: '0.18.1',
     date: '2026-11-30',
     title: 'Steadier syncing on phones',

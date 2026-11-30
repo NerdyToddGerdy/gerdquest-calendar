@@ -1,0 +1,57 @@
+// Analytics (#21): anonymous daily counters, nothing else. The game sends one
+// small event per thing that happened; the server adds 1 to a counter for the
+// day. There is no player id, no IP, no user agent and no free text anywhere in
+// this shape, and the server keeps none of them. Anything not listed here is
+// refused, so a bug (or a curious caller) can't slip personal data in.
+import { z } from 'zod'
+
+// Same shape as saves.ts's campaignIdSchema (not imported: the CDK package's
+// nodenext resolution needs file extensions the game's bundler build rejects).
+const campaignIdSchema = z.string().regex(/^[a-z0-9][a-z0-9-]{0,63}$/)
+
+/** Largest request body the server reads. A real event is under 100 bytes. */
+export const MAX_EVENT_BYTES = 512
+
+/** Days-played milestones worth counting. */
+export const DAYS_PLAYED_MILESTONES = [3, 7, 14, 30, 60, 100] as const
+
+/** Raw counter rows expire after about 13 months (seconds). */
+export const EVENT_TTL_SECONDS = 400 * 24 * 60 * 60
+
+export const analyticsEventSchema = z.discriminatedUnion('event', [
+  /** Once per browser per local day: the count of a day's visits is its daily active players. */
+  z.strictObject({ event: z.literal('visit') }),
+  z.strictObject({ event: z.literal('campaign_started'), campaign: campaignIdSchema }),
+  /** `week` is the page's week in its campaign (dayIndex / 7 + 1), not a date. */
+  z.strictObject({ event: z.literal('page_completed'), campaign: campaignIdSchema, week: z.number().int().min(1).max(60) }),
+  z.strictObject({
+    event: z.literal('days_played'),
+    days: z.union([z.literal(3), z.literal(7), z.literal(14), z.literal(30), z.literal(60), z.literal(100)]),
+  }),
+  z.strictObject({ event: z.literal('signed_in') }),
+])
+
+export type AnalyticsEvent = z.infer<typeof analyticsEventSchema>
+
+/**
+ * Names kept for later work (checkout #3, Discord #1). Nothing sends them and
+ * the server refuses them until the schema above gains them.
+ */
+export const RESERVED_EVENTS = ['checkout_started', 'purchase_completed', 'discord_linked'] as const
+export type ReservedEvent = (typeof RESERVED_EVENTS)[number]
+
+/** The counter a validated event adds to, within its day: `<event>#<dimension>`. */
+export function counterKey(e: AnalyticsEvent): string {
+  switch (e.event) {
+    case 'campaign_started':
+      return `${e.event}#${e.campaign}`
+    case 'page_completed':
+      return `${e.event}#${e.campaign}#w${String(e.week).padStart(2, '0')}`
+    case 'days_played':
+      return `${e.event}#${String(e.days).padStart(3, '0')}`
+    default:
+      return `${e.event}#-`
+  }
+}
+
+export const dayKey = (isoDate: string) => `DAY#${isoDate}`

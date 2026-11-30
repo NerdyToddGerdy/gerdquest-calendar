@@ -19,6 +19,8 @@ export const params = {
   identityLoginUrl: (s: Stage) => `/gerdquest/${s}/identity/login-url`,
   /** Saves: base URL of the saves API. */
   savesApiUrl: (s: Stage) => `/gerdquest/${s}/saves/api-url`,
+  /** Analytics: base URL of the public events endpoint (the game's VITE_ANALYTICS_URL). */
+  analyticsApiUrl: (s: Stage) => `/gerdquest/${s}/analytics/api-url`,
 } as const;
 
 /** EventBridge `source` per publishing service. */
