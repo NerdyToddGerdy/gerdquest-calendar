@@ -1,0 +1,40 @@
+import { expect, openDesk, openPanel, startCampaign, test } from './fixtures'
+
+// Page paper, page edge and dice are chosen once for the whole desk, like the
+// token: a look earned in one campaign dresses every campaign.
+
+test('a look picked in Customize dresses every campaign, and Campaign’s own puts each back', async ({ page }) => {
+  // A desk that has already earned the Brightwatch edge (7 days played there).
+  await page.addInitScript(() => {
+    if (localStorage.getItem('looks-seeded')) return
+    localStorage.setItem('looks-seeded', '1')
+    localStorage.setItem('questender.progress', JSON.stringify({ version: 1, looks: [{ id: 'brightwatch-edge', date: '2026-03-01' }], lookChoice: {} }))
+  })
+  await openDesk(page)
+  await startCampaign(page, 'The Lamp at Brightwatch')
+  await startCampaign(page, 'The Ember Road')
+  const desk = page.locator('.desk')
+  await expect(desk).not.toHaveAttribute('data-edge')
+
+  const customize = await openPanel(page, 'Customize')
+  const edges = customize.getByRole('radiogroup', { name: 'Page edge' })
+  await expect(edges.getByRole('radio', { name: 'Campaign’s own' })).toHaveAttribute('aria-checked', 'true')
+  await expect(customize.getByRole('radiogroup', { name: 'Dice' }).getByText('???').first()).toBeVisible()
+  await edges.getByRole('radio', { name: 'Lamp-gold edge' }).click()
+  await page.keyboard.press('Escape')
+
+  // Both campaigns, not just Brightwatch, wear the edge: round the whole page and on the selected tab.
+  await expect(desk).toHaveAttribute('data-edge', 'brightwatch-edge')
+  const gold = 'rgb(217, 164, 65)'
+  await expect(page.locator('.day').first()).toHaveCSS('border-left-color', gold)
+  await expect(page.locator('.day').first()).toHaveCSS('border-bottom-color', gold)
+  await expect(page.locator('.tab.selected')).toHaveCSS('border-left-color', gold)
+  await page.getByRole('tab', { name: /The Lamp at Brightwatch/ }).click()
+  await expect(desk).toHaveAttribute('data-edge', 'brightwatch-edge')
+  await page.reload()
+  await expect(page.locator('.desk')).toHaveAttribute('data-edge', 'brightwatch-edge')
+
+  await (await openPanel(page, 'Customize')).getByRole('radiogroup', { name: 'Page edge' }).getByRole('radio', { name: 'Campaign’s own' }).click()
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.desk')).not.toHaveAttribute('data-edge')
+})

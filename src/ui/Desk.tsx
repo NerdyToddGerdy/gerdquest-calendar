@@ -50,6 +50,8 @@ interface Props {
   progress: Progress
   onOpenChest: (week: ISODate, slotId: string) => void
   onToken: (token: Progress['token']) => void
+  /** Choose a look for every campaign (null: each campaign's own). */
+  onLook: (category: string, id: string | null) => void
 }
 
 /**
@@ -111,7 +113,8 @@ export function Desk(p: Props) {
   }
 
   return (
-    <div className="desk">
+    // The desk-wide looks (paper, edge, dice) sit on the whole desk: page, tabs and calendar.
+    <div className="desk" {...styleAttrs(p.progress.lookChoice)}>
       <nav className="topbar">
         {/* The game lives in play/; ?stay keeps the start page from sending a returning player straight back. */}
         <a className="brand" href="../?stay" title="Back to the start page">
@@ -191,7 +194,7 @@ export function Desk(p: Props) {
       </nav>
 
       {panel === 'customize' && (
-        <Customize progress={p.progress} onToken={p.onToken} theme={p.theme} onTheme={p.onTheme} slots={p.slots} onDispatch={p.onDispatch} onClose={() => setPanel(null)} />
+        <Customize progress={p.progress} onToken={p.onToken} onLook={p.onLook} theme={p.theme} onTheme={p.onTheme} onClose={() => setPanel(null)} />
       )}
 
       {exporting && <ExportDialog {...exporting} date={p.today} onExported={exported} onClose={() => setExporting(null)} />}
@@ -245,7 +248,7 @@ export function Desk(p: Props) {
       ) : mode === 'shelf' ? (
         <Shelf slots={p.slots} progress={p.progress} today={p.today} onOpenChest={p.onOpenChest} />
       ) : mode === 'calendar' ? (
-        <div className="skin" {...styleAttrs(active.state)}>
+        <div className="skin">
         <CalendarView
           slots={p.slots}
           viewDate={p.viewDate}
@@ -457,7 +460,7 @@ export function CampaignPanel({ slot, viewDate, today, dispatch, onDate, onDelet
   }
 
   return (
-    <div className="layout skin" {...styleAttrs(state)}>
+    <div className="layout skin">
       <div className="main-col">
         <div className="panel-tools row">
           <span className="muted small">

@@ -1,20 +1,18 @@
 import type { ThemePref } from '../theme'
-import { campaign } from '@questender/engine/campaign'
+import { listCatalog } from '@questender/engine/campaign'
 import type { Progress } from '@questender/engine/progress'
-import { STYLE_CATEGORIES, STYLE_LABELS, rewardTheme } from '@questender/engine/rewards'
-import { playedDates, type Action } from '@questender/engine/state'
-import type { DeskSlot } from './Desk'
+import { STYLE_CATEGORIES, STYLE_LABELS, allRewardThemes, type StyleCategory } from '@questender/engine/rewards'
 import { Panel } from './Modal'
+import { styleAttrs } from './styleAttrs'
 import { TokenChooser } from './Token'
 
 interface Props {
   progress: Progress
   onToken: (token: Progress['token']) => void
+  /** Choose a look for every campaign (null: each campaign's own). */
+  onLook: (category: string, id: string | null) => void
   theme: ThemePref
   onTheme: (t: ThemePref) => void
-  /** The campaigns on the desk, for their per-campaign looks. */
-  slots: DeskSlot[]
-  onDispatch: (id: string, a: Action) => void
   onClose: () => void
 }
 
@@ -26,10 +24,10 @@ const THEMES: { id: ThemePref; label: string; hint: string }[] = [
 
 /**
  * Customize (from the token menu): how the desk looks: your token and border,
- * light or dark, and each campaign's unlocked looks. All of it is earned by
+ * light or dark, and the page paper, page edge and dice every campaign uses. All of it is earned by
  * playing; nothing here is ever sold.
  */
-export function Customize({ progress, onToken, theme, onTheme, slots, onDispatch, onClose }: Props) {
+export function Customize({ progress, onToken, onLook, theme, onTheme, onClose }: Props) {
   return (
     <Panel label="Customize" onClose={onClose} className="customize">
       <TokenChooser progress={progress} onChoose={onToken} />
@@ -53,57 +51,79 @@ export function Customize({ progress, onToken, theme, onTheme, slots, onDispatch
         </div>
       </section>
 
-      {slots.some((s) => rewardTheme(s.state.campaignId).styles.length > 0) && (
-        <section className="settings-section" aria-label="Campaign looks">
-          <h3>Campaign looks</h3>
-          <p className="muted small">Each campaign unlocks its own page paper, dice and page edge as you play days in it. The look shows when that campaign’s tab is selected.</p>
-          {slots.map((s) => {
-            const days = playedDates(s.state).length
-            const styles = rewardTheme(s.state.campaignId).styles
-            if (!styles.length) return null
-            return (
-              <fieldset key={s.id} className="looks">
-                <legend>{campaign(s.state.campaignId).title}</legend>
-                {STYLE_CATEGORIES.map((cat) => {
-                  const options = styles.filter((x) => x.category === cat)
-                  if (!options.length) return null
-                  const current = s.state.style?.[cat] ?? ''
-                  return (
-                    <div key={cat} className="look-row">
-                      <span className="look-label">{STYLE_LABELS[cat]}</span>
-                      <div className="segmented" role="radiogroup" aria-label={`${STYLE_LABELS[cat]} for ${campaign(s.state.campaignId).title}`}>
-                        <button
-                          // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a styled button in a radiogroup; native radio inputs would need a hidden-input restructure and new CSS
-                          role="radio" aria-checked={current === ''} className={current === '' ? 'active' : ''} onClick={() => onDispatch(s.id, { type: 'SET_STYLE', category: cat, id: null })}>
-                          Default
-                        </button>
-                        {options.map((o) => {
-                          const open = days >= o.days
-                          return (
-                            <button
-                              key={o.id}
-                              // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a styled button in a radiogroup; native radio inputs would need a hidden-input restructure and new CSS
-                              role="radio"
-                              aria-checked={current === o.id}
-                              className={current === o.id ? 'active' : ''}
-                              disabled={!open}
-                              title={open ? o.name : o.hint}
-                              onClick={() => onDispatch(s.id, { type: 'SET_STYLE', category: cat, id: o.id })}
-                            >
-                              {open ? o.name : '???'}
-                            </button>
-                          )
-                        })}
-                      </div>
-                      {options.some((o) => days < o.days) && <span className="muted small">{options.find((o) => days < o.days)?.hint}</span>}
-                    </div>
-                  )
-                })}
-              </fieldset>
-            )
-          })}
-        </section>
-      )}
+      <LooksChooser progress={progress} onLook={onLook} />
     </Panel>
+  )
+}
+
+/** A small preview of a look: a scrap of paper, a page corner's edge, or a d20. */
+function Swatch({ category, id }: { category: StyleCategory; id: string | null }) {
+  const attrs = id ? styleAttrs({ [category]: id }) : {}
+  if (category === 'dice') {
+    return (
+      <span className={`look-swatch dice${id ? '' : ' own'}`} {...attrs}>
+        <svg viewBox="0 0 100 100" width="44" height="44" aria-hidden="true">
+          <polygon points="50,6 91,28 91,72 50,94 9,72 9,28" className="die-body" strokeLinejoin="round" />
+          <polygon points="50,24 74,66 26,66" className="die-facet" strokeLinejoin="round" />
+        </svg>
+      </span>
+    )
+  }
+  return <span className={`look-swatch ${category}${id ? '' : ' own'}`} aria-hidden="true" {...attrs} />
+}
+
+/**
+ * Page paper, page edge and dice for the whole desk. A campaign's looks are
+ * earned by playing days in it; once earned, any campaign can use them.
+ * "Campaign's own" keeps each campaign's standard look.
+ */
+function LooksChooser({ progress, onLook }: { progress: Progress; onLook: Props['onLook'] }) {
+  const owned = new Set(progress.looks.map((l) => l.id))
+  const all = Object.values(allRewardThemes()).flatMap((t) => t.styles)
+  const titles = new Map(listCatalog().map((e) => [e.id, e.title]))
+  return (
+    <section className="settings-section looks-chooser" aria-label="Looks">
+      <h3>Looks</h3>
+      <p className="muted small">Play days in a campaign to earn its page paper, page edge and dice. Once earned, a look dresses every campaign. “Campaign’s own” keeps each campaign’s usual look.</p>
+      {STYLE_CATEGORIES.map((category) => {
+        const options = all.filter((o) => o.category === category)
+        const choice = progress.lookChoice?.[category] ?? null
+        const pick = (id: string | null, label: string) => (
+          <li key={id ?? 'own'} className="token-opt">
+            <button
+              // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a styled button in a radiogroup; native radio inputs would need a hidden-input restructure and new CSS
+              role="radio"
+              aria-checked={choice === id}
+              className={choice === id ? 'active' : ''}
+              onClick={() => onLook(category, id)}
+            >
+              <Swatch category={category} id={id} />
+              <span>{label}</span>
+            </button>
+          </li>
+        )
+        return (
+          <div key={category} className="look-group">
+            <h4>{STYLE_LABELS[category]}</h4>
+            <ul className="token-grid look-grid" role="radiogroup" aria-label={STYLE_LABELS[category]}>
+              {pick(null, 'Campaign’s own')}
+              {options.filter((o) => owned.has(o.id)).map((o) => pick(o.id, o.name))}
+              {options
+                .filter((o) => !owned.has(o.id))
+                .map((o) => (
+                  <li key={o.id} className="token-opt locked">
+                    <span className="token-q" aria-label="Not yet earned">
+                      ???
+                    </span>
+                    <small>
+                      Play {o.days} days in {titles.get(o.campaignId) ?? 'a campaign'}.
+                    </small>
+                  </li>
+                ))}
+            </ul>
+          </div>
+        )
+      })}
+    </section>
   )
 }

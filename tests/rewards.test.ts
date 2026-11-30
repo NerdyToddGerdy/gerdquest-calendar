@@ -399,7 +399,9 @@ describe('progress export, import and merge', () => {
     const text = JSON.stringify(bundleSaves([game()], TODAY, [], a))
     expect(parseProgress(text)).toEqual(a)
     expect(parseSaves(text, TODAY)).toHaveLength(1)
-    expect(sanitizeProgress({ days: ['nope', '2026-03-10', 4], achievements: [{ id: 3 }], lastVisit: 'x' })).toEqual({ ...emptyProgress(), days: ['2026-03-10'] })
+    // A record from before desk-wide looks has no look choice yet (sync adopts one).
+    expect(sanitizeProgress({ days: ['nope', '2026-03-10', 4], achievements: [{ id: 3 }], lastVisit: 'x' })).toEqual({ ...emptyProgress(), days: ['2026-03-10'], lookChoice: undefined })
+    expect(sanitizeProgress({ lookChoice: { dice: 'x'.repeat(65), paper: null, edge: 'brightwatch-edge', [`${'k'.repeat(20)}`]: 'a' } }).lookChoice).toEqual({ paper: null, edge: 'brightwatch-edge' })
   })
 
   it('old bundles and single-campaign files still import, with no progress', () => {
@@ -409,6 +411,32 @@ describe('progress export, import and merge', () => {
     expect(parseProgress(JSON.stringify(game()))).toBeNull()
     expect(parseSaves(JSON.stringify(game()), TODAY)).toHaveLength(1)
     expect(parseProgress('not json')).toBeNull()
+  })
+
+  it('earns a campaign’s looks for the whole desk, from any run', () => {
+    const p = syncProgress(emptyProgress(), [withPages(game('brightwatch'), 7)], TODAY)
+    expect(p.looks.map((l) => l.id)).toEqual(['brightwatch-edge'])
+    expect(p.lookChoice).toEqual({})
+    // Deleting the run later doesn't take the look back.
+    expect(syncProgress(p, [], TODAY).looks.map((l) => l.id)).toEqual(['brightwatch-edge'])
+  })
+
+  it('adopts the looks a run had chosen when the record predates desk-wide looks, once', () => {
+    const run = reduce(withPages(game('brightwatch'), 7), { type: 'SET_STYLE', category: 'edge', id: 'brightwatch-edge' })
+    const legacy = { ...emptyProgress(), lookChoice: undefined }
+    const p = syncProgress(legacy, [run], TODAY)
+    expect(p.lookChoice).toEqual({ edge: 'brightwatch-edge' })
+    // An explicit "each campaign's own" is kept, never re-adopted.
+    const own = { ...p, lookChoice: { edge: null } }
+    expect(syncProgress(own, [run], TODAY).lookChoice).toEqual({ edge: null })
+  })
+
+  it('merging keeps this device’s look picks and fills in the rest', () => {
+    const here = { ...emptyProgress(), looks: [{ id: 'brightwatch-edge', date: '2026-03-12' }], lookChoice: { edge: null } }
+    const there = { ...emptyProgress(), looks: [{ id: 'emberroad-paper', date: '2026-03-10' }], lookChoice: { edge: 'brightwatch-edge', paper: 'emberroad-paper' } }
+    const m = mergeProgress(here, there)
+    expect(m.looks.map((l) => l.id)).toEqual(['emberroad-paper', 'brightwatch-edge'])
+    expect(m.lookChoice).toEqual({ edge: null, paper: 'emberroad-paper' })
   })
 
   it('a run’s looks and welcome date travel with its own export', () => {
