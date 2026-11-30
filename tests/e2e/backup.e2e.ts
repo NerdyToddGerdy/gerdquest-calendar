@@ -1,7 +1,5 @@
 import { readFile, writeFile } from 'node:fs/promises'
-import { exportAllCode, expect, importCode, openDesk, startCampaign, test } from './fixtures'
-
-const settingsButton = (page: import('@playwright/test').Page) => page.getByRole('button', { name: /^Settings/ })
+import { exportAllCode, expect, importCode, openDesk, openPanel, startCampaign, test } from './fixtures'
 
 test('Export all, then Import in a fresh context restores the same tabs', async ({ page, browser, baseURL }) => {
   await openDesk(page)
@@ -116,26 +114,27 @@ test('Import dialog still opens an old .json export file', async ({ page, browse
   }
 })
 
-test('settings: the theme choice persists and the legal links work', async ({ page }) => {
+test('customize: the theme choice persists; settings: the legal links work', async ({ page }) => {
   await openDesk(page)
   await startCampaign(page, 'The Ember Road')
-  await settingsButton(page).click()
-  const dialog = page.getByRole('dialog', { name: 'Settings' })
-  await dialog.getByRole('radio', { name: 'Dark' }).click()
+  const customize = await openPanel(page, 'Customize')
+  await customize.getByRole('radio', { name: 'Dark' }).click()
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
   await page.reload()
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
-  await settingsButton(page).click()
-  await expect(dialog.getByRole('radio', { name: 'Dark' })).toHaveAttribute('aria-checked', 'true')
-  await dialog.getByRole('radio', { name: 'Light' }).click()
+  await openPanel(page, 'Customize')
+  await expect(customize.getByRole('radio', { name: 'Dark' })).toHaveAttribute('aria-checked', 'true')
+  await customize.getByRole('radio', { name: 'Light' }).click()
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
+  await page.keyboard.press('Escape')
+  await expect(customize).toHaveCount(0)
 
+  const dialog = await openPanel(page, 'Settings')
   await dialog.getByRole('link', { name: 'Privacy' }).click()
   await expect(page).toHaveURL(/\/gerdquest-calendar\/privacy\.html$/)
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Privacy')
   await page.goBack()
-  await settingsButton(page).click()
-  await page.getByRole('dialog', { name: 'Settings' }).getByRole('link', { name: 'Terms' }).click()
+  await (await openPanel(page, 'Settings')).getByRole('link', { name: 'Terms' }).click()
   await expect(page).toHaveURL(/\/gerdquest-calendar\/terms\.html$/)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Terms of use')
 })

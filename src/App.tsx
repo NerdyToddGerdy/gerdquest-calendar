@@ -77,8 +77,8 @@ function settleProgress(progress: Progress, slots: DeskSlot[], today: ISODate): 
   const earned = newlyEarned({ states, progress: synced, today })
   const next = earned.length ? recordAchievements(synced, earned, today) : synced
   const fresh: ToastItem[] = earned.map((id) => ({ id: `a-${id}`, title: achievementDef(id)!.name, text: achievementDef(id)!.text, label: 'Achievement earned' }))
-  for (const a of synced.avatars) if (!progress.avatars.some((x) => x.id === a.id)) fresh.push({ id: `t-${a.id}`, title: avatarName(a.id), text: 'A new token for your corner of the desk. Pick it from the token button, top right.', label: 'New token' })
-  for (const b of synced.borders) if (!progress.borders.some((x) => x.id === b.id)) fresh.push({ id: `b-${b.id}`, title: borderName(b.id), text: 'A new border for your token. Pick it from the token button, top right.', label: 'New border' })
+  for (const a of synced.avatars) if (!progress.avatars.some((x) => x.id === a.id)) fresh.push({ id: `t-${a.id}`, title: avatarName(a.id), text: 'A new token for your corner of the desk. Pick it in Customize, from your token at the top right.', label: 'New token' })
+  for (const b of synced.borders) if (!progress.borders.some((x) => x.id === b.id)) fresh.push({ id: `b-${b.id}`, title: borderName(b.id), text: 'A new border for your token. Pick it in Customize, from your token at the top right.', label: 'New border' })
   return { next, fresh }
 }
 
@@ -259,7 +259,7 @@ function Game({ initial }: { initial: DeskSlot[] }) {
       const had = new Set(keepsakesEarned(old.state.campaignId, oldDays).map((k) => k.id))
       for (const k of keepsakesEarned(s.state.campaignId, days)) if (!had.has(k.id)) fresh.push({ id: `k-${s.id}-${k.id}`, title: k.name, text: k.text, label: `New keepsake in ${title}` })
       const looked = new Set(stylesUnlocked(old.state.campaignId, oldDays).map((x) => x.id))
-      for (const x of stylesUnlocked(s.state.campaignId, days)) if (!looked.has(x.id)) fresh.push({ id: `s-${s.id}-${x.id}`, title: x.name, text: 'Unlocked. Choose it in Settings.', label: `New look in ${title}` })
+      for (const x of stylesUnlocked(s.state.campaignId, days)) if (!looked.has(x.id)) fresh.push({ id: `s-${s.id}-${x.id}`, title: x.name, text: 'Unlocked. Choose it in Customize, from your token at the top right.', label: `New look in ${title}` })
     }
     if (fresh.length) setToasts((q) => [...q, ...fresh.filter((f) => !q.some((x) => x.id === f.id))])
   }
