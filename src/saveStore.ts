@@ -2,7 +2,9 @@
 //
 // `SaveStore` mirrors the functions in save.ts / calendarNotes.ts but async, so a
 // cloud implementation (DynamoDB or Postgres behind an API) can slot in beside the
-// localStorage one. App.tsx still calls save.ts directly; nothing is wired in yet.
+// localStorage one. App.tsx loads, saves and deletes campaigns only through it.
+// Calendar notes still read and write this device directly: the cloud sync
+// layer (#2 step 5) mirrors that local copy rather than changing the UI.
 // Engine logic stays synchronous: only the load/save edges become async.
 import type { ISODate } from '@questender/engine/calendar'
 import type { GameState } from '@questender/engine/types'

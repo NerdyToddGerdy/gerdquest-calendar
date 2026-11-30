@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { NOTES_MAX } from '@questender/engine/types'
 
 interface Props {
   title: string
@@ -67,10 +68,14 @@ export function Notes({ title, text, onSave }: Props) {
         value={draft}
         onChange={(e) => change(e.target.value)}
         onBlur={flush}
+        maxLength={NOTES_MAX}
         placeholder="Write anything you want to remember…"
         spellCheck
       />
-      <p className="muted small">{draft.trim() ? `${draft.trim().split(/\s+/).length} words` : 'Empty'}</p>
+      <p className="muted small">
+        {draft.trim() ? `${draft.trim().split(/\s+/).length} words` : 'Empty'}
+        {draft.length > NOTES_MAX * 0.9 && `. ${(NOTES_MAX - draft.length).toLocaleString()} characters left`}
+      </p>
     </article>
   )
 }

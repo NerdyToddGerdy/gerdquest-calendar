@@ -642,6 +642,9 @@ export interface PartyMember {
 
 // ---------- Player notes ----------
 
+/** Longest notes a run keeps, in characters (ADR 0004: about 64 KB, so a save stays far below the cloud's limits). */
+export const NOTES_MAX = 64 * 1024
+
 export interface GameState {
   /** The player's own free-text notes for this campaign run (saved and exported with it). */
   notes?: string
