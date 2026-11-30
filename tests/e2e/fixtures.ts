@@ -77,9 +77,16 @@ export async function pageLines(page: Page): Promise<string[]> {
   })
 }
 
+/** Open Customize or Settings from the menu under the player's token, top right. */
+export async function openPanel(page: Page, name: 'Customize' | 'Settings') {
+  await page.getByRole('button', { name: /^Your token: / }).click()
+  await page.getByRole('menuitem', { name: new RegExp(`^${name}`) }).click()
+  return page.getByRole('dialog', { name })
+}
+
 /** Open Settings, press Export all campaigns, and return the code shown in the dialog. */
 export async function exportAllCode(page: Page): Promise<string> {
-  await page.getByRole('button', { name: /^Settings/ }).click()
+  await openPanel(page, 'Settings')
   await page.getByRole('button', { name: 'Export all campaigns' }).click()
   const dialog = page.getByRole('dialog', { name: 'Export all campaigns' })
   const field = dialog.getByRole('textbox', { name: 'Save code' })

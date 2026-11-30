@@ -13,7 +13,7 @@ import { allRewardThemes } from '@questender/engine/rewards'
 import type { GameState } from '@questender/engine/types'
 import { bundleSaves, parseProgress } from '../src/save'
 import { PORTRAITS } from '../src/ui/portraits/specs'
-import { Token, TokenPicker } from '../src/ui/Token'
+import { Token, TokenChooser } from '../src/ui/Token'
 import { tokenLabel } from '../src/ui/tokenNames'
 
 const TODAY = '2026-03-18'
@@ -108,13 +108,12 @@ describe('registry', () => {
   })
 })
 
-describe('token picker', () => {
-  const html = (progress = emptyProgress()) => renderToStaticMarkup(<TokenPicker progress={progress} onChoose={() => {}} onClose={() => {}} />)
+describe('token chooser (Customize)', () => {
+  const html = (progress = emptyProgress()) => renderToStaticMarkup(<TokenChooser progress={progress} onChoose={() => {}} />)
 
   it('lists earned tokens and borders by name, and locked ones as ??? with a hint', () => {
     const p = syncProgress(emptyProgress(), [withDays(game(), 7)], TODAY)
     const out = html(p)
-    expect(out).toContain('role="dialog"')
     expect(out).toContain('Your token')
     expect(out).toContain('Plain rim')
     expect(out).toContain('Lamp-gold rim')

@@ -1,4 +1,4 @@
-import { expect, openDesk, startCampaign, test } from './fixtures'
+import { expect, openDesk, startCampaign, test, openPanel } from './fixtures'
 
 // Phone top bar: the Day / Calendar / Shelf labels fit their buttons (a
 // touch-size min-width once squeezed them until they overlapped), and dice
@@ -27,7 +27,7 @@ for (const width of [360, 390]) {
       await openDesk(page)
       await startCampaign(page, 'The Lamp at Brightwatch')
       await expect(page.locator('.topbar .sound-toggle')).toBeHidden()
-      await page.getByRole('button', { name: /^Settings/ }).click()
+      await openPanel(page, 'Settings')
       const box = page.getByRole('checkbox', { name: 'Dice sounds' })
       const was = await box.isChecked()
       await box.click()
