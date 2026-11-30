@@ -259,7 +259,7 @@ function Game({ initial }: { initial: DeskSlot[] }) {
       const had = new Set(keepsakesEarned(old.state.campaignId, oldDays).map((k) => k.id))
       for (const k of keepsakesEarned(s.state.campaignId, days)) if (!had.has(k.id)) fresh.push({ id: `k-${s.id}-${k.id}`, title: k.name, text: k.text, label: `New keepsake in ${title}` })
       const looked = new Set(stylesUnlocked(old.state.campaignId, oldDays).map((x) => x.id))
-      for (const x of stylesUnlocked(s.state.campaignId, days)) if (!looked.has(x.id)) fresh.push({ id: `s-${s.id}-${x.id}`, title: x.name, text: 'Unlocked. Choose it in Customize, from your token at the top right.', label: `New look in ${title}` })
+      for (const x of stylesUnlocked(s.state.campaignId, days)) if (!looked.has(x.id)) fresh.push({ id: `s-${s.id}-${x.id}`, title: x.name, text: 'Use it in every campaign: Customize, from your token at the top right.', label: `New look from ${title}` })
     }
     if (fresh.length) setToasts((q) => [...q, ...fresh.filter((f) => !q.some((x) => x.id === f.id))])
   }
@@ -435,6 +435,7 @@ function Game({ initial }: { initial: DeskSlot[] }) {
           progress={progress}
           onOpenChest={openChest}
           onToken={(token) => setProgress((p) => ({ ...p, token }))}
+          onLook={(category, id) => setProgress((p) => ({ ...p, lookChoice: { ...p.lookChoice, [category]: id } }))}
         />
       )}
     </>

@@ -97,7 +97,6 @@ a.brand:hover { text-decoration: underline; text-underline-offset: 4px; }
 /* ---------- Day ---------- */
 .day {
   background: var(--paper-art, none), var(--paper, var(--panel));
-  box-shadow: var(--edge-shadow, none);
   border: 1px solid var(--line);
   border-radius: var(--radius);
   overflow: hidden;
@@ -1303,7 +1302,7 @@ ul.legacy { list-style: none; padding: 0; margin: 0 0 12px; display: grid; gap: 
 .settings-legal a { color: var(--accent); }
 
 /* ---------- Campaign looks (unlocked by days played in a campaign) ---------- */
-/* Paper, dice and edge are chosen per campaign run; the attributes sit on the day page and calendar wrapper. */
+/* Paper, dice and edge are chosen once for the whole desk (Customize); the attributes sit on the day page and calendar wrapper. */
 [data-paper='brightwatch-paper'] { --paper: color-mix(in srgb, var(--camp-brightwatch) 10%, var(--panel));
   --paper-art: repeating-linear-gradient(0deg, color-mix(in srgb, var(--camp-brightwatch) 9%, transparent) 0 1px, transparent 1px 28px); }
 [data-paper='emberroad-paper'] { --paper: color-mix(in srgb, #9fd0ea 11%, var(--panel));
@@ -1317,11 +1316,17 @@ ul.legacy { list-style: none; padding: 0; margin: 0 0 12px; display: grid; gap: 
 [data-paper='verdant-paper'] { --paper: color-mix(in srgb, var(--camp-verdant) 11%, var(--panel));
   --paper-art: repeating-linear-gradient(115deg, color-mix(in srgb, var(--camp-verdant) 10%, transparent) 0 1px, transparent 1px 22px); }
 
-[data-edge='brightwatch-edge'] { --edge-shadow: inset 0 4px 0 #d9a441, inset 0 0 0 1px #d9a441; }
-[data-edge='emberroad-edge'] { --edge-shadow: inset 0 4px 0 var(--camp-emberroad), inset 0 0 0 1px var(--camp-emberroad), 0 0 16px -6px var(--camp-emberroad); }
-[data-edge='halcyon-edge'] { --edge-shadow: inset 0 4px 0 var(--camp-halcyon), inset 0 0 0 1px var(--camp-halcyon), 0 0 18px -4px var(--camp-halcyon); }
-[data-edge='starwake-edge'] { --edge-shadow: inset 0 4px 0 #d8ae3c, inset 0 0 0 1px #d8ae3c; }
-[data-edge='verdant-edge'] { --edge-shadow: inset 0 4px 0 var(--camp-verdant), inset 0 0 0 1px var(--camp-verdant); }
+[data-edge='brightwatch-edge'] { --edge: #d9a441; }
+[data-edge='emberroad-edge'] { --edge: var(--camp-emberroad); --edge-glow: 0 0 16px -6px var(--camp-emberroad); }
+[data-edge='halcyon-edge'] { --edge: var(--camp-halcyon); --edge-glow: 0 0 18px -4px var(--camp-halcyon); }
+[data-edge='starwake-edge'] { --edge: #d8ae3c; }
+[data-edge='verdant-edge'] { --edge: var(--camp-verdant); }
+
+/* A page edge frames the whole page (a band along the top, a line all round)
+   and the selected campaign tab, which joins the page like a folder tab. The
+   look's attributes sit on the desk, so tabs, calendar and page all see them. */
+[data-edge] .day { border: 2px solid var(--edge); box-shadow: inset 0 4px 0 var(--edge), var(--edge-glow, 0 0 0 transparent); }
+[data-edge] .tab.selected { border-color: var(--edge); border-width: 2px; box-shadow: inset 0 4px 0 var(--edge), var(--edge-glow, 0 0 0 transparent); }
 
 [data-dice='brightwatch-dice'] { --die-fill: color-mix(in srgb, #4fc3a1 26%, var(--panel)); --die-stroke: #2f9c84; }
 [data-dice='emberroad-dice'] { --die-fill: color-mix(in srgb, #9fd8f2 26%, var(--panel)); --die-stroke: #4f9fc9; }
@@ -1486,8 +1491,9 @@ fieldset.looks legend { font-family: var(--display); font-size: 1.1rem; padding:
 [data-paper='santa-paper'] { --paper: color-mix(in srgb, var(--camp-santa) 8%, var(--panel));
   --paper-art: repeating-linear-gradient(45deg, color-mix(in srgb, var(--camp-santa) 9%, transparent) 0 6px, transparent 6px 22px),
     repeating-linear-gradient(-45deg, color-mix(in srgb, #2f8a4a 8%, transparent) 0 2px, transparent 2px 22px); }
-[data-edge='santa-edge'] { --edge-shadow: inset 0 4px 0 #d8b040, inset 0 0 0 1px #d8b040, 0 0 14px -6px #ffd860; }
-[data-dice='santa-dice'] { --die-fill: repeating-linear-gradient(45deg, color-mix(in srgb, #ffffff 70%, var(--panel)) 0 5px, color-mix(in srgb, #e0303a 45%, var(--panel)) 5px 9px); --die-stroke: #c8262e; }
+[data-edge='santa-edge'] { --edge: #d8b040; --edge-glow: 0 0 14px -6px #ffd860; }
+/* Dice are SVG: --die-fill must be a plain colour (a gradient paints them black). */
+[data-dice='santa-dice'] { --die-fill: color-mix(in srgb, #e0303a 28%, var(--panel)); --die-stroke: #c8262e; }
 
 /* Seasonal / monthly event highlight at the top of the New Campaign screen. */
 .event-highlight {
@@ -1729,3 +1735,13 @@ fieldset.looks legend { font-family: var(--display); font-size: 1.1rem; padding:
   .token-menu::before { right: 22px; }
 }
 @media (prefers-reduced-motion: reduce) { .token-menu, .panel-scrim, .panel-scrim .panel { animation: none; } }
+
+/* Customize → Looks: previews of each paper, edge and dice set. */
+.look-swatch { display: block; width: 56px; height: 44px; border-radius: 6px; }
+.look-swatch.paper { background: var(--paper-art, none), var(--paper, var(--panel)); border: 1px solid var(--line); }
+.look-swatch.edge { background: var(--panel); border: 2px solid var(--edge, var(--line)); box-shadow: inset 0 4px 0 var(--edge, transparent), var(--edge-glow, 0 0 0 transparent); }
+/* "Campaign's own" shows the plain look, whatever the desk has chosen around it. */
+.look-swatch.own { --paper: var(--panel); --paper-art: none; --edge: var(--line); --edge-glow: 0 0 0 transparent; --die-fill: var(--panel); --die-stroke: var(--accent); }
+.look-swatch.own.edge { box-shadow: none; }
+.look-swatch.dice { display: grid; place-items: center; }
+.look-group { display: flex; flex-direction: column; gap: 6px; }

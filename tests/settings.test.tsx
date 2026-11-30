@@ -67,8 +67,8 @@ describe('What’s new', () => {
 })
 
 describe('Customize panel', () => {
-  const html = (slots: { id: string; state: GameState }[] = []) =>
-    renderToStaticMarkup(<Customize progress={emptyProgress()} onToken={() => {}} theme="light" onTheme={() => {}} slots={slots} onDispatch={() => {}} onClose={() => {}} />)
+  const html = () =>
+    renderToStaticMarkup(<Customize progress={emptyProgress()} onToken={() => {}} onLook={() => {}} theme="light" onTheme={() => {}} onClose={() => {}} />)
 
   it('holds the token, appearance and campaign looks', () => {
     const out = html()
@@ -77,16 +77,14 @@ describe('Customize panel', () => {
     expect(out).toContain('aria-label="Customize"')
   })
 
-  it('shows each campaign’s looks: unlocked ones by name, locked ones as ???', () => {
-    const c = campaign('brightwatch')
-    const base = reduce(initialState(), { type: 'NEW_GAME', heroId: 'wren', seed: 1, campaignId: 'brightwatch', startDate: '2026-01-05' })
-    const journal = Array.from({ length: 7 }, (_, page) => ({ page, date: pageDate(c, page, base.startDate), lines: [] }))
-    const out = html([{ id: 'a', state: { ...base, journal, dayIndex: 7 } }])
-    expect(out).toContain('Campaign looks')
+  it('offers paper, edge and dice for every campaign: earned ones by name, the rest as ??? with where to earn them', () => {
+    const progress = { ...emptyProgress(), looks: [{ id: 'brightwatch-edge', date: '2026-01-11' }], lookChoice: { edge: 'brightwatch-edge' } }
+    const out = renderToStaticMarkup(<Customize progress={progress} onToken={() => {}} onLook={() => {}} theme="light" onTheme={() => {}} onClose={() => {}} />)
+    for (const label of ['Looks', 'Page paper', 'Page edge', 'Dice', 'Campaign’s own']) expect(out).toContain(label)
     expect(out).toContain('Lamp-gold edge')
+    expect(out).toMatch(/aria-checked="true"[^>]*>.*?Lamp-gold edge/)
     expect(out).not.toContain('Fog chart')
-    expect(out).toContain('???')
-    expect(out).toContain('Play 30 days in this campaign.')
+    expect(out).toContain('Play 30 days in The Lamp at Brightwatch.')
     expect(out).not.toMatch(/price|buy|premium|purchase/i)
   })
 })

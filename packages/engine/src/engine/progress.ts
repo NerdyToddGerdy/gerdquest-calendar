@@ -4,6 +4,7 @@
 // run (see rewards.ts). Everything takes its dates as arguments; nothing reads
 // the clock. Days played reward showing up, never unbroken streaks.
 import { addDays, daysBetween, weekStart, type ISODate } from './calendar'
+import { stylesUnlocked } from './rewards'
 import { playedDates } from './state'
 import { DEFAULT_AVATAR, DEFAULT_BORDER, GILDED_ACHIEVEMENT, GILDED_BORDER, tokenUnlocksFor } from './tokens'
 import type { GameState } from './types'
@@ -38,13 +39,25 @@ export interface Progress {
   borders: Dated[]
   /** The token shown top right: chosen avatar and border (ids). */
   token: { avatar: string; border: string }
+  /**
+   * Looks earned (page paper, page edge, dice: style ids) and when. A
+   * campaign's look is earned for the whole desk once any run of it reaches
+   * that look's milestone.
+   */
+  looks: Dated[]
+  /**
+   * The look every campaign uses, per category (paper, edge, dice): an earned
+   * look's id, or null for each campaign's own. Undefined only in records from
+   * before looks were desk-wide; syncProgress then adopts what a run had chosen.
+   */
+  lookChoice?: Record<string, string | null>
 }
 
 export const AWAY_DAYS = 3
 export const CHEST_DAYS = 5
 
 export function emptyProgress(): Progress {
-  return { version: 1, days: [], lastVisit: null, returnedOn: null, chests: [], achievements: [], marks: [], avatars: [], borders: [], token: { avatar: DEFAULT_AVATAR, border: DEFAULT_BORDER } }
+  return { version: 1, days: [], lastVisit: null, returnedOn: null, chests: [], achievements: [], marks: [], avatars: [], borders: [], token: { avatar: DEFAULT_AVATAR, border: DEFAULT_BORDER }, looks: [], lookChoice: {} }
 }
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/
@@ -74,7 +87,19 @@ export function sanitizeProgress(raw: unknown): Progress {
     avatars: dedupeEarliest(dated(r.avatars)),
     borders: dedupeEarliest(dated(r.borders)),
     token: sanitizeToken(r.token),
+    looks: dedupeEarliest(dated(r.looks)),
+    ...sanitizeLookChoice(r.lookChoice),
   }
+}
+
+function sanitizeLookChoice(raw: unknown): Pick<Progress, 'lookChoice'> {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {}
+  const out: Record<string, string | null> = {}
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    if (k.length > 16) continue
+    if (v === null || (typeof v === 'string' && v.length > 0 && v.length <= 64)) out[k] = v
+  }
+  return { lookChoice: out }
 }
 
 function sanitizeToken(raw: unknown): Progress['token'] {
@@ -112,6 +137,9 @@ export function mergeProgress(a: Progress, b: Progress): Progress {
     borders: dedupeEarliest([...a.borders, ...b.borders]),
     // The choice on this device wins; a device still on the plain token takes the imported choice.
     token: a.token.avatar === DEFAULT_AVATAR && a.token.border === DEFAULT_BORDER ? b.token : a.token,
+    looks: dedupeEarliest([...a.looks, ...b.looks]),
+    // Looks likewise: this device's picks (including "each campaign's own"), filled in from the other where this one has made none.
+    lookChoice: { ...(b.lookChoice ?? {}), ...(a.lookChoice ?? {}) },
   }
 }
 
@@ -129,8 +157,23 @@ export function syncProgress(p: Progress, states: GameState[], today: ISODate): 
   const isEmblem = (id: string) => id.endsWith('-emblem')
   const avatars = addDated(p.avatars, [...heroes, ...unlocked.filter(isEmblem)], today)
   const borders = addDated(p.borders, unlocked.filter((id) => !isEmblem(id)), today)
-  const same = days.length === p.days.length && marks.length === p.marks.length && avatars === p.avatars && borders === p.borders
-  return same ? p : { ...p, days, marks, avatars, borders }
+  // A campaign's looks are earned for every campaign once any run of it reaches their milestones.
+  const looks = addDated(p.looks, states.flatMap((s) => stylesUnlocked(s.campaignId, playedDates(s).length).map((x) => x.id)), today)
+  const lookChoice = p.lookChoice ?? adoptedLooks(states, looks)
+  const same =
+    days.length === p.days.length && marks.length === p.marks.length && avatars === p.avatars && borders === p.borders && looks === p.looks && lookChoice === p.lookChoice
+  return same ? p : { ...p, days, marks, avatars, borders, looks, lookChoice }
+}
+
+/** Records from before looks were desk-wide: take, per category, an earned look a run had chosen. */
+function adoptedLooks(states: GameState[], looks: Dated[]): Record<string, string | null> {
+  const out: Record<string, string | null> = {}
+  for (const s of states) {
+    for (const [category, id] of Object.entries(s.style ?? {})) {
+      if (id && !(category in out) && looks.some((l) => l.id === id)) out[category] = id
+    }
+  }
+  return out
 }
 
 function addDated(list: Dated[], ids: string[], today: ISODate): Dated[] {

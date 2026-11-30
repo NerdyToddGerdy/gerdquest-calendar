@@ -119,7 +119,7 @@ describe('a campaign that exists only as data', () => {
   })
 
   it('draws its tinted page looks without any CSS of its own', () => {
-    const a = styleAttrs({ style: { paper: 'lantern-isle-paper', dice: 'lantern-isle-dice' } })
+    const a = styleAttrs({ paper: 'lantern-isle-paper', dice: 'lantern-isle-dice', edge: null })
     expect(a['data-paper']).toBe('lantern-isle-paper')
     expect(a.style).toEqual({
       '--paper': 'color-mix(in srgb, #3a9ad9 10%, var(--panel))',
@@ -127,7 +127,10 @@ describe('a campaign that exists only as data', () => {
       '--die-stroke': '#d9a03a',
     })
     // Bundled looks have hand-written CSS, so they get no inline variables.
-    expect(styleAttrs({ style: { paper: 'brightwatch-paper' } }).style).toBeUndefined()
+    expect(styleAttrs({ paper: 'brightwatch-paper' }).style).toBeUndefined()
+    // "Each campaign's own" sets nothing, so the campaign's usual look shows.
+    expect(styleAttrs({ paper: null, edge: null, dice: null })).toEqual({})
+    expect(styleAttrs(undefined)).toEqual({})
   })
 })
 
@@ -155,5 +158,15 @@ describe('reward and look validation', () => {
     expect(out).toMatch(/rewards\.keepsakes/)
     expect(out).toMatch(/rewards\.emblem\.art/)
     expect(out).toMatch(/theme\.className: a theme-… class/)
+  })
+})
+
+describe('dice looks', () => {
+  it('are plain colours: SVG dice paint a CSS gradient black', async () => {
+    const { readFileSync } = await import('node:fs')
+    const css = readFileSync(new URL('../src/App.css', import.meta.url), 'utf8')
+    const fills = [...css.matchAll(/--die-fill:\s*([^;]+);/g)].map((m) => m[1])
+    expect(fills.length).toBeGreaterThan(4)
+    for (const f of fills) expect(f, f).not.toMatch(/gradient|url\(/)
   })
 })
