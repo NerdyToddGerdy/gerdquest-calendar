@@ -63,6 +63,7 @@ so tearing dev down returns it to $0.
 | `googleClientId` | none | Turns on "Continue with Google" |
 | `githubRepo` | `NerdyToddGerdy/gerdquest-calendar` | Repository whose `<stage>` environment may deploy |
 | `githubOidcProviderArn` | none | Use the account's existing GitHub OIDC provider instead of creating one |
+| `sharedAccount` | `true` | Dev and prod share one account: only dev creates the budget and the OIDC provider |
 
 Example: `npx cdk synth -c stage=prod -c googleClientId=123.apps.googleusercontent.com`.
 
@@ -72,7 +73,14 @@ Example: `npx cdk synth -c stage=prod -c googleClientId=123.apps.googleuserconte
 `gerdquest-dev`), next to unrelated stacks. That's a deliberate choice over
 ADR 0004's separate dev account, so: the budget alarm covers the whole
 account, and tearing dev down (`npx cdk destroy --all`) removes only the
-`gerdquest-dev-*` stacks. `prod` is not deployed.
+`gerdquest-dev-*` stacks.
+
+`prod` runs in the same account (`-c stage=prod`), with its own user pool,
+sign-in domain, table and API, all kept if a stack is deleted. In the shared
+account the account-wide pieces belong to dev: dev's budget watches the whole
+account and dev's deploy stack made the GitHub OIDC provider, so prod creates
+neither (`sharedAccount`, on by default). The live site's build reads prod's
+public values from `.env.production`.
 
 Deploys run from GitHub, never with stored keys:
 `.github/workflows/deploy-dev.yml` runs after a merge to `main` that touches
@@ -91,8 +99,14 @@ bootstrap's CloudFormation execution role, which is an administrator by
 default. So the approval step is what stands between a merged change and the
 account: approve only runs of commits you merged.
 
-A local deploy (`npx cdk deploy --all --profile gerdquest-dev`) still works,
-and is needed once to create the deploy stack itself.
+Prod deploys only by hand: `.github/workflows/deploy-prod.yml` (Actions →
+Deploy prod backend → Run workflow) tests, waits in the `prod` environment for
+the owner's approval, then deploys every `gerdquest-prod-*` stack with the
+`gerdquest-prod-github-deploy` role. Try a change on dev first.
+
+A local deploy (`npx cdk deploy --all --profile gerdquest-dev`, plus
+`-c stage=prod` for prod) still works, and is needed once per stage to create
+its deploy stack.
 
 First-time setup, for a new account:
 

@@ -89,8 +89,10 @@ describe.each(['dev', 'prod'])('%s stage', (stage) => {
     expect(p.AccountRecoverySetting.RecoveryMechanisms).toEqual([{ Name: 'verified_email', Priority: 1 }]);
   });
 
-  it('alerts on actual spend at $1, $5 and $10', () => {
-    const budgets = stacks.flatMap((s) => byType(s, 'AWS::Budgets::Budget'));
+  it('alerts on actual spend at $1, $5 and $10 (once per account)', () => {
+    // Shared account: dev's budget watches the whole account, so prod adds none.
+    expect(stacks.flatMap((s) => byType(s, 'AWS::Budgets::Budget'))).toHaveLength(stage === 'dev' ? 1 : 0);
+    const budgets = synth({ stage, sharedAccount: 'false' }).flatMap((s) => byType(s, 'AWS::Budgets::Budget'));
     expect(budgets).toHaveLength(1);
     const p = budgets[0][1].Properties!;
     expect(p.Budget.BudgetLimit).toEqual({ Amount: 10, Unit: 'USD' });

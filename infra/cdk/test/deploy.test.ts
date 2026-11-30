@@ -30,8 +30,15 @@ describe.each(['dev', 'prod'])('%s deploy role', (stage) => {
     expect(JSON.stringify(deploy().json)).not.toContain('ManagedPolicyArns');
   });
 
-  it('creates the OIDC provider unless the account already has one', () => {
-    expect(byType(deploy(), 'AWS::IAM::OIDCProvider')).toHaveLength(1);
+  it('creates the OIDC provider only where this stage owns it', () => {
+    // Shared account: dev creates the account's provider, prod points at it.
+    expect(byType(deploy(), 'AWS::IAM::OIDCProvider')).toHaveLength(stage === 'dev' ? 1 : 0);
+    const own = synth({ stage, sharedAccount: 'false' }).find((x) => x.stack === `gerdquest-${stage}-deploy`)!;
+    expect(byType(own, 'AWS::IAM::OIDCProvider')).toHaveLength(1);
+    if (stage === 'prod') {
+      const [, role] = byType(deploy(), 'AWS::IAM::Role')[0];
+      expect(JSON.stringify(role.Properties!.AssumeRolePolicyDocument)).toContain(':oidc-provider/token.actions.githubusercontent.com');
+    }
     const existing = synth({ stage, githubOidcProviderArn: 'arn:aws:iam::111111111111:oidc-provider/token.actions.githubusercontent.com' });
     const s = existing.find((x) => x.stack === `gerdquest-${stage}-deploy`)!;
     expect(byType(s, 'AWS::IAM::OIDCProvider')).toEqual([]);
