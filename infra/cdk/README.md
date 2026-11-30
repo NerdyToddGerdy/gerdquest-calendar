@@ -2,7 +2,7 @@
 
 The backend from ADR 0004, split into services per ADR 0005
 (`docs/adr/0005-service-boundaries.md`). Only the `dev` stage is deployed,
-by hand (see *Deploying*). CI typechecks, tests and synthesizes it, with no
+by GitHub Actions after a merge (see *Deploying*). CI typechecks, tests and synthesizes it, with no
 AWS credentials.
 
 This is its own npm package with its own lockfile, so installing the game
@@ -47,6 +47,7 @@ fail if it imports another service.
 |---|---|
 | `gerdquest-<stage>-platform` | Monthly cost budget alerting at $1, $5 and $10 (actual spend) to the contact address; EventBridge bus |
 | `gerdquest-<stage>-identity` | Cognito user pool (Lite plan, email sign-in, length-only password policy, email-only recovery), hosted sign-in domain, public PKCE web client, Google when configured |
+| `gerdquest-<stage>-deploy` | GitHub OIDC provider and the `gerdquest-<stage>-github-deploy` role: only this repo's `<stage>` GitHub environment can assume it, and it can only assume the CDK bootstrap roles |
 | `gerdquest-<stage>-saves` | `gerdquest-<stage>-saves` table (pk/sk, on-demand, ttl; PITR and deletion protection in prod), one Lambda, HTTP API with JWT-protected `/v1/…` routes and a public `/v1/health` |
 
 Prod keeps tables and the user pool if a stack is deleted. Dev deletes them,
@@ -60,6 +61,8 @@ so tearing dev down returns it to $0.
 | `authDomainPrefix` | `gerdquest-<stage>` | Cognito hosted-login prefix (must be unique in the region) |
 | `budgetEmail` | the site's contact address | Who receives budget alerts |
 | `googleClientId` | none | Turns on "Continue with Google" |
+| `githubRepo` | `NerdyToddGerdy/gerdquest-calendar` | Repository whose `<stage>` environment may deploy |
+| `githubOidcProviderArn` | none | Use the account's existing GitHub OIDC provider instead of creating one |
 
 Example: `npx cdk synth -c stage=prod -c googleClientId=123.apps.googleusercontent.com`.
 
@@ -69,8 +72,27 @@ Example: `npx cdk synth -c stage=prod -c googleClientId=123.apps.googleuserconte
 `gerdquest-dev`), next to unrelated stacks. That's a deliberate choice over
 ADR 0004's separate dev account, so: the budget alarm covers the whole
 account, and tearing dev down (`npx cdk destroy --all`) removes only the
-`gerdquest-dev-*` stacks. Deploy after the change is merged:
-`npx cdk deploy --all --profile gerdquest-dev`. `prod` is not deployed.
+`gerdquest-dev-*` stacks. `prod` is not deployed.
+
+Deploys run from GitHub, never with stored keys:
+`.github/workflows/deploy-dev.yml` runs after a merge to `main` that touches
+`infra/cdk/` or `packages/api-types/` (or by hand from the Actions tab). It
+tests, then waits in the `dev` environment for the owner's approval, then
+assumes `gerdquest-dev-github-deploy` through GitHub OIDC (one-hour
+credentials) and runs `cdk deploy --all`.
+
+The `dev` GitHub environment holds:
+- deployment branches: `main` only; required reviewer: the owner;
+- variable `AWS_DEPLOY_ROLE_ARN`: the role's ARN (not a secret);
+- variable `GOOGLE_CLIENT_ID` (optional, public): turns on Google sign-in.
+
+The role can only assume the CDK bootstrap roles, but those deploy with the
+bootstrap's CloudFormation execution role, which is an administrator by
+default. So the approval step is what stands between a merged change and the
+account: approve only runs of commits you merged.
+
+A local deploy (`npx cdk deploy --all --profile gerdquest-dev`) still works,
+and is needed once to create the deploy stack itself.
 
 First-time setup, for a new account:
 
@@ -100,5 +122,6 @@ every player), and a guardrail test scans every synthesized template.
 |---|---|
 | Google client **ID**, user pool ID, web client ID, API URL | Public by design: config, SSM `String`, the game's code |
 | Google client **secret** | SSM parameter referenced by the template (step 4); never in `-c` context, code or a `VITE_*` variable |
-| AWS credentials | Never stored: SSO locally; GitHub OIDC role for CI when deploys move there |
+| AWS credentials | Never stored: SSO locally; the GitHub OIDC role (`gerdquest-dev-deploy` stack) in Actions |
+| Deploy role ARN, Google client ID | `dev` GitHub environment *variables* (public values) |
 | Future Stripe / Discord secrets | GitHub environment secrets or SSM, read by the Lambda at run time; never in the bundle |
