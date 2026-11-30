@@ -14,6 +14,18 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.19.0',
+    date: '2026-11-30',
+    title: 'Clearer messages when something is wrong',
+    changes: [
+      'Forms now tell you what’s wrong right next to the field, and how to fix it.',
+      'Calendar entries over 500 characters, blank entries and times that don’t make sense are explained instead of being cut short or ignored.',
+      'Campaign notes over the size limit stay in the box with a message, instead of being cut off.',
+      'Importing a save that is damaged, empty, too big or from a newer version now says exactly what was wrong, including which file.',
+      'If syncing or deleting your account can’t reach the server, you get a message and a Try again button, and what you typed stays put.',
+    ],
+  },
+  {
     version: '0.18.1',
     date: '2026-11-30',
     title: 'Steadier syncing on phones',

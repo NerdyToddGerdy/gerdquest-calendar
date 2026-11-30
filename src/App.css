@@ -5,6 +5,12 @@
 .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .row.center { justify-content: center; }
 .error { color: var(--bad); text-align: center; }
+/* An inline message tied to a field by aria-describedby. */
+.field-error { color: var(--bad); font-size: 0.85rem; margin: 2px 0 0; text-align: left; }
+.field-error::before { content: '! '; font-weight: 700; }
+[aria-invalid='true'] { border-color: var(--bad) !important; }
+input[aria-invalid='true'], textarea[aria-invalid='true'] { outline: 1px solid var(--bad); }
+fieldset[aria-invalid='true'] { border-color: var(--bad); }
 
 .tag {
   display: inline-block;
