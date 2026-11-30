@@ -45,7 +45,7 @@ export class SavesStack extends Stack {
     // memory, timeout or permissions: fewer cold starts, one log group.
     const fn = new ServiceFunction(this, 'Api', {
       entry: fileURLToPath(new URL('./handlers/api.ts', import.meta.url)),
-      description: 'Saves API (stub until #2 step 3)',
+      description: 'Saves API: slots, calendar, settings, progress',
       environment: { TABLE_NAME: table.tableName },
     });
     table.grantReadWriteData(fn);

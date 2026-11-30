@@ -34,7 +34,7 @@ describe('saves stack', () => {
   });
 });
 
-describe('saves handler (stub)', () => {
+describe('saves handler entry', () => {
   const event = (routeKey: string, sub?: string) =>
     ({ routeKey, requestContext: { authorizer: sub ? { jwt: { claims: { sub }, scopes: [] } } : undefined } }) as unknown as APIGatewayProxyEventV2WithJWTAuthorizer;
 
@@ -46,7 +46,4 @@ describe('saves handler (stub)', () => {
     expect(await handler(event('GET /v1/slots'))).toMatchObject({ statusCode: 401 });
   });
 
-  it('is not implemented yet for signed-in calls', async () => {
-    expect(await handler(event('GET /v1/slots', 'user-a'))).toMatchObject({ statusCode: 501 });
-  });
 });
