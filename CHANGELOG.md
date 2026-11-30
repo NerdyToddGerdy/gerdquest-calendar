@@ -12,7 +12,7 @@ Versions before 0.5.0 were reconstructed after the fact from the code.
 ## [0.18.2] — 2026-11-30
 
 ### Changed
-- **Google sign-in secret never touches CloudFormation or SSM** (#119, part of #2): the identity stack creates the
+- **Google sign-in secret never touches CloudFormation or SSM** (#120, part of #2): the identity stack creates the
   Google provider with a placeholder secret (`GOOGLE_SECRET_PLACEHOLDER`) and no SSM parameter is resolved into the
   stack. `deploy-dev.yml` and `deploy-prod.yml` then run `.github/scripts/set-google-secret.sh` under the new
   `gerdquest-<stage>-google-secret` role (GitHub OIDC from that stage's environment only, `cognito-idp:UpdateIdentityProvider`
