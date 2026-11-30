@@ -14,6 +14,28 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.18.1',
+    date: '2026-11-30',
+    title: 'Steadier syncing on phones',
+    changes: [
+      'Sync now tries again on its own when a phone drops the connection for a moment, which often happens right after the screen wakes.',
+      'Sync only says you’re offline when it really couldn’t reach the save server, and it always shows when you last synced.',
+      'When your connection comes back, sync catches up by itself.',
+    ],
+  },
+  {
+    version: '0.18.0',
+    date: '2026-11-30',
+    title: 'Sign in, and looks for every campaign',
+    changes: [
+      'Sign in from the menu under your token to back up your desk and keep it the same on every device. Accounts are optional: without one, everything stays in this browser as before.',
+      'Page paper, page edges and dice are now earned once and used in every campaign, like your token and border. Pick them in Customize; “Campaign’s own” keeps each campaign’s usual look.',
+      'A page edge now frames the whole page and its campaign tab.',
+      'Candy-cane dice show their red instead of black.',
+      'You can delete your account any time from Settings, under Account.',
+    ],
+  },
+  {
     version: '0.17.0',
     date: '2026-11-30',
     title: 'Your token is your menu',

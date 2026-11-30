@@ -56,6 +56,10 @@ function makeSync(): CloudSync | null {
   window.addEventListener(CALENDAR_EVENT, () => {
     if (!applyingRemote) sync.calendarChanged()
   })
+  // Back online after a failed sync: try again without waiting for a tap.
+  window.addEventListener('online', () => {
+    if (sync.status().phase === 'offline') void sync.syncAll()
+  })
   // Leaving the page: send what's waiting rather than wait for the timer.
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') void sync.flush()

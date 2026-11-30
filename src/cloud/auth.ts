@@ -3,6 +3,7 @@
 // be charged or reused elsewhere. Tokens stay in this browser's storage; the
 // refresh token (30 days) keeps the player signed in between visits.
 import { redirectUri, type CloudConfig } from './config'
+import { netFetch } from './net'
 
 const SESSION_KEY = 'gerdquest.auth'
 const PENDING_KEY = 'gerdquest.auth.pending'
@@ -103,7 +104,7 @@ interface TokenResponse {
 }
 
 async function tokenRequest(cfg: CloudConfig, body: Record<string, string>): Promise<TokenResponse> {
-  const res = await fetch(`${cfg.authUrl}/oauth2/token`, {
+  const res = await netFetch(`${cfg.authUrl}/oauth2/token`, {
     method: 'POST',
     headers: { 'content-type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({ client_id: cfg.clientId, ...body }),

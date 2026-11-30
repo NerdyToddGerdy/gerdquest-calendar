@@ -3,9 +3,10 @@ import type { StoredState } from '@questender/engine/saveFormat'
 import { emptyProgress, type Progress } from '@questender/engine/progress'
 import type { CalendarEntry } from '../src/calendarNotes'
 import type { SlotMeta } from '../src/save'
-import { createCloudSync, emptyLedger, type Ledger, type LocalSide } from '../src/cloud/sync'
+import { createCloudSync, emptyLedger, syncText, type Ledger, type LocalSide } from '../src/cloud/sync'
 import { readCloudConfig, redirectUri } from '../src/cloud/config'
-import type { RemoteSlotMeta, SavesApi } from '../src/cloud/savesClient'
+import { Offline, type RemoteSlotMeta, type SavesApi } from '../src/cloud/savesClient'
+import { netFetch } from '../src/cloud/net'
 
 // Cloud sync (#2 step 5), with two devices against one in-memory server that
 // keeps revs like the real saves API (If-Match, 412 with the current meta).
@@ -233,7 +234,7 @@ describe('cloud sync', () => {
   it('reports offline without losing anything, and catches up later', async () => {
     const server = fakeServer()
     let down = true
-    const flaky: SavesApi = { ...server.api, listSlots: () => (down ? Promise.reject(new TypeError('Failed to fetch')) : server.api.listSlots()) }
+    const flaky: SavesApi = { ...server.api, listSlots: () => (down ? Promise.reject(new Offline(new TypeError('Failed to fetch'))) : server.api.listSlots()) }
     const laptop = device({ ...server, api: flaky })
     const id = laptop.play('brightwatch', '2026-11-23', 3)
     await laptop.sync.syncAll()
@@ -242,6 +243,61 @@ describe('cloud sync', () => {
     await laptop.sync.syncAll()
     expect(laptop.sync.status().phase).toBe('idle')
     expect(server.slots.has(id)).toBe(true)
+  })
+
+  it('calls a bug an error, not offline, and keeps the last sync time', async () => {
+    const server = fakeServer()
+    let broken = false
+    const api: SavesApi = { ...server.api, getProgress: () => (broken ? Promise.reject(new TypeError('x is undefined')) : server.api.getProgress()) }
+    const phone = device({ ...server, api })
+    phone.play('brightwatch', '2026-11-23', 3)
+    await phone.sync.syncAll()
+    const last = phone.sync.status().lastSync
+    expect(last).not.toBeNull()
+    broken = true
+    const err = console.error
+    console.error = () => {}
+    await phone.sync.syncAll()
+    console.error = err
+    expect(phone.sync.status()).toMatchObject({ phase: 'error', lastSync: last })
+    expect(syncText(phone.sync.status())).toMatch(/^Sync hit a problem\. Try again\. Last synced at /)
+  })
+
+  it('says when it last synced while offline', () => {
+    const text = syncText({ phase: 'offline', lastSync: new Date(2026, 10, 30, 15, 42).getTime() })
+    expect(text).toMatch(/^Couldn’t reach the save server just now\. Last synced at 3:42/)
+    expect(syncText({ phase: 'offline', lastSync: null })).not.toMatch(/Last synced/)
+  })
+})
+
+describe('network retries', () => {
+  const ok = new Response('{}', { status: 200 })
+  it('tries a dropped request again, then answers', async () => {
+    let calls = 0
+    const f = (async () => {
+      if (++calls < 3) throw new TypeError('Load failed')
+      return ok
+    }) as typeof fetch
+    expect(await netFetch('u', {}, [0, 0], f)).toBe(ok)
+    expect(calls).toBe(3)
+  })
+  it('gives up as Offline', async () => {
+    let calls = 0
+    const f = (async () => {
+      calls++
+      throw new TypeError('Load failed')
+    }) as typeof fetch
+    await expect(netFetch('u', {}, [0, 0], f)).rejects.toBeInstanceOf(Offline)
+    expect(calls).toBe(3)
+  })
+  it('never retries a server answer, even an error', async () => {
+    let calls = 0
+    const f = (async () => {
+      calls++
+      return new Response('', { status: 500 })
+    }) as typeof fetch
+    expect((await netFetch('u', {}, [0, 0], f)).status).toBe(500)
+    expect(calls).toBe(1)
   })
 })
 

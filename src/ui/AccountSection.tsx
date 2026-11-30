@@ -1,14 +1,6 @@
 import { useState } from 'react'
 import { account, useAccount } from '../cloud'
-import type { SyncStatus } from '../cloud/sync'
-
-function syncText(s: SyncStatus): string {
-  if (s.phase === 'syncing') return 'Syncing…'
-  if (s.phase === 'offline') return 'Offline. Your changes are saved here and will sync when you’re back online.'
-  if (s.phase === 'error') return s.error ?? 'Sync stopped. Try again later.'
-  if (s.lastSync === null) return 'Not synced yet.'
-  return `Synced at ${new Date(s.lastSync).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}.`
-}
+import { syncText } from '../cloud/sync'
 
 /**
  * Settings → Account (#2), while signed in: who, how sync is going, Sync now
