@@ -1,8 +1,9 @@
 # GerdQuest backend infrastructure (AWS CDK)
 
 The backend from ADR 0004, split into services per ADR 0005
-(`docs/adr/0005-service-boundaries.md`). **Nothing here is deployed yet.** CI
-only typechecks, tests and synthesizes it, with no AWS credentials.
+(`docs/adr/0005-service-boundaries.md`). Only the `dev` stage is deployed,
+by hand (see *Deploying*). CI typechecks, tests and synthesizes it, with no
+AWS credentials.
 
 This is its own npm package with its own lockfile, so installing the game
 doesn't pull in `aws-cdk-lib`.
@@ -11,6 +12,9 @@ doesn't pull in `aws-cdk-lib`.
 cd infra/cdk
 npm ci
 npm test            # guardrail, boundary and handler tests
+# handler tests against DynamoDB Local (skipped without the endpoint):
+docker run --rm -p 8000:8000 amazon/dynamodb-local -jar DynamoDBLocal.jar -inMemory
+DYNAMODB_ENDPOINT=http://localhost:8000 npm test
 npm run synth       # dev stage  → cdk.out/
 npm run synth:prod  # prod stage
 ```
@@ -27,7 +31,7 @@ lib/shared/                 the only code services share
   service-api.ts            the one HTTP API construct (JWT authorizer, CORS, throttle)
 lib/platform/               budget alarm and event bus
 lib/services/identity/      Cognito user pool, hosted sign-in, web client
-lib/services/saves/         saves table, API and handler (stub: routes return 501)
+lib/services/saves/         saves table, API, handler and repository (the only key builder)
 test/                       guardrails, boundaries, per-service tests
 ```
 
@@ -59,16 +63,23 @@ so tearing dev down returns it to $0.
 
 Example: `npx cdk synth -c stage=prod -c googleClientId=123.apps.googleusercontent.com`.
 
-## When it's time to deploy (not yet)
+## Deploying
 
-Per ADR 0004 this happens in a separate dev account first, and only after review.
+`dev` runs in the owner's main AWS account (`us-east-1`, profile
+`gerdquest-dev`), next to unrelated stacks. That's a deliberate choice over
+ADR 0004's separate dev account, so: the budget alarm covers the whole
+account, and tearing dev down (`npx cdk destroy --all`) removes only the
+`gerdquest-dev-*` stacks. Deploy after the change is merged:
+`npx cdk deploy --all --profile gerdquest-dev`. `prod` is not deployed.
+
+First-time setup, for a new account:
 
 1. Create the dev account with root MFA, and a CLI profile for it.
 2. `npx cdk bootstrap aws://<account>/<region>` once per account and region.
    Bootstrapping creates an S3 bucket and an ECR repository. Both are free
    while (nearly) empty.
 3. `npx cdk deploy --all` deploys in order: platform, identity, then saves.
-   Confirm the budget alert email subscription when it arrives.
+   Budget alerts email the address directly; there is nothing to confirm.
 4. Google sign-in (optional): create an OAuth client in Google Cloud. Store its
    secret once with
    `aws ssm put-parameter --name /gerdquest/dev/identity/google-client-secret --type String --value <secret>`,

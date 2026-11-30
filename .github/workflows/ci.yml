@@ -72,11 +72,20 @@ jobs:
           path: dist
 
   # Backend infrastructure (infra/cdk): its own package and lockfile, so the
-  # game's install stays small. Typecheck, guardrail tests and `cdk synth` for
-  # both stages. Never deploys and needs no AWS credentials.
+  # game's install stays small. Typecheck, guardrail and handler tests and
+  # `cdk synth` for both stages. Never deploys and needs no AWS credentials.
+  # The handlers import packages/api-types, whose zod comes from the root
+  # install; their tests run against DynamoDB Local.
   infra:
     name: infra
     runs-on: ubuntu-latest
+    services:
+      dynamodb:
+        image: amazon/dynamodb-local:latest
+        ports:
+          - 8000:8000
+    env:
+      DYNAMODB_ENDPOINT: http://localhost:8000
     defaults:
       run:
         working-directory: infra/cdk
@@ -86,7 +95,11 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: infra/cdk/package-lock.json
+          cache-dependency-path: |
+            package-lock.json
+            infra/cdk/package-lock.json
+      - run: npm ci --ignore-scripts
+        working-directory: .
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
