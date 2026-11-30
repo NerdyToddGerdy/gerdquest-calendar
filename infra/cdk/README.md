@@ -62,6 +62,7 @@ so tearing dev down returns it to $0.
 | `budgetEmail` | the site's contact address | Who receives budget alerts |
 | `googleClientId` | none | Turns on "Continue with Google" |
 | `githubRepo` | `NerdyToddGerdy/gerdquest-calendar` | Repository whose `<stage>` environment may deploy |
+| `githubSubjectRepo` | `NerdyToddGerdy@20600559/gerdquest-calendar@1468843679` | That repository as GitHub's OIDC `sub` claim names it (immutable ids) |
 | `githubOidcProviderArn` | none | Use the account's existing GitHub OIDC provider instead of creating one |
 | `sharedAccount` | `true` | Dev and prod share one account: only dev creates the budget and the OIDC provider |
 
