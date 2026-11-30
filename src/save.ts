@@ -6,7 +6,7 @@
 // The single-save format from v1 (questender.save.v1) is migrated on first load.
 import { toISO, type ISODate } from '@questender/engine/calendar'
 import { alignedOnOrBefore, campaign, campaignEntry, DEFAULT_CAMPAIGN, defaultStartDate, listCatalog, loadForRuns, pageDate, type RunNeed } from '@questender/engine/campaign'
-import type { GameState, JournalEntry } from '@questender/engine/types'
+import { NOTES_MAX, type GameState, type JournalEntry } from '@questender/engine/types'
 import { loadEntries, sanitizeEntries, type CalendarEntry } from './calendarNotes'
 import { sanitizeProgress, type Progress } from '@questender/engine/progress'
 import { loadProgress } from './progressStore'
@@ -86,6 +86,7 @@ export function normalizeState(input: GameState | StoredState, today: ISODate): 
     }
     s.journal = journal
   }
+  if (typeof s.notes === 'string' && s.notes.length > NOTES_MAX) s.notes = s.notes.slice(0, NOTES_MAX)
   return s
 }
 
