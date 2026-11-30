@@ -9,6 +9,19 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.20.0] — 2026-11-30
+
+### Added
+- **Thank-you view** (#17, PR #119; purchase use waits on #3): `ThankYou` (`src/ui/ThankYou.tsx`) is a reusable
+  `Modal` that confirms a finished action (title, plain lines, primary and optional secondary action, `kind`).
+  First use: after a sign-in redirect completes and the first sync has run, `start()` in `src/cloud/index.ts`
+  records a `SignInWelcome` (`src/cloud/welcome.ts`: synced or not, campaigns backed up, campaigns brought in).
+  The desk takes it once (`takeSignInWelcome`), so reloads don't repeat it. It is in-app, not a separate URL, so
+  no new page, `noindex` or sitemap entry is needed. The purchase flow (#3) can render it from its
+  `success_url` with the campaign name once the entitlement is confirmed server-side.
+- **Analytics hook point** (#21): `trackEvent` in `src/analytics.ts` is a no-op called from `ThankYou`.
+  No analytics provider exists.
+
 ## [0.18.1] — 2026-11-30
 
 ### Fixed

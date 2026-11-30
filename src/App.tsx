@@ -14,7 +14,9 @@ import { importEntries } from './calendarNotes'
 import { requestPersistence } from './deviceStorage'
 import { importSaveText, migrateLegacySave, savedCampaignIds, savedRuns, slotIdFor } from './save'
 import { localSaveStore, syncedSaveStore, type SaveStore } from './saveStore'
-import { cloud, cloudStartupNeeded, startCloud, syncedAtStartup, takeSignInError } from './cloud'
+import { ThankYou } from './ui/ThankYou'
+import { welcomeLines } from './cloud/welcome'
+import { cloud, cloudStartupNeeded, startCloud, syncedAtStartup, takeSignInError, takeSignInWelcome } from './cloud'
 import { useCampaignPacks } from './useCampaignPacks'
 import { loadProgress, saveProgress } from './progressStore'
 import { Toasts, type ToastItem } from './ui/Toasts'
@@ -188,6 +190,8 @@ function Game({ initial }: { initial: DeskSlot[] }) {
     const e = takeSignInError()
     return e ? [{ id: 'sign-in', title: 'Not signed in', text: e, label: 'Account' }] : []
   })
+  // Just signed in on this device: confirm it once (#17).
+  const [welcome, setWelcome] = useState(takeSignInWelcome)
   // A new day (the page left open past midnight) is a new visit.
   const [visitDay, setVisitDay] = useState(today)
   if (visitDay !== today) {
@@ -400,6 +404,16 @@ function Game({ initial }: { initial: DeskSlot[] }) {
 
   return (
     <>
+      {welcome && (
+        <ThankYou
+          kind="sign_in"
+          title="You’re signed in"
+          lines={welcomeLines(welcome)}
+          primary={{ label: 'Back to your desk', onClick: () => setWelcome(null) }}
+          secondary={slots.length === 0 ? { label: 'Start a campaign', onClick: () => (setWelcome(null), setScreen('new')) } : undefined}
+          onClose={() => setWelcome(null)}
+        />
+      )}
       {importOpen && <ImportDialog onImport={onImport} onClose={() => setImportOpen(false)} />}
       <Toasts items={toasts} onDismiss={(id) => setToasts((q) => q.filter((x) => x.id !== id))} />
       <MonthsNotice error={months.error} onRetry={retryMonths} />
