@@ -9,6 +9,34 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.17.0] — 2026-11-30
+
+### Added
+- **Token menu** (#108, #109, #110): the token button opens a drop-down menu (`TokenMenu`): Customize, Settings,
+  What's new (with `APP_VERSION`), and Sign in / Sign out last where cloud saves are configured. Customize
+  (token chooser, appearance, campaign looks) and Settings open as pop-out `Panel`s; What's new is its own
+  `Modal`. Menu items return focus to the token. The token modal and the separate Settings button are gone.
+- **Phone hero dock** (#100): at ≤600px the hero sheet becomes a bar fixed to the bottom (token with a health
+  ring, key stats) that slides the full sheet up.
+- **Cloud saves, dev builds only** (#2, #99, #102, #107): saves API on DynamoDB (`infra/cdk`, `packages/api-types`),
+  `SaveStore` seam, and in the game optional Cognito sign-in (PKCE), background sync (slots last-writer-wins with
+  rev checks, progress merged, calendar merged then last-writer-wins) and Delete account (`DELETE /v1/me`, then
+  Cognito `DeleteUser`). Configured only by `.env.development`; production builds have no account features.
+- **Deploys from GitHub** (#106): `gerdquest-<stage>-deploy` stack (GitHub OIDC provider and a role limited to the
+  CDK bootstrap roles) and `deploy-dev.yml`, gated by the `dev` environment's required reviewer. No stored AWS keys.
+- **Secret guards** (#105): gitleaks in CI, `npm run scan:secrets` over the built site, a refusal to build with
+  credential-like `VITE_*` names, and a template guardrail test.
+- Load-speed CI check (#98): gzipped first-load budget and a Lighthouse mobile job.
+
+### Changed
+- Late foes move into their month's pack file (#98); a notice explains a failed month download and retries.
+- Player notes are capped at 64 KB, with a characters-left counter near the cap (#102).
+- Privacy policy 2.0 and terms 1.2 cover optional accounts and cloud saves (#104).
+
+### Fixed
+- A weekend page opened on a Sunday shows as Sat – Sun (`deskSpanStart`) (#103).
+- Phone top bar: Day / Calendar / Shelf labels no longer overlap at 360–390px (#101).
+
 ## [0.16.0] — 2026-11-29
 
 ### Added

@@ -14,6 +14,22 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.17.0',
+    date: '2026-11-30',
+    title: 'Your token is your menu',
+    changes: [
+      'Tap your token in the top corner for one small menu: Customize, Settings and What’s new.',
+      'Customize holds everything about how your desk looks: your token and border, light or dark, and each campaign’s looks.',
+      'What’s new has its own window and shows the version you’re playing.',
+      'On phones, your hero sits in a bar at the bottom of the screen, with health in the ring around their token. Tap it for the full sheet.',
+      'A weekend page always shows as Saturday – Sunday, even when you open it on a Sunday.',
+      'On small phones, the Day, Calendar and Shelf labels no longer overlap. Dice sounds moved into Settings there.',
+      'If next month’s pages can’t be downloaded, the game says why and offers to try again.',
+      'Notes now show how much room is left as they near their limit.',
+      'The privacy policy and terms describe the optional accounts and cloud saves that are on the way. Playing without an account stays the same.',
+    ],
+  },
+  {
     version: '0.16.0',
     date: '2026-11-29',
     title: 'Play offline',
