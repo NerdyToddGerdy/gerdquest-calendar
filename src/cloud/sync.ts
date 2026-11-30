@@ -17,7 +17,7 @@ import { mergeProgress } from '@questender/engine/progress'
 import { isStored, type StoredState } from '@questender/engine/saveFormat'
 import { mergeEntries, type CalendarEntry } from '../calendarNotes'
 import type { SlotMeta } from '../save'
-import { ApiError, SignedOut, type RemoteSlotMeta, type SavesApi } from './savesClient'
+import { ApiError, Offline, SignedOut, type RemoteSlotMeta, type SavesApi } from './savesClient'
 
 /** This device's saves, as sync sees them. */
 export interface LocalSide {
@@ -54,12 +54,24 @@ export interface RemoteChanges {
 
 export type SyncStatus = { phase: 'idle' | 'syncing' | 'offline' | 'error'; lastSync: number | null; error?: string }
 
+const clock = (t: number) => new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+
+export function syncText(s: SyncStatus): string {
+  if (s.phase === 'syncing') return 'Syncing…'
+  const last = s.lastSync === null ? '' : ` Last synced at ${clock(s.lastSync)}.`
+  if (s.phase === 'offline') return `Couldn’t reach the save server just now.${last} Your changes are safe on this device and will sync on their own.`
+  if (s.phase === 'error') return `${s.error ?? 'Sync stopped. Try again later.'}${last}`
+  if (s.lastSync === null) return 'Not synced yet.'
+  return `Synced at ${clock(s.lastSync)}.`
+}
+
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 
 function describe(e: unknown): string {
   if (e instanceof ApiError && e.status === 413) return 'A campaign is too big to back up (over 256 KB).'
-  if (e instanceof ApiError) return `The save server answered ${e.status}.`
-  return 'Couldn’t reach the save server.'
+  if (e instanceof ApiError) return `The save server answered ${e.status}. Try again later.`
+  if (e instanceof Offline) return 'Couldn’t reach the save server.'
+  return 'Sync hit a problem. Try again.'
 }
 
 export interface CloudSync {
@@ -223,7 +235,11 @@ export function createCloudSync({ api, local, ledger: store, signedIn, delay = 2
       setStatus({ phase: 'idle', lastSync: now() })
     } catch (e) {
       if (e instanceof SignedOut) setStatus({ phase: 'idle', lastSync: status.lastSync })
-      else setStatus({ phase: e instanceof ApiError ? 'error' : 'offline', lastSync: status.lastSync, error: describe(e) })
+      else {
+        // Only a request that never got an answer is "offline"; anything else is a real error, never hidden as one.
+        if (!(e instanceof Offline)) console.error('cloud sync failed', e)
+        setStatus({ phase: e instanceof Offline ? 'offline' : 'error', lastSync: status.lastSync, error: describe(e) })
+      }
     } finally {
       saveLedger()
       announce(changes)

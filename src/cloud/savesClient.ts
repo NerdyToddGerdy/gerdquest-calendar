@@ -7,6 +7,9 @@ import type { CalendarEntry } from '../calendarNotes'
 import type { Progress } from '@questender/engine/progress'
 import { accessToken } from './auth'
 import type { CloudConfig } from './config'
+import { netFetch } from './net'
+
+export { Offline } from './net'
 
 export type RemoteSlotMeta = SlotMeta
 
@@ -47,7 +50,7 @@ export function savesApi(cfg: CloudConfig): SavesApi {
     const headers: Record<string, string> = { authorization: `Bearer ${token}` }
     if (opts.body !== undefined) headers['content-type'] = 'application/json'
     if (opts.rev !== undefined) headers['if-match'] = `"${opts.rev}"`
-    const res = await fetch(`${cfg.apiUrl}${path}`, { method, headers, body: opts.body === undefined ? undefined : JSON.stringify(opts.body) })
+    const res = await netFetch(`${cfg.apiUrl}${path}`, { method, headers, body: opts.body === undefined ? undefined : JSON.stringify(opts.body) })
     if (res.status === 401) throw new SignedOut()
     return res
   }
