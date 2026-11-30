@@ -22,6 +22,18 @@ const BANNED = [
 describe.each(['dev', 'prod'])('%s stage', (stage) => {
   const stacks = synth({ stage });
 
+  // Nothing billable in a template: CloudFormation shows templates (and
+  // resolved parameters) to anyone who can view the stack. Secrets are
+  // referenced (SSM, set on the service by CI), never written in.
+  it('holds no credentials, even with Google sign-in on', async () => {
+    const path = new URL('../../../scripts/scan-secrets.mjs', import.meta.url).href;
+    const { RULES } = (await import(path)) as { RULES: [string, RegExp][] };
+    for (const s of [...stacks, ...synth({ stage, googleClientId: '123-abc.apps.googleusercontent.com' })]) {
+      const text = JSON.stringify(s.json);
+      expect(RULES.filter(([, re]) => re.test(text)).map(([rule]) => rule), s.stack).toEqual([]);
+    }
+  });
+
   it('has no resources with a fixed monthly cost', () => {
     for (const s of stacks) {
       for (const [id, r] of Object.entries(s.json.Resources)) {

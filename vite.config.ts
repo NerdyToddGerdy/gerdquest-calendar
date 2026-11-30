@@ -13,6 +13,15 @@ import { renderServiceWorker, type BuiltFile } from './scripts/offline.ts'
 const SITE_URL = (process.env.SITE_URL ?? 'https://nerdytoddgerdy.github.io/gerdquest-calendar/').replace(/\/?$/, '/')
 const SITE_BASE = (process.env.SITE_BASE ?? '/gerdquest-calendar/').replace(/\/?$/, '/')
 
+// Anything named VITE_* is baked into the JavaScript every player downloads,
+// so it is public. Refuse to build if one is named like a credential: real
+// secrets stay server-side or in CI (see infra/cdk/README.md).
+export function secretLikeViteVars(env: Record<string, string | undefined>): string[] {
+  return Object.keys(env).filter((k) => k.startsWith('VITE_') && /SECRET|PASSWORD|PASSPHRASE|PRIVATE|TOKEN|API_?KEY|ACCESS_?KEY|CREDENTIAL/i.test(k))
+}
+const leaky = secretLikeViteVars(process.env)
+if (leaky.length) throw new Error(`Refusing to build: ${leaky.join(', ')} would be published in the game's code. Keep secrets out of VITE_* variables.`)
+
 // Replaces __SITE_URL__ / __SITE_BASE__ in every page and emits robots.txt and
 // sitemap.xml. In dev both resolve to the local server.
 function sitePlugin(command: string): Plugin {

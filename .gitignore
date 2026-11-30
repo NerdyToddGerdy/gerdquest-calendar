@@ -26,3 +26,15 @@ dist-e2e
 test-results
 playwright-report
 .claude/worktrees/
+
+# Credentials never belong in the repo (CI also scans for them).
+.env
+.env.*
+!.env.example
+*.pem
+*.p12
+*.pfx
+*.key
+credentials
+credentials.*
+.aws/
