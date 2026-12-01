@@ -9,6 +9,18 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.22.1] — 2026-12-01
+
+### Changed
+- **Google sign-in secret never touches CloudFormation or SSM** (#120, part of #2): the identity stack creates the
+  Google provider with a placeholder secret (`GOOGLE_SECRET_PLACEHOLDER`) and no SSM parameter is resolved into the
+  stack. `deploy-dev.yml` and `deploy-prod.yml` then run `.github/scripts/set-google-secret.sh` under the new
+  `gerdquest-<stage>-google-secret` role (GitHub OIDC from that stage's environment only, `cognito-idp:UpdateIdentityProvider`
+  on that stage's pool only), reading the GitHub environment secret `GOOGLE_CLIENT_SECRET` and the pool id from
+  `cdk --outputs-file` (new public `UserPoolId` output). The deploy role is unchanged. README has the owner's
+  Google console and GitHub setup; ADR 0005 updated. No game-client change: Cognito's hosted page shows
+  "Continue with Google" once the provider is on the app client.
+
 ## [0.22.0] — 2026-11-30
 
 ### Added

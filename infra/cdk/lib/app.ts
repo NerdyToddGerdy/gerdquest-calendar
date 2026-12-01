@@ -23,6 +23,7 @@ export function buildStacks(app: App, env?: Environment): Stack[] {
   const deploy = new DeployStack(app, name('deploy'), { env, config, description: 'GerdQuest: role GitHub Actions deploys with (OIDC, no stored keys)' });
 
   identity.addStackDependency(platform);
+  identity.addStackDependency(deploy); // the Google secret role trusts the GitHub OIDC provider the deploy stack makes
   saves.addStackDependency(identity);
   analytics.addStackDependency(platform);
   return [platform, identity, saves, analytics, deploy];

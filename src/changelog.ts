@@ -14,6 +14,15 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.22.1',
+    date: '2026-12-01',
+    title: 'Google sign-in, set up safely',
+    changes: [
+      'Behind the scenes, the way “Continue with Google” will be switched on was made safer, so no private key for it is ever stored where it could be seen.',
+      'Nothing changes in the game itself. Google sign-in turns on later, and email sign-in keeps working as before.',
+    ],
+  },
+  {
     version: '0.22.0',
     date: '2026-11-30',
     title: 'Anonymous play counts',
