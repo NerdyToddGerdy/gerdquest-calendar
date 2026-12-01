@@ -65,7 +65,7 @@ export function NewCampaign({ today, onStart, onCancel }: Props) {
               </div>
             )}
             <div>
-              <span className="event-kicker">{c.season!.label} · this month only</span>
+              <span className="event-kicker">{c.season!.label} · starts on the 1st every year</span>
               <h2>{c.title}</h2>
               <p className="small">{c.blurb}</p>
               <div className="event-actions">

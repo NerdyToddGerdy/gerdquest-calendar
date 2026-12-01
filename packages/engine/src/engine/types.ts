@@ -413,10 +413,11 @@ export interface CampaignEntry {
    */
   prologuePages?: number
   /**
-   * A seasonal campaign can only be started during one month of the year, and
-   * comes back every year. A run always begins on day 1 of that month in the
-   * current year (no weekday alignment, no warm-up week): page 1 is the 1st.
-   * Runs already started stay playable after the month ends.
+   * A seasonal campaign can only be started from day 1 of its month until
+   * SEASON_GRACE_DAYS after its last page (engine/campaign.ts), and comes back
+   * every year. A run always begins on day 1 of that month (no weekday
+   * alignment, no warm-up week): page 1 is the 1st. Runs already started stay
+   * playable after the window closes.
    */
   season?: CampaignSeason
   /**
@@ -428,7 +429,7 @@ export interface CampaignEntry {
 }
 
 export interface CampaignSeason {
-  /** Calendar month (1–12) the campaign can be started in. */
+  /** Calendar month (1–12) the campaign starts in, on the 1st. */
   month: number
   /** Short label for the highlight on the New Campaign screen, e.g. "Holiday event". */
   label: string

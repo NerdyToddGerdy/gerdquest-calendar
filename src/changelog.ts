@@ -14,6 +14,15 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.23.0',
+    date: '2026-12-01',
+    title: 'A week’s grace for seasonal campaigns',
+    changes: [
+      'Seasonal campaigns now stay open for a week after their last page, so you can still start one if you find it a day or two late. You begin on the 1st and catch up on the pages you missed.',
+      'Saving Santa can be started until January 1.',
+    ],
+  },
+  {
     version: '0.22.0',
     date: '2026-11-30',
     title: 'Anonymous play counts',

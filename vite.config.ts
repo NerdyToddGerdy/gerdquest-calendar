@@ -124,6 +124,6 @@ export default defineConfig(async ({ command }) => {
       },
     },
   },
-  test: { setupFiles: ['./tests/setup.ts'], exclude: [...configDefaults.exclude, 'tests/e2e/**', 'infra/**'] },
+  test: { setupFiles: ['./tests/setup.ts'], exclude: [...configDefaults.exclude, 'tests/e2e/**', 'infra/**', '.claude/**'] },
   }
 })

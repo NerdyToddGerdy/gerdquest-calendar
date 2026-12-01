@@ -1,6 +1,7 @@
 import { expect, openDesk, test } from './fixtures'
 
-// Saving Santa, the December advent campaign: offered only in December, in a
+// Saving Santa, the December advent campaign: offered from December 1 until a
+// week after the last door (January 1), in a
 // highlight at the top of New campaign, with a festive New campaign button
 // until this year's run is on the desk.
 
@@ -22,8 +23,8 @@ test('on December 1 the event is highlighted, starts on the 1st, and the button 
   await btn.click()
   const event = page.getByRole('region', { name: 'Holiday event: Saving Santa' })
   await expect(event).toBeVisible()
-  await expect(event).toContainText('this month only')
-  await expect(event).toContainText('31 days left to start')
+  await expect(event).toContainText('starts on the 1st every year')
+  await expect(event).toContainText('32 days left to start')
   // The event sits above the year-round campaigns.
   const eventBox = (await event.boundingBox())!
   const firstCard = (await page.locator('.campaign-pick').first().boundingBox())!
@@ -48,4 +49,19 @@ test('starting late in December opens the doors already passed', async ({ page }
   await page.getByRole('button', { name: 'Play this event' }).click()
   await expect(page.getByText('9 days ago')).toBeVisible()
   await expect(page.getByText('10 pages open already')).toBeVisible()
+})
+
+test('a week after Christmas it can still be started, from last December 1', async ({ page }) => {
+  await openDesk(page, '2027-01-01')
+  await page.getByRole('button', { name: /^New campaign/ }).click()
+  const event = page.getByRole('region', { name: 'Holiday event: Saving Santa' })
+  await expect(event).toContainText('last day to start')
+  await event.getByRole('button', { name: 'Play this event' }).click()
+  await expect(page.getByText('Tuesday, Dec 1, 2026')).toBeVisible()
+})
+
+test('the day after the grace week, it is gone until next December', async ({ page }) => {
+  await openDesk(page, '2027-01-02')
+  await page.getByRole('button', { name: 'New campaign' }).click()
+  await expect(page.locator('.event-highlight')).toHaveCount(0)
 })

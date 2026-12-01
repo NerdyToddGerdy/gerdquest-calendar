@@ -297,14 +297,44 @@ export function alignedOnOrBefore(c: CampaignEntry, date: ISODate): ISODate {
 
 // ---------- seasonal campaigns ----------
 
-/** Is a seasonal campaign's month the month `today` is in? (Always true for year-round campaigns.) */
-export function isInSeason(c: CampaignEntry, today: ISODate): boolean {
-  return !c.season || parseISO(today).month === c.season.month
+/**
+ * Days a seasonal campaign stays open after its last page, so a player who
+ * finds it a day or two late can still start and catch up (issue #126).
+ */
+export const SEASON_GRACE_DAYS = 7
+
+type Seasonal = CampaignEntry & { season: NonNullable<CampaignEntry['season']> }
+
+/** A seasonal campaign's window in one year: day 1 of its month to its last page plus the grace days. */
+export function seasonWindow(c: Seasonal, year: number): { start: ISODate; end: ISODate } {
+  const start = toISO(year, c.season.month, 1)
+  return { start, end: addDays(start, c.pageCount - 1 + SEASON_GRACE_DAYS) }
 }
 
-/** Day 1 of the campaign's season in `today`'s year (only for seasonal campaigns). */
-export function seasonStart(c: CampaignEntry & { season: NonNullable<CampaignEntry['season']> }, today: ISODate): ISODate {
-  return toISO(parseISO(today).year, c.season.month, 1)
+/**
+ * The window `today` falls in, if any. A window can run into the next year
+ * (December's grace ends in January), so last year's is checked too.
+ */
+function currentWindow(c: Seasonal, today: ISODate): { start: ISODate; end: ISODate } | null {
+  const { year } = parseISO(today)
+  for (const y of [year, year - 1]) {
+    const w = seasonWindow(c, y)
+    if (w.start <= today && today <= w.end) return w
+  }
+  return null
+}
+
+/** Can a seasonal campaign be started today? (Always true for year-round campaigns.) */
+export function isInSeason(c: CampaignEntry, today: ISODate): boolean {
+  return !c.season || currentWindow(c as Seasonal, today) !== null
+}
+
+/**
+ * Day 1 of the season a run started today belongs to: this year's, or last
+ * year's while its grace days run into January. Out of season, this year's.
+ */
+export function seasonStart(c: Seasonal, today: ISODate): ISODate {
+  return currentWindow(c, today)?.start ?? seasonWindow(c, parseISO(today).year).start
 }
 
 /** Campaigns that can be started today: every year-round campaign, plus seasonal ones in their month. */
@@ -325,21 +355,19 @@ export function eventsToStart(today: ISODate, runs: { campaignId: string; startD
   return seasonalEvents(today).filter((c) => !runs.some((r) => r.campaignId === c.id && r.startDate === defaultStartDate(c, today)))
 }
 
-/** Days left in a seasonal campaign's month, counting today (0 out of season). */
+/** Days left to start a seasonal campaign, counting today (0 out of season). */
 export function seasonDaysLeft(c: CampaignEntry, today: ISODate): number {
-  if (!c.season || !isInSeason(c, today)) return 0
-  const { year, month } = parseISO(today)
-  const last = toISO(month === 12 ? year + 1 : year, month === 12 ? 1 : month + 1, 1)
-  return daysBetween(today, last)
+  const w = c.season ? currentWindow(c as Seasonal, today) : null
+  return w ? daysBetween(today, w.end) + 1 : 0
 }
 
 /**
  * Start date for a new campaign: the anchor-weekday date nearest to
  * WARMUP_DAYS ago, so there are 4–10 warm-up pages to catch up on. A seasonal
- * campaign always starts on day 1 of its month this year.
+ * campaign always starts on day 1 of its month, in the season open today.
  */
 export function defaultStartDate(c: CampaignEntry, today: ISODate): ISODate {
-  if (c.season) return seasonStart(c as CampaignEntry & { season: NonNullable<CampaignEntry['season']> }, today)
+  if (c.season) return seasonStart(c as Seasonal, today)
   const target = addDays(today, -WARMUP_DAYS)
   const before = alignedOnOrBefore(c, target)
   const after = addDays(before, 7)

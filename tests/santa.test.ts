@@ -11,6 +11,8 @@ import {
   defaultStartDate,
   eventsToStart,
   isInSeason,
+  SEASON_GRACE_DAYS,
+  seasonWindow,
   pageDate,
   pageSpan,
   seasonDaysLeft,
@@ -91,12 +93,13 @@ describe('Saving Santa: calendar shape', () => {
   })
 })
 
-describe('Saving Santa: only in December, every year', () => {
-  it('can be started in December only', () => {
+describe('Saving Santa: December, plus a week after Christmas, every year', () => {
+  it('can be started from December 1 until a week after the last door (January 1)', () => {
     expect(isInSeason(entry, '2026-11-30')).toBe(false)
     expect(isInSeason(entry, '2026-12-01')).toBe(true)
     expect(isInSeason(entry, '2026-12-31')).toBe(true)
-    expect(isInSeason(entry, '2027-01-01')).toBe(false)
+    expect(isInSeason(entry, '2027-01-01')).toBe(true)
+    expect(isInSeason(entry, '2027-01-02')).toBe(false)
     expect(availableCatalog('2026-11-27').map((c) => c.id)).not.toContain('santa')
     expect(availableCatalog('2026-12-01').map((c) => c.id)).toContain('santa')
     expect(seasonalEvents('2026-11-27')).toEqual([])
@@ -116,14 +119,20 @@ describe('Saving Santa: only in December, every year', () => {
     expect(startDateOptions(entry, '2026-12-19')).toEqual(['2026-12-01'])
     expect(startDateOptions(entry, '2027-12-03')).toEqual(['2027-12-01'])
     expect(startDateOptions(entry, '2026-11-30')).toEqual([])
+    // In the grace days after New Year, a run still belongs to last December.
+    expect(defaultStartDate(entry, '2027-01-01')).toBe('2026-12-01')
+    expect(startDateOptions(entry, '2027-01-01')).toEqual(['2026-12-01'])
+    expect(startDateOptions(entry, '2027-01-02')).toEqual([])
     // Starting on the 10th leaves ten doors already open to catch up on.
     expect(unlockedThrough(ss, '2026-12-01', '2026-12-10') + 1).toBe(10)
     expect(unlockedThrough(ss, '2026-12-01', '2026-11-30')).toBe(-1)
   })
 
   it('counts the days left to start, and none out of season', () => {
-    expect(seasonDaysLeft(entry, '2026-12-01')).toBe(31)
-    expect(seasonDaysLeft(entry, '2026-12-31')).toBe(1)
+    expect(seasonDaysLeft(entry, '2026-12-01')).toBe(32)
+    expect(seasonDaysLeft(entry, '2026-12-31')).toBe(2)
+    expect(seasonDaysLeft(entry, '2027-01-01')).toBe(1)
+    expect(seasonDaysLeft(entry, '2027-01-02')).toBe(0)
     expect(seasonDaysLeft(entry, '2026-11-30')).toBe(0)
     expect(seasonDaysLeft(BUNDLED_CATALOG[0], '2026-12-01')).toBe(0)
   })
@@ -133,6 +142,8 @@ describe('Saving Santa: only in December, every year', () => {
     expect(eventsToStart('2026-12-01', []).map((c) => c.id)).toEqual(['santa'])
     const thisYear = [{ campaignId: 'santa', startDate: '2026-12-01' }]
     expect(eventsToStart('2026-12-01', thisYear)).toEqual([])
+    expect(eventsToStart('2027-01-01', thisYear)).toEqual([])
+    expect(eventsToStart('2027-01-01', []).map((c) => c.id)).toEqual(['santa'])
     expect(eventsToStart('2027-12-01', thisYear).map((c) => c.id)).toEqual(['santa'])
     expect(eventsToStart('2026-12-01', [{ campaignId: 'brightwatch', startDate: '2026-12-01' }]).map((c) => c.id)).toEqual(['santa'])
   })
@@ -270,5 +281,27 @@ describe('Saving Santa: holiday achievements', () => {
     expect(adventYears([done, next])).toBe(2)
     expect(earned(ctx([done]))).not.toContain('back-next-year')
     expect(earned(ctx([done, next]))).toContain('back-next-year')
+  })
+})
+
+describe('season window: open a week past the last page (#126)', () => {
+  const month = (m: number, pageCount: number) => ({ ...entry, id: `t${m}`, pageCount, season: { month: m, label: 'Test' } })
+
+  it('closes 7 days after the last page, for any month length', () => {
+    const jan = month(1, 31)
+    expect(SEASON_GRACE_DAYS).toBe(7)
+    expect(seasonWindow(jan, 2027)).toEqual({ start: '2027-01-01', end: '2027-02-07' })
+    expect(isInSeason(jan, '2027-02-07')).toBe(true)
+    expect(isInSeason(jan, '2027-02-08')).toBe(false)
+    expect(seasonDaysLeft(jan, '2027-01-31')).toBe(8)
+    expect(seasonWindow(month(2, 28), 2027).end).toBe('2027-03-07')
+    expect(seasonWindow(month(11, 30), 2027).end).toBe('2027-12-07')
+  })
+
+  it('runs over New Year into the next year, and starts in the season that is open', () => {
+    const dec = month(12, 31)
+    expect(isInSeason(dec, '2028-01-07')).toBe(true)
+    expect(isInSeason(dec, '2028-01-08')).toBe(false)
+    expect(defaultStartDate(dec, '2028-01-05')).toBe('2027-12-01')
   })
 })
