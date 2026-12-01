@@ -48,10 +48,20 @@ fail if it imports another service.
 | `gerdquest-<stage>-platform` | Monthly cost budget alerting at $1, $5 and $10 (actual spend) to the contact address; EventBridge bus |
 | `gerdquest-<stage>-identity` | Cognito user pool (Lite plan, email sign-in, length-only password policy, email-only recovery), hosted sign-in domain, public PKCE web client, Google when configured (and then the narrow `gerdquest-<stage>-google-secret` role) |
 | `gerdquest-<stage>-deploy` | GitHub OIDC provider and the `gerdquest-<stage>-github-deploy` role: only this repo's `<stage>` GitHub environment can assume it, and it can only assume the CDK bootstrap roles |
+| `gerdquest-<stage>-analytics` | Anonymous daily counters (#21): `gerdquest-<stage>-analytics` table (pk `DAY#<date>`, sk `<event>#<dimension>`, atomic count, 400-day ttl, no PITR; retained in prod), one 128 MB write-only Lambda, its own public HTTP API with `POST /v1/events` (throttled 5 rps, POST-only CORS for the site origins). Stores no IP, user agent or id; URL in SSM `/gerdquest/<stage>/analytics/api-url` |
 | `gerdquest-<stage>-saves` | `gerdquest-<stage>-saves` table (pk/sk, on-demand, ttl; PITR and deletion protection in prod), one Lambda, HTTP API with JWT-protected `/v1/…` routes and a public `/v1/health` |
 
 Prod keeps tables and the user pool if a stack is deleted. Dev deletes them,
 so tearing dev down returns it to $0.
+
+### Turning analytics on
+
+1. Deploy the stack: dev deploys on its own after merge (owner approval); for prod run *Deploy prod backend*.
+2. Read the URL: `aws ssm get-parameter --name /gerdquest/prod/analytics/api-url --profile gerdquest-dev` (also in the deploy output of the stack's SSM parameter).
+3. Set `VITE_ANALYTICS_URL=<that URL>` in `.env.production` in a follow-up PR. Until then the game sends nothing. Dev builds never send, so there is nothing to set in `.env.development`.
+4. Read the counts: `npm run analytics -- --days 30 --stage prod` from the repo root (needs `npm ci` in `infra/cdk` and an SSO login for `gerdquest-dev`). It only reads; there is no public dashboard.
+
+Cost: free tier covers it (Lambda 1M requests, DynamoDB on-demand pennies). A few thousand events a day is well under $0.10 a month. The 5 rps throttle caps abuse and the $1/$5/$10 budget alarm watches the rest.
 
 ## Context options
 

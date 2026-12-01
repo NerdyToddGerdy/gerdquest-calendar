@@ -1,0 +1,56 @@
+import { fileURLToPath } from 'node:url';
+import { Stack, type StackProps } from 'aws-cdk-lib';
+import { HttpMethod } from 'aws-cdk-lib/aws-apigatewayv2';
+import { HttpLambdaIntegration } from 'aws-cdk-lib/aws-apigatewayv2-integrations';
+import { AttributeType, Billing, TableV2 } from 'aws-cdk-lib/aws-dynamodb';
+import { StringParameter } from 'aws-cdk-lib/aws-ssm';
+import type { Construct } from 'constructs';
+import type { Config } from '../../shared/config.js';
+import { params } from '../../shared/contracts.js';
+import { dataRemovalPolicy } from '../../shared/naming.js';
+import { ServiceApi } from '../../shared/service-api.js';
+import { ServiceFunction } from '../../shared/service-function.js';
+
+export interface AnalyticsStackProps extends StackProps {
+  config: Config;
+}
+
+/**
+ * Analytics service (#21): a public endpoint that adds 1 to a daily counter.
+ * Owns its table; stores no identifier of any kind (see api-types/analytics).
+ */
+export class AnalyticsStack extends Stack {
+  constructor(scope: Construct, id: string, props: AnalyticsStackProps) {
+    super(scope, id, props);
+    const { config } = props;
+    const prod = config.stage === 'prod';
+
+    const table = new TableV2(this, 'Table', {
+      tableName: `${config.prefix}-analytics`,
+      partitionKey: { name: 'pk', type: AttributeType.STRING },
+      sortKey: { name: 'sk', type: AttributeType.STRING },
+      billing: Billing.onDemand(),
+      timeToLiveAttribute: 'ttl',
+      // No PITR in any stage: these are disposable counters, so a point-in-time
+      // backup would only add cost. Prod still can't be deleted by accident.
+      pointInTimeRecoverySpecification: { pointInTimeRecoveryEnabled: false },
+      deletionProtection: prod,
+      removalPolicy: dataRemovalPolicy(config),
+    });
+
+    const fn = new ServiceFunction(this, 'Api', {
+      entry: fileURLToPath(new URL('./handlers/events.ts', import.meta.url)),
+      description: 'Analytics: validate an event and add 1 to its daily counter',
+      memorySize: 128,
+      environment: { TABLE_NAME: table.tableName },
+    });
+    // Write-only: the function can add to counters but never read them back.
+    table.grant(fn, 'dynamodb:UpdateItem');
+
+    // 5 requests/s sustained caps the worst case (an abuser) at a few dollars a month.
+    const api = new ServiceApi(this, 'Http', { config, service: 'analytics', publicOnly: true, rateLimit: 5, burstLimit: 10 });
+    api.publicRoute('/v1/events', [HttpMethod.POST], new HttpLambdaIntegration('Lambda', fn));
+
+    new StringParameter(this, 'ApiUrlParam', { parameterName: params.analyticsApiUrl(config.stage), stringValue: api.url });
+  }
+}

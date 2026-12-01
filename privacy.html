@@ -4,14 +4,14 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Privacy | GerdQuest Calendar</title>
-    <meta name="description" content="What GerdQuest Calendar stores and where: without an account your saves stay in your browser; an optional account keeps them in the cloud. No ads, tracking or analytics." />
+    <meta name="description" content="What GerdQuest Calendar stores and where: without an account your saves stay in your browser; an optional account keeps them in the cloud. No ads or tracking, and only anonymous counts, which you can switch off." />
     <link rel="canonical" href="__SITE_URL__privacy.html" />
     <meta name="theme-color" content="#f3eee4" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0e141b" media="(prefers-color-scheme: dark)" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="GerdQuest Calendar" />
     <meta property="og:title" content="Privacy | GerdQuest Calendar" />
-    <meta property="og:description" content="What GerdQuest Calendar stores and where: without an account your saves stay in your browser; an optional account keeps them in the cloud. No ads, tracking or analytics." />
+    <meta property="og:description" content="What GerdQuest Calendar stores and where: without an account your saves stay in your browser; an optional account keeps them in the cloud. No ads or tracking, and only anonymous counts, which you can switch off." />
     <meta property="og:url" content="__SITE_URL__privacy.html" />
     <meta property="og:image" content="__SITE_URL__og.png" />
     <meta name="twitter:card" content="summary_large_image" />
@@ -30,8 +30,8 @@
     </header>
     <main class="page prose legal">
       <h1>Privacy</h1>
-      <p class="meta">Version 2.0, 29 November 2026</p>
-      <p>Short version: you can play GerdQuest Calendar without an account, and then your progress stays on your device and we cannot see it. Accounts are optional. Once they are available, an account keeps your saves in the cloud so they follow you between devices, and for that we store your email address and your game data. There are no ads, no tracking and no analytics.</p>
+      <p class="meta">Version 2.1, 30 November 2026</p>
+      <p>Short version: you can play GerdQuest Calendar without an account, and then your progress stays on your device and we cannot see it. Accounts are optional. Once they are available, an account keeps your saves in the cloud so they follow you between devices, and for that we store your email address and your game data. There are no ads and no tracking. The game does count a few things anonymously, with nothing that identifies you, as described under <a href="#counts">Anonymous counts</a>; you can switch that off.</p>
 
       <h2>Playing without an account</h2>
       <p>Your campaigns, hero, dice history, notes, calendar entries, progress record (days played, achievements, keepsakes, weekly chests and the look you chose for each campaign) and settings (such as light or dark mode) are saved in your browser's local storage on the device you play on. GerdQuest Calendar does not send them anywhere, and we cannot see them. Clearing site data in your browser, or using a different browser or device, means starting fresh unless you have exported a backup.</p>
@@ -58,11 +58,23 @@
       <h2>Deleting your account</h2>
       <p>You can delete your account yourself: tap your token at the top right, open Settings, then Account, then Delete account. That removes your account and all the game data stored with it straight away. Backups the database keeps for recovery are overwritten within 35 days, after which nothing remains. The copy on your device is yours: deleting the account does not touch it, and clearing site data removes it. You can also ask us by email to delete your account or to send you a copy of your data; in the game, Export already gives you a copy of everything on your device.</p>
 
+      <h2 id="counts">Anonymous counts</h2>
+      <p>We count how the game is used so we can tell whether it is working and which campaigns people enjoy. These are plain counters, kept on our own AWS server (US East, N. Virginia), not by an analytics company. Each time one of these things happens, the game sends a tiny message naming only the event, and the server adds 1 to that day's counter for it:</p>
+      <ul>
+        <li><strong>A visit</strong>: once per day per browser when you open the game, so a day's visits are its daily players;</li>
+        <li><strong>A campaign started</strong>: which campaign (its public name, such as "verdant");</li>
+        <li><strong>A page completed</strong>: which campaign and which week of it (for example "week 3"), never the date or what you did or wrote;</li>
+        <li><strong>A days-played milestone</strong>: reaching 3, 7, 14, 30, 60 or 100 days played;</li>
+        <li><strong>A sign-in</strong>: that someone signed in, never who.</li>
+      </ul>
+      <p>The counters contain no identifier of any kind: no account ID, email, name, device or browser ID, notes, hero names or game data. The server does not store your IP address or browser details, and does not write the messages to its logs, so a counter cannot be traced to you or joined with your account. There are no cookies. To send at most one visit a day, your browser remembers the date of the last visit it reported in local storage; that is a date, not an ID. Because nothing identifies you, we cannot see or remove your own contribution to a counter.</p>
+      <p><strong>Turning it off:</strong> if your browser sends Do Not Track or Global Privacy Control, the game sends nothing at all. It also sends nothing when played on a local development address. Counter rows are deleted automatically after about 13 months.</p>
+
       <h2>Cookies and browser storage</h2>
-      <p>Without an account: no cookies at all. With an account: the sign-in page, run by Amazon Cognito on its own address, sets cookies that are strictly necessary to sign you in, and the game keeps your sign-in tokens in your browser's local storage so you stay signed in. Nothing is used for tracking or advertising, so there is no cookie banner.</p>
+      <p>Without an account: no cookies at all (the anonymous counts above use none either). With an account: the sign-in page, run by Amazon Cognito on its own address, sets cookies that are strictly necessary to sign you in, and the game keeps your sign-in tokens in your browser's local storage so you stay signed in. Nothing is used for tracking or advertising, so there is no cookie banner. Besides your game data and sign-in tokens, local storage holds one date: the day of the last anonymous visit count.</p>
 
       <h2>What we do not do</h2>
-      <p>No tracking, no advertising, no analytics, no fingerprinting, and no selling or sharing of your data.</p>
+      <p>No tracking, no advertising, no analytics provider, no fingerprinting, no identifiers in our counts, and no selling or sharing of your data.</p>
 
       <h2>Third parties</h2>
       <p>The site is hosted on GitHub Pages. When you load a page, GitHub receives your request and may log your IP address, as described in <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub's privacy statement</a>. We do not receive those logs.</p>
@@ -76,7 +88,7 @@
       <p>Questions or requests, including requests to see, export or delete your data: email <a href="mailto:toadimous+calendarquest@gmail.com">toadimous+calendarquest@gmail.com</a>. Bug reports and ideas are also welcome as <a href="https://github.com/NerdyToddGerdy/gerdquest-calendar/issues">GitHub issues</a>.</p>
 
       <h2>Changes to this page</h2>
-      <p>This policy describes GerdQuest Calendar as it works today and how accounts will work when they arrive. It will be updated before purchases, a Discord bot or analytics are added, and the date and version above change whenever it is.</p>
+      <p>This policy describes GerdQuest Calendar as it works today and how accounts will work when they arrive. It will be updated before purchases or a Discord bot are added, and the date and version above change whenever it is.</p>
     </main>
     <footer class="site-footer">
       <div class="wrap">
