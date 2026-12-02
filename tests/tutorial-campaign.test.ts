@@ -6,7 +6,8 @@ import { addDays } from '@questender/engine/calendar'
 import { campaign, defaultStartDate, isPageUnlocked, startDateOptions, TUTORIAL_BACKDATE_DAYS, unlockedThrough } from '@questender/engine/campaign'
 import { BUNDLED_CATALOG } from '@questender/engine/content/bundled'
 import { allAchievements, type AchievementContext } from '@questender/engine/achievements'
-import { emptyProgress } from '@questender/engine/progress'
+import { emptyProgress, syncProgress } from '@questender/engine/progress'
+import { DESK_STYLES } from '@questender/engine/rewards'
 import { deskFull } from '@questender/engine/shelf'
 import { canAdvance, initialState, reduce } from '@questender/engine/state'
 import type { Day, Effect, GameState } from '@questender/engine/types'
@@ -146,5 +147,17 @@ describe('Tutorial: apart from the desk and the achievements', () => {
     const ctx: AchievementContext = { states, progress: { ...emptyProgress(), started: ['tutorial'], finished: ['tutorial'] }, today: TODAY }
     const earned = allAchievements().filter((a) => a.check(ctx)).map((a) => a.id)
     for (const id of ['completionist', 'wanderer', 'well-travelled', 'every-road', 'full-circle', 'juggler']) expect(earned).not.toContain(id)
+  })
+
+  it('earns its own achievement, A practice week, and with it the brass-pin dice', () => {
+    const ctx = (finished: boolean): AchievementContext => ({ states: [run('tutorial', '2026-11-25', finished)], progress: { ...emptyProgress(), started: ['tutorial'], finished: finished ? ['tutorial'] : [] }, today: TODAY })
+    const earned = (c: AchievementContext) => allAchievements().filter((a) => a.check(c)).map((a) => a.id)
+    expect(earned(ctx(false))).not.toContain('practice-week')
+    expect(earned(ctx(true))).toContain('practice-week')
+    const dice = DESK_STYLES.find((d) => d.achievement === 'practice-week')!
+    expect(dice).toMatchObject({ id: 'desk-brass-pin', category: 'dice' })
+    // Once the achievement is on the record, the dice are among the looks to pick in Customize.
+    const p = syncProgress({ ...emptyProgress(), achievements: [{ id: 'practice-week', date: TODAY }] }, [], TODAY)
+    expect(p.looks.map((l) => l.id)).toContain('desk-brass-pin')
   })
 })

@@ -61,6 +61,10 @@ test('plays all seven pages in one sitting, then Congratulations leads to the pi
   // After the last page: Congratulations, not "Your tale is done".
   await expect(page.getByRole('heading', { name: 'Congratulations' })).toBeVisible()
   await expect(page.getByText('Your tale is done')).toHaveCount(0)
+  // Finishing it earns A practice week, and with it the brass-pin dice (toasts queue, so step through them).
+  const practice = page.getByRole('status').filter({ hasText: 'A practice week' })
+  for (let i = 0; i < 6 && !(await practice.isVisible()); i++) await page.getByRole('button', { name: /^Dismiss / }).first().click()
+  await expect(practice).toBeVisible()
   await page.getByRole('button', { name: 'Choose your first campaign' }).click()
   await expect(page.getByRole('heading', { name: 'New campaign' })).toBeVisible()
 
