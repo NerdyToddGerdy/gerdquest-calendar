@@ -139,8 +139,10 @@ export interface DeskFull {
  * a limit keep every run, the limit only stops adding another.
  */
 export function deskFull(campaignId: string, all: GameState[]): DeskFull | null {
+  // The tutorial never takes a desk space, and never makes the desk look full.
+  if (campaignEntry(campaignId).tutorial) return null
   const kind = deskKind(campaignId)
-  const candidates = all.filter((s) => !s.shelved && deskKind(s.campaignId) === kind)
+  const candidates = all.filter((s) => !s.shelved && !campaignEntry(s.campaignId).tutorial && deskKind(s.campaignId) === kind)
   const max = DESK_LIMITS[kind]
   if (candidates.length < max) return null
   const message =

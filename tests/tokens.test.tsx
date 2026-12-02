@@ -54,7 +54,7 @@ describe('hero tokens', () => {
       if (c.startHero) heroes.add(c.startHero)
       c.content?.heroes?.forEach((h) => heroes.add(h.id))
     }
-    expect(heroes.size).toBeGreaterThanOrEqual(BUNDLED_CATALOG.length * 6)
+    expect(heroes.size).toBeGreaterThanOrEqual(BUNDLED_CATALOG.filter((e) => !e.tutorial).length * 6)
     for (const id of heroes) {
       expect(PORTRAITS[id], `portrait spec for ${id}`).toBeDefined()
       const html = renderToStaticMarkup(<Token avatar={id} border={DEFAULT_BORDER} label={tokenLabel(id, DEFAULT_BORDER)} />)

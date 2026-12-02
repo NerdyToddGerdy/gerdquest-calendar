@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react'
 import type { Progress } from '@questender/engine/progress'
 import { account, useAccount } from '../cloud'
-import { APP_VERSION } from '../changelog'
+import { APP_VERSION } from '../appVersion'
 import { Token } from './Token'
 import { avatarName, borderName, tokenLabel } from './tokenNames'
 

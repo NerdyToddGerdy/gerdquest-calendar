@@ -37,7 +37,7 @@ test.describe('landing with JavaScript', () => {
     await page.goto('')
     await page.locator('#cta').click()
     await expect(page).toHaveURL(/\/gerdquest-calendar\/play\/$/)
-    await expect(page.getByRole('button', { name: 'Start your first campaign' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Play the tutorial' })).toBeVisible()
   })
 })
 
