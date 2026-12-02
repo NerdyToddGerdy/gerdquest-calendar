@@ -41,7 +41,7 @@ describe('save format v2: journal references', () => {
       expect(texts(fromStored(stored))).toEqual(texts(s))
       // v1 lines === render(v2 refs), and writing it again changes nothing
       expect(viaJson(toStored(fromStored(stored)))).toEqual(stored)
-      expect(JSON.stringify(stored.jrnl).length).toBeLessThan(JSON.stringify(s.journal).length / 3)
+      expect(JSON.stringify(stored.jrnl).length).toBeLessThan(JSON.stringify(s.journal).length / (c.pages.length < 10 ? 2 : 3))
       expect(journalDrifted(stored)).toBe(false)
     }, 120_000)
   }

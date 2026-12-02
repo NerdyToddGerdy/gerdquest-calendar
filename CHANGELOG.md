@@ -18,6 +18,27 @@ Versions before 0.5.0 were reconstructed after the fact from the code.
   Bookshelf's book card now shows too. Shelved runs no longer appear among the open stories. The old
   `.keepsake-set(s)` styles are removed.
 
+## [0.27.0] — 2026-12-02
+
+### Added
+- **Tutorial campaign (#149), `tutorial`: "A Week at the Desk".** Seven pages, one of each kind of page the engine
+  supports (hero choice, do-it and choose steps, any-order list, a three-band check, loot and pickpocket icons, a shop
+  with a hire, gear, a one-foe fight with a forgiving loss, a rest). It reuses the base heroes (Wren, Isolde, Corin),
+  Fog-mite and items, so it has no content pack. `tests/tutorial-campaign.test.ts` keeps a table of page kinds, so a new kind
+  of page must be added to the tutorial.
+- `tutorial: true` on a catalog entry (and in the pack schema). `defaultStartDate` backdates it by
+  `TUTORIAL_BACKDATE_DAYS` (7), the only campaign allowed to, so every page is open at once.
+- A fresh desk (no runs, empty Bookshelf) offers **Play the tutorial** or **Skip to choosing a campaign**.
+- Its closing card is **Congratulations**: **Choose your first campaign** puts the run on the Bookshelf and opens the
+  New campaign picker.
+
+### Changed
+- The tutorial never counts toward the desk's 5 year-round spaces (`deskFull`), nor toward Wanderer, Well travelled,
+  Every road, Completionist, Full circle or Juggler. The tooltip tour (`Tutorial.tsx`) stays hidden while the
+  tutorial tab is showing. Starts and pages are counted by the existing `campaign_started` / `page_completed` events.
+- **New campaign layout:** the tutorial sits in its own section (`.tutorial-pick`) above a "Campaigns" heading instead
+  of being the last campaign card, and a **‹ Back to desk** button sits at the top (the bottom "Back" now reads "Back to desk").
+
 ## [0.26.0] — 2026-12-02
 
 ### Changed

@@ -914,6 +914,7 @@ button:disabled { opacity: 1; color: var(--muted); background: transparent; bord
   --camp-verdant: #8fc45a;
   --camp-santa: #ef5a5a;
   --camp-newyear: #8fa8e8;
+  --camp-tutorial: #b6c97a;
   --camp-wash: #ffffff;
 }
 :root[data-theme='light'] {
@@ -924,6 +925,7 @@ button:disabled { opacity: 1; color: var(--muted); background: transparent; bord
   --camp-verdant: #4a7a1e;
   --camp-santa: #b8262e;
   --camp-newyear: #24407a;
+  --camp-tutorial: #5a6b2a;
   --camp-wash: #fffdf8;
 }
 @media (prefers-color-scheme: light) {
@@ -935,6 +937,7 @@ button:disabled { opacity: 1; color: var(--muted); background: transparent; bord
     --camp-verdant: #4a7a1e;
     --camp-santa: #b8262e;
     --camp-newyear: #24407a;
+    --camp-tutorial: #5a6b2a;
     --camp-wash: #fffdf8;
   }
 }
@@ -1523,6 +1526,16 @@ fieldset.looks legend { font-family: var(--display); font-size: 1.1rem; padding:
 [data-dice='newyear-dice'] { --die-fill: color-mix(in srgb, #c8d4e8 34%, var(--panel)); --die-stroke: #7a8aa8; }
 
 /* Seasonal / monthly event highlight at the top of the New Campaign screen. */
+/* New campaign: the way back, and the tutorial set apart from the real campaigns. */
+.title-screen .back-to-desk { display: inline-block; margin: 0 0 4px; }
+.tutorial-pick {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px;
+  margin: 4px 0 18px; padding: 12px 14px; border-radius: 12px; border: 2px dashed var(--line); background: var(--panel); text-align: left;
+}
+.tutorial-pick h2 { margin: 0 0 2px; font-size: 1.1rem; }
+.tutorial-pick p { margin: 0 0 4px; }
+.tutorial-pick.selected { border-style: solid; border-color: var(--accent); }
+.picks-h { margin: 8px 0 10px; font-size: 1.15rem; }
 .event-highlight {
   position: relative; overflow: hidden; display: grid; grid-template-columns: minmax(0, 220px) 1fr; gap: 16px; align-items: center;
   margin: 4px 0 18px; padding: 14px; border-radius: 14px; text-align: left;

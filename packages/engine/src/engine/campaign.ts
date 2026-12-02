@@ -30,6 +30,9 @@ export const DEFAULT_CAMPAIGN = 'brightwatch'
 /** How many days back a new campaign aims to start, giving warm-up pages to catch up on. */
 export const WARMUP_DAYS = 7
 
+/** The tutorial starts this many days back, so all its pages are open at once. */
+export const TUTORIAL_BACKDATE_DAYS = 7
+
 /** Add a catalog entry (idempotent for the same id; a different entry with a taken id throws). */
 export function registerCatalog(entry: CampaignEntry): void {
   const prev = entries.get(entry.id)
@@ -368,6 +371,7 @@ export function seasonDaysLeft(c: CampaignEntry, today: ISODate): number {
  */
 export function defaultStartDate(c: CampaignEntry, today: ISODate): ISODate {
   if (c.season) return seasonStart(c as Seasonal, today)
+  if (c.tutorial) return addDays(today, -TUTORIAL_BACKDATE_DAYS)
   const target = addDays(today, -WARMUP_DAYS)
   const before = alignedOnOrBefore(c, target)
   const after = addDays(before, 7)
@@ -377,6 +381,7 @@ export function defaultStartDate(c: CampaignEntry, today: ISODate): ISODate {
 /** Start dates to offer: the default plus a week earlier / later (never after today). */
 export function startDateOptions(c: CampaignEntry, today: ISODate): ISODate[] {
   if (c.season) return isInSeason(c, today) ? [defaultStartDate(c, today)] : []
+  if (c.tutorial) return [defaultStartDate(c, today)]
   const d = defaultStartDate(c, today)
   return [addDays(d, 7), d, addDays(d, -7)].filter((x) => x <= today)
 }

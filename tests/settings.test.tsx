@@ -23,6 +23,7 @@ const cmp = (a: string, b: string) => {
 describe('changelog', () => {
   it('the newest release is the app version, in package.json and CHANGELOG.md', () => {
     expect(APP_VERSION).toBe(pkg.version)
+    expect(CHANGELOG[0].version).toBe(pkg.version)
     for (const r of CHANGELOG) expect(md).toContain(`## [${r.version}]`)
   })
 

@@ -8,7 +8,7 @@ import type { ShelvedWhy } from '@questender/engine/types'
 import type { Progress } from '@questender/engine/progress'
 import { mergeProgress, recordAchievements, recordChest, recordVisit, syncProgress, welcomeDue } from '@questender/engine/progress'
 import { keepsakesEarned, stylesUnlocked } from '@questender/engine/rewards'
-import { campaign, loadForRuns } from '@questender/engine/campaign'
+import { campaign, campaignEntry, defaultStartDate, loadCampaign, loadForRuns } from '@questender/engine/campaign'
 import { newSeed } from '@questender/engine/rng'
 import { canTakeDown, comesBackOn, deskFull, isShelved, shelfDue } from '@questender/engine/shelf'
 import { canWelcomeBack, initialState, playedDates, reduce, type Action } from '@questender/engine/state'
@@ -433,6 +433,15 @@ function Game({ initial }: { initial: DeskSlot[] }) {
     setScreen('desk')
   }
 
+  const start = (campaignId: string, startDate: ISODate, heroId?: string) => {
+    track({ event: 'campaign_started', campaign: campaignId })
+    if (deskFull(campaignId, slots.map((s) => s.state))) return
+    addAll([reduce(initialState(), { type: 'NEW_GAME', heroId, seed: newSeed(), campaignId, startDate })])
+  }
+
+  /** The fresh desk's offer: load the tutorial's pack, then begin it started a week back (its heroes come on page one). */
+  const playTutorial = () => loadCampaign('tutorial').then(() => start('tutorial', defaultStartDate(campaignEntry('tutorial'), today))).catch(warn('start the tutorial'))
+
   const onImport = async (raw: string): Promise<ImportResult> => {
     try {
       const { states, calendar, progress: incomingProgress } = await importSaveText(raw, today)
@@ -476,11 +485,7 @@ function Game({ initial }: { initial: DeskSlot[] }) {
           slots={slots}
           onShelve={(id) => shelve(id, 'setAside')}
           onCancel={() => setScreen('desk')}
-          onStart={(campaignId, startDate, heroId) => {
-            track({ event: 'campaign_started', campaign: campaignId })
-            if (deskFull(campaignId, slots.map((s) => s.state))) return
-            addAll([reduce(initialState(), { type: 'NEW_GAME', heroId, seed: newSeed(), campaignId, startDate })])
-          }}
+          onStart={start}
         />
       ) : (
         <Desk
@@ -496,6 +501,7 @@ function Game({ initial }: { initial: DeskSlot[] }) {
           onForward={forward}
           onDispatch={dispatch}
           onNew={() => setScreen('new')}
+          onTutorial={playTutorial}
           onImport={() => setImportOpen(true)}
           theme={theme}
           onTheme={changeTheme}

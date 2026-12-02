@@ -12,4 +12,5 @@ export const BUNDLED_PACKS: Record<string, () => Promise<Campaign>> = {
   verdant: () => import('./campaigns/verdant').then((m) => m.verdant),
   santa: () => import('./campaigns/santa').then((m) => m.santa),
   newyear: () => import('./campaigns/newyear').then((m) => m.newyear),
+  tutorial: () => import('./campaigns/tutorial').then((m) => m.tutorial),
 }
