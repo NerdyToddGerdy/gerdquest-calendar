@@ -21,6 +21,9 @@ Versions before 0.5.0 were reconstructed after the fact from the code.
   (`jy-resolutions`), Back next January (`jy-back-next-year`), plus the finish achievement.
 - **Engine:** an option's `requires` can name a story flag as well as a legacy mark, and `hideLocked` leaves an option
   out (instead of showing it locked) while its requirement isn't met. Pages letter and count only the options they show.
+- **Festive New campaign button per month:** the button now takes the open event's look (`festive-<id>` in App.css,
+  a corner mark from `FestiveMark` in `Desk.tsx`), falling back to the event's theme colour (`--fest`) for months
+  without their own dressing. January gets midnight blue with twinkling gold stars and a bell.
 
 ### Changed
 - Balance: the last two bosses are tougher than Santa's equivalents (see `docs/balance/REPORT.md`, "The Stopped Year").

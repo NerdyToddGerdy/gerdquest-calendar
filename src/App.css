@@ -1533,21 +1533,32 @@ fieldset.looks legend { font-family: var(--display); font-size: 1.1rem; padding:
 .event-highlight.selected { box-shadow: 0 0 0 3px color-mix(in srgb, var(--theme) 40%, transparent); }
 @media (max-width: 600px) { .event-highlight { grid-template-columns: 1fr; } }
 
-/* The New Campaign button in December, until this year's run is started: drifting snow and a bell-swing. */
+/* The New Campaign button while a monthly event is open, until this year's run is started: a bell-swing in the
+   event's colour (--fest, set from its theme), and its own dressing where there is one. */
 .new-btn.festive {
-  position: relative; overflow: hidden; color: #fff; border-color: #b8262e;
-  background: linear-gradient(135deg, #c8262e, #e0484e 55%, #2f8a4a 140%);
+  position: relative; overflow: hidden; color: #fff; border-color: var(--fest);
+  background: linear-gradient(135deg, var(--fest), color-mix(in srgb, var(--fest) 70%, #fff));
   animation: festive-swing 2.8s ease-in-out infinite;
 }
-.new-btn.festive::after {
-  content: ''; position: absolute; inset: 0; pointer-events: none;
+.new-btn.festive::after { content: ''; position: absolute; inset: 0; pointer-events: none; }
+.new-btn.festive .festive-mark { position: absolute; top: -2px; right: -1px; width: 14px; height: 12px; pointer-events: none; }
+/* December: snow falling on red and green. */
+.new-btn.festive-santa { background: linear-gradient(135deg, #c8262e, #e0484e 55%, #2f8a4a 140%); }
+.new-btn.festive-santa::after {
   background-image: radial-gradient(1.6px 1.6px at 20% 20%, #fff 50%, transparent 51%), radial-gradient(1.2px 1.2px at 70% 10%, #fff 50%, transparent 51%),
     radial-gradient(1.8px 1.8px at 45% 60%, #fff 50%, transparent 51%), radial-gradient(1.2px 1.2px at 85% 70%, #fff 50%, transparent 51%);
   background-size: 34px 30px; animation: festive-snow 3s linear infinite;
 }
-.new-btn.festive .festive-hat { position: absolute; top: -2px; right: -1px; width: 14px; height: 12px; pointer-events: none; }
+/* January: gold stars twinkling on a midnight sky. */
+.new-btn.festive-newyear { border-color: #c9a227; background: linear-gradient(135deg, #1b2f5e, #2c4a8a 60%, #8a6d1c 150%); }
+.new-btn.festive-newyear::after {
+  background-image: radial-gradient(1.4px 1.4px at 18% 30%, #f2c94c 50%, transparent 51%), radial-gradient(1.1px 1.1px at 62% 18%, #fff 50%, transparent 51%),
+    radial-gradient(1.6px 1.6px at 80% 66%, #f2c94c 50%, transparent 51%), radial-gradient(1px 1px at 40% 78%, #fff 50%, transparent 51%);
+  background-size: 38px 30px; animation: festive-twinkle 2.2s ease-in-out infinite alternate;
+}
 @keyframes festive-swing { 0%, 70%, 100% { transform: rotate(0); } 76% { transform: rotate(-5deg); } 82% { transform: rotate(4deg); } 88% { transform: rotate(-2deg); } 94% { transform: rotate(1deg); } }
 @keyframes festive-snow { from { background-position: 0 -30px; } to { background-position: 8px 30px; } }
+@keyframes festive-twinkle { from { opacity: 0.35; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .new-btn.festive, .new-btn.festive::after { animation: none; } }
 
 /* Page flow: how the last page ended, and the line that carries the story on. */
