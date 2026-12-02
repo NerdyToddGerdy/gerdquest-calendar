@@ -4,7 +4,7 @@ import { stylesUnlocked, hasRerollKeepsake } from './rewards'
 import { weekStart } from './calendar'
 import { canTakeDown } from './shelf'
 import { campaign, campaignEntry, campaignPages, DEFAULT_CAMPAIGN, isLotteryPage, isPageUnlocked, pageDate } from './campaign'
-import { combatRounds, d20Mods, resolveRound, rollRound, startCombat } from './combat'
+import { combatRounds, resolveRound, rollRound, startCombat } from './combat'
 import { resolveDeath } from './death'
 import { addFeat, FEAT_BOSS_CRIT, FEAT_NAT1_WON, isBossPage } from './feats'
 import { chestLoot } from './chest'
@@ -21,14 +21,13 @@ import {
   markUsed,
   maxHp,
   usesLeft,
-  passiveBonus,
 } from './hero'
 import { activateWithCard, activateWithDice, canHire, drawCard, freshDeck, shuffle } from './party'
 import { rest } from './rest'
 import { stat } from './hero'
 import { hireFollower, isFollower, payUpkeep, releaseFollower } from './followers'
 import { canPay, growPools, pay, refillPools } from './pools'
-import { situationalMods } from './upgrades'
+import { checkMods } from './checks'
 import { rules } from './ruleset'
 import { makeRng, type Rng } from './rng'
 import { applyShipEffect, dogfightDone, stepVehicle, type VehicleAction } from './vehicleActions'
@@ -497,14 +496,7 @@ function step(s: Draft, day: Day, action: Action, rng: Rng): boolean {
       const opt = day.steps[action.step]?.options[action.option]
       if (!opt || !meetsRequirement(s, opt.requires)) return false
       if (opt.check) {
-        const mods: Mod[] = d20Mods(s.hero, opt.check.trait)
-        for (const id of s.hero.abilities) {
-          const a = ability(id)
-          if (a.kind === 'passive' && a.tags.some((t) => opt.check!.tags?.includes(t))) {
-            mods.push({ label: a.name, value: passiveBonus(s.hero, a) })
-          }
-        }
-        mods.push(...situationalMods(s.hero, opt.check))
+        const mods: Mod[] = checkMods(s.hero, opt.check)
         s.pending = {
           type: 'check',
           step: action.step,
