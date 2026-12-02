@@ -215,6 +215,7 @@ export const entryShape = {
   startItems: z.record(z.string(), int).optional(),
   lootTable: z.array(id).optional(),
   prologuePages: int.min(0).optional(),
+  tutorial: z.boolean().optional(),
   season: z.strictObject({ month: int.min(1).max(12), label: text.min(1) }).optional(),
   version: z.string().optional(),
   rewards: rewards.optional(),

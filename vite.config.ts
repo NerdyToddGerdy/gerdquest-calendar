@@ -111,6 +111,8 @@ export default defineConfig(async ({ command }) => {
     __PACK_FILES__: JSON.stringify(packs.manifests),
     // The service worker is registered only in builds (src/offline.ts).
     __OFFLINE__: JSON.stringify(command === 'build'),
+    // The app's version, so the always-loaded code needn't carry the whole changelog (src/appVersion.ts).
+    __APP_VERSION__: JSON.stringify((JSON.parse(readFileSync(resolve(import.meta.dirname, 'package.json'), 'utf8')) as { version: string }).version),
   },
   plugins: [react(), sitePlugin(command), packsPlugin(packs), offlinePlugin(command)],
   build: {

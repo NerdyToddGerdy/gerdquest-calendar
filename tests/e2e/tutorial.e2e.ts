@@ -1,0 +1,68 @@
+import { expect, openDesk, test } from './fixtures'
+import type { Page } from '@playwright/test'
+
+// The tutorial (#149): a fresh desk offers it, it starts a week back so all
+// seven pages are open, and its Congratulations card leads to the picker.
+
+/** Play whatever is on the page until it is complete: hero hand-off, steps, rolls, the fight. */
+async function playPage(page: Page) {
+  const done = page.locator('.page-end.done')
+  for (let i = 0; i < 40 && !(await done.isVisible()); i++) {
+    const yes = page.getByRole('button', { name: /^Yes, play as / })
+    const accept = page.getByRole('button', { name: 'Accept result' })
+    const resolve = page.getByRole('button', { name: 'Resolve round' })
+    const fight = page.getByRole('button', { name: /^(Roll round \d+|Begin the fight)$/ })
+    const step = page.locator('.step:not(.done) .option-btn:enabled').first()
+    const next = yes.or(accept).or(resolve).or(fight).or(step).or(done)
+    await expect(next.first()).toBeVisible()
+    for (const b of [yes, accept, resolve, fight, step]) {
+      if (await b.first().isVisible()) {
+        await b.first().click()
+        break
+      }
+    }
+  }
+  await expect(done).toBeVisible()
+}
+
+test('a fresh desk offers the tutorial, with a way to skip it', async ({ page }) => {
+  await openDesk(page)
+  await expect(page.getByRole('button', { name: 'Play the tutorial' })).toBeVisible()
+  await page.getByRole('button', { name: 'Skip to choosing a campaign' }).click()
+  await expect(page.getByRole('heading', { name: 'New campaign' })).toBeVisible()
+  // It stays in the picker for anyone who wants it later.
+  await expect(page.getByRole('button', { name: /^A Week at the Desk/ })).toBeVisible()
+})
+
+test('plays all seven pages in one sitting, then Congratulations leads to the picker', async ({ page }) => {
+  // Seven pages with rolls: well over the default 30 s on a busy CI worker.
+  test.setTimeout(120_000)
+  await openDesk(page)
+  await page.getByRole('button', { name: 'Play the tutorial' }).click()
+  const tab = page.getByRole('tab', { name: /A Week at the Desk/ })
+  await expect(tab).toHaveAttribute('aria-selected', 'true')
+  await expect(page.getByText(/page 1 of 7, begun/)).toBeVisible()
+  const heading = page.locator('article.day h2').first()
+  await expect(heading).toHaveText('Welcome to the Calendar')
+
+  const titles = ['Welcome to the Calendar', 'A Busy Morning', 'The Dice Decide', 'Market Day', 'Dressing for the Road', 'A Small Fright', 'A Rest, and Then the End']
+  for (let n = 0; n < titles.length; n++) {
+    await expect(heading).toHaveText(titles[n])
+    await playPage(page)
+    await page.getByRole('button', { name: /^Turn to the next page|^Next day/ }).first().click()
+    await expect(page.locator('article.day')).toHaveCount(1)
+  }
+
+  // After the last page: Congratulations, not "Your tale is done".
+  await expect(page.getByRole('heading', { name: 'Congratulations' })).toBeVisible()
+  await expect(page.getByText('Your tale is done')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Choose your first campaign' }).click()
+  await expect(page.getByRole('heading', { name: 'New campaign' })).toBeVisible()
+
+  // The practice week left the desk for the Bookshelf: starting a campaign works and the desk shows only that.
+  await page.getByRole('button', { name: /^The Lamp at Brightwatch/ }).click()
+  await page.getByRole('button', { name: /^(Begin|Choose )/ }).first().click()
+  await page.getByRole('button', { name: /^Yes, play as / }).click()
+  await expect(page.getByRole('tab', { name: /Lamp at Brightwatch/ })).toBeVisible()
+  await expect(page.getByRole('tab', { name: /A Week at the Desk/ })).toHaveCount(0)
+})

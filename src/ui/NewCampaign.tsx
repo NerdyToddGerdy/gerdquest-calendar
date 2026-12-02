@@ -151,7 +151,7 @@ export function NewCampaign({ today, slots, onShelve, onStart, onCancel }: Props
         <legend>
           When does your story begin?{' '}
           <span className="muted small">
-            {entry.season ? '(always on the 1st: one door a day)' : `(always a ${WEEKDAY_NAMES[anchorWeekday(entry)]}, like page one)`}
+            {entry.season ? '(always on the 1st: one door a day)' : entry.tutorial ? '(a week ago: every page is open)' : `(always a ${WEEKDAY_NAMES[anchorWeekday(entry)]}, like page one)`}
           </span>
         </legend>
         {options.map((d) => {
@@ -202,15 +202,24 @@ export function NewCampaign({ today, slots, onShelve, onStart, onCancel }: Props
       {camp.startHero ? (
         <div className="prologue-start">
           {/* A start hero who is also on the roster is a hero-trial week, not a separate prologue character. */}
-          <h2>{camp.heroIds?.includes(camp.startHero) ? 'Your first hero' : 'Prologue'}</h2>
-          <Portrait id={camp.startHero} name={heroDef(camp.startHero).name} className="pick-portrait" />
-          <p>
-            This campaign opens with <b>{heroDef(camp.startHero).name}</b>, {heroDef(camp.startHero).title}.{' '}
-            {camp.heroIds?.includes(camp.startHero)
-              ? 'Each week hands the story to a different hero; after the last one, you choose who carries on.'
-              : "You'll meet the other heroes as the story goes on."}
-          </p>
-          <HeroPreviewButton heroId={camp.startHero} label={`Preview ${heroDef(camp.startHero).name.split(' ')[0]}`} />{' '}
+          {camp.tutorial ? (
+            <>
+              <h2>A practice week</h2>
+              <p>Page one lets you choose your hero.</p>
+            </>
+          ) : (
+            <>
+              <h2>{camp.heroIds?.includes(camp.startHero) ? 'Your first hero' : 'Prologue'}</h2>
+              <Portrait id={camp.startHero} name={heroDef(camp.startHero).name} className="pick-portrait" />
+              <p>
+                This campaign opens with <b>{heroDef(camp.startHero).name}</b>, {heroDef(camp.startHero).title}.{' '}
+                {camp.heroIds?.includes(camp.startHero)
+                  ? 'Each week hands the story to a different hero; after the last one, you choose who carries on.'
+                  : "You'll meet the other heroes as the story goes on."}
+              </p>
+              <HeroPreviewButton heroId={camp.startHero} label={`Preview ${heroDef(camp.startHero).name.split(' ')[0]}`} />{' '}
+            </>
+          )}
           <button className="primary big" disabled={taken} aria-describedby={taken ? 'start-taken-error' : undefined} onClick={() => setConfirming({})}>
             Begin
           </button>

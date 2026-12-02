@@ -914,6 +914,7 @@ button:disabled { opacity: 1; color: var(--muted); background: transparent; bord
   --camp-verdant: #8fc45a;
   --camp-santa: #ef5a5a;
   --camp-newyear: #8fa8e8;
+  --camp-tutorial: #b6c97a;
   --camp-wash: #ffffff;
 }
 :root[data-theme='light'] {
@@ -924,6 +925,7 @@ button:disabled { opacity: 1; color: var(--muted); background: transparent; bord
   --camp-verdant: #4a7a1e;
   --camp-santa: #b8262e;
   --camp-newyear: #24407a;
+  --camp-tutorial: #5a6b2a;
   --camp-wash: #fffdf8;
 }
 @media (prefers-color-scheme: light) {
@@ -935,6 +937,7 @@ button:disabled { opacity: 1; color: var(--muted); background: transparent; bord
     --camp-verdant: #4a7a1e;
     --camp-santa: #b8262e;
     --camp-newyear: #24407a;
+    --camp-tutorial: #5a6b2a;
     --camp-wash: #fffdf8;
   }
 }

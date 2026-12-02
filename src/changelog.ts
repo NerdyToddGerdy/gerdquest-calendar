@@ -14,6 +14,15 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.27.0',
+    date: '2026-12-02',
+    title: 'A practice week',
+    changes: [
+      'New: A Week at the Desk, a short tutorial with one of every kind of page. It starts a week back, so you can play it all in one sitting. A fresh desk offers it, and it stays in New campaign.',
+      'It ends with a Congratulations page that leads to choosing your first campaign. It never takes a desk space.',
+    ],
+  },
+  {
     version: '0.25.2',
     date: '2026-12-02',
     title: 'Tidier server updates',
@@ -377,23 +386,4 @@ export const CHANGELOG: Release[] = [
   },
 ]
 
-export const APP_VERSION = CHANGELOG[0].version
-
-const SEEN_KEY = 'questender.seenVersion'
-
-/** Has the player opened What's new since the latest release? */
-export function seenLatest(): boolean {
-  try {
-    return localStorage.getItem(SEEN_KEY) === APP_VERSION
-  } catch {
-    return true
-  }
-}
-
-export function markSeen(): void {
-  try {
-    localStorage.setItem(SEEN_KEY, APP_VERSION)
-  } catch {
-    /* ignore */
-  }
-}
+export { APP_VERSION, markSeen, seenLatest } from './appVersion'
