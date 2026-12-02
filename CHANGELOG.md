@@ -9,6 +9,14 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.24.3] — 2026-12-01
+
+### Changed
+- **Analytics on in prod** (#21): `.env.production` sets `VITE_ANALYTICS_URL` to the `gerdquest-prod-analytics` API
+  (`https://ne3z3pow76.execute-api.us-east-1.amazonaws.com`, from SSM `/gerdquest/prod/analytics/api-url`), deployed
+  in run 46798844928. Smoke-tested: a valid event returns 204, an unknown one 400. Dev builds and localhost still send
+  nothing.
+
 ## [0.24.2] — 2026-12-01
 
 ### Changed
