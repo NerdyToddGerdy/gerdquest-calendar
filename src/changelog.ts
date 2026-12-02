@@ -23,6 +23,7 @@ export const CHANGELOG: Release[] = [
       'Four new heroes: a chimney sweep, a clockwright, a wassailer and an almanac keeper.',
       'Earn five keepsakes, Almanac paper, a Midnight edge, Frost-silver dice, two rims and a bell emblem, plus four new achievements.',
       'It can be started from January 1 until February 7.',
+      'The New campaign button dresses up for whichever month’s event is open: midnight blue and gold stars in January, snow in December.',
     ],
   },
   {

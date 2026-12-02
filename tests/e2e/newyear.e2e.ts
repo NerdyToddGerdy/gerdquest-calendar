@@ -7,6 +7,9 @@ test('in January the event is highlighted and starts on January 1', async ({ pag
   await openDesk(page, '2027-01-02')
   const btn = page.getByRole('button', { name: /^New campaign/ })
   await expect(btn).toHaveAccessibleName('New campaign (The Stopped Year is here)')
+  // Dressed for January, not December.
+  await expect(btn).toHaveClass(/festive-newyear/)
+  await expect(btn).not.toHaveClass(/festive-santa/)
   await btn.click()
   const event = page.getByRole('region', { name: 'New Year event: The Stopped Year' })
   await expect(event).toContainText('starts on the 1st every year')

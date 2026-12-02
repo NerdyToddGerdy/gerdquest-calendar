@@ -17,7 +17,7 @@ test('outside December there is no event and no festive button', async ({ page }
 test('on December 1 the event is highlighted, starts on the 1st, and the button calms down once started', async ({ page }) => {
   await openDesk(page, '2026-12-01')
   const btn = page.getByRole('button', { name: /^New campaign/ })
-  await expect(btn).toHaveClass(/festive/)
+  await expect(btn).toHaveClass(/festive-santa/)
   await expect(btn).toHaveAccessibleName('New campaign (Saving Santa is here)')
 
   await btn.click()
@@ -62,6 +62,9 @@ test('a week after Christmas it can still be started, from last December 1', asy
 
 test('the day after the grace week, it is gone until next December', async ({ page }) => {
   await openDesk(page, '2027-01-02')
-  await page.getByRole('button', { name: 'New campaign' }).click()
-  await expect(page.locator('.event-highlight')).toHaveCount(0)
+  // January's event has taken over the button and the highlight; Santa's is gone.
+  const btn = page.getByRole('button', { name: /^New campaign/ })
+  await expect(btn).not.toHaveClass(/festive-santa/)
+  await btn.click()
+  await expect(page.getByRole('region', { name: /Saving Santa/ })).toHaveCount(0)
 })
