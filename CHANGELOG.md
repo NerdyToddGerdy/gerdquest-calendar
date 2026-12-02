@@ -9,6 +9,34 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.25.0] — 2026-12-01
+
+### Added
+- **The Bookshelf** (#139). Finished and ended campaigns leave the tabs and become books on the Shelf, with nothing
+  lost. A finished run shows a "Your tale is done" card with **Put it on the shelf**, and moves to the Bookshelf by
+  itself 7 days after that card is first shown. A seasonal run not finished when its window closes (last page + 7 days)
+  becomes a read-only book marked **Not completed in time**, which says when the campaign comes back. A year-round run
+  can be put on the shelf from its tab and taken back down. Each book shows its status, days played, keepsakes,
+  achievements, ending, journal, Export and Delete. Engine: `shelf.ts`, `GameState.shelved`/`closingSeen`, and
+  `SHELVE`/`TAKE_DOWN`/`SEE_CLOSING` actions. A shelved run ignores everything but an allowed take-down. The flag
+  lives in the save body, so export, save codes and cloud sync carry it with no API change.
+- **Desk limits** (#139). Up to 5 year-round and 2 monthly campaigns on the tabs, in separate spaces. Books count
+  toward neither. When a space is full, New campaign explains why and offers to put a campaign on the Bookshelf.
+  Desks already over a limit keep everything.
+- **Desk-wide achievements** (#124). Six that belong to the whole desk, not one campaign: Wanderer (start runs in 3
+  different campaigns), Well travelled and Far travelled (finish 2 and 4 different campaigns), Every road (finish
+  every catalogued campaign), Many hands (play as 10 different heroes) and Full circle (start a new run of a campaign
+  you already finished). They unlock a Compass token, an Open-hand token, a Silver rim, a Star rim and Worn-map page
+  paper, all shown in Customize. `Progress` gains `started` and `finished` campaign-id lists (merged by union, and
+  optional in older records), so these survive deleting a run. Achievements can now name the cosmetics they unlock
+  (`achievement` on token cosmetics, plus `DESK_STYLES` for looks). The Gilded rim uses the same mechanism, and new
+  unlocks are announced in the same step the achievement is earned. Second road is left for later, because only
+  Verdant records outcome marks.
+- **Analytics: hero choices** (#123). A new anonymous `hero_chosen` count is sent when a player confirms a hero. It
+  carries the campaign, the hero content id, and `how` (`start` or `carry_on`). Nothing is sent on cancel or for a
+  fixed start hero. Counter key: `hero_chosen#<campaign>#<how>#<hero>`. `npm run analytics` gains a Heroes section
+  listing every roster hero, including those picked 0 times. The privacy page (version 2.3) lists the new count.
+
 ## [0.24.4] — 2026-12-01
 
 ### Fixed
