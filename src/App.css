@@ -1785,3 +1785,14 @@ fieldset.looks legend { font-family: var(--display); font-size: 1.1rem; padding:
 .thank-you { max-width: 460px; padding: 16px 20px 20px; }
 .thank-you-body p { margin: 8px 0; line-height: 1.45; }
 .thank-you-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+
+/* The Bookshelf (#139): finished and set-aside runs as books. */
+.books { list-style: none; margin: 0 0 12px; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; }
+.book { display: grid; gap: 2px; text-align: left; min-width: 110px; max-width: 200px; padding: 12px 12px 10px 16px; background: var(--panel); border: 1px solid var(--line); border-left: 10px solid var(--camp, var(--accent)); border-radius: 3px var(--radius) var(--radius) 3px; cursor: pointer; }
+.book-title { font-family: var(--serif, inherit); font-weight: 700; }
+.book-sub { font-size: 0.85rem; color: var(--muted, inherit); }
+.book-cover { border-left: 12px solid var(--camp, var(--accent)); padding-left: 14px; display: grid; gap: 8px; }
+.book-hero { display: flex; align-items: center; gap: 10px; }
+.book-hero .portrait { width: 64px; }
+.book-facts { margin: 0; padding-left: 18px; }
+.closing-card { border: 2px solid var(--accent); }

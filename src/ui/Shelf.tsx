@@ -11,16 +11,26 @@ import { playedDates } from '@questender/engine/state'
 import { weekStart } from '@questender/engine/calendar'
 import { campColor } from './colors'
 import type { DeskSlot } from './Desk'
+import type { GameState } from '@questender/engine/types'
+import { Bookshelf } from './Bookshelf'
 
 interface Props {
+  /** The runs on the desk's tabs (the chest goes to one of these). */
   slots: DeskSlot[]
+  /** Shelved runs. Their keepsakes stay on the shelf; they are ignored by the chest. */
+  books: DeskSlot[]
+  onTakeDown: (id: string) => void
+  onShelve: (id: string, why: 'setAside') => void
+  onDelete: (id: string) => void
+  onExport: (state: GameState) => void
   progress: Progress
   today: ISODate
   onOpenChest: (week: ISODate, slotId: string) => void
 }
 
 /** The desk's shelf: the weekly chest, each campaign's keepsakes, and the achievements. */
-export function Shelf({ slots, progress, today, onOpenChest }: Props) {
+export function Shelf({ slots: desk, books, progress, today, onOpenChest, onTakeDown, onShelve, onDelete, onExport }: Props) {
+  const slots = [...desk, ...books]
   const earned = new Map(progress.achievements.map((a) => [a.id, a.date]))
   const achievements = allAchievements()
   return (
@@ -29,7 +39,9 @@ export function Shelf({ slots, progress, today, onOpenChest }: Props) {
       <p className="muted small">
         Rewards for days you turned up, not for unbroken streaks. Missing a day never takes anything away.
       </p>
-      <Chest slots={slots} progress={progress} today={today} onOpen={onOpenChest} />
+      <Chest slots={desk} progress={progress} today={today} onOpen={onOpenChest} />
+
+      <Bookshelf books={books} desk={desk} progress={progress} today={today} onTakeDown={onTakeDown} onShelve={onShelve} onDelete={onDelete} onExport={onExport} />
 
       <section aria-labelledby="keepsakes-h">
         <h3 id="keepsakes-h">Keepsakes</h3>

@@ -2,6 +2,7 @@
 import { ability, heroDef, item, LOOT_TABLE, member } from './content'
 import { stylesUnlocked, hasRerollKeepsake } from './rewards'
 import { weekStart } from './calendar'
+import { canTakeDown } from './shelf'
 import { campaign, campaignEntry, campaignPages, DEFAULT_CAMPAIGN, isLotteryPage, isPageUnlocked, pageDate } from './campaign'
 import { combatRounds, d20Mods, resolveRound, rollRound, startCombat } from './combat'
 import { resolveDeath } from './death'
@@ -42,6 +43,7 @@ import type {
   Mod,
   Option,
   RollSlot,
+  ShelvedWhy,
   WoundKind,
 } from './types'
 import { NOTES_MAX } from './types'
@@ -76,6 +78,12 @@ export type Action =
   /** `today` is the player's local ISO date; the next page must have unlocked by then. */
   | { type: 'NEXT_DAY'; today: string }
   | { type: 'TOGGLE_PARTY_DICE' }
+  /** Put the run on the Bookshelf (the desk decides when; see engine/shelf.ts). */
+  | { type: 'SHELVE'; why: ShelvedWhy; date: string }
+  /** Take a book back down to the desk (the desk checks the campaign limits first). */
+  | { type: 'TAKE_DOWN'; date: string }
+  /** The closing card of a finished run was shown; starts the week before it moves to the Bookshelf. */
+  | { type: 'SEE_CLOSING'; date: string }
   | { type: 'LOAD'; state: GameState }
   | { type: 'QUIT' }
   | { type: 'SET_NOTES'; text: string; date?: string }
@@ -421,6 +429,15 @@ export function applyEffects(s: Draft, effects: Effect[] | undefined, rng: Rng) 
 export function reduce(state: GameState, action: Action, injected?: Rng): GameState {
   if (action.type === 'LOAD') return action.state
   if (action.type === 'QUIT') return initialState(state.rng)
+  // Books are read-only: nothing changes on a shelved run except taking it back down.
+  if (state.shelved) {
+    if (action.type !== 'TAKE_DOWN' || !canTakeDown(state, action.date)) return state
+    const { shelved: _gone, ...rest } = state
+    return rest
+  }
+  if (action.type === 'SHELVE') return action.why === 'finished' && !state.finished ? state : { ...state, shelved: { on: action.date, why: action.why } }
+  if (action.type === 'SEE_CLOSING') return state.finished && !state.closingSeen ? { ...state, closingSeen: action.date } : state
+  if (action.type === 'TAKE_DOWN') return state
   // Notes are the player's own and can be edited on any date, so skip the page rules.
   if (action.type === 'SET_NOTES') {
     const dates = state.noteDates ?? []
