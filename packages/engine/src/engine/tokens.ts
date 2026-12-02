@@ -24,6 +24,8 @@ export interface TokenCosmetic {
   name: string
   /** Shown while locked; never about the story. */
   hint: string
+  /** The desk-wide achievement that earns it (instead of days in a campaign). */
+  achievement?: string
 }
 
 export const DEFAULT_AVATAR = 'default'
@@ -38,11 +40,21 @@ export const emblemId = (campaignId: string) => `${campaignId}-emblem`
 /** A campaign's two rim ids (1st and 3rd milestones). */
 export const borderIds = (campaignId: string): [string, string] => [`${campaignId}-border1`, `${campaignId}-border2`]
 
+export const SILVER_BORDER = 'travelled-silver'
+export const STAR_BORDER = 'travelled-star'
+export const COMPASS_TOKEN = 'wanderer-token'
+export const HAND_TOKEN = 'many-hands-token'
+
 /** Rims not tied to a campaign: the default and the gilded one for finishing any campaign. */
 const SHARED_RIMS: Record<string, RimLook> = {
   [DEFAULT_BORDER]: { name: 'Plain rim', outer: 'var(--muted)', inner: 'var(--line)' },
   [GILDED_BORDER]: { name: 'Gilded rim', outer: '#fff0a6', inner: '#c6911f', motif: 'stars' },
+  [SILVER_BORDER]: { name: 'Silver rim', outer: '#f2f4f7', inner: '#8c97a3' },
+  [STAR_BORDER]: { name: 'Star rim', outer: '#dfe8ff', inner: '#4a5fa8', motif: 'stars' },
 }
+
+/** Drawings for the desk-wide tokens (not tied to a campaign). */
+export const DESK_TOKEN_ART: Record<string, EmblemArt> = { [COMPASS_TOKEN]: 'compass', [HAND_TOKEN]: 'open-hand' }
 
 /**
  * Milestone rewards, from each catalogued campaign's `rewards` data: the 1st
@@ -63,7 +75,15 @@ export function tokenRewards(): TokenCosmetic[] {
 }
 
 export const RARE_REWARDS: TokenCosmetic[] = [
-  { id: GILDED_BORDER, campaignId: null, category: 'border', days: null, name: 'Gilded rim', hint: 'Finish any campaign.' },
+  { id: GILDED_BORDER, campaignId: null, category: 'border', days: null, name: 'Gilded rim', hint: 'Finish any campaign.', achievement: GILDED_ACHIEVEMENT },
+]
+
+/** Desk-wide unlocks from the "across campaigns" achievements (see engine/achievements.ts). */
+export const DESK_REWARDS: TokenCosmetic[] = [
+  { id: COMPASS_TOKEN, campaignId: null, category: 'avatar', days: null, name: 'Compass token', hint: 'Start runs in three different campaigns.', achievement: 'wanderer' },
+  { id: HAND_TOKEN, campaignId: null, category: 'avatar', days: null, name: 'Open-hand token', hint: 'Play as ten different heroes.', achievement: 'many-hands' },
+  { id: SILVER_BORDER, campaignId: null, category: 'border', days: null, name: 'Silver rim', hint: 'Finish two different campaigns.', achievement: 'well-travelled' },
+  { id: STAR_BORDER, campaignId: null, category: 'border', days: null, name: 'Star rim', hint: 'Finish four different campaigns.', achievement: 'far-travelled' },
 ]
 
 export const DEFAULT_COSMETICS: TokenCosmetic[] = [
@@ -73,7 +93,7 @@ export const DEFAULT_COSMETICS: TokenCosmetic[] = [
 
 /** Every cosmetic that is not a hero token. */
 export function cosmetics(): TokenCosmetic[] {
-  return [...DEFAULT_COSMETICS, ...tokenRewards(), ...RARE_REWARDS]
+  return [...DEFAULT_COSMETICS, ...tokenRewards(), ...RARE_REWARDS, ...DESK_REWARDS]
 }
 
 export function cosmeticDef(id: string): TokenCosmetic | undefined {
@@ -93,6 +113,11 @@ export function rimLook(id: string): RimLook | undefined {
 /** Which emblem drawing a campaign's emblem token uses (the leaf when it doesn't say). */
 export function emblemArt(campaignId: string): EmblemArt {
   return listCatalog().find((e) => e.id === campaignId)?.rewards?.emblem.art ?? 'leaf'
+}
+
+/** The tokens and borders that earning these achievements gives. */
+export function achievementUnlocks(achievementIds: string[]): TokenCosmetic[] {
+  return [...RARE_REWARDS, ...DESK_REWARDS].filter((c) => c.achievement && achievementIds.includes(c.achievement))
 }
 
 /** Ids of the borders and emblems a run with this many days played has earned. */
