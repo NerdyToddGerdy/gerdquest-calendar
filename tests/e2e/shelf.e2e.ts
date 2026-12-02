@@ -10,6 +10,10 @@ test('finishing a page earns First light, shown by a toast and on the shelf, and
   const first = page.getByRole('listitem').filter({ hasText: 'First light' })
   await expect(first).toHaveCount(0) // unearned achievements read as ???
   await expect(page.getByText('Finish a page.')).toBeVisible()
+  // Only campaigns on the desk show their own achievements: Brightwatch's, not The Stopped Year's or Santa's.
+  await expect(page.getByText('Finish The Lamp at Brightwatch.')).toBeVisible()
+  await expect(page.getByText(/The Stopped Year/)).toHaveCount(0)
+  await expect(page.getByText(/Saving Santa/)).toHaveCount(0)
   await page.getByRole('tab', { name: 'Day', exact: true }).click()
 
   await finishPage(page)
