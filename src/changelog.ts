@@ -14,6 +14,14 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.24.4',
+    date: '2026-12-01',
+    title: 'Privacy page brought up to date',
+    changes: [
+      'The privacy page and terms now say accounts are here, rather than coming. Signing in with Google isn’t offered yet, and the privacy page says so.',
+    ],
+  },
+  {
     version: '0.24.3',
     date: '2026-12-01',
     title: 'Anonymous play counts are on',

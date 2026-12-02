@@ -14,7 +14,8 @@ describe('privacy page', () => {
     ['that accounts are optional', /Accounts are optional/],
     ['where data lives', /US East \(N\. Virginia\)/],
     ['who processes it', /Amazon Cognito.*Amazon DynamoDB/],
-    ['what Google shares', /Google tells us your email address/],
+    // Google sign-in is on hold (#120): the page says it isn't offered, and what it would share.
+    ['that Google sign-in is not offered, and what it would share', /Google is not offered yet.*Google would tell us your email address/],
     ['sign-in cookies and tokens', /strictly necessary.*local storage/],
     ['deletion and backup expiry', /delete your account yourself.*within 35 days/],
     ['only service emails', /No newsletters and no marketing/],
@@ -25,6 +26,10 @@ describe('privacy page', () => {
   it('makes no promise that no longer holds once accounts exist', () => {
     expect(p).not.toMatch(/has no accounts|no server of its own/)
   })
+
+  it('no longer says accounts are coming, now that they are live', () => {
+    expect(p).not.toMatch(/not available yet|once they are available|when they arrive/i)
+  })
 })
 
 describe('terms page', () => {
@@ -33,6 +38,8 @@ describe('terms page', () => {
   it('covers accounts: age, one per person, the password, deletion and closing abusive accounts', () => {
     for (const re of [/at least 13/, /One account per person/, /keep your password to yourself/, /delete your account at any time/, /suspend or close an account/]) expect(t).toMatch(re)
   })
+
+  it('no longer says accounts are coming', () => expect(t).not.toMatch(/not available yet/))
 
   it('carries the same date as the privacy page', () => {
     const date = (s: string) => /Version [\d.]+, ([^<]+?) </.exec(s)?.[1]
