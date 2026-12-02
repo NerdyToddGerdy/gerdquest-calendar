@@ -9,6 +9,14 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.25.1] — 2026-12-01
+
+### Changed
+- **Check options show their bonuses.** A check now reads e.g. `d20 + Intellect (+2) + Tidelore (+2)` instead of
+  `d20 + Intellect`. It lists every modifier the roll will add: the trait, page bonus, curse, matching passive
+  abilities and situational upgrades. The new `engine/checks.ts` (`checkMods`, `checkFormula`) builds the list for
+  both the option text and the roll, so they can't disagree.
+
 ## [0.25.0] — 2026-12-01
 
 ### Added

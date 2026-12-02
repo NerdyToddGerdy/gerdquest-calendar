@@ -8,6 +8,7 @@ import { rules } from '@questender/engine/ruleset'
 import { nextPageLockedUntil } from '@questender/engine/status'
 import { canAdvance, maxRounds, meetsRequirement, openingFor, optionShown, recapFor, stepAvailable, stepLocked, stepsDone, type Action } from '@questender/engine/state'
 import { TRAIT_NAMES } from '@questender/engine/types'
+import { checkFormula } from '@questender/engine/checks'
 import type { Day, GameState } from '@questender/engine/types'
 import { HeroPreviewButton } from './HeroPreview'
 import { ConfirmHero } from './ConfirmHero'
@@ -150,7 +151,7 @@ export function DayView({ state, day, dispatch, today, onNext, nextHint }: Props
                       <span>{pickOne && !/^[A-Z]\)/.test(opt.label) ? `${letters[shownIdx.indexOf(oi)]}) ` : ''}{opt.label}</span>
                       {opt.check && (
                         <span className="check">
-                          d20 + {TRAIT_NAMES[opt.check.trait]}
+                          {state.hero ? checkFormula(state.hero, opt.check) : `d20 + ${TRAIT_NAMES[opt.check.trait]}`}
                           {opt.check.tags?.length ? <small> · {opt.check.tags.join(', ')}</small> : null}
                         </span>
                       )}

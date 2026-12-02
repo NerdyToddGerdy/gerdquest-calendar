@@ -14,6 +14,14 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.25.1',
+    date: '2026-12-01',
+    title: 'Bonuses at a glance',
+    changes: [
+      'Options that need a roll now show what you add to the d20, for example “d20 + Intellect (+2) + Tidelore (+2)”: your trait, plus any abilities or gear that help with that kind of check.',
+    ],
+  },
+  {
     version: '0.25.0',
     date: '2026-12-01',
     title: 'The Bookshelf, and achievements for the whole desk',
