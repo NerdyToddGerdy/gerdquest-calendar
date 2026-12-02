@@ -9,6 +9,18 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.30.0] — 2026-12-02
+
+### Changed
+- **Fight results are plain to see.** When a fight ends, the engine keeps its aftermath on the fight itself:
+  `CombatState.outcome` and `DogfightState.outcome` hold the log lines written after the final round's blow-by-blow
+  (the win or lose text, rewards, damage, the death table). The new shared `FightResult` card shows
+  **Victory!** or **Defeated**, those lines, and the hero's health. It replaces the small grey "Victory." or
+  "The fight is over." line in both combat and ship battles.
+- **Lottery result.** `DayProgress.lotteryResult` keeps the d6 roll and what it paid. The rest/lottery section shows
+  a result box (the die, "You win/lose n <currency>", the roll and the purse) instead of a disabled "Lottery played"
+  button. Saves from before this change just say "Lottery played".
+
 ## [0.28.0] — 2026-12-02
 
 ### Changed

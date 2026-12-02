@@ -19,6 +19,7 @@ import { hasPortrait } from './portraits/art'
 import { Shop } from './Shop'
 import { DockView } from './DockView'
 import { DogfightView } from './DogfightView'
+import { FightResult } from './FightResult'
 
 /** Month and weekday parts for the sheet header; weekend pages span Sat to Sun. */
 function sheetParts(first: ISODate, last: ISODate) {
@@ -210,15 +211,8 @@ export function DayView({ state, day, dispatch, today, onNext, nextHint }: Props
               )
             })}
           </div>
-          {p.combat && (
-            <div className="muted small">
-              {p.combat.done
-                ? p.combat.won
-                  ? 'Victory.'
-                  : 'The fight is over.'
-                : `Round ${p.combat.round} of ${maxRounds(state)}`}
-            </div>
-          )}
+          {p.combat && !p.combat.done && <div className="muted small">{`Round ${p.combat.round} of ${maxRounds(state)}`}</div>}
+          {p.combat?.done && <FightResult state={state} won={p.combat.won} outcome={p.combat.outcome} />}
           {pend?.type === 'combat' ? (
             <RollPanel state={state} slots={pend.slots} dispatch={dispatch} confirmLabel="Resolve round" today={today} />
           ) : (
@@ -244,12 +238,30 @@ export function DayView({ state, day, dispatch, today, onNext, nextHint }: Props
                 {p.rested ? 'Rested' : 'Take a Rest'}
               </button>
             )}
-            {lotteryToday && (
-              <button disabled={p.lottery || !!pend} onClick={() => dispatch({ type: 'LOTTERY' })} title={`d6: −2, −1, +1, +2, +3, +4 ${rules(state).currencyName}`}>
-                {p.lottery ? 'Lottery played' : 'Play the lottery (d6)'}
+            {lotteryToday && !p.lottery && (
+              <button disabled={!!pend} onClick={() => dispatch({ type: 'LOTTERY' })} title={`d6: −2, −1, +1, +2, +3, +4 ${rules(state).currencyName}`}>
+                Play the lottery (d6)
               </button>
             )}
           </div>
+          {lotteryToday && p.lottery && (
+            <div className={`lottery-result ${(p.lotteryResult?.amount ?? 0) >= 0 ? 'won' : 'lost'}`} aria-live="polite" aria-label="Lottery result">
+              {p.lotteryResult ? (
+                <>
+                  <span className="lottery-die" aria-hidden="true">{p.lotteryResult.roll}</span>
+                  <span>
+                    <strong>
+                      {p.lotteryResult.amount >= 0 ? `You win ${p.lotteryResult.amount}` : `You lose ${-p.lotteryResult.amount}`} {rules(state).currencyName}
+                    </strong>
+                    <br />
+                    <span className="small">Lottery: rolled {p.lotteryResult.roll} on a d6. Your purse: {state.hero?.glint ?? 0} {rules(state).currencyName}.</span>
+                  </span>
+                </>
+              ) : (
+                <strong>Lottery played</strong>
+              )}
+            </div>
+          )}
         </section>
       )}
 

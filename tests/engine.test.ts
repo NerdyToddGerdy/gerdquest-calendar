@@ -198,6 +198,30 @@ describe('dying in combat', () => {
     expect(s.hero!.glint).toBe(2)
     expect(s.log.some((l) => l.text.includes('scatter into side passages'))).toBe(false)
   })
+
+  it('keeps the fight’s aftermath on the fight for the page to show', () => {
+    let s = startGame()
+    s = { ...s, dayIndex: 4, progress: { ...s.progress, steps: [], results: [], icons: [false] } }
+    s = { ...s, hero: { ...s.hero!, hp: 1, glint: 4 } }
+    s = act(s, { type: 'ROLL_ROUND' }, [2, 1, 2, 2, 1, 2, 2, 1, 2])
+    s = act(s, { type: 'CONFIRM' }, [1])
+    const outcome = s.progress.combat!.outcome!
+    expect(outcome.length).toBeGreaterThan(0)
+    // In the order they happened, ending with waking after the fight; never the round's own blow-by-blow.
+    expect(outcome.at(-1)).toMatch(/You wake after the fight has ended/)
+    const roundLines = s.log.filter((l) => !outcome.includes(l.text))
+    expect(roundLines.length).toBeGreaterThan(0)
+  })
+
+  it('a won fight keeps its win text', () => {
+    let s = startGame()
+    s = { ...s, dayIndex: 4, progress: { ...s.progress, steps: [], results: [], icons: [false] } }
+    // 3 enemies × (atk, dmg, def): every blow lands hard and every block holds.
+    s = act(s, { type: 'ROLL_ROUND' }, [19, 8, 19, 19, 8, 19, 19, 8, 19])
+    s = act(s, { type: 'CONFIRM' }, [1])
+    expect(s.progress.combat).toMatchObject({ done: true, won: true })
+    expect(s.progress.combat!.outcome!.length).toBeGreaterThan(0)
+  })
 })
 
 describe('party', () => {

@@ -218,6 +218,19 @@ describe('ship upkeep', () => {
     expect(reduce(f, { type: 'REPAIR', compartment: 'helm' })).toBe(f)
     expect(canAdvance(f)).toBe(false)
   })
+
+  it('a finished ship battle keeps its aftermath for the page to show', () => {
+    let f = { ...newGame(), dayIndex: 5, ship: { ...newShip(), parts: 3 } }
+    f = { ...f, progress: { ...f.progress, steps: [0], results: ['x'] } }
+    for (let guard = 0; guard < 20 && !f.progress.dogfight?.done; guard++) {
+      f = reduce(f, { type: 'ROLL_VOLLEY' })
+      f = reduce(f, { type: 'CONFIRM' })
+    }
+    const fight = f.progress.dogfight!
+    expect(fight.done).toBe(true)
+    expect(fight.outcome!.length).toBeGreaterThan(0)
+    expect(fight.outcome!.every((line) => f.log.some((l) => l.text === line))).toBe(true)
+  })
 })
 
 describe('full playthrough', () => {

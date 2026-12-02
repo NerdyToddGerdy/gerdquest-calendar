@@ -94,6 +94,8 @@ export function stepVehicle(s: Draft, day: Day, action: { type: string }, rng: R
       s.ship = res.ship
       s.progress.dogfight = res.fight
       res.lines.forEach((l) => h.log(s, l))
+      // Everything logged from here on is the fight's aftermath, kept on the fight once it ends.
+      const volleyEnd = s.log[0]
       if (res.heroDamage > 0) s.hero = damage(s.hero, res.heroDamage)
       const died = s.hero.hp <= 0
       h.checkDeath(s, rng)
@@ -104,6 +106,10 @@ export function stepVehicle(s: Draft, day: Day, action: { type: string }, rng: R
       if (s.progress.dogfight.done && !died) {
         h.log(s, s.progress.dogfight.won ? df.winText : df.loseText)
         h.applyEffects(s, s.progress.dogfight.won ? df.win : df.lose, rng)
+      }
+      if (s.progress.dogfight.done) {
+        const at = s.log.indexOf(volleyEnd)
+        s.progress.dogfight = { ...s.progress.dogfight, outcome: s.log.slice(0, at < 0 ? s.log.length : at).map((e) => e.text).reverse() }
       }
       return true
     }
