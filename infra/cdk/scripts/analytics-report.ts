@@ -7,6 +7,7 @@
 //   npm run analytics -- --days 30 --stage prod
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
 import { DynamoDBDocumentClient, QueryCommand } from '@aws-sdk/lib-dynamodb';
+import { formatHeroRows, heroRows, type Roster } from './hero-report.js';
 
 const arg = (name: string, fallback: string) => {
   const i = process.argv.indexOf(`--${name}`);
@@ -57,3 +58,11 @@ for (const c of perDay.values()) for (const [k, n] of c) total.set(k, (total.get
 console.log('\nTotals by counter:');
 for (const [k, n] of [...total].sort(([a], [b]) => a.localeCompare(b))) console.log(`  ${k.replace(/#/g, ' / ')}: ${n}`);
 if (!total.size) console.log('  (nothing counted yet)');
+
+// Heroes (#123): every hero of every bundled campaign, including ones never picked.
+// The roster comes from the engine's catalog, read from source (the CDK package has no build link to it).
+const enginePath = '../../../packages/engine/src/content/bundled.ts';
+const { BUNDLED_CATALOG } = (await import(enginePath)) as { BUNDLED_CATALOG: { id: string; heroIds?: string[] }[] };
+const roster: Roster[] = BUNDLED_CATALOG.filter((c) => c.heroIds?.length).map((c) => ({ campaign: c.id, heroes: c.heroIds! }));
+console.log("\nHeroes (picks over these days, and each hero's share of its campaign's picks):");
+console.log(formatHeroRows(heroRows(total, roster)).join('\n'));

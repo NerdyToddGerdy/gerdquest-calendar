@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { makeHandler, type CounterStore } from '../lib/services/analytics/handlers/events.js';
+import { formatHeroRows, heroRows } from '../scripts/hero-report.js';
 import { byType, synth } from './helpers.js';
 
 const analytics = (stage = 'dev') => synth({ stage }).find((s) => s.stack.endsWith('-analytics'))!;
@@ -64,6 +65,8 @@ describe('events handler', () => {
     [{ event: 'page_completed', campaign: 'verdant', week: 3 }, 'page_completed#verdant#w03'],
     [{ event: 'days_played', days: 7 }, 'days_played#007'],
     [{ event: 'signed_in' }, 'signed_in#-'],
+    [{ event: 'hero_chosen', campaign: 'verdant', hero: 'va_brannoc', how: 'start' }, 'hero_chosen#verdant#start#va_brannoc'],
+    [{ event: 'hero_chosen', campaign: 'brightwatch', hero: 'bw-hask', how: 'carry_on' }, 'hero_chosen#brightwatch#carry_on#bw-hask'],
   ])('counts %j', async (body, sk) => {
     const r = await run(body);
     expect(r.status).toBe(204);
@@ -75,6 +78,9 @@ describe('events handler', () => {
     ['reserved event', { event: 'purchase_completed' }],
     ['extra field (personal data)', { event: 'visit', email: 'a@b.c' }],
     ['note text in a dimension', { event: 'campaign_started', campaign: 'Dear diary, my name is X' }],
+    ['hero name instead of id', { event: 'hero_chosen', campaign: 'verdant', hero: 'Brannoc the Bold', how: 'start' }],
+    ['hero choice with an unknown how', { event: 'hero_chosen', campaign: 'verdant', hero: 'va_brannoc', how: 'preview' }],
+    ['hero choice with a player name', { event: 'hero_chosen', campaign: 'verdant', hero: 'va_brannoc', how: 'start', name: 'Bo' }],
     ['unlisted milestone', { event: 'days_played', days: 8 }],
     ['week out of range', { event: 'page_completed', campaign: 'verdant', week: 500 }],
     ['not JSON', 'nope'],
@@ -94,5 +100,30 @@ describe('events handler', () => {
   it('reads base64 bodies', async () => {
     const r = await run(Buffer.from('{"event":"visit"}').toString('base64'), { isBase64Encoded: true });
     expect(r.status).toBe(204);
+  });
+});
+
+describe('hero report', () => {
+  const total = new Map([
+    ['hero_chosen#verdant#start#a', 3],
+    ['hero_chosen#verdant#carry_on#a', 1],
+    ['hero_chosen#verdant#start#b', 4],
+    ['visit#-', 99],
+  ]);
+  it('lists every roster hero, including ones picked 0 times, with shares', () => {
+    const rows = heroRows(total, [
+      { campaign: 'verdant', heroes: ['a', 'b', 'c'] },
+      { campaign: 'emberroad', heroes: ['x'] },
+    ]);
+    expect(rows.filter((r) => r.campaign === 'verdant').map((r) => [r.hero, r.start, r.carryOn, r.share])).toEqual([
+      ['a', 3, 1, 0.5],
+      ['b', 4, 0, 0.5],
+      ['c', 0, 0, 0],
+    ]);
+    expect(rows.find((r) => r.hero === 'x')).toMatchObject({ start: 0, carryOn: 0, share: 0 });
+    expect(formatHeroRows(rows).join('\n')).toMatch(/c\s+start\s+0\s+carry on\s+0\s+0%/);
+  });
+  it('still shows a counted hero missing from the roster', () => {
+    expect(heroRows(total, []).map((r) => r.hero)).toEqual(['a', 'b']);
   });
 });
