@@ -183,6 +183,7 @@ export function DayView({ state, day, dispatch, today, onNext, nextHint }: Props
         <ConfirmHero
           heroId={handoff.heroId}
           replacesId={state.hero?.defId}
+          count={{ campaign: state.campaignId, how: 'carry_on' }}
           onCancel={() => setHandoff(null)}
           onConfirm={() => {
             dispatch({ type: 'CHOOSE', step: handoff.step, option: handoff.option })

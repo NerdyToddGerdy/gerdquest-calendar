@@ -9,6 +9,10 @@ import { z } from 'zod'
 // nodenext resolution needs file extensions the game's bundler build rejects).
 const campaignIdSchema = z.string().regex(/^[a-z0-9][a-z0-9-]{0,63}$/)
 
+// A hero's content id (for example "wren" or "va_brannoc"), never the name a
+// player sees. Same idea as a campaign id, plus underscores.
+const heroIdSchema = z.string().regex(/^[a-z0-9][a-z0-9_-]{0,63}$/)
+
 /** Largest request body the server reads. A real event is under 100 bytes. */
 export const MAX_EVENT_BYTES = 512
 
@@ -29,6 +33,8 @@ export const analyticsEventSchema = z.discriminatedUnion('event', [
     days: z.union([z.literal(3), z.literal(7), z.literal(14), z.literal(30), z.literal(60), z.literal(100)]),
   }),
   z.strictObject({ event: z.literal('signed_in') }),
+  /** A hero locked in at the confirm step: `start` of a campaign, or `carry_on` when the story hands over to another hero. */
+  z.strictObject({ event: z.literal('hero_chosen'), campaign: campaignIdSchema, hero: heroIdSchema, how: z.enum(['start', 'carry_on']) }),
 ])
 
 export type AnalyticsEvent = z.infer<typeof analyticsEventSchema>
@@ -45,6 +51,8 @@ export function counterKey(e: AnalyticsEvent): string {
   switch (e.event) {
     case 'campaign_started':
       return `${e.event}#${e.campaign}`
+    case 'hero_chosen':
+      return `${e.event}#${e.campaign}#${e.how}#${e.hero}`
     case 'page_completed':
       return `${e.event}#${e.campaign}#w${String(e.week).padStart(2, '0')}`
     case 'days_played':

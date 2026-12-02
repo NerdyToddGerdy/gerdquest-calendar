@@ -1,4 +1,5 @@
 import { heroDef } from '@questender/engine/content'
+import { track } from '../analytics'
 import { Modal } from './Modal'
 import { Portrait } from './Portrait'
 
@@ -8,12 +9,14 @@ interface Props {
   heroId: string
   /** For a mid-story hand-off: the hero being replaced. */
   replacesId?: string
+  /** Counted anonymously (campaign, hero id and how) once, when the player confirms; never on cancel. */
+  count?: { campaign: string; how: 'start' | 'carry_on' }
   onConfirm: () => void
   onCancel: () => void
 }
 
 /** "Are you sure?" before a hero is locked in. Nothing is set until the confirm button is pressed. */
-export function ConfirmHero({ heroId, replacesId, onConfirm, onCancel }: Props) {
+export function ConfirmHero({ heroId, replacesId, count, onConfirm, onCancel }: Props) {
   const h = heroDef(heroId)
   const first = h.name.split(' ')[0]
   return (
@@ -34,7 +37,11 @@ export function ConfirmHero({ heroId, replacesId, onConfirm, onCancel }: Props) 
             : 'You’ll play this hero for the whole run.'}
         </p>
         <div className="hero-modal-bar confirm-hero-actions">
-          <button className="primary" data-autofocus onClick={onConfirm}>
+          <button className="primary" data-autofocus onClick={() => {
+              if (count) track({ event: 'hero_chosen', campaign: count.campaign, hero: heroId, how: count.how })
+              onConfirm()
+            }}
+          >
             Yes, play as {first}
           </button>
           <button onClick={onCancel}>Go back</button>

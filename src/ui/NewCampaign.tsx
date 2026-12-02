@@ -243,6 +243,8 @@ export function NewCampaign({ today, onStart, onCancel }: Props) {
       {confirming && camp && (
         <ConfirmHero
           heroId={confirming.heroId ?? camp.startHero!}
+          // A fixed start hero is not a choice, so only a picked hero is counted.
+          count={confirming.heroId ? { campaign: campaignId, how: 'start' } : undefined}
           onCancel={() => setConfirming(null)}
           onConfirm={() => onStart(campaignId, startDate, confirming.heroId)}
         />
