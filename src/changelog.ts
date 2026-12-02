@@ -14,11 +14,29 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
-    version: '0.25.3',
+    version: '0.27.1',
     date: '2026-12-02',
     title: 'Achievements for the campaigns you’re playing',
     changes: [
       'The Shelf now only lists a campaign’s own achievements while that campaign is on your desk. Achievements you’ve already earned always stay.',
+    ],
+  },
+  {
+    version: '0.27.0',
+    date: '2026-12-02',
+    title: 'A practice week',
+    changes: [
+      'New: A Week at the Desk, a short tutorial with one of every kind of page. It starts a week back, so you can play it all in one sitting. A fresh desk offers it, and it has its own spot at the top of New campaign.',
+      'It ends with a Congratulations page that leads to choosing your first campaign. It never takes a desk space.',
+      'New campaign now has a Back to desk button at the top.',
+    ],
+  },
+  {
+    version: '0.26.0',
+    date: '2026-12-02',
+    title: 'Browse your bookshelf',
+    changes: [
+      'The Bookshelf shows one book’s cover, the rest as spines with a % of how far each run got. Browse with the arrows.',
     ],
   },
   {

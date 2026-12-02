@@ -166,7 +166,7 @@ const SHARED: AchievementDef[] = [
     name: 'Every road',
     hint: 'Finish every campaign in the catalog.',
     text: 'Every road on the map has been walked to its end.',
-    check: (c) => { const all = listCatalog().map((e) => e.id); return all.length > 0 && all.every((id) => campaignsFinished(c).includes(id)) },
+    check: (c) => { const all = listCatalog().filter((e) => !e.tutorial).map((e) => e.id); return all.length > 0 && all.every((id) => campaignsFinished(c).includes(id)) },
   },
   { id: 'many-hands', name: 'Many hands', hint: `Play as ${MANY_HANDS} different heroes.`, text: 'Ten different heroes have taken their turn at your desk.', check: (c) => heroesPlayed(c.progress) >= MANY_HANDS },
   { id: 'full-circle', name: 'Full circle', hint: 'Start a new run of a campaign you have already finished.', text: 'You finished it once and turned back to the first page anyway.', check: startedAgainAfterFinishing },
@@ -232,9 +232,17 @@ export function finishAchievements(): AchievementDef[] {
   })
 }
 
+const isTutorial = (id: string) => !!listCatalog().find((e) => e.id === id)?.tutorial
+
+/** The context without the tutorial (#149): its run and campaign id never count toward "real" campaign achievements. */
+function withoutTutorial(c: AchievementContext): AchievementContext {
+  const real = (ids?: string[]) => ids?.filter((id) => !isTutorial(id))
+  return { ...c, states: c.states.filter((s) => !isTutorial(s.campaignId)), progress: { ...c.progress, started: real(c.progress.started), finished: real(c.progress.finished) } }
+}
+
 /** Every achievement on the shelf, in shelf order. */
 export function allAchievements(): AchievementDef[] {
-  return [...SHARED, ...finishAchievements()]
+  return [...SHARED, ...finishAchievements()].map((a) => ({ ...a, check: (c: AchievementContext) => a.check(withoutTutorial(c)) }))
 }
 
 /**

@@ -1,12 +1,12 @@
-import { useEffect, useState, type CSSProperties } from 'react'
-import { addDays, formatLong, formatShort, formatSpan, parseISO, type ISODate } from '@questender/engine/calendar'
+import { useState, type CSSProperties } from 'react'
+import { formatLong, formatShort, formatSpan, parseISO, type ISODate } from '@questender/engine/calendar'
 import { campaign, eventsToStart } from '@questender/engine/campaign'
 import { canGoForward, deskSpanEnd, earliestDate, pagesOwed, prevDeskDate, startingDate, tabView, type TabView } from '@questender/engine/desk'
 import { canAdvance, currentDay, type Action } from '@questender/engine/state'
 import type { GameState, ShelvedWhy } from '@questender/engine/types'
-import { hasClosingCard, movesOn, SHELF_GRACE_DAYS } from '@questender/engine/shelf'
+import { hasClosingCard } from '@questender/engine/shelf'
 import { allPayload, singlePayload } from '../save'
-import { markSeen, seenLatest } from '../changelog'
+import { markSeen, seenLatest } from '../appVersion'
 import { CAL_VIEWS, shortDate, type CalView } from '@questender/engine/calview'
 import type { ThemePref } from '../theme'
 import { campColor } from './colors'
@@ -18,7 +18,7 @@ import { DEFAULT_BORDER } from '@questender/engine/tokens'
 import { Log } from './Log'
 import { revealTab } from './revealTab'
 import { TabStrip } from './TabStrip'
-import { CalendarView, Customize, ExportDialog, Journal, Notes, Settings, Shelf, Tutorial, WhatsNew } from './lazyScreens'
+import { CalendarView, ClosingCard, Customize, ExportDialog, Journal, Notes, Settings, Shelf, Tutorial, WhatsNew } from './lazyScreens'
 import { BackupNotice } from './BackupNotice'
 import type { Progress } from '@questender/engine/progress'
 import { styleAttrs } from './styleAttrs'
@@ -46,6 +46,8 @@ interface Props {
   onForward: () => void
   onDispatch: (id: string, a: Action) => void
   onNew: () => void
+  /** Start the tutorial (offered on a fresh desk). */
+  onTutorial: () => void
   onImport: () => void
   theme: ThemePref
   onTheme: (t: ThemePref) => void
@@ -247,8 +249,16 @@ export function Desk(p: Props) {
               Your desk is clear. Your finished and set-aside campaigns are on the <button className="linkish" onClick={() => setMode('shelf')}>Bookshelf</button>.
             </p>
           )}
-          <button className="primary big" onClick={p.onNew}>
-            {p.books.length > 0 ? 'Start a campaign' : 'Start your first campaign'}
+          {p.books.length === 0 && (
+            <>
+              <p className="muted">New here? A short practice week shows you every kind of page.</p>
+              <button className="primary big" onClick={p.onTutorial}>
+                Play the tutorial
+              </button>
+            </>
+          )}
+          <button className={p.books.length === 0 ? 'big' : 'primary big'} onClick={p.onNew}>
+            {p.books.length > 0 ? 'Start a campaign' : 'Skip to choosing a campaign'}
           </button>
           <button className="linkish" onClick={p.onImport}>
             or import a save code or file
@@ -351,6 +361,7 @@ export function Desk(p: Props) {
             onDate={p.onDate}
             onDelete={() => p.onDelete(active.id)}
             onShelve={(why) => p.onShelve(active.id, why)}
+            onNew={p.onNew}
             onExport={() => exportOne(active.state)}
             onNext={forward ? goForward : undefined}
             nextHint={forwardHint}
@@ -359,7 +370,7 @@ export function Desk(p: Props) {
         </>
       )}
 
-      {p.slots.length > 0 && mode === 'day' && <Tutorial today={p.today} veteran={p.progress.days.length > 10} />}
+      {p.slots.length > 0 && mode === 'day' && !campaign(active.state.campaignId).tutorial && <Tutorial today={p.today} veteran={p.progress.days.length > 10} />}
 
       {import.meta.env.DEV && <DevDate today={p.today} onChanged={p.onTodayChanged} />}
     </div>
@@ -393,6 +404,8 @@ interface PanelProps {
   onDelete: () => void
   /** Put the run on the Bookshelf. */
   onShelve?: (why: ShelvedWhy) => void
+  /** Open the New campaign picker (the tutorial's Congratulations card leads there). */
+  onNew?: () => void
   onExport: () => void
   /** Turn to the next page (undefined when › is unavailable). */
   onNext?: () => void
@@ -403,7 +416,7 @@ interface PanelProps {
 }
 
 /** One campaign's page for the viewed date, plus its hero sheet. */
-export function CampaignPanel({ slot, viewDate, today, dispatch, onDate, onDelete, onShelve, onExport, onNext, nextHint, border = DEFAULT_BORDER }: PanelProps) {
+export function CampaignPanel({ slot, viewDate, today, dispatch, onDate, onDelete, onShelve, onNew, onExport, onNext, nextHint, border = DEFAULT_BORDER }: PanelProps) {
   const [panel, setPanel] = useState<'page' | 'journal' | 'notes'>('page')
   const state = slot.state
   const c = campaign(state.campaignId)
@@ -462,7 +475,7 @@ export function CampaignPanel({ slot, viewDate, today, dispatch, onDate, onDelet
         )}
       </article>
     ) : hasClosingCard(state) ? (
-      <ClosingCard state={state} title={c.title} today={today} dispatch={dispatch} onShelve={onShelve} />
+      <ClosingCard state={state} title={c.title} tutorial={!!c.tutorial} today={today} dispatch={dispatch} onShelve={onShelve} onNew={onNew} />
     ) : (
       <article className="day notice">
         <h2>The end of {c.title}</h2>
@@ -505,32 +518,6 @@ export function CampaignPanel({ slot, viewDate, today, dispatch, onDate, onDelet
         </fieldset>
       </HeroDock>
     </div>
-  )
-}
-
-/**
- * The last page's closing card. Showing it starts the week before the run moves
- * to the Bookshelf by itself, so a run is never moved without being seen first.
- */
-function ClosingCard({ state, title, today, dispatch, onShelve }: { state: GameState; title: string; today: ISODate; dispatch: (a: Action) => void; onShelve?: (why: ShelvedWhy) => void }) {
-  const seen = !!state.closingSeen
-  useEffect(() => {
-    if (!seen) dispatch({ type: 'SEE_CLOSING', date: today })
-  }, [seen, dispatch, today])
-  const moves = movesOn(state) ?? addDays(today, SHELF_GRACE_DAYS)
-  return (
-    <article className="day notice closing-card" aria-labelledby="closing-h">
-      <h2 id="closing-h">Your tale is done</h2>
-      <p className="narrative">
-        {state.hero!.name}’s story in {title} is complete. Look back through the Journal whenever you like.
-      </p>
-      {onShelve && (
-        <button className="primary" onClick={() => onShelve('finished')}>
-          Put it on the shelf
-        </button>
-      )}
-      <p className="muted small">If you leave it, it moves to your Bookshelf by itself on {formatLong(moves)}. Nothing is lost, and you can read it there.</p>
-    </article>
   )
 }
 

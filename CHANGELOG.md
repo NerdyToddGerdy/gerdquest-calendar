@@ -9,13 +9,45 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
-## [0.25.3] — 2026-12-02
+## [0.27.1] — 2026-12-02
 
 ### Fixed
 - **Achievements for campaigns not on the desk** (such as The Stopped Year's) were listed on the Shelf. `AchievementDef`
   has an optional `campaign`, set on every finish achievement and the Verdant, Santa and January ones. The new
   `shownAchievements(activeCampaigns, earned)` keeps desk-wide achievements, a campaign's own while a run of it is on
   the desk (not on the Bookshelf), and anything already earned. The Shelf's "X of Y earned" counts what it shows.
+
+## [0.27.0] — 2026-12-02
+
+### Added
+- **Tutorial campaign (#149), `tutorial`: "A Week at the Desk".** Seven pages, one of each kind of page the engine
+  supports (hero choice, do-it and choose steps, any-order list, a three-band check, loot and pickpocket icons, a shop
+  with a hire, gear, a one-foe fight with a forgiving loss, a rest). It reuses the base heroes (Wren, Isolde, Corin),
+  Fog-mite and items, so it has no content pack. `tests/tutorial-campaign.test.ts` keeps a table of page kinds, so a new kind
+  of page must be added to the tutorial.
+- `tutorial: true` on a catalog entry (and in the pack schema). `defaultStartDate` backdates it by
+  `TUTORIAL_BACKDATE_DAYS` (7), the only campaign allowed to, so every page is open at once.
+- A fresh desk (no runs, empty Bookshelf) offers **Play the tutorial** or **Skip to choosing a campaign**.
+- Its closing card is **Congratulations**: **Choose your first campaign** puts the run on the Bookshelf and opens the
+  New campaign picker.
+
+### Changed
+- The tutorial never counts toward the desk's 5 year-round spaces (`deskFull`), nor toward Wanderer, Well travelled,
+  Every road, Completionist, Full circle or Juggler. The tooltip tour (`Tutorial.tsx`) stays hidden while the
+  tutorial tab is showing. Starts and pages are counted by the existing `campaign_started` / `page_completed` events.
+- **New campaign layout:** the tutorial sits in its own section (`.tutorial-pick`) above a "Campaigns" heading instead
+  of being the last campaign card, and a **‹ Back to desk** button sits at the top (the bottom "Back" now reads "Back to desk").
+
+## [0.26.0] — 2026-12-02
+
+### Changed
+- **Bookshelf is a cover view (#148).** `ui/Bookshelf.tsx` shows the selected book front-on (campaign scene art, title,
+  hero portrait, status, %) with the other books as spines either side (3 each side, 1 under 520px), arrows and
+  left/right keys to browse, no wrap (end arrows disabled), no arrows for a single book, and a slide/turn animation that
+  `prefers-reduced-motion` turns off. Clicking the centre book opens the existing book card.
+- New engine helpers in `engine/bookshelf.ts` (kept out of `shelf.ts` so they stay in the lazy chunk; the play-page budget has no headroom): `bookCompletion` (pages reached / pages the campaign holds, which for a
+  campaign still being written is the pages written so far; finished is 100%, never 0%) and `shelfOrder` (most
+  recently shelved first).
 
 ## [0.25.2] — 2026-12-02
 

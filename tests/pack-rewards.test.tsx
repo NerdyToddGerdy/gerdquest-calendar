@@ -23,7 +23,8 @@ describe('bundled campaigns carry their rewards and looks as data', () => {
     it(`${e.id}: its catalog entry passes the schema and has rewards and a theme`, () => {
       const r = entrySchema.safeParse(JSON.parse(JSON.stringify(e)))
       expect(r.success, r.error?.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('\n')).toBe(true)
-      expect(e.rewards).toBeDefined()
+      // The tutorial (#149) earns nothing of its own: its week is practice.
+      if (!e.tutorial) expect(e.rewards).toBeDefined()
       expect(e.theme).toBeDefined()
     })
   }

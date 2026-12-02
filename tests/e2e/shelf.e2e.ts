@@ -83,3 +83,56 @@ test('starting a campaign grants the hero’s token, which sits top right and is
   await page.reload()
   await expect(page.getByRole('button', { name: /^Your token: Wren Ashvale, plain border/ })).toBeVisible()
 })
+
+test('the Bookshelf shows one cover with spines either side and browses with arrows and keys', async ({ page }) => {
+  await openDesk(page)
+  const titles = ['The Lamp at Brightwatch', 'The Ember Road', 'The Halcyon Debt']
+  for (const t of titles) {
+    await startCampaign(page, t)
+    page.once('dialog', (d) => d.accept())
+    await page.getByRole('button', { name: 'Put it on the shelf' }).click()
+  }
+  await shelfTab(page).click()
+  const group = page.getByRole('group', { name: 'Books on the shelf' })
+  await expect(group).toBeVisible()
+
+  // The centre book shows its cover; the others are spines with percentages.
+  const front = group.locator('.book-front')
+  const spines = group.locator('.book-spine')
+  await expect(front).toHaveAttribute('aria-label', /% complete\./)
+  await expect(spines).toHaveCount(2)
+  await expect(group.locator('.spine-pct').first()).toHaveText(/^\d+%$/)
+  const titleOf = async (label: string | null) => titles.find((t) => (label ?? '').startsWith(t))!
+  // All three were shelved on the same pinned day, so read the order off the page: centre first, spines after.
+  const first = await titleOf(await front.getAttribute('aria-label'))
+  const second = await titleOf(await spines.nth(0).getAttribute('aria-label'))
+  const third = await titleOf(await spines.nth(1).getAttribute('aria-label'))
+  expect(new Set([first, second, third]).size).toBe(3)
+  const centred = (t: string) => expect(front).toHaveAttribute('aria-label', new RegExp(`^${t} `))
+
+  // At the first book there is no previous; the next book slides to the centre.
+  const prev = group.getByRole('button', { name: 'Previous book' })
+  const next = group.getByRole('button', { name: 'Next book' })
+  await expect(prev).toBeDisabled()
+  await next.click()
+  await centred(second)
+  await expect(prev).toBeEnabled()
+
+  // Arrow keys move too, and stop at the ends (no wrapping).
+  await next.focus()
+  await page.keyboard.press('ArrowRight')
+  await centred(third)
+  await expect(next).toBeDisabled()
+  await page.keyboard.press('ArrowRight')
+  await centred(third)
+  await page.keyboard.press('ArrowLeft')
+  await centred(second)
+  await expect(group.getByRole('status')).toContainText('Book 2 of 3')
+
+  // A spine brings its book to the centre; the centre book opens the book card.
+  await group.getByRole('button', { name: new RegExp(`^${first} .*Bring this book to the centre`) }).click()
+  await centred(first)
+  await front.click()
+  await expect(page.getByRole('dialog', { name: new RegExp(first) })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Read the journal' })).toBeVisible()
+})

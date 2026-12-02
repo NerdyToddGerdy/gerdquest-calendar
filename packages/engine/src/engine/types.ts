@@ -433,6 +433,13 @@ export interface CampaignEntry {
    */
   season?: CampaignSeason
   /**
+   * The tutorial (#149): a short campaign that always starts TUTORIAL_BACKDATE_DAYS
+   * in the past, so every page is open at once. The one campaign allowed to
+   * backdate. It never counts toward the desk's limits or the achievements that
+   * count campaigns, and a fresh desk offers it first.
+   */
+  tutorial?: boolean
+  /**
    * Optional explicit content version. Bump it when pages are edited in a way
    * that changes what saved journal references resolve to; it is combined with
    * the automatic content hash (see engine/packVersion.ts).

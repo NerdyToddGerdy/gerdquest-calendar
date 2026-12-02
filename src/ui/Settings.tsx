@@ -1,7 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { persistenceMessage } from '../backup'
 import { isPersisted, requestPersistence } from '../deviceStorage'
-import { APP_VERSION } from '../changelog'
+import { APP_VERSION } from '../appVersion'
 import { AccountSection } from './AccountSection'
 import { Panel } from './Modal'
 import { TUTORIAL_DAYS, readTutorial, restartTutorial, skipTutorial, subscribeTutorial } from './tutorialPrefs'
