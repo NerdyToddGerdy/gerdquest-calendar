@@ -9,6 +9,14 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.25.2] — 2026-12-02
+
+### Fixed
+- **Backend deploys on every merge.** Each PR's version bump edits `infra/cdk/package-lock.json` and
+  `packages/api-types/package.json`, which matched `deploy-dev.yml`'s paths, so every merge deployed dev and asked for
+  a prod approval (since 0.24.2). Both files are now excluded from the trigger. A real dependency change still deploys,
+  because it also edits `infra/cdk/package.json`. A lockfile-only update needs a hand-run deploy.
+
 ## [0.25.1] — 2026-12-01
 
 ### Changed

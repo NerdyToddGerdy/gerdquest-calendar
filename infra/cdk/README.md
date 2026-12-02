@@ -95,7 +95,8 @@ public values from `.env.production`.
 
 Deploys run from GitHub, never with stored keys:
 `.github/workflows/deploy-dev.yml` runs after a merge to `main` that touches
-`infra/cdk/` or `packages/api-types/` (or by hand from the Actions tab). It
+`infra/cdk/` or `packages/api-types/` (or by hand from the Actions tab). A version
+bump alone (`infra/cdk/package-lock.json`, `packages/api-types/package.json`) doesn't count. It
 tests, then (with no approval step: merging the PR is the approval) assumes `gerdquest-dev-github-deploy` through GitHub OIDC (one-hour
 credentials) and runs `cdk deploy --all`.
 
