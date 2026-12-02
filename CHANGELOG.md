@@ -9,6 +9,18 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.23.0] — 2026-12-01
+
+### Changed
+- **Season window** (#126): a seasonal campaign can be started from day 1 of its month until `SEASON_GRACE_DAYS` (7)
+  after its last page (`seasonWindow` in `engine/campaign.ts`), not just during its month. Windows that run into the
+  next year (December's) count from last year's start, so `defaultStartDate` on January 1 is last December 1.
+  `isInSeason`, `seasonStart`, `seasonDaysLeft`, `eventsToStart` and the start-date options use the window. Saving
+  Santa is open until January 1.
+
+### Fixed
+- Vitest no longer collects tests from agent worktrees under `.claude/`.
+
 ## [0.22.0] — 2026-11-30
 
 ### Added

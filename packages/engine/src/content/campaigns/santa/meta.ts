@@ -1,9 +1,9 @@
 import type { CampaignEntry } from '../../../engine/types'
 
 /**
- * Catalog entry for the December advent campaign. Seasonal: it can only be
- * started in December, always begins on December 1 of the current year, and
- * comes back every year (see `season` in engine/types.ts).
+ * Catalog entry for the December advent campaign. Seasonal: it can be started
+ * from December 1 until a week after Christmas morning, always begins on
+ * December 1, and comes back every year (see `season` in engine/types.ts).
  */
 export const SANTA_ENTRY: CampaignEntry = {
   id: 'santa',

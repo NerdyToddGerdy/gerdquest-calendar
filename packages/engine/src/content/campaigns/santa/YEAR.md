@@ -1,8 +1,9 @@
 # Saving Santa — the December advent campaign
 
 A short **seasonal** campaign: 25 pages, one "door" a day from December 1 to
-Christmas morning. It can only be started in December, every run begins on
-December 1 of the current year, and it comes back every year (each December
+Christmas morning. It can be started from December 1 until January 1 (a week after the last
+door, see `SEASON_GRACE_DAYS`), every run begins on December 1, and it comes
+back every year (each December
 is a new run; earlier runs stay on the desk and stay playable). The engine
 side is `season` on the catalog entry (`engine/types.ts`) and the seasonal
 helpers in `engine/campaign.ts`.

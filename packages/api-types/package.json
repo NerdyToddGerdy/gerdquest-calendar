@@ -1,6 +1,6 @@
 {
   "name": "@gerdquest/api-types",
-  "version": "0.22.0",
+  "version": "0.23.0",
   "private": true,
   "type": "module",
   "description": "Request and response shapes for the GerdQuest backend APIs (zod), shared by the game and the Lambdas. No runtime dependencies besides zod.",
