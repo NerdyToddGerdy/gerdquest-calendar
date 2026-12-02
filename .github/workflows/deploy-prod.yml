@@ -1,7 +1,9 @@
 name: Deploy prod backend
 
-# Deploys the CDK stacks to the prod stage. Only by hand (Actions → Deploy
-# prod backend → Run workflow), after the same change has been tried on dev.
+# Deploys the CDK stacks to the prod stage. Starts on its own when a merge's
+# dev deploy (deploy-dev.yml, from a push to main) succeeds, deploying that
+# same commit; or by hand (Actions → Deploy prod backend → Run workflow).
+# Either way it waits for the owner's approval, so check dev first.
 #
 # Same keyless setup as deploy-dev.yml: a short-lived GitHub OIDC token is
 # traded for the gerdquest-prod-github-deploy role, which trusts only jobs in
@@ -9,6 +11,10 @@ name: Deploy prod backend
 # deploy, after the owner approves.
 
 on:
+  workflow_run:
+    workflows: [Deploy dev backend]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -18,8 +24,17 @@ concurrency:
   group: deploy-prod
   cancel-in-progress: false
 
+env:
+  # The commit dev just deployed, so prod gets exactly what was tried there.
+  DEPLOY_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+
 jobs:
   check:
+    # Chained only after a successful dev deploy of a merge, not after a failed
+    # one or a hand-run dev deploy (run prod by hand for those).
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
     services:
       dynamodb:
@@ -33,6 +48,8 @@ jobs:
         working-directory: infra/cdk
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.DEPLOY_SHA }}
       - uses: actions/setup-node@v7
         with:
           node-version: 22
@@ -61,6 +78,8 @@ jobs:
         working-directory: infra/cdk
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.DEPLOY_SHA }}
       - uses: actions/setup-node@v7
         with:
           node-version: 22

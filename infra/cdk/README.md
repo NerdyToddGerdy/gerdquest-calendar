@@ -56,7 +56,7 @@ so tearing dev down returns it to $0.
 
 ### Turning analytics on
 
-1. Deploy the stack: dev deploys on its own after merge (owner approval); for prod run *Deploy prod backend*.
+1. Deploy the stack: dev deploys on its own after merge, then *Deploy prod backend* starts and waits for the owner's approval.
 2. Read the URL: `aws ssm get-parameter --name /gerdquest/prod/analytics/api-url --profile gerdquest-dev` (also in the deploy output of the stack's SSM parameter).
 3. Set `VITE_ANALYTICS_URL=<that URL>` in `.env.production` in a follow-up PR. Until then the game sends nothing. Dev builds never send, so there is nothing to set in `.env.development`.
 4. Read the counts: `npm run analytics -- --days 30 --stage prod` from the repo root (needs `npm ci` in `infra/cdk` and an SSO login for `gerdquest-dev`). It only reads; there is no public dashboard.
@@ -96,24 +96,26 @@ public values from `.env.production`.
 Deploys run from GitHub, never with stored keys:
 `.github/workflows/deploy-dev.yml` runs after a merge to `main` that touches
 `infra/cdk/` or `packages/api-types/` (or by hand from the Actions tab). It
-tests, then waits in the `dev` environment for the owner's approval, then
-assumes `gerdquest-dev-github-deploy` through GitHub OIDC (one-hour
+tests, then (with no approval step: merging the PR is the approval) assumes `gerdquest-dev-github-deploy` through GitHub OIDC (one-hour
 credentials) and runs `cdk deploy --all`.
 
 The `dev` GitHub environment holds:
-- deployment branches: `main` only; required reviewer: the owner;
+- deployment branches: `main` only; no required reviewer;
 - variable `AWS_DEPLOY_ROLE_ARN`: the role's ARN (not a secret);
 - variable `GOOGLE_CLIENT_ID` (optional, public): turns on Google sign-in.
 
 The role can only assume the CDK bootstrap roles, but those deploy with the
 bootstrap's CloudFormation execution role, which is an administrator by
-default. So the approval step is what stands between a merged change and the
-account: approve only runs of commits you merged.
+default. So for dev, the PR merge is what stands between a change and the
+account: only the owner merges, only with green CI, and the `main`-only branch
+policy keeps any other branch out.
 
-Prod deploys only by hand: `.github/workflows/deploy-prod.yml` (Actions →
-Deploy prod backend → Run workflow) tests, waits in the `prod` environment for
+Prod: `.github/workflows/deploy-prod.yml` starts on its own when a merge's dev
+deploy succeeds (and deploys that same commit), or by hand (Actions → Deploy
+prod backend → Run workflow). It tests, waits in the `prod` environment for
 the owner's approval, then deploys every `gerdquest-prod-*` stack with the
-`gerdquest-prod-github-deploy` role. Try a change on dev first.
+`gerdquest-prod-github-deploy` role. Check the change on dev before approving;
+reject the run to skip prod.
 
 A local deploy (`npx cdk deploy --all --profile gerdquest-dev`, plus
 `-c stage=prod` for prod) still works, and is needed once per stage to create

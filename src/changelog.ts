@@ -14,6 +14,14 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.24.2',
+    date: '2026-12-01',
+    title: 'Faster server updates',
+    changes: [
+      'Behind the scenes: fixes to the sync server now go live sooner after they are made. Nothing changes in the game.',
+    ],
+  },
+  {
     version: '0.24.1',
     date: '2026-12-01',
     title: 'A New campaign button for every month',

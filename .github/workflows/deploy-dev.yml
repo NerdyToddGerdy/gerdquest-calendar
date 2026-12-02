@@ -1,13 +1,16 @@
 name: Deploy dev backend
 
-# Deploys the CDK stacks to the dev stage after a merge to main that touches
-# the backend, or by hand (Actions → Deploy dev backend → Run workflow).
+# Deploys the CDK stacks to the dev stage on its own after a merge to main that
+# touches the backend, or by hand (Actions → Deploy dev backend → Run
+# workflow). A successful merge deploy then starts Deploy prod backend, which
+# waits for the owner's approval.
 #
 # No AWS key is stored anywhere. The deploy job asks GitHub for a short-lived
 # OIDC token and trades it for the gerdquest-dev-github-deploy role (one hour),
 # which can only drive the CDK bootstrap roles. That role trusts only jobs in
 # this repository's `dev` environment, and the environment only lets `main`
-# deploy, after the owner approves. See infra/cdk/README.md.
+# deploy. Merging the PR is the approval: only the owner merges, and only with
+# green CI. See infra/cdk/README.md.
 
 on:
   push:

@@ -9,6 +9,15 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.24.2] — 2026-12-01
+
+### Changed
+- **Backend deploys kick off on merge.** `deploy-dev.yml` still runs on merges that touch `infra/cdk/` or
+  `packages/api-types/`, now with no approval step (the `dev` environment drops its required reviewer; the PR merge is
+  the approval). When that dev deploy succeeds, `deploy-prod.yml` starts by itself through `workflow_run`, checks out
+  the same commit dev deployed, and waits in the `prod` environment for the owner's approval. Prod can still be run by
+  hand. A failed or hand-run dev deploy doesn't chain to prod.
+
 ## [0.24.1] — 2026-12-01
 
 ### Fixed
