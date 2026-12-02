@@ -5,16 +5,16 @@ test.describe('many campaign tabs', () => {
     test(`six campaigns stay reachable on ${name}`, async ({ page }) => {
       test.setTimeout(90_000)
       await page.setViewportSize(size)
-      await openDesk(page)
+      // In December, so the sixth tab can be Saving Santa: the desk holds 5 year-round
+      // campaigns plus 2 monthly ones (#139), so a sixth year-round run would be refused.
+      await openDesk(page, '2026-12-02')
       for (const c of CAMPAIGNS) await startCampaign(page, c.title)
-      // A sixth run of the first campaign, on a different start date.
-      await page.getByRole('button', { name: 'New campaign' }).click()
-      await page.getByRole('button', { name: new RegExp(`^${CAMPAIGNS[0].title}`) }).click()
-      await page.getByRole('radio').last().check()
-      const begin = page.getByRole('button', { name: 'Begin', exact: true })
-      const choose = page.getByRole('button', { name: /^Choose / }).first()
-      await (await begin.isVisible() ? begin : choose).click()
+      await page.getByRole('button', { name: /^New campaign/ }).click()
+      await page.getByRole('region', { name: /Saving Santa/ }).getByRole('button', { name: 'Play this event' }).click()
+      await page.getByRole('button', { name: /^Choose / }).first().click()
       await page.getByRole('button', { name: /^Yes, play as / }).click()
+      // The first-visit tip can sit over the tab strip on a phone; close the tutorial as a player would.
+      await page.getByRole('dialog', { name: 'Tip: One page a day' }).getByRole('button', { name: 'Skip tutorial' }).click()
 
       const tabs = page.locator('.tabs').getByRole('tab')
       await expect(tabs).toHaveCount(6)
