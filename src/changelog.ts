@@ -14,6 +14,14 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.28.0',
+    date: '2026-12-02',
+    title: 'Open stories',
+    changes: [
+      'On the Shelf, Keepsakes is now Open stories: each campaign on your desk is a small book. Open one to see its keepsakes. Books on the Bookshelf show theirs too.',
+    ],
+  },
+  {
     version: '0.27.1',
     date: '2026-12-02',
     title: 'Achievements for the campaigns you’re playing',

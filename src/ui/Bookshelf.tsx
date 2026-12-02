@@ -10,6 +10,7 @@ import { campaignTheme } from './campaignThemes'
 import { campaignBaseColor } from './colors'
 import type { DeskSlot } from './Desk'
 import { Journal } from './Journal'
+import { KeepsakeList } from './Keepsakes'
 import { Modal } from './Modal'
 import { Portrait } from './Portrait'
 import { Scene } from './Scene'
@@ -166,7 +167,7 @@ export function Bookshelf({ books, desk, progress, today, onTakeDown, onShelve, 
 }
 
 /** The campaign's own scene art, with the run's hero standing in front. Decorative: the text beside it says the same. */
-function Cover({ state }: { state: GameState }) {
+export function Cover({ state }: { state: GameState }) {
   const theme = campaignTheme(state.campaignId)
   return (
     <span className="cover-art" aria-hidden="true">
@@ -233,6 +234,8 @@ function BookCard({ book, desk, progress, today, onClose, onTakeDown, onShelve, 
               </li>
             )}
           </ul>
+          <h3>Keepsakes</h3>
+          <KeepsakeList state={s} />
           {down && full && (
             <div className="field-error" role="alert">
               <p>{full.message}</p>

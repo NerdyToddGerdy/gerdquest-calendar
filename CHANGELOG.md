@@ -9,6 +9,15 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.28.0] — 2026-12-02
+
+### Changed
+- **Shelf: Keepsakes → Open stories.** Each campaign on the desk is a small book (`OpenStories.tsx`, reusing the
+  Bookshelf's `Cover` and `.book-front` styles) showing days played and "✦ n of m keepsakes". Opening one shows
+  that run's keepsakes in a dialog. The keepsake list moved into a shared `KeepsakeList` (`Keepsakes.tsx`), which the
+  Bookshelf's book card now shows too. Shelved runs no longer appear among the open stories. The old
+  `.keepsake-set(s)` styles are removed.
+
 ## [0.27.1] — 2026-12-02
 
 ### Fixed

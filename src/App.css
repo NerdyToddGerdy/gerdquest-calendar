@@ -1358,11 +1358,10 @@ ul.legacy { list-style: none; padding: 0; margin: 0 0 12px; display: grid; gap: 
 .shelf p { margin: 0; }
 .chest { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; }
 .chest select { font: inherit; color: var(--text); background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; }
-.keepsake-sets { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
-.keepsake-set { background: var(--panel); border: 1px solid var(--line); border-top: 3px solid var(--camp, var(--accent)); border-radius: var(--radius); padding: 12px 14px; }
-.keepsake-set header { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 6px; }
-.keepsake-set h4 { font-size: 1.3rem; }
-.keepsake-set ul, ul.achievements { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.story-books { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; }
+.small-book .book-title { font-size: 1rem; }
+.small-book .book-sub { font-size: 0.85rem; }
+.keepsake-list, ul.achievements { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .keepsake, .ach { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; background: var(--inset); }
 .keepsake strong, .ach strong { font-family: var(--display); font-size: 1.15rem; }
 .keepsake p, .ach p { font-size: 0.9rem; margin: 2px 0; }
