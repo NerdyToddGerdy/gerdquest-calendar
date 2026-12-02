@@ -15,9 +15,15 @@ name: Deploy dev backend
 on:
   push:
     branches: [main]
+    # Every PR bumps the version, which touches the two files excluded here;
+    # on their own they are not a backend change. A real dependency change
+    # also edits infra/cdk/package.json, so it still deploys. (A lockfile-only
+    # update, such as `npm audit fix`, needs a hand-run deploy.)
     paths:
       - infra/cdk/**
+      - '!infra/cdk/package-lock.json'
       - packages/api-types/**
+      - '!packages/api-types/package.json'
       - .github/workflows/deploy-dev.yml
   workflow_dispatch:
 

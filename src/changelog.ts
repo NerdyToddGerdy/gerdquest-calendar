@@ -14,6 +14,14 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.25.2',
+    date: '2026-12-02',
+    title: 'Tidier server updates',
+    changes: [
+      'Behind the scenes: the sync server only updates when its own code changes. Nothing changes in the game.',
+    ],
+  },
+  {
     version: '0.25.1',
     date: '2026-12-01',
     title: 'Bonuses at a glance',
