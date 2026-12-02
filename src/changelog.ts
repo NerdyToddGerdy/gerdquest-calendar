@@ -14,6 +14,18 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.24.0',
+    date: '2026-12-01',
+    title: 'The Stopped Year, for January',
+    changes: [
+      'A new event for January: The Stopped Year. At midnight the great clock of Tickwell struck thirteen, and the old year won’t leave. Carry the new year in, one page a day from January 1 to 31.',
+      'Write three resolutions on the first page: be braver, be kinder, be wiser. Each is tested three times, with a harder choice that pays more. Skipping one is never a failure.',
+      'Four new heroes: a chimney sweep, a clockwright, a wassailer and an almanac keeper.',
+      'Earn five keepsakes, Almanac paper, a Midnight edge, Frost-silver dice, two rims and a bell emblem, plus four new achievements.',
+      'It can be started from January 1 until February 7.',
+    ],
+  },
+  {
     version: '0.23.0',
     date: '2026-12-01',
     title: 'A week’s grace for seasonal campaigns',

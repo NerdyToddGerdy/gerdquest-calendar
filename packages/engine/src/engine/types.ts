@@ -245,7 +245,11 @@ export type VerdantScene = (typeof VERDANT_SCENES)[number]
 export const SANTA_SCENES = ['ss_village', 'ss_snowwood', 'ss_workshop', 'ss_cocoa', 'ss_frozenlake', 'ss_belltower', 'ss_aurora', 'ss_palace'] as const
 export type SantaScene = (typeof SANTA_SCENES)[number]
 
-export type Scene = ClassicScene | EmberScene | StarwakeScene | VerdantScene | SantaScene
+/** Backgrounds drawn for The Stopped Year, the January campaign (see src/ui/scenes/newyear.tsx). */
+export const NEWYEAR_SCENES = ['jy_town', 'jy_clockworks', 'jy_orchard', 'jy_moonhills', 'jy_inn', 'jy_hall', 'jy_door', 'jy_dawn'] as const
+export type NewYearScene = (typeof NEWYEAR_SCENES)[number]
+
+export type Scene = ClassicScene | EmberScene | StarwakeScene | VerdantScene | SantaScene | NewYearScene
 
 export interface HiddenIcon {
   kind: 'pickpocket' | 'loot'
@@ -678,8 +682,14 @@ export interface Campaign {
 }
 
 export interface Option {
-  /** Only choosable with this legacy mark; prefix with "!" to require its absence. */
+  /** Only choosable with this legacy mark or story flag; prefix with "!" to require its absence. */
   requires?: string
+  /**
+   * Leave the option out entirely (rather than showing it locked) while
+   * `requires` isn't met. For alternative versions of one choice, where only
+   * one version applies to a run.
+   */
+  hideLocked?: boolean
 }
 
 export interface GameState {
@@ -747,8 +757,8 @@ export interface RimLook {
 }
 
 /** Emblem drawings in the app's shared library (src/ui/Token.tsx). */
-export type EmblemArt = 'lighthouse' | 'waystone' | 'ringed-planet' | 'compass-star' | 'leaf' | 'star-tree'
-export const EMBLEM_ARTS: EmblemArt[] = ['lighthouse', 'waystone', 'ringed-planet', 'compass-star', 'leaf', 'star-tree']
+export type EmblemArt = 'lighthouse' | 'waystone' | 'ringed-planet' | 'compass-star' | 'leaf' | 'star-tree' | 'thirteen-bell'
+export const EMBLEM_ARTS: EmblemArt[] = ['lighthouse', 'waystone', 'ringed-planet', 'compass-star', 'leaf', 'star-tree', 'thirteen-bell']
 
 /**
  * A page look (paper, dice or edge). Bundled campaigns have hand-written CSS

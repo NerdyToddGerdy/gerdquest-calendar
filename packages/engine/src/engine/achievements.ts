@@ -78,6 +78,32 @@ export function adventYears(states: GameState[]): number {
   return new Set(states.filter((s) => s.campaignId === 'santa').map((s) => s.startDate.slice(0, 4))).size
 }
 
+/** Every date from January 1 to 31 of the year this run began in. */
+function januaryDates(s: GameState): ISODate[] {
+  const year = s.startDate.slice(0, 4)
+  return Array.from({ length: 31 }, (_, i) => `${year}-01-${String(i + 1).padStart(2, '0')}`)
+}
+
+/** A finished Stopped Year run whose every page was played on its own day (no catching up). */
+export function everyJanuaryPageOnItsDay(s: GameState, days: ISODate[]): boolean {
+  if (s.campaignId !== 'newyear' || !s.finished) return false
+  const played = new Set(days)
+  return januaryDates(s).every((d) => played.has(d))
+}
+
+/** The flags a Stopped Year run sets when each resolution was kept at all three of its tests (see campaigns/newyear). */
+export const RESOLUTION_KEPT_FLAGS = ['jy_brave_kept', 'jy_kind_kept', 'jy_wise_kept']
+
+/** A Stopped Year run that kept all three resolutions every time. */
+export function keptEveryResolution(s: GameState): boolean {
+  return s.campaignId === 'newyear' && RESOLUTION_KEPT_FLAGS.every((f) => (s.flags ?? []).includes(f))
+}
+
+/** Stopped Year runs begun in at least two different Januarys. */
+export function januaryYears(states: GameState[]): number {
+  return new Set(states.filter((s) => s.campaignId === 'newyear').map((s) => s.startDate.slice(0, 4))).size
+}
+
 /** Achievements that aren't a campaign's own finish (see finishAchievements). */
 const SHARED: AchievementDef[] = [
   { id: 'first-light', name: 'First light', hint: 'Finish a page.', text: 'Your first page is done. The calendar has begun to fill.', check: (c) => c.progress.days.length >= 1 },
@@ -126,6 +152,27 @@ const SHARED: AchievementDef[] = [
     hint: 'Play Saving Santa in two different Decembers.',
     text: 'The doors opened again this year, and so did you.',
     check: (c) => adventYears(c.states) >= 2,
+  },
+  {
+    id: 'jy-every-page',
+    name: 'Every page on its day',
+    hint: 'In The Stopped Year, play each of the 31 pages on its own day.',
+    text: 'Thirty-one mornings, one page each, and the year carried in one day at a time.',
+    check: (c) => anyRun(c, (s) => everyJanuaryPageOnItsDay(s, c.progress.days)),
+  },
+  {
+    id: 'jy-resolutions',
+    name: 'Every resolution kept',
+    hint: 'In The Stopped Year, keep all three of your resolutions every time they’re tested.',
+    text: 'Braver, kinder, wiser: every time it counted. Underlined twice in the almanac.',
+    check: (c) => anyRun(c, keptEveryResolution),
+  },
+  {
+    id: 'jy-back-next-year',
+    name: 'Back next January',
+    hint: 'Play The Stopped Year in two different Januarys.',
+    text: 'Old Tolly struck thirteen again, and again you carried the new year in.',
+    check: (c) => januaryYears(c.states) >= 2,
   },
 ]
 

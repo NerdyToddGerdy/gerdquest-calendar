@@ -136,6 +136,7 @@ const option = z.strictObject({
   result: text.optional(),
   effects,
   requires: z.string().optional(),
+  hideLocked: z.boolean().optional(),
 })
 const step = z.strictObject({ title: text.optional(), options: z.array(option).min(1) })
 const fight = { rounds: int, intro: text, winText: text, loseText: text, win: effects, lose: effects }

@@ -5,6 +5,7 @@ import { EMBER_ART } from './scenes/emberroad'
 import { STARWAKE_ART } from './scenes/starwake'
 import { VERDANT_ART } from './scenes/verdant'
 import { SANTA_ART } from './scenes/santa'
+import { NEWYEAR_ART } from './scenes/newyear'
 import { SceneActor } from './Portrait'
 
 interface Props {
@@ -106,6 +107,7 @@ const SCENES: Record<SceneKind, ReactNode> = {
   ...STARWAKE_ART,
   ...VERDANT_ART,
   ...SANTA_ART,
+  ...NEWYEAR_ART,
   harbor: (
     <>
       <path d="M0 120 L60 105 L110 115 L150 100 L190 118 L400 112 V200 H0 Z" fill="#2c3440" opacity="0.6" />

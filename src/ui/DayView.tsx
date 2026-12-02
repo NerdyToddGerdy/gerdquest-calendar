@@ -6,7 +6,7 @@ import { campaign, isLotteryPage, pageDate, pageEndDate } from '@questender/engi
 import { dayLabel, enemy } from '@questender/engine/content'
 import { rules } from '@questender/engine/ruleset'
 import { nextPageLockedUntil } from '@questender/engine/status'
-import { canAdvance, maxRounds, meetsRequirement, openingFor, recapFor, stepAvailable, stepLocked, stepsDone, type Action } from '@questender/engine/state'
+import { canAdvance, maxRounds, meetsRequirement, openingFor, optionShown, recapFor, stepAvailable, stepLocked, stepsDone, type Action } from '@questender/engine/state'
 import { TRAIT_NAMES } from '@questender/engine/types'
 import type { Day, GameState } from '@questender/engine/types'
 import { HeroPreviewButton } from './HeroPreview'
@@ -122,7 +122,9 @@ export function DayView({ state, day, dispatch, today, onNext, nextHint }: Props
       {day.steps.map((step, si) => {
         const chosen = p.steps[si]
         const available = stepAvailable(state, si)
-        const pickOne = step.options.length > 1
+        // Options hidden for this run (alternative versions of one choice) aren't counted or lettered.
+        const shownIdx = step.options.flatMap((o, i) => (optionShown(state, o) ? [i] : []))
+        const pickOne = shownIdx.length > 1
         return (
           <section key={si} className={`step ${pickOne && chosen !== null ? 'picked' : ''} ${chosen !== null ? 'done' : ''} ${stepLocked(state, si) && chosen === null ? 'locked' : ''}`}>
             {step.title && <h3>{step.title}</h3>}
@@ -132,6 +134,7 @@ export function DayView({ state, day, dispatch, today, onNext, nextHint }: Props
                 const isChosen = chosen === oi
                 const isRolling = pend?.type === 'check' && pend.step === si && pend.option === oi
                 if (chosen !== null && !isChosen) return null
+                if (!optionShown(state, opt)) return null
                 const locked = !meetsRequirement(state, opt.requires)
                 return (
                   <div key={oi} className={`option ${isChosen ? 'chosen' : ''} ${locked ? 'legacy-locked' : ''}`}>
@@ -144,7 +147,7 @@ export function DayView({ state, day, dispatch, today, onNext, nextHint }: Props
                         else dispatch({ type: 'CHOOSE', step: si, option: oi })
                       }}
                     >
-                      <span>{pickOne && !/^[A-Z]\)/.test(opt.label) ? `${letters[oi]}) ` : ''}{opt.label}</span>
+                      <span>{pickOne && !/^[A-Z]\)/.test(opt.label) ? `${letters[shownIdx.indexOf(oi)]}) ` : ''}{opt.label}</span>
                       {opt.check && (
                         <span className="check">
                           d20 + {TRAIT_NAMES[opt.check.trait]}

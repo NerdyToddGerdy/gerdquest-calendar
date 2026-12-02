@@ -142,8 +142,10 @@ describe('Saving Santa: December, plus a week after Christmas, every year', () =
     expect(eventsToStart('2026-12-01', []).map((c) => c.id)).toEqual(['santa'])
     const thisYear = [{ campaignId: 'santa', startDate: '2026-12-01' }]
     expect(eventsToStart('2026-12-01', thisYear)).toEqual([])
-    expect(eventsToStart('2027-01-01', thisYear)).toEqual([])
-    expect(eventsToStart('2027-01-01', []).map((c) => c.id)).toEqual(['santa'])
+    // January 1 also opens the January campaign; Santa is what matters here.
+    const santaOn = (d: string, runs: typeof thisYear) => eventsToStart(d, runs).filter((c) => c.id === 'santa').map((c) => c.id)
+    expect(santaOn('2027-01-01', thisYear)).toEqual([])
+    expect(santaOn('2027-01-01', [])).toEqual(['santa'])
     expect(eventsToStart('2027-12-01', thisYear).map((c) => c.id)).toEqual(['santa'])
     expect(eventsToStart('2026-12-01', [{ campaignId: 'brightwatch', startDate: '2026-12-01' }]).map((c) => c.id)).toEqual(['santa'])
   })

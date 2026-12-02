@@ -8,5 +8,6 @@ import { halcyon } from './campaigns/halcyon'
 import { starwake } from './campaigns/starwake'
 import { verdant } from './campaigns/verdant'
 import { santa } from './campaigns/santa'
+import { newyear } from './campaigns/newyear'
 
-export const ALL_PACKS: Campaign[] = [brightwatch, emberRoad, halcyon, starwake, verdant, santa]
+export const ALL_PACKS: Campaign[] = [brightwatch, emberRoad, halcyon, starwake, verdant, santa, newyear]

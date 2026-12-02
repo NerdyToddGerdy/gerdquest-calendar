@@ -741,3 +741,14 @@ Months 1–11 are byte-identical to the baseline (same seeds, same rows). The Ho
 | Snow Wyrm: fights lost | 9.5% | 18.5% |
 
 A deliberately gentle target for a short holiday story: the final fight is a real threat, almost nothing else kills. Every run reaches level 3 and finishes. Marigold (the healer) had no deaths in 50 runs; Nell had the most (0.20 per run).
+
+## The Stopped Year (January, 31 pages)
+
+`SIM_RUNS=200 SIM_CAMPAIGNS=newyear npm run sim`. With Saving Santa's boss numbers, January was far too gentle: 0.5% of runs hit the death table, against Santa's 11%, because it has a fourth rest (page 27) two days before the finale and more healing on the way. Only the last two bosses changed: the Doorwarden of Two Faces gets hits 16 → 17 and damage 5 → 6; the Lingering Year gets toughness 9 → 10, hits 17 → 19 and damage 5 → 8, and fights for 4 rounds instead of 3.
+
+| | Death-table hits (runs with one) | Final boss: deaths / lost | HP % at month end (median) | Currency (median) |
+|---|---|---|---|---|
+| Before | 0.5% | 0.5% / 32% | 100 | 27 |
+| After | 9.5% | 9.5% / 33.5% | 94 | 24 |
+
+All of it lands on the final boss, as with Santa (where the Hush is 10%). Hero spread (deaths per run): Dunstan 0.14, Hesper 0.10, Merry 0.08, Wenna 0.06. Every run reaches level 3.

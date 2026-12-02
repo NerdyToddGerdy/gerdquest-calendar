@@ -71,6 +71,16 @@ function Emblem({ art }: { art: EmblemArt }) {
           <path d="M50 44 L36 60 H44 L32 74 H68 L56 60 H64 Z" />
         </g>
       )
+    case 'thirteen-bell':
+      // A bell with a clock face on it.
+      return (
+        <g {...s}>
+          <path d="M50 22 C38 22 34 34 34 48 C34 58 30 64 26 68 H74 C70 64 66 58 66 48 C66 34 62 22 50 22 Z" />
+          <circle cx="50" cy="46" r="9" />
+          <path d="M50 46 V40 M50 46 L54 48" />
+          <circle cx="50" cy="74" r="4" />
+        </g>
+      )
     default:
       // 'leaf', and the fallback for any other name.
       return (

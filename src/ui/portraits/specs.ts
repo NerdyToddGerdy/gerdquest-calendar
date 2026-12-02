@@ -123,6 +123,18 @@ export const PORTRAITS: Record<string, PortraitSpec> = {
   ss_snowwyrm: beast({ shape: 'serpent', body: '#e6eef5', accent: '#8fc4e8', eye: '#4fa3e8' }),
   ss_hush: beast({ shape: 'ghost', body: '#dfe8f2', accent: '#ffffff', eye: '#bfe6ff', crown: true }),
 
+  // ---------- The Stopped Year: heroes ----------
+  jy_dunstan: fig({ build: 'broad', skin: SKIN.rose, hair: HAIR.black, hairStyle: 'short', outfit: '#3a3a42', trim: '#7a6a5a', prop: 'staff', head: 'hat', headColor: '#1e1e24' }),
+  jy_hesper: fig({ build: 'slim', skin: SKIN.tan, hair: HAIR.brown, hairStyle: 'bun', outfit: '#8a5a2a', trim: '#c8a24a', prop: 'hammer', head: 'goggles', headColor: '#c8a24a' }),
+  jy_merry: fig({ build: 'robed', skin: SKIN.fair, hair: HAIR.red, hairStyle: 'wild', outfit: '#a83a32', trim: '#4a6a2a', prop: 'cane', cloak: '#5a3a26' }),
+  jy_wenna: fig({ build: 'robed', skin: SKIN.deep, hair: HAIR.grey, hairStyle: 'braid', outfit: '#2a3a7a', trim: '#e0c060', prop: 'book', glow: '#bfd8ff', head: 'hood', headColor: '#1e2a5a' }),
+
+  // ---------- The Stopped Year: bosses ----------
+  jy_watchman: beast({ shape: 'construct', body: '#b8893a', accent: '#5a4220', eye: '#ffd27a' }),
+  jy_wolfmoon: beast({ shape: 'beast', body: '#eef2f8', accent: '#b8c4dc', eye: '#f4f0dc', crown: true }),
+  jy_doorwarden: fig({ build: 'armored', skin: '#8a8a96', hair: '#6a6a76', hairStyle: 'bald', beard: true, outfit: '#5a5a6a', trim: '#3a3a46', prop: 'halberd', scale: 1.15 }),
+  jy_lingering: fig({ build: 'robed', skin: SKIN.fair, hair: HAIR.white, hairStyle: 'bun', outfit: '#6a4a2e', trim: '#c8a24a', prop: 'cane', cloak: '#4a3422', head: 'hat', headColor: '#3a2a1e' }),
+
   // ---------- Verdant Accord: bosses ----------
   va_knucklebark: fig({ build: 'broad', skin: '#6a5a3a', hair: '#4f6a3a', hairStyle: 'wild', beard: true, outfit: '#4a3a26', trim: '#2a2a2a', prop: 'fists', scale: 1.15 }),
   va_sluicemother: beast({ shape: 'serpent', body: '#3a4a3a', accent: '#7a8a5a', eye: '#e8d07a' }),
