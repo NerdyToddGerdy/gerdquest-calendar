@@ -26,6 +26,8 @@ export interface AchievementDef {
   /** Shown once earned. */
   text: string
   check: (c: AchievementContext) => boolean
+  /** The campaign this achievement belongs to, if any. Its card only shows while that campaign is on the desk, or once earned. */
+  campaign?: string
 }
 
 const anyRun = (c: AchievementContext, f: (s: GameState) => boolean) => c.states.some(f)
@@ -145,7 +147,7 @@ const SHARED: AchievementDef[] = [
   { id: 'lottery-fool', name: 'Lottery fool', hint: 'Lose the Sunday lottery five times.', text: 'Five lost tickets. You keep buying them, and that is its own kind of luck.', check: (c) => c.states.reduce((n, s) => n + (s.lotteryLosses ?? 0), 0) >= 5 },
   { id: 'hoarder', name: 'Hoarder', hint: 'Hold 200 of a campaign’s currency at once.', text: 'A purse so heavy it clinks when you breathe.', check: (c) => anyRun(c, (s) => (s.hero?.glint ?? 0) >= 200) },
   { id: 'quiet-stretch', name: 'A quiet stretch', hint: 'Finish seven pages in a row without a fight.', text: 'Seven pages, and not one blade drawn.', check: (c) => anyRun(c, hasQuietStretch) },
-  { id: 'both-roads', name: 'Both roads', hint: 'In the Verdant Accord, see both outcomes of one chapter across different runs.', text: 'You have walked both roads of one chapter now, and know what each costs.', check: (c) => seenBothRoads(c.progress.marks) },
+  { id: 'both-roads', campaign: 'verdant', name: 'Both roads', hint: 'In the Verdant Accord, see both outcomes of one chapter across different runs.', text: 'You have walked both roads of one chapter now, and know what each costs.', check: (c) => seenBothRoads(c.progress.marks) },
   {
     id: 'keepsake-keeper',
     name: 'Keepsake keeper',
@@ -170,6 +172,7 @@ const SHARED: AchievementDef[] = [
   { id: 'full-circle', name: 'Full circle', hint: 'Start a new run of a campaign you have already finished.', text: 'You finished it once and turned back to the first page anyway.', check: startedAgainAfterFinishing },
   {
     id: 'every-door',
+    campaign: 'santa',
     name: 'Every door on its day',
     hint: 'In Saving Santa, open each of the 25 doors on its own day.',
     text: 'Twenty-five mornings in a row, one door each. Not one opened early, not one left for later.',
@@ -177,6 +180,7 @@ const SHARED: AchievementDef[] = [
   },
   {
     id: 'nice-list',
+    campaign: 'santa',
     name: 'On the Nice List',
     hint: `Reach Christmas morning in Saving Santa with ${NICE_LIST_VIRTUE} or more virtue.`,
     text: 'Somewhere in the North, a name has been written down twice, in silver ink, and underlined.',
@@ -184,6 +188,7 @@ const SHARED: AchievementDef[] = [
   },
   {
     id: 'back-next-year',
+    campaign: 'santa',
     name: 'Back next December',
     hint: 'Play Saving Santa in two different Decembers.',
     text: 'The doors opened again this year, and so did you.',
@@ -191,6 +196,7 @@ const SHARED: AchievementDef[] = [
   },
   {
     id: 'jy-every-page',
+    campaign: 'newyear',
     name: 'Every page on its day',
     hint: 'In The Stopped Year, play each of the 31 pages on its own day.',
     text: 'Thirty-one mornings, one page each, and the year carried in one day at a time.',
@@ -198,6 +204,7 @@ const SHARED: AchievementDef[] = [
   },
   {
     id: 'jy-resolutions',
+    campaign: 'newyear',
     name: 'Every resolution kept',
     hint: 'In The Stopped Year, keep all three of your resolutions every time they’re tested.',
     text: 'Braver, kinder, wiser: every time it counted. Underlined twice in the almanac.',
@@ -205,6 +212,7 @@ const SHARED: AchievementDef[] = [
   },
   {
     id: 'jy-back-next-year',
+    campaign: 'newyear',
     name: 'Back next January',
     hint: 'Play The Stopped Year in two different Januarys.',
     text: 'Old Tolly struck thirteen again, and again you carried the new year in.',
@@ -220,13 +228,23 @@ export function finishAchievements(): AchievementDef[] {
   return listCatalog().flatMap((e): AchievementDef[] => {
     if (!e.rewards) return []
     const { name, text } = e.rewards.finish
-    return [{ id: `finish-${e.id}`, name, hint: `Finish ${e.title}.`, text, check: (c) => anyRun(c, (s) => s.campaignId === e.id && s.finished) }]
+    return [{ id: `finish-${e.id}`, campaign: e.id, name, hint: `Finish ${e.title}.`, text, check: (c) => anyRun(c, (s) => s.campaignId === e.id && s.finished) }]
   })
 }
 
 /** Every achievement on the shelf, in shelf order. */
 export function allAchievements(): AchievementDef[] {
   return [...SHARED, ...finishAchievements()]
+}
+
+/**
+ * The achievements to show on the shelf: every desk-wide one, plus a
+ * campaign's own only while a run of it is on the desk (not on the
+ * Bookshelf), or once earned. Others stay hidden, so the shelf never lists
+ * achievements for campaigns you aren't playing.
+ */
+export function shownAchievements(activeCampaigns: readonly string[], earned: ReadonlySet<string>): AchievementDef[] {
+  return allAchievements().filter((a) => !a.campaign || earned.has(a.id) || activeCampaigns.includes(a.campaign))
 }
 
 /** Ids of achievements whose condition holds now and that the record doesn't have yet. */

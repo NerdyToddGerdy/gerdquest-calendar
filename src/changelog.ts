@@ -14,6 +14,14 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.25.3',
+    date: '2026-12-02',
+    title: 'Achievements for the campaigns you’re playing',
+    changes: [
+      'The Shelf now only lists a campaign’s own achievements while that campaign is on your desk. Achievements you’ve already earned always stay.',
+    ],
+  },
+  {
     version: '0.25.2',
     date: '2026-12-02',
     title: 'Tidier server updates',
