@@ -20,6 +20,7 @@ import {
   SHELF_GRACE_DAYS,
   shelfDue,
 } from '@questender/engine/shelf'
+import { bookCompletion, shelfOrder } from '@questender/engine/bookshelf'
 import type { GameState } from '@questender/engine/types'
 import { emptyProgress } from '@questender/engine/progress'
 import { bundleSaves, normalizeState, parseSaves } from '../src/save'
@@ -215,6 +216,33 @@ describe('saves carry the shelved flag', () => {
   })
 })
 
+describe('completion percentage', () => {
+  const book = (s: GameState, on = '2026-12-02') => reduce(s, { type: 'SHELVE', why: 'setAside', date: on })
+
+  it('is the page reached out of the campaign’s pages: 14 of 25 reads 56%', () => {
+    const b = book({ ...santa(), dayIndex: 13 })
+    expect(bookCompletion(b, '2026-12-03')).toEqual({ page: 14, pages: 25, percent: 56 })
+  })
+
+  it('a finished run is 100%, and a run is never 0%', () => {
+    expect(bookCompletion(finished(santa()), '2026-12-03').percent).toBe(100)
+    expect(bookCompletion(book(santa()), '2026-12-03').percent).toBe(4)
+  })
+
+  it('a campaign still being written counts the pages written so far', () => {
+    const v = book({ ...start('verdant', '2026-06-01'), dayIndex: 4 })
+    const pages = campaign('verdant').pages.length
+    expect(bookCompletion(v, '2026-12-03')).toEqual({ page: 5, pages, percent: Math.round((5 / pages) * 100) })
+  })
+
+  it('orders books most recently shelved first', () => {
+    const a = { id: 'a', state: book(yearRound('2026-01-05'), '2026-11-01') }
+    const b = { id: 'b', state: book(yearRound('2026-01-12'), '2026-12-01') }
+    const c = { id: 'c', state: book(yearRound('2026-01-19'), '2026-11-01') }
+    expect(shelfOrder([a, b, c]).map((x) => x.id)).toEqual(['b', 'a', 'c'])
+  })
+})
+
 describe('the Bookshelf is accessible', () => {
   const book = reduce(santa(), { type: 'SHELVE', why: 'seasonEnded', date: '2027-01-02' })
   const html = renderToStaticMarkup(
@@ -230,8 +258,25 @@ describe('the Bookshelf is accessible', () => {
     />,
   )
 
-  it('shows each book as a button with its full name', () => {
-    expect(html).toMatch(/<button[^>]*class="book"[^>]*aria-label="Saving Santa 2026, [^"]*Not completed in time: reached page 1 of 25\. Saving Santa comes back next December 1\.[^"]*Open this book\."/)
+  it('shows the centre book as a button with its full name and percentage', () => {
+    expect(html).toMatch(/<button[^>]*class="book-front"[^>]*aria-label="Saving Santa 2026, [^"]*4% complete\. Not completed in time: reached page 1 of 25\. Saving Santa comes back next December 1\.[^"]*Open this book\."/)
+  })
+
+  it('a single book has no arrows', () => {
+    expect(html).not.toContain('Previous book')
+    expect(html).not.toContain('Next book')
+  })
+
+  it('arrows are labelled and the ends are disabled; spines name title and percentage', () => {
+    const two = [
+      { id: 'new', state: { ...reduce(yearRound('2026-06-01'), { type: 'SHELVE', why: 'setAside', date: '2026-12-02' }), dayIndex: 9 } },
+      { id: 'old', state: finished(reduce(yearRound('2026-05-04'), { type: 'SHELVE', why: 'finished', date: '2026-06-02' })) },
+    ]
+    const h = renderToStaticMarkup(<Bookshelf books={two} desk={[]} progress={emptyProgress()} today="2026-12-03" onTakeDown={() => {}} onShelve={() => {}} onDelete={() => {}} onExport={() => {}} />)
+    expect(h).toMatch(/aria-label="Previous book" aria-disabled="true"/)
+    expect(h).toMatch(/aria-label="Next book" aria-disabled="false"/)
+    expect(h).toMatch(/class="book-spine"[^>]*aria-label="The Lamp at Brightwatch 2026, 100% complete\./)
+    expect(h).toMatch(/aria-label="Books on the shelf"/)
   })
 
   it('explains an empty shelf', () => {

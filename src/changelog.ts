@@ -14,6 +14,14 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.26.0',
+    date: '2026-12-02',
+    title: 'Browse your bookshelf',
+    changes: [
+      'The Bookshelf shows one book’s cover, the rest as spines with a % of how far each run got. Browse with the arrows.',
+    ],
+  },
+  {
     version: '0.25.2',
     date: '2026-12-02',
     title: 'Tidier server updates',
