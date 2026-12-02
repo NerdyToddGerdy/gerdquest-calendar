@@ -18,6 +18,14 @@ Versions before 0.5.0 were reconstructed after the fact from the code.
   Bookshelf's book card now shows too. Shelved runs no longer appear among the open stories. The old
   `.keepsake-set(s)` styles are removed.
 
+## [0.27.1] — 2026-12-02
+
+### Fixed
+- **Achievements for campaigns not on the desk** (such as The Stopped Year's) were listed on the Shelf. `AchievementDef`
+  has an optional `campaign`, set on every finish achievement and the Verdant, Santa and January ones. The new
+  `shownAchievements(activeCampaigns, earned)` keeps desk-wide achievements, a campaign's own while a run of it is on
+  the desk (not on the Bookshelf), and anything already earned. The Shelf's "X of Y earned" counts what it shows.
+
 ## [0.27.0] — 2026-12-02
 
 ### Added
