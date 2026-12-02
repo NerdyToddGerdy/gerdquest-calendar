@@ -1312,6 +1312,10 @@ ul.legacy { list-style: none; padding: 0; margin: 0 0 12px; display: grid; gap: 
 
 /* ---------- Campaign looks (unlocked by days played in a campaign) ---------- */
 /* Paper, dice and edge are chosen once for the whole desk (Customize); the attributes sit on the day page and calendar wrapper. */
+/* Desk-wide look, earned by an achievement (Full circle): a worn, folded map. */
+[data-paper='desk-worn-map'] { --paper: color-mix(in srgb, #b99a63 14%, var(--panel));
+  --paper-art: linear-gradient(90deg, transparent 49.6%, color-mix(in srgb, var(--text) 10%, transparent) 50%, transparent 50.4%) 0 0 / 50% 100%,
+    linear-gradient(0deg, transparent 49.6%, color-mix(in srgb, var(--text) 10%, transparent) 50%, transparent 50.4%) 0 0 / 100% 50%; }
 [data-paper='brightwatch-paper'] { --paper: color-mix(in srgb, var(--camp-brightwatch) 10%, var(--panel));
   --paper-art: repeating-linear-gradient(0deg, color-mix(in srgb, var(--camp-brightwatch) 9%, transparent) 0 1px, transparent 1px 28px); }
 [data-paper='emberroad-paper'] { --paper: color-mix(in srgb, #9fd0ea 11%, var(--panel));

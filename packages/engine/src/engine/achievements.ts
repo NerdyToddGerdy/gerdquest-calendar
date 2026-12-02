@@ -6,6 +6,7 @@ import { campaign, listCatalog } from './campaign'
 import { pagesOwed } from './desk'
 import { FEAT_BOSS_CRIT, FEAT_NAT1_WON, hasFeat } from './feats'
 import type { Progress } from './progress'
+import { cosmetics } from './tokens'
 import { keepsakesEarned, rewardTheme } from './rewards'
 import { playedDates } from './state'
 import type { GameState } from './types'
@@ -104,6 +105,29 @@ export function januaryYears(states: GameState[]): number {
   return new Set(states.filter((s) => s.campaignId === 'newyear').map((s) => s.startDate.slice(0, 4))).size
 }
 
+export const WANDERER_CAMPAIGNS = 3
+export const MANY_HANDS = 10
+
+/** Campaigns ever started or finished: the record's ids plus what's on the desk now. */
+export function campaignsStarted(c: AchievementContext): number {
+  return new Set([...(c.progress.started ?? []), ...c.states.map((s) => s.campaignId)]).size
+}
+export function campaignsFinished(c: AchievementContext): string[] {
+  return [...new Set([...(c.progress.finished ?? []), ...c.states.filter((s) => s.finished).map((s) => s.campaignId)])]
+}
+
+/** Heroes whose token the record holds (every hero played, in any run; emblems and desk tokens aren't heroes). */
+export function heroesPlayed(p: Progress): number {
+  const notHeroes = new Set(cosmetics().map((x) => x.id))
+  return p.avatars.filter((a) => !notHeroes.has(a.id)).length
+}
+
+/** A new run of a campaign the player has already finished (the finished run needn't still be on the desk). */
+export function startedAgainAfterFinishing(c: AchievementContext): boolean {
+  return anyRun(c, (s) => !s.finished && (c.progress.finished ?? []).includes(s.campaignId)) ||
+    anyRun(c, (s) => !s.finished && c.states.some((t) => t !== s && t.finished && t.campaignId === s.campaignId))
+}
+
 /** Achievements that aren't a campaign's own finish (see finishAchievements). */
 const SHARED: AchievementDef[] = [
   { id: 'first-light', name: 'First light', hint: 'Finish a page.', text: 'Your first page is done. The calendar has begun to fill.', check: (c) => c.progress.days.length >= 1 },
@@ -132,6 +156,18 @@ const SHARED: AchievementDef[] = [
   { id: 'completionist', name: 'Completionist', hint: 'Finish any campaign.', text: 'You reached the last page of a campaign.', check: (c) => anyRun(c, (s) => s.finished) },
   { id: 'homecoming', name: 'Homecoming', hint: 'Come back after a few days away.', text: 'You were away a while, and the pages kept your place.', check: (c) => anyRun(c, (s) => !!s.welcomedOn) },
   { id: 'first-chest', name: 'First chest', hint: 'Play on five days in one week and open the chest.', text: 'A week of showing up, and a small reward for it.', check: (c) => c.progress.chests.length >= 1 },
+  { id: 'wanderer', name: 'Wanderer', hint: `Start runs in ${WANDERER_CAMPAIGNS} different campaigns, over time or all at once.`, text: 'Three different stories begun. Where you go next is up to you.', check: (c) => campaignsStarted(c) >= WANDERER_CAMPAIGNS },
+  { id: 'well-travelled', name: 'Well travelled', hint: 'Finish 2 different campaigns.', text: 'Two roads walked to their ends, and a silver rim for the boots.', check: (c) => campaignsFinished(c).length >= 2 },
+  { id: 'far-travelled', name: 'Far travelled', hint: 'Finish 4 different campaigns.', text: 'Four roads walked to their ends. The map is starting to look lived in.', check: (c) => campaignsFinished(c).length >= 4 },
+  {
+    id: 'every-road',
+    name: 'Every road',
+    hint: 'Finish every campaign in the catalog.',
+    text: 'Every road on the map has been walked to its end.',
+    check: (c) => { const all = listCatalog().map((e) => e.id); return all.length > 0 && all.every((id) => campaignsFinished(c).includes(id)) },
+  },
+  { id: 'many-hands', name: 'Many hands', hint: `Play as ${MANY_HANDS} different heroes.`, text: 'Ten different heroes have taken their turn at your desk.', check: (c) => heroesPlayed(c.progress) >= MANY_HANDS },
+  { id: 'full-circle', name: 'Full circle', hint: 'Start a new run of a campaign you have already finished.', text: 'You finished it once and turned back to the first page anyway.', check: startedAgainAfterFinishing },
   {
     id: 'every-door',
     name: 'Every door on its day',

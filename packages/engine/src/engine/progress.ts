@@ -4,9 +4,9 @@
 // run (see rewards.ts). Everything takes its dates as arguments; nothing reads
 // the clock. Days played reward showing up, never unbroken streaks.
 import { addDays, daysBetween, weekStart, type ISODate } from './calendar'
-import { stylesUnlocked } from './rewards'
+import { deskStylesFor, stylesUnlocked } from './rewards'
 import { playedDates } from './state'
-import { DEFAULT_AVATAR, DEFAULT_BORDER, GILDED_ACHIEVEMENT, GILDED_BORDER, tokenUnlocksFor } from './tokens'
+import { DEFAULT_AVATAR, DEFAULT_BORDER, achievementUnlocks, tokenUnlocksFor } from './tokens'
 import type { GameState } from './types'
 
 export interface Dated {
@@ -33,6 +33,10 @@ export interface Progress {
   achievements: Dated[]
   /** Legacy mark ids seen in any run, so "both endings across runs" survives deleting a run. */
   marks: string[]
+  /** Ids of every campaign a run was ever started in, so "Wanderer" survives deleting runs. Undefined only in older records. */
+  started?: string[]
+  /** Ids of every campaign a run of which was ever finished ("Well travelled", "Full circle"). */
+  finished?: string[]
   /** Hero tokens earned (by hero id) and when. */
   avatars: Dated[]
   /** Borders and emblem tokens earned and when. */
@@ -57,7 +61,7 @@ export const AWAY_DAYS = 3
 export const CHEST_DAYS = 5
 
 export function emptyProgress(): Progress {
-  return { version: 1, days: [], lastVisit: null, returnedOn: null, chests: [], achievements: [], marks: [], avatars: [], borders: [], token: { avatar: DEFAULT_AVATAR, border: DEFAULT_BORDER }, looks: [], lookChoice: {} }
+  return { version: 1, days: [], lastVisit: null, returnedOn: null, chests: [], achievements: [], marks: [], started: [], finished: [], avatars: [], borders: [], token: { avatar: DEFAULT_AVATAR, border: DEFAULT_BORDER }, looks: [], lookChoice: {} }
 }
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/
@@ -73,6 +77,7 @@ export function sanitizeProgress(raw: unknown): Progress {
       const d = x as Partial<Dated> | null
       return d && typeof d.id === 'string' && isDate(d.date) ? [{ id: d.id, date: d.date }] : []
     })
+  const ids = (v: unknown) => uniqSorted(arr(v).filter((x): x is string => typeof x === 'string' && x.length > 0 && x.length <= 64)).slice(0, 200)
   return {
     version: 1,
     days: uniqSorted(arr(r.days).filter(isDate)),
@@ -84,6 +89,8 @@ export function sanitizeProgress(raw: unknown): Progress {
     }),
     achievements: dedupeEarliest(dated(r.achievements)),
     marks: uniqSorted(arr(r.marks).filter((m): m is string => typeof m === 'string')),
+    started: ids(r.started),
+    finished: ids(r.finished),
     avatars: dedupeEarliest(dated(r.avatars)),
     borders: dedupeEarliest(dated(r.borders)),
     token: sanitizeToken(r.token),
@@ -133,6 +140,8 @@ export function mergeProgress(a: Progress, b: Progress): Progress {
     chests: [...chests.values()].sort((x, y) => x.week.localeCompare(y.week)),
     achievements: dedupeEarliest([...a.achievements, ...b.achievements]),
     marks: uniqSorted([...a.marks, ...b.marks]),
+    started: uniqSorted([...(a.started ?? []), ...(b.started ?? [])]),
+    finished: uniqSorted([...(a.finished ?? []), ...(b.finished ?? [])]),
     avatars: dedupeEarliest([...a.avatars, ...b.avatars]),
     borders: dedupeEarliest([...a.borders, ...b.borders]),
     // The choice on this device wins; a device still on the plain token takes the imported choice.
@@ -153,16 +162,20 @@ export function syncProgress(p: Progress, states: GameState[], today: ISODate): 
   // A hero's token is earned by playing that hero, however they came to the run (start, hero pick, prologue).
   const heroes = states.flatMap((s) => (s.hero ? [s.hero.defId] : []))
   const unlocked = states.flatMap((s) => tokenUnlocksFor(s.campaignId, playedDates(s).length))
-  if (p.achievements.some((a) => a.id === GILDED_ACHIEVEMENT)) unlocked.push(GILDED_BORDER)
+  // Desk-wide unlocks come with achievements (the gilded rim, the traveller's rims and tokens).
+  const deskUnlocks = achievementUnlocks(p.achievements.map((a) => a.id))
   const isEmblem = (id: string) => id.endsWith('-emblem')
-  const avatars = addDated(p.avatars, [...heroes, ...unlocked.filter(isEmblem)], today)
-  const borders = addDated(p.borders, unlocked.filter((id) => !isEmblem(id)), today)
+  const avatars = addDated(p.avatars, [...heroes, ...unlocked.filter(isEmblem), ...deskUnlocks.filter((c) => c.category === 'avatar').map((c) => c.id)], today)
+  const borders = addDated(p.borders, [...unlocked.filter((id) => !isEmblem(id)), ...deskUnlocks.filter((c) => c.category === 'border').map((c) => c.id)], today)
+  const started = uniqSorted([...(p.started ?? []), ...states.map((s) => s.campaignId)])
+  const finished = uniqSorted([...(p.finished ?? []), ...states.filter((s) => s.finished).map((s) => s.campaignId)])
   // A campaign's looks are earned for every campaign once any run of it reaches their milestones.
-  const looks = addDated(p.looks, states.flatMap((s) => stylesUnlocked(s.campaignId, playedDates(s).length).map((x) => x.id)), today)
+  const looks = addDated(p.looks, [...states.flatMap((s) => stylesUnlocked(s.campaignId, playedDates(s).length).map((x) => x.id)), ...deskStylesFor(p.achievements.map((a) => a.id)).map((x) => x.id)], today)
   const lookChoice = p.lookChoice ?? adoptedLooks(states, looks)
   const same =
-    days.length === p.days.length && marks.length === p.marks.length && avatars === p.avatars && borders === p.borders && looks === p.looks && lookChoice === p.lookChoice
-  return same ? p : { ...p, days, marks, avatars, borders, looks, lookChoice }
+    days.length === p.days.length && marks.length === p.marks.length && avatars === p.avatars && borders === p.borders && looks === p.looks && lookChoice === p.lookChoice &&
+    started.length === (p.started ?? []).length && finished.length === (p.finished ?? []).length
+  return same ? p : { ...p, days, marks, started, finished, avatars, borders, looks, lookChoice }
 }
 
 /** Records from before looks were desk-wide: take, per category, an earned look a run had chosen. */

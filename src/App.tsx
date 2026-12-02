@@ -82,10 +82,11 @@ function settleProgress(progress: Progress, slots: DeskSlot[], today: ISODate): 
   const states = slots.map((s) => s.state)
   const synced = syncProgress(progress, states, today)
   const earned = newlyEarned({ states, progress: synced, today })
-  const next = earned.length ? recordAchievements(synced, earned, today) : synced
+  // Earning an achievement can unlock a token, border or look, so settle again once it's recorded.
+  const next = earned.length ? syncProgress(recordAchievements(synced, earned, today), states, today) : synced
   const fresh: ToastItem[] = earned.map((id) => ({ id: `a-${id}`, title: achievementDef(id)!.name, text: achievementDef(id)!.text, label: 'Achievement earned' }))
-  for (const a of synced.avatars) if (!progress.avatars.some((x) => x.id === a.id)) fresh.push({ id: `t-${a.id}`, title: avatarName(a.id), text: 'A new token for your corner of the desk. Pick it in Customize, from your token at the top right.', label: 'New token' })
-  for (const b of synced.borders) if (!progress.borders.some((x) => x.id === b.id)) fresh.push({ id: `b-${b.id}`, title: borderName(b.id), text: 'A new border for your token. Pick it in Customize, from your token at the top right.', label: 'New border' })
+  for (const a of next.avatars) if (!progress.avatars.some((x) => x.id === a.id)) fresh.push({ id: `t-${a.id}`, title: avatarName(a.id), text: 'A new token for your corner of the desk. Pick it in Customize, from your token at the top right.', label: 'New token' })
+  for (const b of next.borders) if (!progress.borders.some((x) => x.id === b.id)) fresh.push({ id: `b-${b.id}`, title: borderName(b.id), text: 'A new border for your token. Pick it in Customize, from your token at the top right.', label: 'New border' })
   return { next, fresh }
 }
 
