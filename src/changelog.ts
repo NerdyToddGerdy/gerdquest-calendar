@@ -14,6 +14,14 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.24.1',
+    date: '2026-12-01',
+    title: 'A New campaign button for every month',
+    changes: [
+      'The New campaign button dresses up for whichever month’s event is open: midnight blue, gold stars and a bell in January, snow in December.',
+    ],
+  },
+  {
     version: '0.24.0',
     date: '2026-12-01',
     title: 'The Stopped Year, for January',

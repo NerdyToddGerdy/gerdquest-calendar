@@ -6,8 +6,9 @@
       "css": 4
     },
     "play/index.html": {
-      "js": 168,
-      "css": 17
+      "$comment": "Raised 168/17 -> 169/18 on 2026-12-01 for January's scene art and the per-month New campaign button (#141). Lazy per-campaign scene art is the planned fix before February.",
+      "js": 169,
+      "css": 18
     }
   },
   "campaigns": {

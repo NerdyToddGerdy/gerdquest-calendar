@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type CSSProperties } from 'react'
 import { formatLong, formatShort, formatSpan, parseISO, type ISODate } from '@questender/engine/calendar'
 import { campaign, eventsToStart } from '@questender/engine/campaign'
 import { canGoForward, deskSpanEnd, earliestDate, pagesOwed, prevDeskDate, startingDate, tabView, type TabView } from '@questender/engine/desk'
@@ -172,18 +172,14 @@ export function Desk(p: Props) {
             </svg>
           </button>
           <button
-            className={`new-btn ${festive ? 'festive' : ''}`}
+            // Dressed for whichever month's event is open: its own look when App.css has one, else its colours.
+            className={festive ? `new-btn festive festive-${festive.id}` : 'new-btn'}
+            style={festive?.theme ? ({ '--fest': festive.theme.color.light } as CSSProperties) : undefined}
             onClick={p.onNew}
             aria-label={festive ? `New campaign (${festive.title} is here)` : 'New campaign'}
             title={festive ? `New campaign · ${festive.title} is here` : 'New campaign'}
           >
-            {festive && (
-              <svg className="festive-hat" viewBox="0 0 14 12" aria-hidden="true">
-                <path d="M1 11 Q4 2 12 2 Q9 6 10 11 Z" fill="#c8262e" stroke="#fff" strokeWidth="0.6" />
-                <rect x="0" y="9.5" width="11" height="2.5" rx="1.2" fill="#fff" />
-                <circle cx="12" cy="2" r="1.8" fill="#fff" />
-              </svg>
-            )}
+            {festive && <FestiveMark id={festive.id} />}
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
               <path d="M12 5v14M5 12h14" />
             </svg>
@@ -546,4 +542,25 @@ function DevDate({ today, onChanged }: { today: ISODate; onChanged: () => void }
       </button>
     </div>
   )
+}
+
+/** The little ornament on the New Campaign button's corner while an event is open. */
+function FestiveMark({ id }: { id: string }) {
+  if (id === 'santa')
+    return (
+      <svg className="festive-mark" viewBox="0 0 14 12" aria-hidden="true">
+        <path d="M1 11 Q4 2 12 2 Q9 6 10 11 Z" fill="#c8262e" stroke="#fff" strokeWidth="0.6" />
+        <rect x="0" y="9.5" width="11" height="2.5" rx="1.2" fill="#fff" />
+        <circle cx="12" cy="2" r="1.8" fill="#fff" />
+      </svg>
+    )
+  if (id === 'newyear')
+    // A small gold bell: the clock tower's thirteenth.
+    return (
+      <svg className="festive-mark" viewBox="0 0 14 12" aria-hidden="true">
+        <path d="M7 1.2c-2.6 0-3.6 2.2-3.6 4.6 0 1.6-.8 2.6-1.8 3.4h10.8c-1-.8-1.8-1.8-1.8-3.4 0-2.4-1-4.6-3.6-4.6Z" fill="#f2c94c" stroke="#7a5a12" strokeWidth="0.6" />
+        <circle cx="7" cy="10.4" r="1.2" fill="#f2c94c" stroke="#7a5a12" strokeWidth="0.5" />
+      </svg>
+    )
+  return null
 }

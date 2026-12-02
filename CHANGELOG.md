@@ -9,6 +9,13 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.24.1] — 2026-12-01
+
+### Fixed
+- **New campaign button per month:** it was always dressed for December. Now it takes the open event's look (`festive-<id>` in App.css,
+  a corner mark from `FestiveMark` in `Desk.tsx`), falling back to the event's theme colour (`--fest`) for months
+  without their own dressing. January gets midnight blue with twinkling gold stars and a bell.
+
 ## [0.24.0] — 2026-12-01
 
 ### Added
