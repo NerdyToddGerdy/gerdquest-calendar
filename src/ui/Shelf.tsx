@@ -3,16 +3,14 @@ import { formatLong, formatShort, type ISODate } from '@questender/engine/calend
 import { campaign } from '@questender/engine/campaign'
 import { allAchievements } from '@questender/engine/achievements'
 import { CHEST_DAYS, chestsAvailable, daysInWeek, type Progress } from '@questender/engine/progress'
-import { earnedOn, rewardTheme } from '@questender/engine/rewards'
 import { chestLoot } from '@questender/engine/chest'
 import { item } from '@questender/engine/content'
 import { rules } from '@questender/engine/ruleset'
-import { playedDates } from '@questender/engine/state'
 import { weekStart } from '@questender/engine/calendar'
-import { campColor } from './colors'
 import type { DeskSlot } from './Desk'
 import type { GameState } from '@questender/engine/types'
 import { Bookshelf } from './Bookshelf'
+import { OpenStories } from './OpenStories'
 
 interface Props {
   /** The runs on the desk's tabs (the chest goes to one of these). */
@@ -30,7 +28,6 @@ interface Props {
 
 /** The desk's shelf: the weekly chest, each campaign's keepsakes, and the achievements. */
 export function Shelf({ slots: desk, books, progress, today, onOpenChest, onTakeDown, onShelve, onDelete, onExport }: Props) {
-  const slots = [...desk, ...books]
   const earned = new Map(progress.achievements.map((a) => [a.id, a.date]))
   const achievements = allAchievements()
   return (
@@ -43,47 +40,7 @@ export function Shelf({ slots: desk, books, progress, today, onOpenChest, onTake
 
       <Bookshelf books={books} desk={desk} progress={progress} today={today} onTakeDown={onTakeDown} onShelve={onShelve} onDelete={onDelete} onExport={onExport} />
 
-      <section aria-labelledby="keepsakes-h">
-        <h3 id="keepsakes-h">Keepsakes</h3>
-        <p className="muted small">Each campaign keeps its own shelf, filled by the days you play in it.</p>
-        {slots.length === 0 && <p className="muted">Start a campaign to begin a shelf.</p>}
-        <div className="keepsake-sets">
-          {slots.map((s) => {
-            const days = playedDates(s.state)
-            const theme = rewardTheme(s.state.campaignId)
-            if (theme.keepsakes.length === 0) return null
-            return (
-              <article key={s.id} className="keepsake-set" style={{ ['--camp' as string]: campColor(slots, s) }}>
-                <header>
-                  <h4>{campaign(s.state.campaignId).title}</h4>
-                  <span className="muted small">
-                    {days.length} {days.length === 1 ? 'day' : 'days'} played
-                  </span>
-                </header>
-                <ul>
-                  {theme.keepsakes.map((k) => {
-                    const on = days.length >= k.days ? earnedOn(days, k.days) : null
-                    return on ? (
-                      <li key={k.id} className="keepsake earned">
-                        <strong>{k.name}</strong>
-                        <p>{k.text}</p>
-                        <small className="muted">
-                          {k.perk ? 'Once a week: one free reroll of a d20. ' : ''}Earned {formatShort(on)}
-                        </small>
-                      </li>
-                    ) : (
-                      <li key={k.id} className="keepsake locked">
-                        <strong aria-label="Not yet earned">???</strong>
-                        <p>Play {k.days} days in this campaign.</p>
-                      </li>
-                    )
-                  })}
-                </ul>
-              </article>
-            )
-          })}
-        </div>
-      </section>
+      <OpenStories desk={desk} />
 
       <section aria-labelledby="ach-h">
         <h3 id="ach-h">Achievements</h3>
