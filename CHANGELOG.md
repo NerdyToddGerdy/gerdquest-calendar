@@ -30,6 +30,17 @@ Versions before 0.5.0 were reconstructed after the fact from the code.
 - **New campaign layout:** the tutorial sits in its own section (`.tutorial-pick`) above a "Campaigns" heading instead
   of being the last campaign card, and a **‹ Back to desk** button sits at the top (the bottom "Back" now reads "Back to desk").
 
+## [0.26.0] — 2026-12-02
+
+### Changed
+- **Bookshelf is a cover view (#148).** `ui/Bookshelf.tsx` shows the selected book front-on (campaign scene art, title,
+  hero portrait, status, %) with the other books as spines either side (3 each side, 1 under 520px), arrows and
+  left/right keys to browse, no wrap (end arrows disabled), no arrows for a single book, and a slide/turn animation that
+  `prefers-reduced-motion` turns off. Clicking the centre book opens the existing book card.
+- New engine helpers in `engine/bookshelf.ts` (kept out of `shelf.ts` so they stay in the lazy chunk; the play-page budget has no headroom): `bookCompletion` (pages reached / pages the campaign holds, which for a
+  campaign still being written is the pages written so far; finished is 100%, never 0%) and `shelfOrder` (most
+  recently shelved first).
+
 ## [0.25.2] — 2026-12-02
 
 ### Fixed
