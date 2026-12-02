@@ -9,6 +9,13 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.24.4] — 2026-12-01
+
+### Fixed
+- **Privacy page and terms** said accounts were "not available yet". Privacy is now version 2.2 and terms version 1.3,
+  both describing accounts as live. Google sign-in (on hold, #120) is described as not offered yet, and the page says
+  it will be updated before it is offered. The Google line under Third parties is removed until then.
+
 ## [0.24.3] — 2026-12-01
 
 ### Changed
