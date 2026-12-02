@@ -1,7 +1,7 @@
 import type { ThemePref } from '../theme'
 import { listCatalog } from '@questender/engine/campaign'
 import type { Progress } from '@questender/engine/progress'
-import { STYLE_CATEGORIES, STYLE_LABELS, allRewardThemes, type StyleCategory } from '@questender/engine/rewards'
+import { DESK_STYLES, STYLE_CATEGORIES, STYLE_LABELS, allRewardThemes, type StyleCategory } from '@questender/engine/rewards'
 import { Panel } from './Modal'
 import { styleAttrs } from './styleAttrs'
 import { TokenChooser } from './Token'
@@ -79,7 +79,7 @@ function Swatch({ category, id }: { category: StyleCategory; id: string | null }
  */
 function LooksChooser({ progress, onLook }: { progress: Progress; onLook: Props['onLook'] }) {
   const owned = new Set(progress.looks.map((l) => l.id))
-  const all = Object.values(allRewardThemes()).flatMap((t) => t.styles)
+  const all = [...Object.values(allRewardThemes()).flatMap((t) => t.styles), ...DESK_STYLES]
   const titles = new Map(listCatalog().map((e) => [e.id, e.title]))
   return (
     <section className="settings-section looks-chooser" aria-label="Looks">
@@ -116,7 +116,7 @@ function LooksChooser({ progress, onLook }: { progress: Progress; onLook: Props[
                       ???
                     </span>
                     <small>
-                      Play {o.days} days in {titles.get(o.campaignId) ?? 'a campaign'}.
+                      {o.campaignId ? `Play ${o.days} days in ${titles.get(o.campaignId) ?? 'a campaign'}.` : o.hint}
                     </small>
                   </li>
                 ))}

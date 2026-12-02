@@ -4,11 +4,13 @@ import { diceSoundFor } from './sound/diceEvents'
 import { addDays, type ISODate } from '@questender/engine/calendar'
 import { deskSpanStart, earliestDate, nextDeskDate, pickTab, startingDate, tabView, turnThrough } from '@questender/engine/desk'
 import { achievementDef, newlyEarned } from '@questender/engine/achievements'
+import type { ShelvedWhy } from '@questender/engine/types'
 import type { Progress } from '@questender/engine/progress'
 import { mergeProgress, recordAchievements, recordChest, recordVisit, syncProgress, welcomeDue } from '@questender/engine/progress'
 import { keepsakesEarned, stylesUnlocked } from '@questender/engine/rewards'
 import { campaign, loadForRuns } from '@questender/engine/campaign'
 import { newSeed } from '@questender/engine/rng'
+import { canTakeDown, comesBackOn, deskFull, isShelved, shelfDue } from '@questender/engine/shelf'
 import { canWelcomeBack, initialState, playedDates, reduce, type Action } from '@questender/engine/state'
 import { importEntries } from './calendarNotes'
 import { track, trackVisit } from './analytics'
@@ -80,10 +82,11 @@ function settleProgress(progress: Progress, slots: DeskSlot[], today: ISODate): 
   const states = slots.map((s) => s.state)
   const synced = syncProgress(progress, states, today)
   const earned = newlyEarned({ states, progress: synced, today })
-  const next = earned.length ? recordAchievements(synced, earned, today) : synced
+  // Earning an achievement can unlock a token, border or look, so settle again once it's recorded.
+  const next = earned.length ? syncProgress(recordAchievements(synced, earned, today), states, today) : synced
   const fresh: ToastItem[] = earned.map((id) => ({ id: `a-${id}`, title: achievementDef(id)!.name, text: achievementDef(id)!.text, label: 'Achievement earned' }))
-  for (const a of synced.avatars) if (!progress.avatars.some((x) => x.id === a.id)) fresh.push({ id: `t-${a.id}`, title: avatarName(a.id), text: 'A new token for your corner of the desk. Pick it in Customize, from your token at the top right.', label: 'New token' })
-  for (const b of synced.borders) if (!progress.borders.some((x) => x.id === b.id)) fresh.push({ id: `b-${b.id}`, title: borderName(b.id), text: 'A new border for your token. Pick it in Customize, from your token at the top right.', label: 'New border' })
+  for (const a of next.avatars) if (!progress.avatars.some((x) => x.id === a.id)) fresh.push({ id: `t-${a.id}`, title: avatarName(a.id), text: 'A new token for your corner of the desk. Pick it in Customize, from your token at the top right.', label: 'New token' })
+  for (const b of next.borders) if (!progress.borders.some((x) => x.id === b.id)) fresh.push({ id: `b-${b.id}`, title: borderName(b.id), text: 'A new border for your token. Pick it in Customize, from your token at the top right.', label: 'New border' })
   return { next, fresh }
 }
 
@@ -155,12 +158,15 @@ function Loader() {
 function Game({ initial }: { initial: DeskSlot[] }) {
   const [today, refreshToday] = useToday()
   const [slots, setSlots] = useState<DeskSlot[]>(initial)
-  const [pickedDate, setViewDate] = useState<ISODate>(() => startingDate(slots.map((s) => s.state), today))
+  const [pickedDate, setViewDate] = useState<ISODate>(() => startingDate(slots.filter((s) => !isShelved(s.state)).map((s) => s.state), today))
   // Never show a date past today (e.g. after changing the dev date), and always the first
   // day of what's showing: a Sunday that continues a weekend page shows as Sat – Sun.
-  const deskStates = slots.map((s) => s.state)
+  // Books (shelved runs) leave the tabs; they still count for rewards and achievements below.
+  const deskSlots = useMemo(() => slots.filter((s) => !isShelved(s.state)), [slots])
+  const books = useMemo(() => slots.filter((s) => isShelved(s.state)), [slots])
+  const deskStates = deskSlots.map((s) => s.state)
   const viewDate = deskSpanStart(deskStates, pickedDate > today ? today : pickedDate, earliestDate(deskStates, today))
-  const [selected, setSelected] = useState<string | null>(() => pickTab(slots, viewDate, readTab()))
+  const [selected, setSelected] = useState<string | null>(() => pickTab(slots.filter((s) => !isShelved(s.state)), viewDate, readTab()))
   const [screen, setScreen] = useState<'desk' | 'new'>('desk')
   const [importOpen, setImportOpen] = useState(false)
   const dirty = useRef(new Set<string>())
@@ -351,9 +357,45 @@ function Game({ initial }: { initial: DeskSlot[] }) {
   // Well rested: on the first page opened in a campaign after a return from 3+ days away.
   useEffect(() => {
     if (!welcomeDue(progress, today)) return
-    const sel = slots.find((s) => s.id === selected)
+    const sel = deskSlots.find((s) => s.id === selected)
     if (sel && tabView(sel.state, viewDate).kind === 'play' && canWelcomeBack(sel.state, today)) dispatch(sel.id, { type: 'WELCOME_BACK', date: today })
-  }, [slots, selected, viewDate, progress, today, dispatch])
+  }, [slots, deskSlots, selected, viewDate, progress, today, dispatch])
+
+  /** Put a run on the Bookshelf, with a notice. Nothing is removed: the run keeps its whole save. */
+  const shelve = useCallback(
+    (id: string, why: ShelvedWhy) => {
+      const slot = slots.find((s) => s.id === id)
+      if (!slot) return
+      update((prev) => prev.map((s) => (s.id === id ? { ...s, state: reduce(s.state, { type: 'SHELVE', why, date: today }) } : s)))
+      const title = campaign(slot.state.campaignId).title
+      const back = comesBackOn(slot.state.campaignId)
+      const text =
+        why === 'seasonEnded'
+          ? `${title} ${slot.state.startDate.slice(0, 4)} wasn’t completed in time and is on your Bookshelf.${back ? ` It comes back next ${back}.` : ''}`
+          : why === 'finished'
+            ? `${title} is finished and is on your Bookshelf. Read it there any time.`
+            : `${title} is on your Bookshelf. Find it under Shelf; take it back down when there is room.`
+      setToasts((q) => (q.some((x) => x.id === `shelf-${id}`) ? q : [...q, { id: `shelf-${id}`, label: 'On your Bookshelf', title, text }]))
+    },
+    [slots, update, today],
+  )
+  // Runs that have ended move to the shelf by themselves: a finished run a week after its closing card,
+  // a seasonal run once its window has closed (one notice, when it happens).
+  useEffect(() => {
+    for (const s of slots) {
+      const why = shelfDue(s.state, today)
+      // oxlint-disable-next-line react/set-state-in-effect -- the date passing is the external change; each run moves once, then is no longer due
+      if (why) shelve(s.id, why)
+    }
+  }, [slots, today, shelve])
+
+  /** Take a book back down, if the desk has room for its kind of campaign. */
+  const takeDown = (id: string) => {
+    const slot = slots.find((s) => s.id === id)
+    if (!slot || !canTakeDown(slot.state, today) || deskFull(slot.state.campaignId, deskStates)) return
+    update((prev) => prev.map((s) => (s.id === id ? { ...s, state: reduce(s.state, { type: 'TAKE_DOWN', date: today }) } : s)))
+    select(id)
+  }
 
   const openChest = (week: string, slotId: string) => {
     const slot = slots.find((s) => s.id === slotId)
@@ -369,17 +411,13 @@ function Game({ initial }: { initial: DeskSlot[] }) {
    * date passed (campaigns that lag stay where they are).
    */
   const forward = () => {
-    const next = nextDeskDate(
-      slots.map((s) => s.state),
-      viewDate,
-      today,
-    )
-    const turned = slots.map((s) => ({ ...s, state: turnThrough(s.state, viewDate, next) }))
+    const next = nextDeskDate(deskStates, viewDate, today)
+    const turned = slots.map((s) => (isShelved(s.state) ? s : { ...s, state: turnThrough(s.state, viewDate, next) }))
     update(() => turned)
     setViewDate(next)
     // A new page starts at its top, not wherever the last one was scrolled to.
     window.scrollTo({ top: 0, behavior: 'instant' })
-    const tab = pickTab(turned, next, selected)
+    const tab = pickTab(turned.filter((s) => !isShelved(s.state)), next, selected)
     if (tab) select(tab)
   }
 
@@ -435,15 +473,21 @@ function Game({ initial }: { initial: DeskSlot[] }) {
       {screen === 'new' ? (
         <NewCampaign
           today={today}
+          slots={slots}
+          onShelve={(id) => shelve(id, 'setAside')}
           onCancel={() => setScreen('desk')}
           onStart={(campaignId, startDate, heroId) => {
             track({ event: 'campaign_started', campaign: campaignId })
+            if (deskFull(campaignId, slots.map((s) => s.state))) return
             addAll([reduce(initialState(), { type: 'NEW_GAME', heroId, seed: newSeed(), campaignId, startDate })])
           }}
         />
       ) : (
         <Desk
-          slots={slots}
+          slots={deskSlots}
+          books={books}
+          onShelve={shelve}
+          onTakeDown={takeDown}
           viewDate={viewDate}
           today={today}
           selected={selected}

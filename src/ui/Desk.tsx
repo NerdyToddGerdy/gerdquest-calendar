@@ -1,9 +1,10 @@
-import { useState, type CSSProperties } from 'react'
-import { formatLong, formatShort, formatSpan, parseISO, type ISODate } from '@questender/engine/calendar'
+import { useEffect, useState, type CSSProperties } from 'react'
+import { addDays, formatLong, formatShort, formatSpan, parseISO, type ISODate } from '@questender/engine/calendar'
 import { campaign, eventsToStart } from '@questender/engine/campaign'
 import { canGoForward, deskSpanEnd, earliestDate, pagesOwed, prevDeskDate, startingDate, tabView, type TabView } from '@questender/engine/desk'
 import { canAdvance, currentDay, type Action } from '@questender/engine/state'
-import type { GameState } from '@questender/engine/types'
+import type { GameState, ShelvedWhy } from '@questender/engine/types'
+import { hasClosingCard, movesOn, SHELF_GRACE_DAYS } from '@questender/engine/shelf'
 import { allPayload, singlePayload } from '../save'
 import { markSeen, seenLatest } from '../changelog'
 import { CAL_VIEWS, shortDate, type CalView } from '@questender/engine/calview'
@@ -31,7 +32,12 @@ export interface DeskSlot {
 }
 
 interface Props {
+  /** The runs on the desk's tabs. */
   slots: DeskSlot[]
+  /** Shelved runs: books on the Bookshelf (the Shelf view). */
+  books: DeskSlot[]
+  onShelve: (id: string, why: ShelvedWhy) => void
+  onTakeDown: (id: string) => void
   viewDate: ISODate
   today: ISODate
   selected: string | null
@@ -65,7 +71,7 @@ export function Desk(p: Props) {
   // The pop-out panels the token menu opens.
   const [panel, setPanel] = useState<'customize' | 'settings' | 'news' | null>(null)
   // In an event's month (e.g. December), until this year's run is on the desk.
-  const festive = eventsToStart(p.today, p.slots.map((s) => s.state))[0]
+  const festive = eventsToStart(p.today, [...p.slots, ...p.books].map((s) => s.state))[0]
   const [news, setNews] = useState(() => !seenLatest())
   const openNews = () => {
     setPanel('news')
@@ -127,7 +133,7 @@ export function Desk(p: Props) {
             <path d="M10 19.5v-5h4v5" />
           </svg>
         </a>
-        {p.slots.length > 0 && (
+        {p.slots.length + p.books.length > 0 && (
           <div className="view-switch">
             <div className="segmented" role="tablist" aria-label="View">
               <button role="tab" aria-selected={mode === 'day'} className={mode === 'day' ? 'active' : ''} onClick={() => setMode('day')}>
@@ -221,7 +227,9 @@ export function Desk(p: Props) {
         />
       )}
 
-      {p.slots.length === 0 ? (
+      {mode === 'shelf' && p.slots.length + p.books.length > 0 ? (
+        <Shelf slots={p.slots} books={p.books} progress={p.progress} today={p.today} onOpenChest={p.onOpenChest} onTakeDown={p.onTakeDown} onShelve={p.onShelve} onDelete={p.onDelete} onExport={exportOne} />
+      ) : p.slots.length === 0 ? (
         <main className="title-screen">
           <div className="sealed-page"
             // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a labelled non-image (glyph or composed markup) with no image source
@@ -234,15 +242,18 @@ export function Desk(p: Props) {
           </div>
           <h1>GerdQuest Calendar</h1>
           <p className="tagline">One page of adventure for every day on the calendar. Tear off today’s, play it, and the next stays sealed until tomorrow.</p>
+          {p.books.length > 0 && (
+            <p className="muted">
+              Your desk is clear. Your finished and set-aside campaigns are on the <button className="linkish" onClick={() => setMode('shelf')}>Bookshelf</button>.
+            </p>
+          )}
           <button className="primary big" onClick={p.onNew}>
-            Start your first campaign
+            {p.books.length > 0 ? 'Start a campaign' : 'Start your first campaign'}
           </button>
           <button className="linkish" onClick={p.onImport}>
             or import a save code or file
           </button>
         </main>
-      ) : mode === 'shelf' ? (
-        <Shelf slots={p.slots} progress={p.progress} today={p.today} onOpenChest={p.onOpenChest} />
       ) : mode === 'calendar' ? (
         <div className="skin">
         <CalendarView
@@ -339,6 +350,7 @@ export function Desk(p: Props) {
             dispatch={(a) => p.onDispatch(active.id, a)}
             onDate={p.onDate}
             onDelete={() => p.onDelete(active.id)}
+            onShelve={(why) => p.onShelve(active.id, why)}
             onExport={() => exportOne(active.state)}
             onNext={forward ? goForward : undefined}
             nextHint={forwardHint}
@@ -379,6 +391,8 @@ interface PanelProps {
   dispatch: (a: Action) => void
   onDate: (d: ISODate) => void
   onDelete: () => void
+  /** Put the run on the Bookshelf. */
+  onShelve?: (why: ShelvedWhy) => void
   onExport: () => void
   /** Turn to the next page (undefined when › is unavailable). */
   onNext?: () => void
@@ -389,7 +403,7 @@ interface PanelProps {
 }
 
 /** One campaign's page for the viewed date, plus its hero sheet. */
-export function CampaignPanel({ slot, viewDate, today, dispatch, onDate, onDelete, onExport, onNext, nextHint, border = DEFAULT_BORDER }: PanelProps) {
+export function CampaignPanel({ slot, viewDate, today, dispatch, onDate, onDelete, onShelve, onExport, onNext, nextHint, border = DEFAULT_BORDER }: PanelProps) {
   const [panel, setPanel] = useState<'page' | 'journal' | 'notes'>('page')
   const state = slot.state
   const c = campaign(state.campaignId)
@@ -447,6 +461,8 @@ export function CampaignPanel({ slot, viewDate, today, dispatch, onDate, onDelet
           </p>
         )}
       </article>
+    ) : hasClosingCard(state) ? (
+      <ClosingCard state={state} title={c.title} today={today} dispatch={dispatch} onShelve={onShelve} />
     ) : (
       <article className="day notice">
         <h2>The end of {c.title}</h2>
@@ -471,6 +487,7 @@ export function CampaignPanel({ slot, viewDate, today, dispatch, onDate, onDelet
             Notes{state.notes?.trim() ? ' •' : ''}
           </button>
           <button onClick={onExport}>Export</button>
+          {onShelve && !hasClosingCard(state) && <button onClick={() => onShelve(state.finished ? 'finished' : 'setAside')}>Put it on the shelf</button>}
           <button
             onClick={() => {
               if (confirm(`Delete this ${c.title} save? This can't be undone.`)) onDelete()
@@ -488,6 +505,32 @@ export function CampaignPanel({ slot, viewDate, today, dispatch, onDate, onDelet
         </fieldset>
       </HeroDock>
     </div>
+  )
+}
+
+/**
+ * The last page's closing card. Showing it starts the week before the run moves
+ * to the Bookshelf by itself, so a run is never moved without being seen first.
+ */
+function ClosingCard({ state, title, today, dispatch, onShelve }: { state: GameState; title: string; today: ISODate; dispatch: (a: Action) => void; onShelve?: (why: ShelvedWhy) => void }) {
+  const seen = !!state.closingSeen
+  useEffect(() => {
+    if (!seen) dispatch({ type: 'SEE_CLOSING', date: today })
+  }, [seen, dispatch, today])
+  const moves = movesOn(state) ?? addDays(today, SHELF_GRACE_DAYS)
+  return (
+    <article className="day notice closing-card" aria-labelledby="closing-h">
+      <h2 id="closing-h">Your tale is done</h2>
+      <p className="narrative">
+        {state.hero!.name}’s story in {title} is complete. Look back through the Journal whenever you like.
+      </p>
+      {onShelve && (
+        <button className="primary" onClick={() => onShelve('finished')}>
+          Put it on the shelf
+        </button>
+      )}
+      <p className="muted small">If you leave it, it moves to your Bookshelf by itself on {formatLong(moves)}. Nothing is lost, and you can read it there.</p>
+    </article>
   )
 }
 

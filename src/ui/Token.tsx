@@ -3,6 +3,7 @@ import { heroDef } from '@questender/engine/content'
 import {
   DEFAULT_AVATAR,
   DEFAULT_BORDER,
+  DESK_TOKEN_ART,
   cosmetics,
   emblemArt,
   rimLook,
@@ -61,6 +62,23 @@ function Emblem({ art }: { art: EmblemArt }) {
       return (
         <g {...s}>
           <path d="M50 24 L56 44 L76 50 L56 56 L50 76 L44 56 L24 50 L44 44 Z" />
+        </g>
+      )
+    case 'compass':
+      // A ring with a needle through it.
+      return (
+        <g {...s}>
+          <circle cx="50" cy="50" r="24" />
+          <path d="M50 30 L56 50 L50 70 L44 50 Z" />
+          <path d="M50 22 V28 M50 72 V78 M22 50 H28 M72 50 H78" />
+        </g>
+      )
+    case 'open-hand':
+      // Four fingers and a thumb, spread.
+      return (
+        <g {...s}>
+          <path d="M38 72 C32 64 30 58 30 52 V40 M42 54 V28 M50 54 V24 M58 54 V28 M66 56 V38" />
+          <path d="M38 72 H62 C68 66 70 60 70 54 M30 52 C26 48 24 46 22 48" />
         </g>
       )
     case 'star-tree':
@@ -139,9 +157,10 @@ export function Token({ avatar, border, size = 40, label, className = '' }: Toke
   const uid = useId().replace(/:/g, '')
   const look = rimLook(border) ?? PLAIN
   const emblem = tokenRewards().find((c) => c.id === avatar && c.category === 'avatar')
+  const deskArt = DESK_TOKEN_ART[avatar]
   const spec = PORTRAITS[avatar]
   const img = PORTRAIT_IMAGES[avatar]
-  const tint = emblem ? (rimLook(`${emblem.campaignId}-border1`)?.outer ?? '#8796a3') : avatar === DEFAULT_AVATAR || (!spec && !img) ? 'var(--accent)' : colourOf(avatar)
+  const tint = deskArt ? 'var(--accent)' : emblem ? (rimLook(`${emblem.campaignId}-border1`)?.outer ?? '#8796a3') : avatar === DEFAULT_AVATAR || (!spec && !img) ? 'var(--accent)' : colourOf(avatar)
   return (
     <svg
       className={`token ${className}`}
@@ -164,7 +183,11 @@ export function Token({ avatar, border, size = 40, label, className = '' }: Toke
       </defs>
       <circle cx="50" cy="50" r="40" style={{ fill: `color-mix(in srgb, ${tint} 30%, var(--panel))` }} />
       <g clipPath={`url(#clip${uid})`}>
-        {emblem ? (
+        {deskArt ? (
+          <g style={{ color: tint }}>
+            <Emblem art={deskArt} />
+          </g>
+        ) : emblem ? (
           <g style={{ color: tint }}>
             <Emblem art={emblemArt(emblem.campaignId!)} />
           </g>
@@ -201,7 +224,7 @@ export function TokenChooser({ progress, onChoose }: ChooserProps) {
   const ownedAvatars = [DEFAULT_AVATAR, ...progress.avatars.map((a) => a.id)]
   const ownedBorders = [DEFAULT_BORDER, ...progress.borders.map((b) => b.id)]
   const all = cosmetics()
-  const lockedAvatars = all.filter((c) => c.category === 'avatar' && c.days !== null && !ownedAvatars.includes(c.id))
+  const lockedAvatars = all.filter((c) => c.category === 'avatar' && (c.days !== null || c.achievement) && !ownedAvatars.includes(c.id))
   const lockedBorders = all.filter((c) => c.category === 'border' && !ownedBorders.includes(c.id) && c.id !== DEFAULT_BORDER)
   const { avatar, border } = progress.token
 

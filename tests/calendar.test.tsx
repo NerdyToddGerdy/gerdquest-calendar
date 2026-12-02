@@ -230,6 +230,9 @@ describe('no peeking', () => {
         onDispatch={() => {}}
         onNew={() => {}}
         onImport={() => {}}
+        books={[]}
+        onShelve={() => {}}
+        onTakeDown={() => {}}
         onDelete={() => {}}
         onTodayChanged={() => {}}
         progress={emptyProgress()}
@@ -362,6 +365,9 @@ describe('desk: one date, every campaign', () => {
           onExportAll={() => {}}
           onToggleSound={() => {}}
           onTheme={() => {}}
+          books={[]}
+          onShelve={() => {}}
+          onTakeDown={() => {}}
           onDelete={() => {}}
           onTodayChanged={() => {}}
           progress={emptyProgress()}

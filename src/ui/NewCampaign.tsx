@@ -7,7 +7,9 @@ import { ability, campaignHeroes, heroDef } from '@questender/engine/content'
 import { HeroPreviewButton, HeroPreviewModal } from './HeroPreview'
 import { TRAITS } from '@questender/engine/types'
 import { rulesFor } from '@questender/engine/ruleset'
-import { slotExists } from '../save'
+import { slotExists, slotIdFor } from '../save'
+import { deskFull, isShelved } from '@questender/engine/shelf'
+import type { DeskSlot } from './Desk'
 import { useCampaignPacks } from '../useCampaignPacks'
 import { Opening } from './Opening'
 import { Portrait } from './Portrait'
@@ -15,6 +17,10 @@ import { ConfirmHero } from './ConfirmHero'
 
 interface Props {
   today: ISODate
+  /** Every run, on the desk or on the Bookshelf: the desk's limits count the ones on the tabs. */
+  slots: DeskSlot[]
+  /** Put a run on the Bookshelf (the shortcut when the desk is full). */
+  onShelve: (id: string) => void
   onStart: (campaignId: string, startDate: ISODate, heroId?: string) => void
   onCancel: () => void
 }
@@ -26,7 +32,7 @@ interface Props {
  * Seasonal campaigns (e.g. the December advent) are offered only in their
  * month, in a highlight at the top, and always begin on the 1st.
  */
-export function NewCampaign({ today, onStart, onCancel }: Props) {
+export function NewCampaign({ today, slots, onShelve, onStart, onCancel }: Props) {
   const campaigns = availableCatalog(today)
   const events = seasonalEvents(today)
   const yearRound = campaigns.filter((c) => !c.season)
@@ -38,7 +44,11 @@ export function NewCampaign({ today, onStart, onCancel }: Props) {
   const options = startDateOptions(entry, today)
   const [picked, setPicked] = useState<ISODate | null>(null)
   const startDate = picked && options.includes(picked) ? picked : defaultStartDate(entry, today)
-  const taken = slotExists(campaignId, startDate)
+  const exists = slotExists(campaignId, startDate)
+  const onShelf = exists && slots.find((s) => s.id === slotIdFor(campaignId, startDate) && isShelved(s.state)) !== undefined
+  const full = deskFull(campaignId, slots.map((s) => s.state))
+  // Either the run is already there, or the desk has no room for this kind of campaign.
+  const taken = exists || !!full
   const [previewId, setPreviewId] = useState<string | null>(null)
   // The hero awaiting an "are you sure?"; null for the fixed start hero is handled by `confirming`.
   const [confirming, setConfirming] = useState<{ heroId?: string } | null>(null)
@@ -163,11 +173,30 @@ export function NewCampaign({ today, onStart, onCancel }: Props) {
         })}
       </fieldset>
       {taken && (
-        <p id="start-taken-error" className="field-error" role="alert">
-          {entry.season
-            ? `You already have this year’s ${camp.title} on your desk. It comes back next year.`
-            : `You already have ${camp.title} starting on that date. Pick another start date, or delete that run first.`}
-        </p>
+        <div id="start-taken-error" className="field-error" role="alert">
+          {exists ? (
+            <p>
+              {entry.season
+                ? `You already have this year’s ${camp.title} ${onShelf ? 'on your Bookshelf' : 'on your desk'}. It comes back next year.`
+                : `You already have ${camp.title} starting on that date${onShelf ? ', on your Bookshelf' : ''}. Pick another start date, or delete that run first.`}
+            </p>
+          ) : (
+            full && (
+              <>
+                <p>{full.message}</p>
+                <ul>
+                  {full.candidates.map((d) => (
+                    <li key={slotIdFor(d.campaignId, d.startDate)}>
+                      <button onClick={() => onShelve(slotIdFor(d.campaignId, d.startDate))}>
+                        Put {campaign(d.campaignId).title} ({d.hero?.name.split(' ')[0]}) on the Bookshelf
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )
+          )}
+        </div>
       )}
 
       {camp.startHero ? (
@@ -243,6 +272,8 @@ export function NewCampaign({ today, onStart, onCancel }: Props) {
       {confirming && camp && (
         <ConfirmHero
           heroId={confirming.heroId ?? camp.startHero!}
+          // A fixed start hero is not a choice, so only a picked hero is counted.
+          count={confirming.heroId ? { campaign: campaignId, how: 'start' } : undefined}
           onCancel={() => setConfirming(null)}
           onConfirm={() => onStart(campaignId, startDate, confirming.heroId)}
         />

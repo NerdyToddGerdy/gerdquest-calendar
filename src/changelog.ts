@@ -14,6 +14,18 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.25.0',
+    date: '2026-12-01',
+    title: 'The Bookshelf, and achievements for the whole desk',
+    changes: [
+      'Finished campaigns now end with a “Your tale is done” card, and move to a Bookshelf on the Shelf a week later or when you press Put it on the shelf. Nothing is lost: open a book to read its journal.',
+      'A monthly campaign you didn’t finish in time becomes a book that says so and says when it comes back. You can also put any campaign on the shelf and take it back down.',
+      'The desk holds up to 5 year-round campaigns and 2 monthly ones. Books don’t count, and when a space is full, New campaign tells you what to shelve.',
+      'Six new achievements for playing across campaigns: Wanderer, Well travelled, Far travelled, Every road, Many hands and Full circle. They unlock a Compass token, an Open-hand token, a Silver rim, a Star rim and Worn-map page paper. Pick them in Customize. Nothing is timed, and runs you delete still count.',
+      'The game now also counts, anonymously, which heroes get chosen, so we can see which characters are popular and which need more love. Only the campaign and the hero’s id are counted. Do Not Track and Global Privacy Control still turn it off.',
+    ],
+  },
+  {
     version: '0.24.4',
     date: '2026-12-01',
     title: 'Privacy page brought up to date',

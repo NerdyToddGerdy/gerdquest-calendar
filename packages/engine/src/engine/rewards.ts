@@ -119,3 +119,22 @@ export function hasRerollKeepsake(campaignId: string, days: number): boolean {
 export function earnedOn(sortedDays: string[], needed: number): string | null {
   return sortedDays[needed - 1] ?? null
 }
+
+/**
+ * Looks earned by desk-wide achievements rather than a campaign's days. They
+ * dress every campaign like any other earned look (see Progress.looks).
+ */
+export interface DeskStyle extends StyleDef {
+  /** The achievement that earns it. */
+  achievement: string
+  /** A colour for a look that has no hand-written CSS. */
+  tint?: string
+}
+
+export const DESK_STYLES: DeskStyle[] = [
+  { id: 'desk-worn-map', campaignId: '', category: 'paper', name: 'Worn-map paper', days: 0, hint: 'Start a new run of a campaign you have already finished.', achievement: 'full-circle' },
+]
+
+export function deskStylesFor(achievementIds: string[]): DeskStyle[] {
+  return DESK_STYLES.filter((s) => achievementIds.includes(s.achievement))
+}

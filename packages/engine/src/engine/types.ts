@@ -326,6 +326,14 @@ export interface LogEntry {
   text: string
 }
 
+/** Why a run is on the Bookshelf: finished, a season that closed unfinished, or set aside by the player. */
+export type ShelvedWhy = 'finished' | 'seasonEnded' | 'setAside'
+export interface Shelved {
+  /** Real date it went to the shelf. */
+  on: string
+  why: ShelvedWhy
+}
+
 export interface GameState {
   /** Save format: 1 = journal lines stored as copied text; 2 = compact references (see engine/saveFormat.ts). */
   version: 1 | 2
@@ -722,6 +730,10 @@ export interface Day {
 export interface GameState {
   /** The real date this run last gave its "well rested" welcome-back reward (once per return). */
   welcomedOn?: string
+  /** On the Bookshelf, off the desk's tabs (see engine/shelf.ts). Absent = on the desk. */
+  shelved?: Shelved
+  /** The real date the closing card of a finished run was first shown; the run moves to the Bookshelf a week later. */
+  closingSeen?: string
   /** Mon-Sun weeks (their Monday) whose chest was opened in this run. */
   chestWeeks?: string[]
   /** Sunday lotteries lost in this run. */
@@ -757,8 +769,8 @@ export interface RimLook {
 }
 
 /** Emblem drawings in the app's shared library (src/ui/Token.tsx). */
-export type EmblemArt = 'lighthouse' | 'waystone' | 'ringed-planet' | 'compass-star' | 'leaf' | 'star-tree' | 'thirteen-bell'
-export const EMBLEM_ARTS: EmblemArt[] = ['lighthouse', 'waystone', 'ringed-planet', 'compass-star', 'leaf', 'star-tree', 'thirteen-bell']
+export type EmblemArt = 'lighthouse' | 'waystone' | 'ringed-planet' | 'compass-star' | 'leaf' | 'star-tree' | 'thirteen-bell' | 'compass' | 'open-hand'
+export const EMBLEM_ARTS: EmblemArt[] = ['lighthouse', 'waystone', 'ringed-planet', 'compass-star', 'leaf', 'star-tree', 'thirteen-bell', 'compass', 'open-hand']
 
 /**
  * A page look (paper, dice or edge). Bundled campaigns have hand-written CSS
