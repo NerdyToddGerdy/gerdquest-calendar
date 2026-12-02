@@ -8,6 +8,7 @@ export const EMBER_ROAD_ENTRY: CampaignEntry = {
     'Someone is snuffing the waystones that light the frozen north road. Classic rules: followers, spell points, and a gods-or-gold death table.',
   authoredYear: 2022,
   rulesetId: 'classic',
+  enemyHealth: 1.4,
   pageCount: 313,
   firstDate: '2022-01-01',
   startHero: 'er_tamsin',

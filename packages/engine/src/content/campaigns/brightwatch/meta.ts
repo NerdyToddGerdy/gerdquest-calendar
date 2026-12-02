@@ -8,6 +8,7 @@ export const BRIGHTWATCH_ENTRY: CampaignEntry = {
     'Six wardens, one week each, and the fog that never quite leaves the Lantern Marches. Then you choose who carries the lamp out to sea.',
   authoredYear: 2024,
   rulesetId: 'modern',
+  enemyHealth: 1.25,
   pageCount: 314,
   firstDate: '2024-01-01',
   heroIds: ['wren', 'isolde', 'corin', 'bw-ottilie', 'bw-hask', 'bw-jory'],

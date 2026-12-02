@@ -260,6 +260,7 @@ a.brand:hover { text-decoration: underline; text-underline-offset: 4px; }
 .lottery-result { display: flex; align-items: center; gap: 12px; }
 .lottery-result strong, .fight-hp { font-weight: 700; }
 .lottery-die { padding: 6px 14px; border-radius: 8px; border: 2px solid; font: 700 1.4rem var(--display); }
+.foe-hp { display: block; height: 8px; margin: 4px 0 2px; border-radius: 4px; background: linear-gradient(90deg, var(--bad) var(--pct), var(--line) var(--pct)); transition: background 0.4s; }
 .enemy.defeated { opacity: 0.35; text-decoration: line-through; border-color: var(--line); }
 .combat > button.primary { margin-top: 8px; }
 

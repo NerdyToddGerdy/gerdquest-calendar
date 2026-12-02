@@ -14,6 +14,15 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.31.0',
+    date: '2026-12-02',
+    title: 'Enemy health',
+    changes: [
+      'Enemies now have health, shown as a bar. Every hit that lands wears them down, even when it isn’t enough to finish them.',
+      'Fights are tuned to be about as hard as before.',
+    ],
+  },
+  {
     version: '0.30.0',
     date: '2026-12-02',
     title: 'Clear results',

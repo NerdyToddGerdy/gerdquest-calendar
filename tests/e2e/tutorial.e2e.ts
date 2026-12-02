@@ -62,6 +62,10 @@ test('plays all seven pages in one sitting, then Congratulations leads to the pi
       await expect(page.getByLabel('Lottery result')).toContainText(/rolled [1-6] on a d6/)
       lotterySeen = true
     }
+    if (titles[n] === 'A Small Fright') {
+      // Before the fight, each enemy shows its health in full.
+      await expect(page.locator('.step.combat .enemy').first()).toContainText(/Health (\d+) of \1/)
+    }
     await playPage(page)
     if (titles[n] === 'A Small Fright') {
       // When the fight ends, its result is plain to see.

@@ -8,6 +8,7 @@ export const VERDANT_ENTRY: CampaignEntry = {
     'The city in the ancient stump must return the Seedcrown to the forest this year, and the Crown is gone. One chapter a month, and every chapter’s ending is remembered. Classic rules.',
   authoredYear: 2022,
   rulesetId: 'classic',
+  enemyHealth: 1.25,
   pageCount: 260,
   chaptersWritten: 10,
   chaptersPlanned: 12,

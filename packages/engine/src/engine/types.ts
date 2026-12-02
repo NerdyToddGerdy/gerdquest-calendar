@@ -156,8 +156,10 @@ export interface EnemyDef {
   text: string
   /** Attack total needed to hit it. */
   ac: number
-  /** Damage needed (in one round) to defeat it once hit. */
+  /** How tough it is: its health is this times HEALTH_PER_TOUGHNESS unless `health` says otherwise. */
   toughness: number
+  /** Its health, worn down by every hit that lands (default: from toughness, see enemyHealth). */
+  health?: number
   /** Defense total needed to halve its damage. */
   hits: number
   dmg: number
@@ -304,7 +306,8 @@ export type Pending =
   | { type: 'dogfight'; slots: RollSlot[] }
 
 export interface CombatState {
-  enemies: { defId: string; defeated: boolean }[]
+  /** `hp` of `max`: health left (both absent in saves from before enemies had health: full). */
+  enemies: { defId: string; defeated: boolean; hp?: number; max?: number }[]
   round: number
   done: boolean
   won: boolean
@@ -408,6 +411,8 @@ export interface CampaignEntry {
   authoredYear: number
   /** Ruleset preset this campaign runs on (see phase 2). */
   rulesetId: RulesetId
+  /** Enemy health as a multiple of toughness, tuned per campaign by the balance sim (default DEFAULT_HEALTH_FACTOR). */
+  enemyHealth?: number
   /** Number of pages in the loaded campaign. */
   pageCount: number
   /** For a campaign still being written: chapters authored so far and chapters planned in all. */

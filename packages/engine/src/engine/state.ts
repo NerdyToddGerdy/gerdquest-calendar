@@ -4,7 +4,7 @@ import { stylesUnlocked, hasRerollKeepsake } from './rewards'
 import { weekStart } from './calendar'
 import { canTakeDown } from './shelf'
 import { campaign, campaignEntry, campaignPages, DEFAULT_CAMPAIGN, isLotteryPage, isPageUnlocked, pageDate } from './campaign'
-import { combatRounds, resolveRound, rollRound, startCombat } from './combat'
+import { combatRounds, DEFAULT_HEALTH_FACTOR, resolveRound, rollRound, startCombat } from './combat'
 import { resolveDeath } from './death'
 import { addFeat, FEAT_BOSS_CRIT, FEAT_NAT1_WON, isBossPage } from './feats'
 import { chestLoot } from './chest'
@@ -295,6 +295,11 @@ export function playedDates(s: GameState): string[] {
 
 /** Mutable working copy used inside the reducer. */
 type Draft = GameState & { hero: Hero }
+
+/** The campaign's enemy health factor (its catalog `enemyHealth`, tuned with the balance sim). */
+function healthFactor(s: GameState): number {
+  return campaignEntry(s.campaignId)?.enemyHealth ?? DEFAULT_HEALTH_FACTOR
+}
 
 function log(s: GameState, text: string) {
   s.log = [{ day: s.dayIndex, text }, ...s.log].slice(0, 300)
@@ -702,7 +707,7 @@ function step(s: Draft, day: Day, action: Action, rng: Rng): boolean {
     case 'ROLL_ROUND': {
       if (!day.combat || s.pending || !stepsDone(s)) return false
       if (!s.progress.combat) {
-        s.progress.combat = startCombat(day.combat.enemies)
+        s.progress.combat = startCombat(day.combat.enemies, healthFactor(s))
         log(s, day.combat.intro)
       }
       if (s.progress.combat.done) return false
