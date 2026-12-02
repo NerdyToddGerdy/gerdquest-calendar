@@ -14,6 +14,14 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.24.3',
+    date: '2026-12-01',
+    title: 'Anonymous play counts are on',
+    changes: [
+      'The game now counts, anonymously, how many people play each day and which campaigns they start, so we know what to make next. No name, id, cookie or note text is ever sent. Turn on Do Not Track or Global Privacy Control in your browser to send nothing at all.',
+    ],
+  },
+  {
     version: '0.24.2',
     date: '2026-12-01',
     title: 'Faster server updates',
