@@ -73,7 +73,8 @@ describe('milestone borders', () => {
       expect(tokenUnlocksFor(cid, days[2])).toEqual([`${cid}-border1`, `${cid}-border2`])
       expect(tokenUnlocksFor(cid, days[4])).toEqual([`${cid}-border1`, `${cid}-border2`, emblemId(cid)])
     }
-    expect(tokenRewards()).toHaveLength(18)
+    // Two rims and an emblem for every campaign with rewards.
+    expect(tokenRewards()).toHaveLength(Object.keys(allRewardThemes()).length * 3)
   })
 
   it('a run unlocks only its own campaign’s rims, recorded desk-wide', () => {

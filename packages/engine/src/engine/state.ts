@@ -40,6 +40,7 @@ import type {
   Hero,
   JournalEntry,
   Mod,
+  Option,
   RollSlot,
   WoundKind,
 } from './types'
@@ -153,12 +154,21 @@ export function fatalFightLegacy(c: { win?: Effect[]; lose?: Effect[] }, won: bo
   return ((won ? c.win : c.lose) ?? []).filter((e) => e.type === 'legacy')
 }
 
-export function meetsRequirement(s: Pick<GameState, 'legacy'>, requires: string | undefined): boolean {
+/**
+ * Can an option with this `requires` be chosen? It names a legacy mark or a
+ * story flag set earlier in the run (`!` for its absence).
+ */
+export function meetsRequirement(s: Pick<GameState, 'legacy'> & Partial<Pick<GameState, 'flags'>>, requires: string | undefined): boolean {
   if (!requires) return true
   const negate = requires.startsWith('!')
-  const has = (s.legacy ?? []).includes(negate ? requires.slice(1) : requires)
+  const id = negate ? requires.slice(1) : requires
+  const has = (s.legacy ?? []).includes(id) || (s.flags ?? []).includes(id)
   return negate ? !has : has
 }
+
+/** Is this option shown at all? A `hideLocked` option is left out while its requirement isn't met. */
+export const optionShown = (s: Pick<GameState, 'legacy'> & Partial<Pick<GameState, 'flags'>>, o: Option): boolean =>
+  !o.hideLocked || meetsRequirement(s, o.requires)
 
 type FlagSource = Pick<GameState, 'legacy' | 'flags'> & Partial<Pick<GameState, 'campaignId' | 'journal'>>
 

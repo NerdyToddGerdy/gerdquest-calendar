@@ -9,6 +9,22 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.24.0] — 2026-12-01
+
+### Added
+- **The Stopped Year** (#127, part of #125): the January seasonal campaign, `newyear`. 31 pages (January 1–31),
+  open until February 7, modern rules, four heroes, bosses on 7, 14, 21 and 30, rests on 6, 13, 20 and 27. Content in
+  `packages/engine/src/content/campaigns/newyear/` (design note `YEAR.md`), scene art in `src/ui/scenes/newyear.tsx`,
+  portraits, the `theme-newyear` card theme, its three desk looks, and the `thirteen-bell` emblem art.
+- **Resolutions:** three per run, each tested three times by an extra "Keep your resolution" option; keeping one every
+  time sets `jy_<r>_kept`. Achievements: Every page on its day (`jy-every-page`), Every resolution kept
+  (`jy-resolutions`), Back next January (`jy-back-next-year`), plus the finish achievement.
+- **Engine:** an option's `requires` can name a story flag as well as a legacy mark, and `hideLocked` leaves an option
+  out (instead of showing it locked) while its requirement isn't met. Pages letter and count only the options they show.
+
+### Changed
+- Balance: the last two bosses are tougher than Santa's equivalents (see `docs/balance/REPORT.md`, "The Stopped Year").
+
 ## [0.23.0] — 2026-12-01
 
 ### Changed

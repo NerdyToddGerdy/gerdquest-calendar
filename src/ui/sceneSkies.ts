@@ -5,12 +5,14 @@ import { EMBER_SKIES } from './scenes/emberroad'
 import { STARWAKE_SKIES } from './scenes/starwake'
 import { VERDANT_SKIES } from './scenes/verdant'
 import { SANTA_SKIES } from './scenes/santa'
+import { NEWYEAR_SKIES } from './scenes/newyear'
 
 export const SKIES: Record<SceneKind, [string, string]> = {
   ...EMBER_SKIES,
   ...STARWAKE_SKIES,
   ...VERDANT_SKIES,
   ...SANTA_SKIES,
+  ...NEWYEAR_SKIES,
   harbor: ['#1d3149', '#7b6a62'],
   tower: ['#22324a', '#c08a52'],
   cellar: ['#14110f', '#3a2d24'],
