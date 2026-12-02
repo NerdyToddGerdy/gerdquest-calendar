@@ -35,7 +35,9 @@ interface Props {
 export function NewCampaign({ today, slots, onShelve, onStart, onCancel }: Props) {
   const campaigns = availableCatalog(today)
   const events = seasonalEvents(today)
-  const yearRound = campaigns.filter((c) => !c.season)
+  // The tutorial sits in its own section, apart from the real campaigns.
+  const tutorial = campaigns.find((c) => c.tutorial)
+  const yearRound = campaigns.filter((c) => !c.season && !c.tutorial)
   const [campaignId, setCampaignId] = useState(yearRound[0].id)
   const entry = campaigns.find((c) => c.id === campaignId)!
   const packs = useCampaignPacks([campaignId])
@@ -56,6 +58,9 @@ export function NewCampaign({ today, slots, onShelve, onStart, onCancel }: Props
 
   return (
     <main className="title-screen">
+      <button className="back-to-desk linkish" onClick={onCancel}>
+        ‹ Back to desk
+      </button>
       <h1>New campaign</h1>
       <p className="switch-note">
         Not sure? Pick whichever sounds fun. This isn’t a permanent choice: you can start another campaign any time with
@@ -91,6 +96,20 @@ export function NewCampaign({ today, slots, onShelve, onStart, onCancel }: Props
         )
       })}
 
+      {tutorial && (
+        <section className={`tutorial-pick ${tutorial.id === campaignId ? 'selected' : ''}`} aria-label={`Tutorial: ${tutorial.title}`}>
+          <div>
+            <h2>New here? Try {tutorial.title}</h2>
+            <p className="small">{tutorial.blurb}</p>
+            <span className="muted small">{tutorial.pageCount} pages · all open at once · doesn’t use a campaign space</span>
+          </div>
+          <button aria-pressed={tutorial.id === campaignId} onClick={() => { setCampaignId(tutorial.id); setPicked(null) }}>
+            {tutorial.id === campaignId ? 'Selected' : 'Play the tutorial'}
+          </button>
+        </section>
+      )}
+
+      <h2 className="picks-h">Campaigns</h2>
       <div className="campaign-picks">
         {yearRound.map((c) => {
           const theme = campaignTheme(c.id)
@@ -287,7 +306,7 @@ export function NewCampaign({ today, slots, onShelve, onStart, onCancel }: Props
           onConfirm={() => onStart(campaignId, startDate, confirming.heroId)}
         />
       )}
-      <button onClick={onCancel}>Back</button>
+      <button onClick={onCancel}>Back to desk</button>
     </main>
   )
 }

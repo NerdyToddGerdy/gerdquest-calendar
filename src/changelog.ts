@@ -18,8 +18,9 @@ export const CHANGELOG: Release[] = [
     date: '2026-12-02',
     title: 'A practice week',
     changes: [
-      'New: A Week at the Desk, a short tutorial with one of every kind of page. It starts a week back, so you can play it all in one sitting. A fresh desk offers it, and it stays in New campaign.',
+      'New: A Week at the Desk, a short tutorial with one of every kind of page. It starts a week back, so you can play it all in one sitting. A fresh desk offers it, and it has its own spot at the top of New campaign.',
       'It ends with a Congratulations page that leads to choosing your first campaign. It never takes a desk space.',
+      'New campaign now has a Back to desk button at the top.',
     ],
   },
   {

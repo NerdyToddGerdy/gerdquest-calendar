@@ -30,8 +30,13 @@ test('a fresh desk offers the tutorial, with a way to skip it', async ({ page })
   await expect(page.getByRole('button', { name: 'Play the tutorial' })).toBeVisible()
   await page.getByRole('button', { name: 'Skip to choosing a campaign' }).click()
   await expect(page.getByRole('heading', { name: 'New campaign' })).toBeVisible()
-  // It stays in the picker for anyone who wants it later.
-  await expect(page.getByRole('button', { name: /^A Week at the Desk/ })).toBeVisible()
+  // It stays in New campaign for anyone who wants it later, in its own section apart from the campaigns.
+  const section = page.getByRole('region', { name: 'Tutorial: A Week at the Desk' })
+  await expect(section.getByRole('button', { name: 'Play the tutorial' })).toBeVisible()
+  await expect(page.locator('.campaign-pick').filter({ hasText: 'A Week at the Desk' })).toHaveCount(0)
+  // And there's a way back to the desk at the top.
+  await page.getByRole('button', { name: '‹ Back to desk' }).click()
+  await expect(page.getByRole('heading', { name: 'New campaign' })).toHaveCount(0)
 })
 
 test('plays all seven pages in one sitting, then Congratulations leads to the picker', async ({ page }) => {

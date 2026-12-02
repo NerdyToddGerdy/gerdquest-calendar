@@ -27,6 +27,8 @@ Versions before 0.5.0 were reconstructed after the fact from the code.
 - The tutorial never counts toward the desk's 5 year-round spaces (`deskFull`), nor toward Wanderer, Well travelled,
   Every road, Completionist, Full circle or Juggler. The tooltip tour (`Tutorial.tsx`) stays hidden while the
   tutorial tab is showing. Starts and pages are counted by the existing `campaign_started` / `page_completed` events.
+- **New campaign layout:** the tutorial sits in its own section (`.tutorial-pick`) above a "Campaigns" heading instead
+  of being the last campaign card, and a **‹ Back to desk** button sits at the top (the bottom "Back" now reads "Back to desk").
 
 ## [0.25.2] — 2026-12-02
 
