@@ -9,6 +9,14 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.29.0] — 2026-12-02
+
+### Added
+- **Tutorial reward:** finishing A Week at the Desk earns the achievement *A practice week* (`practice-week`, tagged
+  `campaign: 'tutorial'`), which unlocks a desk-wide dice look, **Brass-pin dice** (`desk-brass-pin` in
+  `DESK_STYLES`, with its CSS in App.css). It's the one achievement whose check sees the tutorial run. Every other
+  check still runs through `withoutTutorial`.
+
 ## [0.28.0] — 2026-12-02
 
 ### Changed
