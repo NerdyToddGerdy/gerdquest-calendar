@@ -904,6 +904,7 @@ button:disabled { opacity: 1; color: var(--muted); background: transparent; bord
   --camp-verdant: #8fc45a;
   --camp-santa: #ef5a5a;
   --camp-newyear: #8fa8e8;
+  --camp-thaw: #e8909e;
   --camp-tutorial: #b6c97a;
   --camp-wash: #ffffff;
 }
@@ -915,6 +916,7 @@ button:disabled { opacity: 1; color: var(--muted); background: transparent; bord
   --camp-verdant: #4a7a1e;
   --camp-santa: #b8262e;
   --camp-newyear: #24407a;
+  --camp-thaw: #8a2f45;
   --camp-tutorial: #5a6b2a;
   --camp-wash: #fffdf8;
 }
@@ -927,6 +929,7 @@ button:disabled { opacity: 1; color: var(--muted); background: transparent; bord
     --camp-verdant: #4a7a1e;
     --camp-santa: #b8262e;
     --camp-newyear: #24407a;
+    --camp-thaw: #8a2f45;
     --camp-tutorial: #5a6b2a;
     --camp-wash: #fffdf8;
   }
@@ -1522,6 +1525,13 @@ fieldset.looks legend { font-family: var(--display); font-size: 1.1rem; padding:
   background-image: radial-gradient(1.4px 1.4px at 18% 30%, #f2c94c 50%, transparent 51%), radial-gradient(1.1px 1.1px at 62% 18%, #fff 50%, transparent 51%),
     radial-gradient(1.6px 1.6px at 80% 66%, #f2c94c 50%, transparent 51%), radial-gradient(1px 1px at 40% 78%, #fff 50%, transparent 51%);
   background-size: 38px 30px; animation: festive-twinkle 2.2s ease-in-out infinite alternate;
+}
+/* February: frost-white flakes on a post-office red. */
+.new-btn.festive-thaw { border-color: #e8c8d0; background: linear-gradient(135deg, #7a2438, #a63a52 60%, #3a5a7a 150%); }
+.new-btn.festive-thaw::after {
+  background-image: radial-gradient(1.4px 1.4px at 22% 24%, #fff 50%, transparent 51%), radial-gradient(1.1px 1.1px at 64% 14%, #ffe0e6 50%, transparent 51%),
+    radial-gradient(1.6px 1.6px at 82% 62%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 42% 76%, #ffe0e6 50%, transparent 51%);
+  background-size: 36px 30px; animation: festive-snow 3.4s linear infinite;
 }
 @keyframes festive-swing { 0%, 70%, 100% { transform: rotate(0); } 76% { transform: rotate(-5deg); } 82% { transform: rotate(4deg); } 88% { transform: rotate(-2deg); } 94% { transform: rotate(1deg); } }
 @keyframes festive-snow { from { background-position: 0 -30px; } to { background-position: 8px 30px; } }

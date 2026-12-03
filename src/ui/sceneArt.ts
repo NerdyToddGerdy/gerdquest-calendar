@@ -11,7 +11,7 @@
 // one entry to CAMPAIGN_ART below. Nothing else in the main bundle may import
 // ./scenes/* (scripts/load-budget.mjs guards this).
 import { useEffect, useSyncExternalStore, type ReactNode } from 'react'
-import { EMBER_SCENES, NEWYEAR_SCENES, SANTA_SCENES, STARWAKE_SCENES, VERDANT_SCENES } from '@questender/engine/types'
+import { EMBER_SCENES, NEWYEAR_SCENES, SANTA_SCENES, STARWAKE_SCENES, THAW_SCENES, VERDANT_SCENES } from '@questender/engine/types'
 
 export interface CampaignArt {
   art: Record<string, ReactNode>
@@ -31,6 +31,7 @@ const CAMPAIGN_ART: Record<string, Entry> = {
   verdant: { scenes: VERDANT_SCENES, load: () => import('./scenes/verdant').then((m) => ({ art: m.VERDANT_ART, skies: m.VERDANT_SKIES })) },
   santa: { scenes: SANTA_SCENES, load: () => import('./scenes/santa').then((m) => ({ art: m.SANTA_ART, skies: m.SANTA_SKIES })) },
   newyear: { scenes: NEWYEAR_SCENES, load: () => import('./scenes/newyear').then((m) => ({ art: m.NEWYEAR_ART, skies: m.NEWYEAR_SKIES })) },
+  thaw: { scenes: THAW_SCENES, load: () => import('./scenes/thaw').then((m) => ({ art: m.THAW_ART, skies: m.THAW_SKIES })) },
 }
 
 const sceneOwner = new Map<string, string>()

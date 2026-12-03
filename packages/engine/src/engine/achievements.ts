@@ -2,7 +2,7 @@
 // campaign states plus the progress record and today's date; the web app runs
 // them after every action and records what is newly earned. Hints never say
 // anything about future story or page titles.
-import { campaign, listCatalog } from './campaign'
+import { campaign, listCatalog, pageTotal } from './campaign'
 import { pagesOwed } from './desk'
 import { FEAT_BOSS_CRIT, FEAT_NAT1_WON, hasFeat } from './feats'
 import type { Progress } from './progress'
@@ -105,6 +105,38 @@ export function keptEveryResolution(s: GameState): boolean {
 /** Stopped Year runs begun in at least two different Januarys. */
 export function januaryYears(states: GameState[]): number {
   return new Set(states.filter((s) => s.campaignId === 'newyear').map((s) => s.startDate.slice(0, 4))).size
+}
+
+/** Every date a Letters Before the Thaw run has a page on: February 1 to 28, or to 29 in a leap year. */
+function thawDates(s: GameState): ISODate[] {
+  const year = s.startDate.slice(0, 4)
+  const n = pageTotal(campaign(s.campaignId), s.startDate)
+  return Array.from({ length: n }, (_, i) => `${year}-02-${String(i + 1).padStart(2, '0')}`)
+}
+
+/** A finished Letters Before the Thaw run whose every page (28, or 29 in a leap year) was played on its own day. */
+export function everyThawPageOnItsDay(s: GameState, days: ISODate[]): boolean {
+  if (s.campaignId !== 'thaw' || !s.finished) return false
+  const played = new Set(days)
+  return thawDates(s).every((d) => played.has(d))
+}
+
+/** The flags a Letters Before the Thaw run sets when all three of a week's letters were delivered (see campaigns/thaw). */
+export const WEEK_DELIVERED_FLAGS = ['lt_w1_all', 'lt_w2_all', 'lt_w3_all', 'lt_w4_all']
+
+/** A Letters Before the Thaw run that delivered all twelve letters. */
+export function deliveredEveryLetter(s: GameState): boolean {
+  return s.campaignId === 'thaw' && WEEK_DELIVERED_FLAGS.every((f) => (s.flags ?? []).includes(f))
+}
+
+/** A finished Letters Before the Thaw run that played the secret February 29 page (page 29). */
+export function playedLeapDay(s: GameState): boolean {
+  return s.campaignId === 'thaw' && s.finished && s.journal.some((j) => j.page === 28)
+}
+
+/** Letters Before the Thaw runs begun in at least two different Februarys. */
+export function februaryYears(states: GameState[]): number {
+  return new Set(states.filter((s) => s.campaignId === 'thaw').map((s) => s.startDate.slice(0, 4))).size
 }
 
 export const WANDERER_CAMPAIGNS = 3
@@ -217,6 +249,38 @@ const SHARED: AchievementDef[] = [
     hint: 'Play The Stopped Year in two different Januarys.',
     text: 'Old Tolly struck thirteen again, and again you carried the new year in.',
     check: (c) => januaryYears(c.states) >= 2,
+  },
+  {
+    id: 'lt-every-page',
+    campaign: 'thaw',
+    name: 'Every page on its day',
+    hint: 'In Letters Before the Thaw, play every page on its own day, however many the year has.',
+    text: 'A page a day, all of February, and not one letter left to the last night.',
+    check: (c) => anyRun(c, (s) => everyThawPageOnItsDay(s, c.progress.days)),
+  },
+  {
+    id: 'lt-letters',
+    campaign: 'thaw',
+    name: 'Every letter delivered',
+    hint: 'In Letters Before the Thaw, deliver all twelve letters.',
+    text: 'Twelve letters, twelve doors, and every one answered.',
+    check: (c) => anyRun(c, deliveredEveryLetter),
+  },
+  {
+    id: 'lt-leap',
+    campaign: 'thaw',
+    name: 'The Borrowed Day',
+    hint: 'Some Februarys have one more page than others.',
+    text: 'A day the calendar lent you, spent on one last letter.',
+    check: (c) => anyRun(c, playedLeapDay),
+  },
+  {
+    id: 'lt-back-next-year',
+    campaign: 'thaw',
+    name: 'Back next February',
+    hint: 'Play Letters Before the Thaw in two different Februarys.',
+    text: 'Sallow Pass froze again, and again you carried the post across it.',
+    check: (c) => februaryYears(c.states) >= 2,
   },
 ]
 

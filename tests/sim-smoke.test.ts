@@ -12,7 +12,8 @@ describe('balance simulator', () => {
       const a = simulate(c.id, 7)
       expect(a.stuckAt).toBeNull()
       expect(a.finished).toBe(true)
-      expect(a.pages).toBe(c.pages.length)
+      // The bot starts in a year with no February 29, so a leap-day page is not part of its run.
+      expect(a.pages).toBe(c.season?.leapDayPage ? c.pageCount : c.pages.length)
       expect(simulate(c.id, 7)).toEqual(a)
       const sm = summarize(c.id, [a])
       expect(sm.runs).toBe(1)

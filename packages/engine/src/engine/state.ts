@@ -893,7 +893,7 @@ function step(s: Draft, day: Day, action: Action, rng: Rng): boolean {
       s.dayIndex += 1
       s.hero = { ...s.hero, usedPage: {}, pageBonus: {} }
       s.party = s.party.map((p) => ({ ...p, usedPage: false }))
-      s.progress = newProgress(pages[s.dayIndex])
+      s.progress = newProgress(s.dayIndex < total ? pages[s.dayIndex] : undefined)
       if (s.dayIndex >= total) {
         s.finished = true
         log(s, 'The first chapter of your story is complete.')

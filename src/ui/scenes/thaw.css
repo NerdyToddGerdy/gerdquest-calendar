@@ -1,0 +1,14 @@
+/* Letters Before the Thaw: card theme, ambient motion, and its page paper, edge and dice. Loaded with the campaign's scene art (src/ui/sceneArt.ts). */
+/* ---------- Letters Before the Thaw (February campaign) ---------- */
+.theme-thaw { --theme: light-dark(#8a2f45, #e8909e); --theme-ink: light-dark(#6a2236, #f0b4be); --theme-ink-dark: #f4c8d0; --theme-deep: light-dark(#f6e6ea, #241218); }
+.theme-thaw .campaign-ambient {
+  background-image: radial-gradient(1.5px 1.5px at 15% 25%, #ffffff 50%, transparent 51%), radial-gradient(2px 2px at 55% 15%, #ffe0e6 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 75% 60%, #ffffff 50%, transparent 51%), radial-gradient(2px 2px at 35% 75%, #ffe0e6 50%, transparent 51%);
+  background-size: 120px 100px; opacity: 0.85; animation: camp-snow 10s linear infinite;
+}
+/* Envelope paper: a faint airmail stripe along the top, like the inside of a lined envelope. */
+[data-paper='thaw-paper'] { --paper: color-mix(in srgb, var(--camp-thaw) 7%, var(--panel));
+  --paper-art: repeating-linear-gradient(135deg, color-mix(in srgb, var(--camp-thaw) 14%, transparent) 0 8px, transparent 8px 16px, color-mix(in srgb, #3a5a8a 12%, transparent) 16px 24px, transparent 24px 32px); }
+[data-edge='thaw-edge'] { --edge: #c8dcee; --edge-glow: 0 0 14px -5px #ffffff; }
+/* Dice are SVG: --die-fill must be a plain colour (a gradient paints them black). */
+[data-dice='thaw-dice'] { --die-fill: color-mix(in srgb, #b8323f 38%, var(--panel)); --die-stroke: #7a1f2c; }

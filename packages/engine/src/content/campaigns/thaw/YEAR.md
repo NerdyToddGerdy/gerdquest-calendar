@@ -1,6 +1,6 @@
 # Letters Before the Thaw: the February campaign
 
-STATUS: OUTLINE, waiting for owner approval. No pages are written yet.
+STATUS: outline approved by the owner (2026-12-03); pages written.
 
 Campaign id `thaw` (content ids use the prefix `lt_`; the other seasonal campaigns are named for the story, `newyear` and `santa`, not the month). A **seasonal** campaign (#128): **28 pages** from February 1 to 28, and a **secret 29th page on February 29 in leap years only**. It can be started from February 1 until 7 days after its last page (March 7 in both kinds of year, see `SEASON_GRACE_DAYS`). Every run begins on February 1 and it comes back every year; earlier runs stay on the desk. Engine side: `season: { month: 2, label, leapDayPage: true }` on the catalog entry, `pageCount: 28`, and the pack carries 29 pages with the leap-day page last (`pageTotal` / `seasonPageCount` in `engine/campaign.ts`).
 
@@ -28,7 +28,7 @@ Stat shape follows January (13 or 11 max health, atk 1-2, def 1-2, d8 weapon die
 
 1. **Pip Fenwick, Post-Rider.** Born to the saddle, knows every stable on the route. Passive: Long Miles (+2 travel, physical). Brisk Gallop (addDie d6 attack/check, 2 per rest). Cold Hands, Warm Heart (addDie d10 damage, 1 per rest). Level 2: Spare Horse (reroll once per page). Level 3: Last Mile (heal d6+2, 1 per rest).
 2. **Odalys Marrow, Sled-Dog Teamster.** Four dogs, one opinion. Passive: Trail Sense (+2 perception, travel). Whistle the Team (addDie d6 attack, 2 per rest). Mush! (addDie d8 damage, 2 per rest). Level 2: Pat on the Head (heal d6+2). Level 3: Lead Dog's Pick (reroll once per page).
-3. **Barnaby Thimble, Seal-Maker.** Wax, thread and an unshakable sense of what a letter wants. Passive: Fine Hand (+2 lore, social). Hot Wax (addDie d6 defense/check, 2 per rest). Stamp of Approval (addDie d8 attack/damage, 1 per rest). Level 2: Press It Shut (reroll once per page). Level 3: Sealed with a Kiss (heal d8+1, 1 per rest, plus +1 check die once per page).
+3. **Wendell Thimble, Seal-Maker.** Wax, thread and an unshakable sense of what a letter wants. Passive: Fine Hand (+2 lore, social). Hot Wax (addDie d6 defense/check, 2 per rest). Stamp of Approval (addDie d8 attack/damage, 1 per rest). Level 2: Press It Shut (reroll once per page). Level 3: Sealed with a Kiss (heal d8+1, 1 per rest).
 4. **Ione Vesper, Lamplighter.** Walks the Candlewood each dusk with a pole and a flame. Passive: Steady Light (+2 perception, lore). Spark (addDie d6 damage, 2 per rest). Lantern Ward (addDie d6 defense, check, 2 per rest). Level 2: Warm Glow (heal d6+2). Level 3: Burn Bright (addDie d10 damage, 1 per rest).
 
 Each also has a concept blurb in January's voice (gentle, a little funny). Names, traits and blurbs are final-draft items for the content phase.
@@ -120,3 +120,11 @@ Start items: ration x2, a wax candle (heal-light), a spare seal, a bundle of str
 3. **Leap page**: a pure epilogue with its own keepsake and secret achievement. Recommended: yes, never required for the main ending.
 4. **Keepsake milestones end at day 28** so they fit every year. Recommended: yes.
 5. **Bosses match January's stats** for the balance tooling. Recommended: yes.
+
+## As built (differences from the outline)
+
+- **Endings.** Single-flag `requires` can't add up how many weeks were delivered, so the ending is built from four independent week blocks on page 28 (one warm or one gentler scene for each week's letters, 16 combinations), instead of four tiers. Each fully delivered week heals a little before the final fight, and week four adds a +1 roll. All twelve delivered is the achievement **Every letter delivered**. The leap page reads `lt_w4_all` for its closing line.
+- **Letters.** Every letter has two ways to deliver (properly, with a check, or by leaving it with a neighbour; both count) and a "Carry it a little further" option that leaves it undelivered. There is no "come back to it later".
+- **Pages.** Letters are on 2, 4, 5 (week 1), 9, 11, 12 (week 2), 16, 18, 20 (week 3) and 22, 23, 26 (week 4). Fights are on 3, 10, 17, 19, 24; bosses on 7, 14, 21, 28.
+- **Leap page.** Page 29 has no month/day of its own (it falls on the 29th by offset). Its keepsake is an item (Leap-Day Stamp, a trinket); the secret achievement is **The Borrowed Day**.
+- **Balance.** `enemyHealth` 1.1 (see `docs/balance/REPORT.md`).

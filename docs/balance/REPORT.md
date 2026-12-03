@@ -775,3 +775,16 @@ A deliberately gentle target for a short holiday story: the final fight is a rea
 | After | 9.5% | 9.5% / 33.5% | 94 | 24 |
 
 All of it lands on the final boss, as with Santa (where the Hush is 10%). Hero spread (deaths per run): Dunstan 0.14, Hesper 0.10, Merry 0.08, Wenna 0.06. Every run reaches level 3.
+
+## Letters Before the Thaw (February, 28 pages + a leap-day page)
+
+`SIM_RUNS=200 SIM_CAMPAIGNS=thaw npm run sim` (seeds 1000..1199, the sim plays the 28 regular pages). The four bosses reuse January's stats exactly (Frost-Warden = Watchman, Hoar Stag = Wolf Moon, Closing Keeper = Doorwarden, the Undelivered = Lingering Year), the rests fall on the same pages (6, 13, 20, 27), and the same two level-ups. At the default `enemyHealth` of 1.2 the final boss killed 16.0% of runs (January 10.0%, Santa 12.0%), so the campaign's factor is 1.1.
+
+| enemyHealth | Runs with a death | Final boss: deaths / lost |
+|---|---|---|
+| 1.2 (default) | 16.0% | 16.0% / 23.0% |
+| 1.15 | 11.5% | 11.5% / 17.0% |
+| **1.1 (chosen)** | **9.0%** | **9.0% / 14.5%** |
+| 1.05 | 12.5% | 12.5% / 17.5% |
+
+The curve is noisy at 200 runs (1.05 reads higher than 1.1). At 1.1 every run finishes at level 3, all deaths are on the finale, and the hardest ordinary fights are the same size as January's (Wolves on the Ice 41.5% lost at 1.2, against Unfinished Things 42.5%). The leap-day page has no fight, so the extra page changes nothing in the balance. Deliveries do not change the odds: a delivered week only adds a small heal or a +1 roll before the finale.

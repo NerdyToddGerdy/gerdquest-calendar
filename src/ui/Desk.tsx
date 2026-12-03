@@ -595,5 +595,14 @@ function FestiveMark({ id }: { id: string }) {
         <circle cx="7" cy="10.4" r="1.2" fill="#f2c94c" stroke="#7a5a12" strokeWidth="0.5" />
       </svg>
     )
+  if (id === 'thaw')
+    // A small red sealed envelope.
+    return (
+      <svg className="festive-mark" viewBox="0 0 14 12" aria-hidden="true">
+        <rect x="1" y="2" width="12" height="8.5" rx="1" fill="#f4ead4" stroke="#7a2f3f" strokeWidth="0.6" />
+        <path d="M1.4 2.6 L7 7 L12.6 2.6" fill="none" stroke="#7a2f3f" strokeWidth="0.6" />
+        <circle cx="7" cy="7.2" r="1.5" fill="#b8323f" />
+      </svg>
+    )
   return null
 }

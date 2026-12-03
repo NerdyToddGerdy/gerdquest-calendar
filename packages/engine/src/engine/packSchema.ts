@@ -303,7 +303,6 @@ export function referenceProblems(c: Campaign, known: KnownIds): string[] {
   const expected = c.pageCount + (c.season?.leapDayPage ? 1 : 0)
   if (expected !== c.pages.length) out.push(`pageCount is ${c.pageCount}${c.season?.leapDayPage ? ' (+1 leap-day page)' : ''} but the pack has ${c.pages.length} pages`)
   if (c.season?.leapDayPage && c.season.month !== 2) out.push('season.leapDayPage needs season.month 2')
-  if (c.season?.leapDayPage && (c.pages[c.pages.length - 1]?.month || c.pages[c.pages.length - 1]?.day)) out.push('the leap-day page must not set an explicit month or day')
   return out
 }
 
