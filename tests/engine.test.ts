@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { heroDef, member } from '@questender/engine/content'
-import { resolveRound, startCombat } from '@questender/engine/combat'
+import { enemyHealth, resolveRound, startCombat } from '@questender/engine/combat'
 import { resolveDeath } from '@questender/engine/death'
 import { pickBand, rollD100 } from '@questender/engine/dice'
 import { sellPrice, travel } from '@questender/engine/economy'
@@ -155,12 +155,43 @@ describe('combat', () => {
     mods: [{ label: 'm', value: mod }],
   })
 
+  it('enemies have health: toughness times the campaign factor, or their own', () => {
+    expect(enemyHealth({ toughness: 4 })).toBe(5) // 4 × 1.2, rounded
+    expect(enemyHealth({ toughness: 4 }, 1.5)).toBe(6)
+    expect(enemyHealth({ toughness: 4, health: 9 }, 1.5)).toBe(9)
+    expect(startCombat(['fogmite']).enemies[0]).toMatchObject({ hp: 5, max: 5, defeated: false })
+  })
+
+  it('every landed hit wears an enemy down until it falls', () => {
+    let c = startCombat(['fogmite']) // 5 health
+    const round = (dmg: number) => resolveRound(c, [slot('0:atk', 'attack', 15), slot('0:dmg', 'damage', dmg), slot('0:def', 'defense', 15)], 3)
+    let res = round(3)
+    expect(res.combat.enemies[0]).toMatchObject({ hp: 2, defeated: false })
+    expect(res.lines.join(' ')).toMatch(/hit for 3 \(2 of 5 health left\)/)
+    c = res.combat
+    res = round(2)
+    expect(res.combat.enemies[0]).toMatchObject({ hp: 0, defeated: true })
+    expect(res.combat).toMatchObject({ done: true, won: true })
+  })
+
+  it('a miss leaves its health alone', () => {
+    const c = startCombat(['fogmite'])
+    const res = resolveRound(c, [slot('0:atk', 'attack', 2), slot('0:dmg', 'damage', 8), slot('0:def', 'defense', 15)], 3)
+    expect(res.combat.enemies[0].hp).toBe(5)
+  })
+
+  it('a save from before enemies had health counts them at full health', () => {
+    const old = { enemies: [{ defId: 'fogmite', defeated: false }], round: 1, done: false, won: false }
+    const res = resolveRound(old, [slot('0:atk', 'attack', 15), slot('0:dmg', 'damage', 3), slot('0:def', 'defense', 15)], 3)
+    expect(res.combat.enemies[0]).toMatchObject({ hp: 2, defeated: false })
+  })
+
   it('hit + enough damage defeats; otherwise defense halves damage', () => {
     const c = startCombat(['fogmite', 'fogmite'])
     const res = resolveRound(
       c,
       [
-        slot('0:atk', 'attack', 10, 2), slot('0:dmg', 'damage', 4), slot('0:def', 'defense', 1),
+        slot('0:atk', 'attack', 10, 2), slot('0:dmg', 'damage', 5), slot('0:def', 'defense', 1),
         slot('1:atk', 'attack', 3, 2), slot('1:dmg', 'damage', 8), slot('1:def', 'defense', 12, 0),
       ],
       3,

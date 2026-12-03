@@ -25,6 +25,29 @@ Notes on reading the numbers:
 - The bot is competent but not perfect, and hero strength varies a lot (see "Deaths per hero"): Garrick and Brask are far sturdier than Pell, Ysolde, Marisol (Halcyon pilot) or Kit. Hero imbalance is a content problem this change does not try to fix.
 - Death spirals matter: a death can cost gold, gear or a stat point, which raises the odds of the next death, so lethality responds steeply to small enemy changes.
 
+
+## Enemy health (0.31.0)
+
+Enemies now have health that every landed hit wears down, instead of falling only to one blow of `toughness`
+damage. Health is `toughness × enemyHealth` (a per-campaign factor in the catalog entry, default 1.2), or an enemy's
+own `health`. Cumulative damage at 1.0× made every campaign much easier, and 1.5× made every campaign much harder.
+The factors below bring each campaign back to its earlier danger. The table shows 200 runs each, seeds 1000..1199,
+before → after.
+
+| Campaign | Factor | Death-table hits per run | Fights lost % | Runs with a death % |
+|---|---|---|---|---|
+| brightwatch | 1.25 | 1.48 -> 1.60 | 30.2 -> 32.9 | 74.5 -> 78.0 |
+| emberroad | 1.4 | 1.58 -> 1.50 | 24.9 -> 23.0 | 73.5 -> 56.5 |
+| halcyon | 1.22 | 1.73 -> 1.82 | 40.7 -> 40.2 | 79.0 -> 78.5 |
+| newyear | 1.2 (default) | 0.10 -> 0.10 | 23.3 -> 26.6 | 9.5 -> 10.0 |
+| santa | 1.25 | 0.12 -> 0.12 | 27.7 -> 31.1 | 11.0 -> 12.0 |
+| starwake | 1.3 | 2.44 -> 2.54 | 24.1 -> 24.7 | 57.0 -> 49.5 |
+| tutorial | 1.2 (default) | 0.01 -> 0.01 | 18.5 -> 21.5 | 0.5 -> 0.5 |
+| verdant | 1.25 | 1.77 -> 1.73 | 44.5 -> 46.4 | 72.0 -> 74.0 |
+
+Halcyon's "solo stun" rule is kept: before a single-enemy fight's final round, a blow that would fell it leaves it on
+1 health, Stunned.
+
 ## Headline: before -> after tuning
 
 | Campaign | Death-table hits per run (median) | Month 1: % runs with a death | Prologue: % runs at 0 HP | Final month: % runs with a death | Months 2 to N-1: average % runs with a death |

@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { legacyLabel } from './legacyLabel'
 import { WEEKDAY_NAMES, daysBetween, formatShort, parseISO, weekday } from '@questender/engine/calendar'
 import type { ISODate } from '@questender/engine/calendar'
-import { campaign, isLotteryPage, pageDate, pageEndDate } from '@questender/engine/campaign'
+import { campaign, campaignEntry, isLotteryPage, pageDate, pageEndDate } from '@questender/engine/campaign'
+import { enemyHealth, startCombat } from '@questender/engine/combat'
 import { dayLabel, enemy } from '@questender/engine/content'
 import { rules } from '@questender/engine/ruleset'
 import { nextPageLockedUntil } from '@questender/engine/status'
@@ -200,13 +201,18 @@ export function DayView({ state, day, dispatch, today, onNext, nextHint }: Props
         <section className="step combat">
           <h3>Combat</h3>
           <div className="enemies">
-            {(p.combat?.enemies ?? day.combat.enemies.map((defId) => ({ defId, defeated: false }))).map((e, i) => {
+            {(p.combat?.enemies ?? startCombat(day.combat.enemies, campaignEntry(state.campaignId)?.enemyHealth).enemies).map((e, i) => {
               const def = enemy(e.defId)
+              const max = e.max ?? enemyHealth(def, campaignEntry(state.campaignId)?.enemyHealth)
+              const hp = e.defeated ? 0 : Math.min(e.hp ?? max, max)
               return (
                 <div key={i} className={`enemy ${e.defeated ? 'defeated' : ''}`} title={def.text}>
                   <b>{def.name}</b>
-                  <span>Hit on {def.ac}+ · Defeat with {def.toughness}+ dmg</span>
-                  <span>Deals {def.dmg} · Block on {def.hits}+</span>
+                  <span className="foe-hp" aria-hidden="true" style={{ ['--pct' as string]: `${(100 * hp) / max}%` }} />
+                  <span>
+                    Health {hp} of {max}
+                  </span>
+                  <span>Hit on {def.ac}+ · Deals {def.dmg} · Block on {def.hits}+</span>
                 </div>
               )
             })}

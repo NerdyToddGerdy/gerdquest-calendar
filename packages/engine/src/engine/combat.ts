@@ -3,7 +3,7 @@ import { isNat1, isNat20, makeSlot, slotTotal } from './dice'
 import { stat } from './hero'
 import type { Rng } from './rng'
 import { TRAIT_NAMES } from './types'
-import type { CombatState, Hero, Mod, RollSlot, Trait } from './types'
+import type { CombatState, EnemyDef, Hero, Mod, RollSlot, Trait } from './types'
 
 /** Rounds a fight lasts: 'roundPerMonster' gives group fights one round per enemy. */
 export function combatRounds(rounds: number, enemyCount: number, groups: 'fixedRounds' | 'roundPerMonster'): number {
@@ -20,8 +20,29 @@ export function d20Mods(hero: Hero, key: Trait | 'atk' | 'def'): Mod[] {
   return mods
 }
 
-export function startCombat(enemies: string[]): CombatState {
-  return { enemies: enemies.map((defId) => ({ defId, defeated: false })), round: 1, done: false, won: false }
+/**
+ * Enemies have health that every landed hit wears down: their toughness times
+ * the campaign's `enemyHealth` factor (or this default), unless an enemy sets
+ * its own `health`. The factors are tuned per campaign with the balance sim so
+ * fights stay about as dangerous as under the old one-blow rule (docs/balance/REPORT.md).
+ */
+export const DEFAULT_HEALTH_FACTOR = 1.2
+
+/** An enemy's full health. */
+export function enemyHealth(def: Pick<EnemyDef, 'toughness' | 'health'>, factor = DEFAULT_HEALTH_FACTOR): number {
+  return def.health ?? Math.max(1, Math.round(def.toughness * factor))
+}
+
+export function startCombat(enemies: string[], factor = DEFAULT_HEALTH_FACTOR): CombatState {
+  return {
+    enemies: enemies.map((defId) => {
+      const max = enemyHealth(enemy(defId), factor)
+      return { defId, defeated: false, hp: max, max }
+    }),
+    round: 1,
+    done: false,
+    won: false,
+  }
 }
 
 /** Roll attack, damage and defense against every enemy still standing. */
@@ -85,20 +106,26 @@ export function resolveRound(
     if (boons && (isNat20(atk) || (dfn && isNat20(dfn)))) boon = true
     const hit = !(boons && isNat1(atk)) && slotTotal(atk) >= def.ac
     const dmgTotal = Math.max(0, slotTotal(dmg))
-    if (hit && dmgTotal >= def.toughness && stunOnly) {
+    const full = e.max ?? enemyHealth(def)
+    const left = Math.min(e.hp ?? full, full)
+    if (hit && dmgTotal >= left && stunOnly) {
+      // Only the final round can fell a lone enemy: it is worn to its last point and Stunned instead.
+      e.hp = Math.min(left, 1)
       lines.push(`  ${def.name}: hit for ${dmgTotal} — Stunned! It can't hurt you this round.`)
       return
     }
-    if (hit && dmgTotal >= def.toughness) {
+    if (hit && dmgTotal >= left) {
+      e.hp = 0
       e.defeated = true
       lines.push(`  ${def.name}: hit for ${dmgTotal} — defeated!`)
       return
     }
+    if (hit) e.hp = left - dmgTotal
     const blocked =
       opts.staticDefense !== undefined || !dfn ? (opts.staticDefense ?? 0) >= def.hits : !(boons && isNat1(dfn)) && slotTotal(dfn) >= def.hits
     const taken = blocked ? Math.floor(def.dmg / 2) : def.dmg
     damageTaken += taken
-    const why = hit ? `hit for ${dmgTotal}, not enough` : 'missed'
+    const why = hit ? `hit for ${dmgTotal} (${e.hp} of ${full} health left)` : 'missed'
     lines.push(`  ${def.name}: ${why}; ${blocked ? 'you block, taking' : 'you take'} ${taken} damage.`)
   })
   const allDown = enemies.every((e) => e.defeated)
