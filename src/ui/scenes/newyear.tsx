@@ -1,3 +1,4 @@
+import './newyear.css'
 import type { ReactNode } from 'react'
 import type { NewYearScene } from '@questender/engine/types'
 

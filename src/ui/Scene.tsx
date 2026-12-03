@@ -1,11 +1,7 @@
 import type { ReactNode } from 'react'
-import type { HiddenIcon, Scene as SceneKind } from '@questender/engine/types'
-import { drawableScene, SKIES } from './sceneSkies'
-import { EMBER_ART } from './scenes/emberroad'
-import { STARWAKE_ART } from './scenes/starwake'
-import { VERDANT_ART } from './scenes/verdant'
-import { SANTA_ART } from './scenes/santa'
-import { NEWYEAR_ART } from './scenes/newyear'
+import type { ClassicScene, HiddenIcon, Scene as SceneKind } from '@questender/engine/types'
+import { drawableScene, FALLBACK_SCENE, SKIES } from './sceneSkies'
+import { loadedScene, sceneCampaign, useCampaignArt } from './sceneArt'
 import { SceneActor } from './Portrait'
 
 interface Props {
@@ -25,8 +21,12 @@ interface Props {
  * place. Hidden finds are real buttons, so keyboard users can tab to them.
  */
 export function Scene({ scene: asked, icons, found, disabled, onFind, actors }: Props) {
-  const scene = drawableScene(asked)
-  const [top, bottom] = SKIES[scene]
+  const wanted = drawableScene(asked)
+  useCampaignArt([sceneCampaign(wanted)])
+  // A campaign's art arrives in its own chunk; until then the generic scene stands in.
+  const hit = loadedScene(wanted)
+  const scene = hit || !sceneCampaign(wanted) ? wanted : FALLBACK_SCENE
+  const [top, bottom] = hit ? hit.sky : SKIES[scene as ClassicScene]
   return (
     <div className="scene">
       <svg viewBox="0 0 400 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
@@ -41,7 +41,7 @@ export function Scene({ scene: asked, icons, found, disabled, onFind, actors }: 
           </radialGradient>
         </defs>
         <rect width="400" height="200" fill={`url(#sky-${scene})`} />
-        {SCENES[scene]}
+        {hit ? hit.art : CLASSIC_SCENES[scene as ClassicScene]}
         {actors?.foe && <SceneActor id={actors.foe} x={300} y={197} height={150} flip />}
         {actors?.hero && <SceneActor id={actors.hero} x={96} y={197} height={112} />}
       </svg>
@@ -102,12 +102,7 @@ const lighthouse = (x: number, base: number, scale = 1) => (
   </g>
 )
 
-const SCENES: Record<SceneKind, ReactNode> = {
-  ...EMBER_ART,
-  ...STARWAKE_ART,
-  ...VERDANT_ART,
-  ...SANTA_ART,
-  ...NEWYEAR_ART,
+const CLASSIC_SCENES: Record<ClassicScene, ReactNode> = {
   harbor: (
     <>
       <path d="M0 120 L60 105 L110 115 L150 100 L190 118 L400 112 V200 H0 Z" fill="#2c3440" opacity="0.6" />

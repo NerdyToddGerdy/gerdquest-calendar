@@ -1,3 +1,4 @@
+import './verdant.css'
 import type { ReactNode } from 'react'
 import type { VerdantScene } from '@questender/engine/types'
 

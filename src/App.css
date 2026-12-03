@@ -709,7 +709,6 @@ button.active { border-color: var(--accent); }
   background: color-mix(in srgb, var(--theme) 18%, transparent); border: 1px solid color-mix(in srgb, var(--theme) 40%, transparent); }
 
 .theme-ocean { --theme: #5cb8de; --theme-deep: #10263a; }
-.theme-winter { --theme: #b9d7f0; --theme-deep: #1b2433; }
 .theme-space { --theme: #a08cff; --theme-deep: #120f2a; }
 
 /* Ambient motion: waves, snow, stars */
@@ -717,9 +716,6 @@ button.active { border-color: var(--accent); }
 .theme-ocean .campaign-ambient { top: 55%; background-image: radial-gradient(ellipse 18px 2px at 50% 50%, rgba(190, 235, 255, 0.35) 60%, transparent 62%),
   radial-gradient(ellipse 12px 1.5px at 20% 80%, rgba(190, 235, 255, 0.25) 60%, transparent 62%);
   background-size: 70px 18px, 110px 26px; animation: camp-waves 7s linear infinite; }
-.theme-winter .campaign-ambient { background-image: radial-gradient(2px 2px at 20% 30%, #fff 50%, transparent 51%), radial-gradient(1.5px 1.5px at 60% 10%, #fff 50%, transparent 51%),
-  radial-gradient(2px 2px at 80% 50%, #fff 50%, transparent 51%), radial-gradient(1.5px 1.5px at 40% 70%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 10% 85%, #fff 50%, transparent 51%);
-  background-size: 120px 110px; opacity: 0.8; animation: camp-snow 6s linear infinite; }
 .theme-space .campaign-ambient { background-image: radial-gradient(1.5px 1.5px at 15% 25%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 70% 15%, #cfc6ff 50%, transparent 51%),
   radial-gradient(1.5px 1.5px at 45% 60%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 85% 75%, #fff 50%, transparent 51%);
   background-size: 90px 70px; animation: camp-twinkle 3.5s ease-in-out infinite alternate; }
@@ -845,21 +841,7 @@ button:disabled { opacity: 1; color: var(--muted); background: transparent; bord
   background: color-mix(in srgb, var(--theme) 12%, var(--panel)); border-color: color-mix(in srgb, var(--theme) 45%, transparent);
 }
 .theme-ocean { --theme: light-dark(#2a8db5, #5cb8de); --theme-ink: light-dark(#17607f, #5cb8de); --theme-ink-dark: #7fd0f0; --theme-deep: light-dark(#d9edf6, #10263a); }
-/* Winter road, ember accent: matches Ember Road's campaign colour in tabs and calendar. */
-.theme-winter { --theme: light-dark(#bf4a17, #ee7a42); --theme-ink: light-dark(#9a3a10, #f29a6c); --theme-ink-dark: #f7c3a5; --theme-deep: light-dark(#f6e6dc, #1f1f2b); }
 .theme-space { --theme: light-dark(#7a66e0, #a08cff); --theme-ink: light-dark(#4f3bb8, #a08cff); --theme-ink-dark: #beaeff; --theme-deep: light-dark(#e6e1fa, #120f2a); }
-.theme-starwake { --theme: light-dark(#2f9a8e, #3fb5a8); --theme-ink: light-dark(#8a5300, #f0c76a); --theme-ink-dark: #f0c76a; --theme-deep: light-dark(#d8eeea, #0c2a2e); }
-.theme-verdant { --theme: light-dark(#4a7a1e, #8fc45a); --theme-ink: light-dark(#3a5e14, #b4dc7e); --theme-ink-dark: #b4dc7e; --theme-deep: light-dark(#e6f0da, #16220f); }
-.theme-verdant .campaign-ambient {
-  background-image: radial-gradient(3px 2px at 18% 30%, #9fd06a 50%, transparent 51%), radial-gradient(2px 3px at 64% 18%, #c8e08a 50%, transparent 51%),
-    radial-gradient(3px 2px at 82% 46%, #7fb04a 50%, transparent 51%);
-  background-size: 110px 80px; bottom: 45%; animation: camp-twinkle 4.5s ease-in-out infinite alternate;
-}
-.theme-starwake .campaign-ambient {
-  background-image: radial-gradient(1.5px 1.5px at 15% 20%, #ffe9a8 50%, transparent 51%), radial-gradient(1px 1px at 72% 12%, #fff 50%, transparent 51%),
-    radial-gradient(1.5px 1.5px at 48% 32%, #f0c76a 50%, transparent 51%), radial-gradient(1px 1px at 88% 38%, #fff 50%, transparent 51%);
-  background-size: 100px 70px; bottom: 45%; animation: camp-twinkle 3.5s ease-in-out infinite alternate;
-}
 
 /* Display headings: no halo in light; faint one in dark. */
 .title-screen h1 { text-shadow: none; }
@@ -1329,22 +1311,12 @@ ul.legacy { list-style: none; padding: 0; margin: 0 0 12px; display: grid; gap: 
     linear-gradient(0deg, transparent 49.6%, color-mix(in srgb, var(--text) 10%, transparent) 50%, transparent 50.4%) 0 0 / 100% 50%; }
 [data-paper='brightwatch-paper'] { --paper: color-mix(in srgb, var(--camp-brightwatch) 10%, var(--panel));
   --paper-art: repeating-linear-gradient(0deg, color-mix(in srgb, var(--camp-brightwatch) 9%, transparent) 0 1px, transparent 1px 28px); }
-[data-paper='emberroad-paper'] { --paper: color-mix(in srgb, #9fd0ea 11%, var(--panel));
-  --paper-art: radial-gradient(circle at 20% 30%, color-mix(in srgb, var(--text) 9%, transparent) 1.5px, transparent 2.5px) 0 0 / 38px 38px,
-    radial-gradient(circle at 70% 70%, color-mix(in srgb, var(--text) 7%, transparent) 1px, transparent 2px) 0 0 / 27px 27px; }
 [data-paper='halcyon-paper'] { --paper: color-mix(in srgb, var(--camp-halcyon) 10%, var(--panel));
   --paper-art: linear-gradient(color-mix(in srgb, var(--camp-halcyon) 10%, transparent) 1px, transparent 1px) 0 0 / 32px 32px,
     linear-gradient(90deg, color-mix(in srgb, var(--camp-halcyon) 10%, transparent) 1px, transparent 1px) 0 0 / 32px 32px; }
-[data-paper='starwake-paper'] { --paper: color-mix(in srgb, var(--camp-starwake) 12%, var(--panel));
-  --paper-art: repeating-radial-gradient(ellipse 60px 14px at 50% 100%, color-mix(in srgb, var(--camp-starwake) 12%, transparent) 0 1px, transparent 1px 12px); }
-[data-paper='verdant-paper'] { --paper: color-mix(in srgb, var(--camp-verdant) 11%, var(--panel));
-  --paper-art: repeating-linear-gradient(115deg, color-mix(in srgb, var(--camp-verdant) 10%, transparent) 0 1px, transparent 1px 22px); }
 
 [data-edge='brightwatch-edge'] { --edge: #d9a441; }
-[data-edge='emberroad-edge'] { --edge: var(--camp-emberroad); --edge-glow: 0 0 16px -6px var(--camp-emberroad); }
 [data-edge='halcyon-edge'] { --edge: var(--camp-halcyon); --edge-glow: 0 0 18px -4px var(--camp-halcyon); }
-[data-edge='starwake-edge'] { --edge: #d8ae3c; }
-[data-edge='verdant-edge'] { --edge: var(--camp-verdant); }
 
 /* A page edge frames the whole page (a band along the top, a line all round)
    and the selected campaign tab, which joins the page like a folder tab. The
@@ -1354,10 +1326,7 @@ ul.legacy { list-style: none; padding: 0; margin: 0 0 12px; display: grid; gap: 
 
 [data-dice='desk-brass-pin'] { --die-fill: color-mix(in srgb, #c9a227 24%, var(--panel)); --die-stroke: #a8841c; }
 [data-dice='brightwatch-dice'] { --die-fill: color-mix(in srgb, #4fc3a1 26%, var(--panel)); --die-stroke: #2f9c84; }
-[data-dice='emberroad-dice'] { --die-fill: color-mix(in srgb, #9fd8f2 26%, var(--panel)); --die-stroke: #4f9fc9; }
 [data-dice='halcyon-dice'] { --die-fill: color-mix(in srgb, var(--camp-halcyon) 22%, var(--panel)); --die-stroke: var(--camp-halcyon); }
-[data-dice='starwake-dice'] { --die-fill: color-mix(in srgb, var(--text) 12%, var(--panel)); --die-stroke: var(--camp-starwake); }
-[data-dice='verdant-dice'] { --die-fill: color-mix(in srgb, #a06a34 26%, var(--panel)); --die-stroke: #8a5a2b; }
 
 /* ---------- Shelf, chest, looks picker, toast ---------- */
 .shelf { max-width: 1100px; margin: 0 auto; padding: 18px 20px 48px; display: flex; flex-direction: column; gap: 18px; }
@@ -1505,34 +1474,7 @@ fieldset.looks legend { font-family: var(--display); font-size: 1.1rem; padding:
 .confirm-hero { display: grid; gap: 6px; justify-items: center; text-align: center; }
 .confirm-hero-actions { position: static; justify-content: center; flex-wrap: wrap; }
 
-/* ---------- Saving Santa (December advent campaign) ---------- */
-.theme-holiday { --theme: light-dark(#b8262e, #ef5a5a); --theme-ink: light-dark(#8f1c22, #f59a9a); --theme-ink-dark: #f8b8b8; --theme-deep: light-dark(#f8e4e2, #2a1214); }
-.theme-holiday .campaign-ambient {
-  background-image: radial-gradient(2px 2px at 20% 30%, #fff 50%, transparent 51%), radial-gradient(1.5px 1.5px at 60% 10%, #fff 50%, transparent 51%),
-    radial-gradient(2px 2px at 80% 50%, #fff 50%, transparent 51%), radial-gradient(1.5px 1.5px at 40% 70%, #fff 50%, transparent 51%);
-  background-size: 110px 100px; opacity: 0.85; animation: camp-snow 7s linear infinite;
-}
-[data-paper='santa-paper'] { --paper: color-mix(in srgb, var(--camp-santa) 8%, var(--panel));
-  --paper-art: repeating-linear-gradient(45deg, color-mix(in srgb, var(--camp-santa) 9%, transparent) 0 6px, transparent 6px 22px),
-    repeating-linear-gradient(-45deg, color-mix(in srgb, #2f8a4a 8%, transparent) 0 2px, transparent 2px 22px); }
-[data-edge='santa-edge'] { --edge: #d8b040; --edge-glow: 0 0 14px -6px #ffd860; }
-/* Dice are SVG: --die-fill must be a plain colour (a gradient paints them black). */
-[data-dice='santa-dice'] { --die-fill: color-mix(in srgb, #e0303a 28%, var(--panel)); --die-stroke: #c8262e; }
 
-/* ---------- The Stopped Year (January campaign) ---------- */
-.theme-newyear { --theme: light-dark(#24407a, #8fa8e8); --theme-ink: light-dark(#1a2e5a, #b8c8f0); --theme-ink-dark: #c8d4f4; --theme-deep: light-dark(#e4e8f4, #10162a); }
-.theme-newyear .campaign-ambient {
-  background-image: radial-gradient(1.5px 1.5px at 15% 25%, #ffe08a 50%, transparent 51%), radial-gradient(2px 2px at 55% 15%, #fff 50%, transparent 51%),
-    radial-gradient(1.5px 1.5px at 75% 60%, #ffe08a 50%, transparent 51%), radial-gradient(2px 2px at 35% 75%, #fff 50%, transparent 51%);
-  background-size: 120px 100px; opacity: 0.8; animation: camp-snow 9s linear infinite;
-}
-/* Almanac paper: faint ruled lines and a margin, like a new almanac's first page. */
-[data-paper='newyear-paper'] { --paper: color-mix(in srgb, var(--camp-newyear) 7%, var(--panel));
-  --paper-art: repeating-linear-gradient(0deg, color-mix(in srgb, var(--camp-newyear) 10%, transparent) 0 1px, transparent 1px 22px),
-    linear-gradient(90deg, transparent 0 28px, color-mix(in srgb, #c8463a 18%, transparent) 28px 29px, transparent 29px); }
-[data-edge='newyear-edge'] { --edge: #1c2a5a; --edge-glow: 0 0 14px -5px #d9a93a; }
-/* Dice are SVG: --die-fill must be a plain colour (a gradient paints them black). */
-[data-dice='newyear-dice'] { --die-fill: color-mix(in srgb, #c8d4e8 34%, var(--panel)); --die-stroke: #7a8aa8; }
 
 /* Seasonal / monthly event highlight at the top of the New Campaign screen. */
 /* New campaign: the way back, and the tutorial set apart from the real campaigns. */

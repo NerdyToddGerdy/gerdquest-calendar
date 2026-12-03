@@ -6,9 +6,9 @@
       "css": 4
     },
     "play/index.html": {
-      "$comment": "Raised 168/17 -> 169/18 on 2026-12-01 for January's scene art and the per-month New campaign button (#141). Lazy per-campaign scene art is the planned fix before February. Styles 18 -> 19 on 2026-12-02 for enemy health bars and the fight/lottery result cards; #146 (per-campaign CSS) should win it back.",
-      "js": 169,
-      "css": 19
+      "$comment": "Set 2026-12-03 from 169/19 to about 10% over the new sizes (145.8/17.1) after #146: each campaign's scene art and CSS (src/ui/scenes/<id>.tsx/.css) now loads lazily with the campaign (src/ui/sceneArt.ts) instead of in this download. Adding a campaign should not grow it; scripts/load-budget.mjs fails if art leaks back in.",
+      "js": 160,
+      "css": 18.8
     }
   },
   "campaigns": {

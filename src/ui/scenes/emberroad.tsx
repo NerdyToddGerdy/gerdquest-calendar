@@ -1,3 +1,4 @@
+import './emberroad.css'
 import type { ReactNode } from 'react'
 import type { EmberScene } from '@questender/engine/types'
 

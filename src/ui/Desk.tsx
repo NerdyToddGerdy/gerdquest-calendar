@@ -22,6 +22,7 @@ import { CalendarView, ClosingCard, Customize, ExportDialog, Journal, Notes, Set
 import { BackupNotice } from './BackupNotice'
 import type { Progress } from '@questender/engine/progress'
 import { styleAttrs } from './styleAttrs'
+import { lookCampaign, useCampaignArt } from './sceneArt'
 import { TokenMenu } from './TokenMenu'
 import { recordExport } from '../deviceStorage'
 import { readDevOverride, writeDevOverride } from './today'
@@ -68,6 +69,8 @@ interface Props {
  * that date below.
  */
 export function Desk(p: Props) {
+  // A chosen look's CSS ships with its campaign's chunk (sceneArt.ts).
+  useCampaignArt(Object.values(p.progress.lookChoice ?? {}).map((id) => (id ? lookCampaign(id) : undefined)))
   const [mode, setMode] = useState<'day' | 'calendar' | 'shelf'>('day')
   const [calView, setCalView] = useState<CalView>('month')
   // The pop-out panels the token menu opens.
