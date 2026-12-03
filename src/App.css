@@ -253,6 +253,11 @@ a.brand:hover { text-decoration: underline; text-underline-offset: 4px; }
   min-width: 170px;
 }
 .enemy b { font-size: 0.95rem; }
+.enemy:has(.foe-portrait) { position: relative; padding-left: 68px; min-height: 72px; }
+.foe-portrait { position: absolute; left: 8px; top: 8px; width: 50px; height: 58px; }
+.enemy.boss { border-width: 2px; padding-left: 80px; min-height: 86px; }
+.enemy.boss .foe-portrait { width: 62px; height: 72px; border: 2px solid var(--bad); }
+.boss-tag { align-self: flex-start; margin-bottom: 2px; padding: 0 6px; border-radius: 4px; background: var(--bad); color: #fff; font-size: 0.7rem; font-weight: 700; }
 .fight-result, .lottery-result { margin-top: 10px; padding: 10px 14px; border-radius: var(--radius); border: 2px solid var(--c, var(--good)); background: color-mix(in srgb, var(--c, var(--good)) 10%, var(--panel)); }
 .lost { --c: var(--bad); }
 .fight-verdict { display: block; font: 1.6rem var(--display); color: var(--c, var(--good)); }

@@ -14,6 +14,16 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.33.0',
+    date: '2026-12-03',
+    title: 'Face your foes',
+    changes: [
+      'Every enemy now has a picture: on its card in the fight, and standing in the scene facing your hero.',
+      'Bosses stand tall at the front, with a Boss tag on their card. Up to three foes appear at once, and the defeated leave the scene.',
+      'Enemy ships in ship battles now look like ships.',
+    ],
+  },
+  {
     version: '0.32.0',
     date: '2026-12-03',
     title: 'Letters Before the Thaw, for February',
