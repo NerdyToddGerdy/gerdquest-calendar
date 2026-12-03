@@ -461,6 +461,14 @@ export interface CampaignSeason {
   month: number
   /** Short label for the highlight on the New Campaign screen, e.g. "Holiday event". */
   label: string
+  /**
+   * The last page of the pack is a secret February 29 page that exists only
+   * in leap years (month must be 2). `pageCount` on the entry counts the
+   * regular pages (28); a run has `pageCount + 1` pages when its year is a
+   * leap year. Use `pageTotal` / `seasonPageCount` (engine/campaign.ts), never
+   * `pages.length`, for how long a run is.
+   */
+  leapDayPage?: boolean
 }
 
 /** A loaded campaign: its catalog entry plus pages and content. */

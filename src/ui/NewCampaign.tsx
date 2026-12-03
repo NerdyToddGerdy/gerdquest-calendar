@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { daysBetween, formatLong, WEEKDAY_NAMES, type ISODate } from '@questender/engine/calendar'
 import { campaignTheme } from './campaignThemes'
 import { Scene } from './Scene'
-import { anchorWeekday, availableCatalog, campaign, defaultStartDate, seasonDaysLeft, seasonalEvents, startDateOptions, unlockedThrough } from '@questender/engine/campaign'
+import { anchorWeekday, availableCatalog, campaign, defaultStartDate, seasonDaysLeft, seasonPageCount, seasonStart, seasonalEvents, startDateOptions, unlockedThrough } from '@questender/engine/campaign'
 import { ability, campaignHeroes, heroDef } from '@questender/engine/content'
 import { HeroPreviewButton, HeroPreviewModal } from './HeroPreview'
 import { TRAITS } from '@questender/engine/types'
@@ -88,7 +88,7 @@ export function NewCampaign({ today, slots, onShelve, onStart, onCancel }: Props
                   {selected ? 'Selected' : 'Play this event'}
                 </button>
                 <span className="muted small">
-                  {c.pageCount} pages · {left === 1 ? 'last day to start' : `${left} days left to start`} · comes back every year
+                  {seasonPageCount(c, Number(seasonStart(c as never, today).slice(0, 4)))} pages · {left === 1 ? 'last day to start' : `${left} days left to start`} · comes back every year
                 </span>
               </div>
             </div>

@@ -62,3 +62,8 @@ export function formatSpan(first: ISODate, last: ISODate): string {
 export function weekStart(d: ISODate): ISODate {
   return addDays(d, -((weekday(d) + 6) % 7))
 }
+
+/** Is `year` a leap year (a February 29 exists)? */
+export function isLeapYear(year: number): boolean {
+  return (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0
+}

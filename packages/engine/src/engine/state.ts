@@ -3,7 +3,7 @@ import { ability, heroDef, item, LOOT_TABLE, member } from './content'
 import { stylesUnlocked, hasRerollKeepsake } from './rewards'
 import { weekStart } from './calendar'
 import { canTakeDown } from './shelf'
-import { campaign, campaignEntry, campaignPages, DEFAULT_CAMPAIGN, isLotteryPage, isPageUnlocked, pageDate } from './campaign'
+import { campaign, campaignEntry, campaignPages, DEFAULT_CAMPAIGN, isLotteryPage, isPageUnlocked, pageDate, pageTotal } from './campaign'
 import { combatRounds, DEFAULT_HEALTH_FACTOR, resolveRound, rollRound, startCombat } from './combat'
 import { resolveDeath } from './death'
 import { addFeat, FEAT_BOSS_CRIT, FEAT_NAT1_WON, isBossPage } from './feats'
@@ -883,8 +883,9 @@ function step(s: Draft, day: Day, action: Action, rng: Rng): boolean {
       if (!canAdvance(s)) return false
       const camp = campaign(s.campaignId)
       const pages = camp.pages
+      const total = pageTotal(camp, s.startDate)
       // Future pages stay locked until their real date in the play year.
-      if (s.dayIndex + 1 < pages.length && !isPageUnlocked(camp, s.dayIndex + 1, s.startDate, action.today)) return false
+      if (s.dayIndex + 1 < total && !isPageUnlocked(camp, s.dayIndex + 1, s.startDate, action.today)) return false
       s.journal = [...(s.journal ?? []), journalEntry(s)]
       // Remember how this page's fight (or dogfight) went, for later openings.
       const fought = s.progress.combat ?? s.progress.dogfight
@@ -893,7 +894,7 @@ function step(s: Draft, day: Day, action: Action, rng: Rng): boolean {
       s.hero = { ...s.hero, usedPage: {}, pageBonus: {} }
       s.party = s.party.map((p) => ({ ...p, usedPage: false }))
       s.progress = newProgress(pages[s.dayIndex])
-      if (s.dayIndex >= pages.length) {
+      if (s.dayIndex >= total) {
         s.finished = true
         log(s, 'The first chapter of your story is complete.')
         return true

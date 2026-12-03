@@ -1,6 +1,6 @@
 // Where a save stands relative to the real calendar: ready, behind, done for today, or not started.
 import type { ISODate } from './calendar'
-import { campaign, isPageUnlocked, pageCovers, pageDate, pageEndDate, unlockedThrough } from './campaign'
+import { campaign, isPageUnlocked, pageCovers, pageDate, pageEndDate, pageTotal, unlockedThrough } from './campaign'
 import { canAdvance } from './state'
 import type { GameState } from './types'
 
@@ -20,7 +20,7 @@ export function currentPageUnlocked(s: GameState, today: ISODate): boolean {
 export function nextPageLockedUntil(s: GameState, today: ISODate): ISODate | null {
   const c = campaign(s.campaignId)
   const next = s.dayIndex + 1
-  if (next >= c.pages.length || isPageUnlocked(c, next, s.startDate, today)) return null
+  if (next >= pageTotal(c, s.startDate) || isPageUnlocked(c, next, s.startDate, today)) return null
   return pageDate(c, next, s.startDate)
 }
 
@@ -58,7 +58,7 @@ export function slotStatus(s: GameState, today: ISODate): SlotStatus {
     !(last === s.dayIndex && canAdvance(s))
   if (behind > 0) return { kind: 'behind', behind, ready: todayPending }
   if (todayPending) return { kind: 'ready' }
-  const next = s.dayIndex + 1 < c.pages.length ? pageDate(c, s.dayIndex + 1, s.startDate) : null
+  const next = s.dayIndex + 1 < pageTotal(c, s.startDate) ? pageDate(c, s.dayIndex + 1, s.startDate) : null
   return { kind: 'done', next }
 }
 

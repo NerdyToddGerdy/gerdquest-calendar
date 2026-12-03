@@ -217,7 +217,7 @@ export const entryShape = {
   lootTable: z.array(id).optional(),
   prologuePages: int.min(0).optional(),
   tutorial: z.boolean().optional(),
-  season: z.strictObject({ month: int.min(1).max(12), label: text.min(1) }).optional(),
+  season: z.strictObject({ month: int.min(1).max(12), label: text.min(1), leapDayPage: z.boolean().optional() }).optional(),
   version: z.string().optional(),
   rewards: rewards.optional(),
   theme: theme.optional(),
@@ -300,7 +300,10 @@ export function referenceProblems(c: Campaign, known: KnownIds): string[] {
     for (const k of p.dock?.crew ?? []) need('crew', k, `${at} dock`)
     for (const u of p.dock?.upgrades ?? []) need('upgrades', u.id, `${at} dock`)
   })
-  if (c.pageCount !== c.pages.length) out.push(`pageCount is ${c.pageCount} but the pack has ${c.pages.length} pages`)
+  const expected = c.pageCount + (c.season?.leapDayPage ? 1 : 0)
+  if (expected !== c.pages.length) out.push(`pageCount is ${c.pageCount}${c.season?.leapDayPage ? ' (+1 leap-day page)' : ''} but the pack has ${c.pages.length} pages`)
+  if (c.season?.leapDayPage && c.season.month !== 2) out.push('season.leapDayPage needs season.month 2')
+  if (c.season?.leapDayPage && (c.pages[c.pages.length - 1]?.month || c.pages[c.pages.length - 1]?.day)) out.push('the leap-day page must not set an explicit month or day')
   return out
 }
 

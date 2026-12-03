@@ -7,7 +7,7 @@
 // Other campaigns may lag: moving forward turns the page only in campaigns
 // that completed their page, and the rest show as "behind" until caught up.
 import { addDays, type ISODate } from './calendar'
-import { campaign, pageDate, pageEndDate } from './campaign'
+import { campaign, pageDate, pageEndDate, pageTotal } from './campaign'
 import { canAdvance, reduce } from './state'
 import type { GameState } from './types'
 
@@ -27,10 +27,11 @@ export type TabView =
 export function pageIndexOn(s: GameState, date: ISODate): number {
   const c = campaign(s.campaignId)
   if (date < pageDate(c, 0, s.startDate)) return -1
-  for (let i = 0; i < c.pages.length; i++) {
+  const n = pageTotal(c, s.startDate)
+  for (let i = 0; i < n; i++) {
     if (date <= pageEndDate(c, i, s.startDate)) return i
   }
-  return c.pages.length
+  return n
 }
 
 export function tabView(s: GameState, date: ISODate): TabView {
@@ -38,7 +39,7 @@ export function tabView(s: GameState, date: ISODate): TabView {
   const i = pageIndexOn(s, date)
   if (i < 0) return { kind: 'notStarted', begins: pageDate(c, 0, s.startDate) }
   if (i < s.dayIndex) return { kind: 'past', page: i }
-  if (i >= c.pages.length || s.finished) return { kind: 'finished' }
+  if (i >= pageTotal(c, s.startDate) || s.finished) return { kind: 'finished' }
   if (i === s.dayIndex) return { kind: 'play', page: i }
   return { kind: 'blocked', page: i, catchUp: pageDate(c, s.dayIndex, s.startDate) }
 }
@@ -70,7 +71,7 @@ export function canGoForward(selected: GameState | undefined, date: ISODate, tod
 export function pagesOwed(s: GameState, date: ISODate): number {
   if (s.finished) return 0
   const c = campaign(s.campaignId)
-  const last = Math.min(pageIndexOn(s, date), c.pages.length - 1)
+  const last = Math.min(pageIndexOn(s, date), pageTotal(c, s.startDate) - 1)
   let n = 0
   for (let i = s.dayIndex; i <= last; i++) {
     if (i === s.dayIndex && canAdvance(s)) continue
@@ -99,7 +100,7 @@ export function nextDeskDate(states: GameState[], date: ISODate, today: ISODate)
 export function deskSpanEnd(states: GameState[], date: ISODate): ISODate {
   let d = date
   // Past every campaign's last page all dates look alike (index = pages.length), so the range ends there.
-  const live = (day: ISODate) => states.some((s) => pageIndexOn(s, day) < campaign(s.campaignId).pages.length)
+  const live = (day: ISODate) => states.some((s) => pageIndexOn(s, day) < pageTotal(campaign(s.campaignId), s.startDate))
   while (states.length && live(d) && samePages(states, addDays(d, 1), d)) d = addDays(d, 1)
   return d
 }
@@ -112,7 +113,7 @@ export function deskSpanEnd(states: GameState[], date: ISODate): ISODate {
  * `earliest`.
  */
 export function deskSpanStart(states: GameState[], date: ISODate, earliest: ISODate): ISODate {
-  const live = (day: ISODate) => states.some((s) => pageIndexOn(s, day) < campaign(s.campaignId).pages.length)
+  const live = (day: ISODate) => states.some((s) => pageIndexOn(s, day) < pageTotal(campaign(s.campaignId), s.startDate))
   let d = date
   while (states.length && d > earliest && live(addDays(d, -1)) && samePages(states, addDays(d, -1), d)) d = addDays(d, -1)
   return d
@@ -129,7 +130,7 @@ export function prevDeskDate(states: GameState[], date: ISODate, earliest: ISODa
 export function firstOpenDate(s: GameState): ISODate | null {
   if (s.finished) return null
   const c = campaign(s.campaignId)
-  if (s.dayIndex >= c.pages.length) return null
+  if (s.dayIndex >= pageTotal(c, s.startDate)) return null
   if (canAdvance(s)) return addDays(pageEndDate(c, s.dayIndex, s.startDate), 1)
   return pageDate(c, s.dayIndex, s.startDate)
 }
@@ -196,7 +197,7 @@ export type DayStatus = 'none' | 'completed' | 'available' | 'locked'
 export function dayStatus(s: GameState, date: ISODate, today: ISODate): DayStatus {
   const c = campaign(s.campaignId)
   const i = pageIndexOn(s, date)
-  if (i < 0 || i >= c.pages.length) return 'none'
+  if (i < 0 || i >= pageTotal(c, s.startDate)) return 'none'
   if (i < s.dayIndex || s.finished || (i === s.dayIndex && canAdvance(s))) return 'completed'
   return pageDate(c, i, s.startDate) <= today ? 'available' : 'locked'
 }

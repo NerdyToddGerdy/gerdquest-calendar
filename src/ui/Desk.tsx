@@ -1,6 +1,6 @@
 import { useState, type CSSProperties } from 'react'
 import { formatLong, formatShort, formatSpan, parseISO, type ISODate } from '@questender/engine/calendar'
-import { campaign, eventsToStart } from '@questender/engine/campaign'
+import { campaign, eventsToStart, pageTotal } from '@questender/engine/campaign'
 import { canGoForward, deskSpanEnd, earliestDate, pagesOwed, prevDeskDate, startingDate, tabView, type TabView } from '@questender/engine/desk'
 import { canAdvance, currentDay, type Action } from '@questender/engine/state'
 import type { GameState, ShelvedWhy } from '@questender/engine/types'
@@ -489,7 +489,7 @@ export function CampaignPanel({ slot, viewDate, today, dispatch, onDate, onDelet
       <div className="main-col">
         <div className="panel-tools row">
           <span className="muted small">
-            {state.hero!.name}: page {Math.min(state.dayIndex + 1, c.pages.length)} of {c.pages.length}, begun {formatLong(state.startDate).replace(/, \d{4}$/, '')}
+            {state.hero!.name}: page {Math.min(state.dayIndex + 1, pageTotal(c, state.startDate))} of {pageTotal(c, state.startDate)}, begun {formatLong(state.startDate).replace(/, \d{4}$/, '')}
           </span>
           <span className="spacer" />
           {panel !== 'page' && <button onClick={() => setPanel('page')}>Back to page</button>}
