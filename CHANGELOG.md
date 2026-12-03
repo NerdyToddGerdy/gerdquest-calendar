@@ -21,6 +21,14 @@ Versions before 0.5.0 were reconstructed after the fact from the code.
   a result box (the die, "You win/lose n <currency>", the roll and the purse) instead of a disabled "Lottery played"
   button. Saves from before this change just say "Lottery played".
 
+## [0.29.0] — 2026-12-02
+
+### Added
+- **Tutorial reward:** finishing A Week at the Desk earns the achievement *A practice week* (`practice-week`, tagged
+  `campaign: 'tutorial'`), which unlocks a desk-wide dice look, **Brass-pin dice** (`desk-brass-pin` in
+  `DESK_STYLES`, with its CSS in App.css). It's the one achievement whose check sees the tutorial run. Every other
+  check still runs through `withoutTutorial`.
+
 ## [0.28.0] — 2026-12-02
 
 ### Changed

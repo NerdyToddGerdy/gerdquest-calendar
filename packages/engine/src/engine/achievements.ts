@@ -240,9 +240,21 @@ function withoutTutorial(c: AchievementContext): AchievementContext {
   return { ...c, states: c.states.filter((s) => !isTutorial(s.campaignId)), progress: { ...c.progress, started: real(c.progress.started), finished: real(c.progress.finished) } }
 }
 
+/** The tutorial's own: the one achievement that looks at the tutorial run. Finishing it earns a set of dice (DESK_STYLES). */
+const TUTORIAL: AchievementDef[] = [
+  {
+    id: 'practice-week',
+    campaign: 'tutorial',
+    name: 'A practice week',
+    hint: 'Finish A Week at the Desk.',
+    text: 'Seven pages, one of every kind. Tack has pinned your name to the Calendar, and a set of brass-pin dice to your desk.',
+    check: (c) => anyRun(c, (s) => isTutorial(s.campaignId) && s.finished) || (c.progress.finished ?? []).some(isTutorial),
+  },
+]
+
 /** Every achievement on the shelf, in shelf order. */
 export function allAchievements(): AchievementDef[] {
-  return [...SHARED, ...finishAchievements()].map((a) => ({ ...a, check: (c: AchievementContext) => a.check(withoutTutorial(c)) }))
+  return [...TUTORIAL, ...[...SHARED, ...finishAchievements()].map((a) => ({ ...a, check: (c: AchievementContext) => a.check(withoutTutorial(c)) }))]
 }
 
 /**

@@ -23,6 +23,14 @@ export const CHANGELOG: Release[] = [
     ],
   },
   {
+    version: '0.29.0',
+    date: '2026-12-02',
+    title: 'Brass-pin dice',
+    changes: [
+      'Finish the tutorial, A Week at the Desk, to earn A practice week and a set of brass-pin dice.',
+    ],
+  },
+  {
     version: '0.28.0',
     date: '2026-12-02',
     title: 'Open stories',

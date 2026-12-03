@@ -133,6 +133,7 @@ export interface DeskStyle extends StyleDef {
 
 export const DESK_STYLES: DeskStyle[] = [
   { id: 'desk-worn-map', campaignId: '', category: 'paper', name: 'Worn-map paper', days: 0, hint: 'Start a new run of a campaign you have already finished.', achievement: 'full-circle' },
+  { id: 'desk-brass-pin', campaignId: '', category: 'dice', name: 'Brass-pin dice', days: 0, hint: 'Finish the tutorial, A Week at the Desk.', achievement: 'practice-week' },
 ]
 
 export function deskStylesFor(achievementIds: string[]): DeskStyle[] {
