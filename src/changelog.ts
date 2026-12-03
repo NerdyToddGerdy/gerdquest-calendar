@@ -14,6 +14,15 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.30.0',
+    date: '2026-12-02',
+    title: 'Clear results',
+    changes: [
+      'When a fight or ship battle ends, a big Victory! or Defeated card shows what happened and your health.',
+      'The lottery shows your roll and what you won or lost.',
+    ],
+  },
+  {
     version: '0.29.0',
     date: '2026-12-02',
     title: 'Brass-pin dice',

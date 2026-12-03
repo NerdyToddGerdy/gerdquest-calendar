@@ -253,6 +253,13 @@ a.brand:hover { text-decoration: underline; text-underline-offset: 4px; }
   min-width: 170px;
 }
 .enemy b { font-size: 0.95rem; }
+.fight-result, .lottery-result { margin-top: 10px; padding: 10px 14px; border-radius: var(--radius); border: 2px solid var(--c, var(--good)); background: color-mix(in srgb, var(--c, var(--good)) 10%, var(--panel)); }
+.lost { --c: var(--bad); }
+.fight-verdict { display: block; font: 1.6rem var(--display); color: var(--c, var(--good)); }
+.fight-result ul { margin: 6px 0; padding-left: 18px; }
+.lottery-result { display: flex; align-items: center; gap: 12px; }
+.lottery-result strong, .fight-hp { font-weight: 700; }
+.lottery-die { padding: 6px 14px; border-radius: 8px; border: 2px solid; font: 700 1.4rem var(--display); }
 .enemy.defeated { opacity: 0.35; text-decoration: line-through; border-color: var(--line); }
 .combat > button.primary { margin-top: 8px; }
 

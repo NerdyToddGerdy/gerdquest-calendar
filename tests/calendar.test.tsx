@@ -156,6 +156,10 @@ describe('weekday rules follow the real calendar', () => {
     s = { ...s, dayIndex: 5 } // Sat 10 / Sun 11 — still allowed while catching up later
     const after = reduce(s, { type: 'LOTTERY' })
     expect(after.progress.lottery).toBe(true)
+    // The roll and what it paid stay on the page, so the result can be shown.
+    const r = after.progress.lotteryResult!
+    expect([1, 2, 3, 4, 5, 6]).toContain(r.roll)
+    expect(r.amount).toBe([-2, -1, 1, 2, 3, 4][r.roll - 1])
     expect(after.log[0].text).toMatch(/Sunday lottery/)
   })
 })

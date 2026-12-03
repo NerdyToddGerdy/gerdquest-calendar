@@ -308,6 +308,8 @@ export interface CombatState {
   round: number
   done: boolean
   won: boolean
+  /** Once the fight is over: what came of it (the outcome text, rewards, damage, the death table), for the page to show. */
+  outcome?: string[]
 }
 
 export interface DayProgress {
@@ -318,6 +320,8 @@ export interface DayProgress {
   icons: boolean[]
   rested: boolean
   lottery: boolean
+  /** The lottery's roll and what it paid (negative: lost), once played. */
+  lotteryResult?: { roll: number; amount: number }
   canChangeGear: boolean
 }
 
@@ -583,7 +587,8 @@ export interface DogfightState {
   craft: { defId: string; downed: boolean }[]
   round: number
   done: boolean
-  won: boolean
+  won: boolean  /** Once the fight is over: what came of it, for the page to show. */
+  outcome?: string[]
 }
 
 export interface ContentPack {

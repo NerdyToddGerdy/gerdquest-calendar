@@ -2,6 +2,7 @@ import type { Action } from '@questender/engine/state'
 import { stepsDone } from '@questender/engine/state'
 import type { Day, GameState } from '@questender/engine/types'
 import { craftDef, shipStat } from '@questender/engine/vehicle'
+import { FightResult } from './FightResult'
 import { RollPanel } from './RollPanel'
 
 /** A ship-to-ship fight on the current page. */
@@ -33,11 +34,8 @@ export function DogfightView({ state, day, dispatch }: { state: GameState; day: 
           )
         })}
       </div>
-      {fight && (
-        <div className="muted small">
-          {fight.done ? (fight.won ? 'Victory.' : 'The dogfight is over.') : `Volley ${fight.round} of ${df.rounds}`}
-        </div>
-      )}
+      {fight && !fight.done && <div className="muted small">{`Volley ${fight.round} of ${df.rounds}`}</div>}
+      {fight?.done && <FightResult state={state} won={fight.won} outcome={fight.outcome} />}
       {!state.ship ? (
         <p className="muted">You have no ship for this fight.</p>
       ) : pend?.type === 'dogfight' ? (

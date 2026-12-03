@@ -51,12 +51,29 @@ test('plays all seven pages in one sitting, then Congratulations leads to the pi
   await expect(heading).toHaveText('Welcome to the Calendar')
 
   const titles = ['Welcome to the Calendar', 'A Busy Morning', 'The Dice Decide', 'Market Day', 'Dressing for the Road', 'A Small Fright', 'A Rest, and Then the End']
+  let lotterySeen = false
   for (let n = 0; n < titles.length; n++) {
     await expect(heading).toHaveText(titles[n])
+    // Seven days in a row always take in a Sunday: the lottery shows its result plainly.
+    const lottery = page.getByRole('button', { name: 'Play the lottery (d6)' })
+    if (await lottery.isVisible()) {
+      await lottery.click()
+      await expect(page.getByLabel('Lottery result')).toContainText(/You (win|lose) \d+/)
+      await expect(page.getByLabel('Lottery result')).toContainText(/rolled [1-6] on a d6/)
+      lotterySeen = true
+    }
     await playPage(page)
+    if (titles[n] === 'A Small Fright') {
+      // When the fight ends, its result is plain to see.
+      const result = page.getByLabel('Fight result')
+      await expect(result).toContainText(/Victory!|Defeated/)
+      await expect(result).toContainText(/Health \d+ of \d+/)
+    }
     await page.getByRole('button', { name: /^Turn to the next page|^Next day/ }).first().click()
     await expect(page.locator('article.day')).toHaveCount(1)
   }
+
+  expect(lotterySeen).toBe(true)
 
   // After the last page: Congratulations, not "Your tale is done".
   await expect(page.getByRole('heading', { name: 'Congratulations' })).toBeVisible()

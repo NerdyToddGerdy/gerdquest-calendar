@@ -664,6 +664,8 @@ function step(s: Draft, day: Day, action: Action, rng: Rng): boolean {
         s.pending = null
         s.progress.combat = res.combat
         res.lines.forEach((l) => log(s, l))
+        // Everything logged from here on is the fight's aftermath, kept on the fight once it ends.
+        const roundEnd = s.log[0]
         if (res.boon) grantBoon(s)
         if (res.damageTaken > 0) s.hero = damage(s.hero, res.damageTaken)
         const died = s.hero.hp <= 0
@@ -686,6 +688,11 @@ function step(s: Draft, day: Day, action: Action, rng: Rng): boolean {
             log(s, c.loseText)
             applyEffects(s, c.lose, rng)
           }
+        }
+        if (s.progress.combat?.done) {
+          const at = s.log.indexOf(roundEnd)
+          const outcome = s.log.slice(0, at < 0 ? s.log.length : at).map((e) => e.text).reverse()
+          s.progress.combat = { ...s.progress.combat, outcome }
         }
         return true
       }
@@ -823,6 +830,7 @@ function step(s: Draft, day: Day, action: Action, rng: Rng): boolean {
       if (!isLotteryPage(campaign(s.campaignId), s.dayIndex, s.startDate) || s.progress.lottery || s.pending) return false
       const { roll, amount } = lottery(rng)
       s.progress.lottery = true
+      s.progress.lotteryResult = { roll, amount }
       if (amount < 0) s.lotteryLosses = (s.lotteryLosses ?? 0) + 1
       s.hero = { ...s.hero, glint: Math.max(0, s.hero.glint + amount) }
       log(s, `Sunday lottery: rolled ${roll}. You ${amount >= 0 ? 'win' : 'lose'} ${Math.abs(amount)} ${rules(s).currencyName}.`)
