@@ -65,8 +65,13 @@ describe('portraits', () => {
   })
 
   it('a scene can hold the hero and a boss facing them', () => {
-    const html = renderToStaticMarkup(<Scene scene="sw_deck" icons={[]} found={[]} disabled onFind={() => {}} actors={{ hero: 'sw_reyna', foe: 'sw_teague' }} />)
+    const html = renderToStaticMarkup(<Scene scene="sw_deck" icons={[]} found={[]} disabled onFind={() => {}} actors={{ hero: 'sw_reyna', foes: ['sw_teague'], boss: true }} />)
     expect(html.match(/class="scene-actor"/g)).toHaveLength(2)
     expect(html).toContain('scale(-1 1)')
+  })
+
+  it('a group fight shows at most three foes', () => {
+    const html = renderToStaticMarkup(<Scene scene="sw_deck" icons={[]} found={[]} disabled onFind={() => {}} actors={{ hero: 'sw_reyna', foes: ['sw_teague', 'sw_teague', 'sw_teague', 'sw_teague'] }} />)
+    expect(html.match(/class="scene-actor"/g)).toHaveLength(4) // the hero and three foes
   })
 })

@@ -21,6 +21,7 @@ import { Shop } from './Shop'
 import { DockView } from './DockView'
 import { DogfightView } from './DogfightView'
 import { FightResult } from './FightResult'
+import { Portrait } from './Portrait'
 
 /** Month and weekday parts for the sheet header; weekend pages span Sat to Sun. */
 function sheetParts(first: ISODate, last: ISODate) {
@@ -64,6 +65,13 @@ export function DayView({ state, day, dispatch, today, onNext, nextHint }: Props
   const recap = recapFor(state)
   const opening = openingFor(state, day)
 
+  const standing = day.combat
+    ? (p.combat?.enemies ?? day.combat.enemies.map((defId) => ({ defId, defeated: false }))).filter((e) => !e.defeated).map((e) => e.defId)
+    : day.dogfight
+      ? (p.dogfight?.craft ?? day.dogfight.craft.map((defId) => ({ defId, downed: false }))).filter((c) => !c.downed).map((c) => c.defId)
+      : []
+  const sceneFoes = [...standing].sort((a, b) => Number(hasPortrait(b)) - Number(hasPortrait(a)))
+
   return (
     <article className="day">
       <Scene
@@ -74,8 +82,10 @@ export function DayView({ state, day, dispatch, today, onNext, nextHint }: Props
         onFind={(index) => dispatch({ type: 'ICON', index })}
         actors={{
           hero: state.hero?.defId,
-          // A lone foe with a portrait (a boss) faces the hero.
-          foe: day.combat?.enemies.length === 1 && hasPortrait(day.combat.enemies[0]) ? day.combat.enemies[0] : undefined,
+          // The foes still standing face the hero, bosses (hand-drawn) in front.
+          foes: sceneFoes,
+          boss: sceneFoes.length > 0 && hasPortrait(sceneFoes[0]),
+          craft: !day.combat && !!day.dogfight,
         }}
       />
       <header className="day-header sheet-head">
@@ -206,7 +216,9 @@ export function DayView({ state, day, dispatch, today, onNext, nextHint }: Props
               const max = e.max ?? enemyHealth(def, campaignEntry(state.campaignId)?.enemyHealth)
               const hp = e.defeated ? 0 : Math.min(e.hp ?? max, max)
               return (
-                <div key={i} className={`enemy ${e.defeated ? 'defeated' : ''}`} title={def.text}>
+                <div key={i} className={`enemy ${e.defeated ? 'defeated' : ''} ${hasPortrait(e.defId) ? 'boss' : ''}`} title={def.text}>
+                  <Portrait id={e.defId} name={def.name} className="foe-portrait" decorative />
+                  {hasPortrait(e.defId) && <span className="boss-tag">Boss</span>}
                   <b>{def.name}</b>
                   <span className="foe-hp" aria-hidden="true" style={{ ['--pct' as string]: `${(100 * hp) / max}%` }} />
                   <span>

@@ -531,6 +531,20 @@ function Creature({ s }: { s: CreatureSpec }) {
           {glowDot(108, 100, 2.5, eye)}
         </>
       )
+    case 'starship':
+      // A small fighting craft in space: hull, fins, cockpit light and an engine glow at the back.
+      return (
+        <>
+          <ellipse cx="22" cy="82" rx="16" ry="7" fill={eye} opacity="0.35" />
+          <path d="M14 82 L34 66 L92 70 L114 82 L92 94 L34 98 Z" fill={body} />
+          <path d="M34 66 L92 70 L114 82 L34 82 Z" fill={shade(body, 0.18)} />
+          <path d="M44 68 L30 44 L58 66 Z M44 96 L30 120 L58 98 Z" fill={dark} />
+          <path d="M34 82 H112" stroke={accent} strokeWidth="2" />
+          <ellipse cx="88" cy="76" rx="10" ry="4.5" fill={accent} opacity="0.9" />
+          {glowDot(14, 82, 4, eye)}
+          {glowDot(108, 82, 2, eye)}
+        </>
+      )
     case 'fog':
       return (
         <>

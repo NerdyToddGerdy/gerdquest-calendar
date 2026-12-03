@@ -40,7 +40,7 @@ export interface FigureSpec {
   scale?: number
 }
 
-export type CreatureShape = 'beast' | 'bird' | 'serpent' | 'crab' | 'construct' | 'ghost' | 'machine' | 'plant' | 'ship' | 'fog' | 'host'
+export type CreatureShape = 'beast' | 'bird' | 'serpent' | 'crab' | 'construct' | 'ghost' | 'machine' | 'plant' | 'ship' | 'starship' | 'fog' | 'host'
 
 /** Anything else: beasts, constructs, spirits, machines and ships. */
 export interface CreatureSpec {

@@ -9,6 +9,22 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.33.0] — 2026-12-03
+
+### Added
+- **A picture for every foe** (#162). The new `src/ui/portraits/foes.ts` adds `portraitSpec(id)`, which returns the
+  hand-made spec (bosses, `specs.ts`) or one built from the enemy's name and description: wolves are beasts, crows
+  and moths birds, wraiths and shades ghosts, swarms a host, clockwork and drones constructs and machines, spore and
+  bramble things plants. People get props by what they are (archers bows, marines rifles, knights sword and shield,
+  cultists staves, raiders daggers), and drowned or risen people are drawn pale. Colours come from a hash of the
+  name. Enemy craft use a new `starship` creature shape. A test checks that every enemy and craft in every campaign
+  resolves to a portrait. About 2 kB gzipped on the play page, with no per-enemy art.
+- **Enemy cards** show the portrait (decorative; the card names the foe). Bosses, meaning foes with hand-made art,
+  get a framed portrait and a "Boss" tag.
+- **Scenes** show up to three standing foes facing the hero (`Scene` `actors.foes`). The boss is in front and drawn
+  large, the rest smaller behind. Ship battles show their craft flying. Defeated foes leave the scene. This replaces
+  the old rule that only a lone boss appeared.
+
 ## [0.32.0] — 2026-12-03
 
 ### Added

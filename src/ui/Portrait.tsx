@@ -1,6 +1,6 @@
 import { PORTRAIT_IMAGES } from './portraits/art'
 import { PortraitArt } from './portraits/draw'
-import { PORTRAITS } from './portraits/specs'
+import { portraitSpec } from './portraits/foes'
 import { BOX } from './portraits/spec'
 
 interface Props {
@@ -9,20 +9,22 @@ interface Props {
   /** Accessible name. */
   name: string
   className?: string
+  /** Hidden from screen readers when the text beside it already names the character. */
+  decorative?: boolean
 }
 
 /** A framed character portrait: imported art if present, otherwise drawn. */
-export function Portrait({ id, name, className = '' }: Props) {
+export function Portrait({ id, name, className = '', decorative = false }: Props) {
   const img = PORTRAIT_IMAGES[id]
-  const spec = PORTRAITS[id]
+  const spec = portraitSpec(id)
   if (!img && !spec) return null
   return (
-    <div className={`portrait ${className}`}>
+    <div className={`portrait ${className}`} aria-hidden={decorative || undefined}>
       {img ? (
-        <img src={img} alt={name} />
+        <img src={img} alt={decorative ? '' : name} />
       ) : (
         <svg viewBox={`0 0 ${BOX.w} ${BOX.h}`} role="img" aria-label={name}>
-          <PortraitArt spec={spec} />
+          <PortraitArt spec={spec!} />
         </svg>
       )}
     </div>
@@ -36,7 +38,7 @@ export function Portrait({ id, name, className = '' }: Props) {
  */
 export function SceneActor({ id, x, y, height, flip = false }: { id: string; x: number; y: number; height: number; flip?: boolean }) {
   const img = PORTRAIT_IMAGES[id]
-  const spec = PORTRAITS[id]
+  const spec = portraitSpec(id)
   if (!img && !spec) return null
   const s = height / BOX.h
   const w = BOX.w * s
@@ -47,7 +49,7 @@ export function SceneActor({ id, x, y, height, flip = false }: { id: string; x: 
         <image href={img} x={x - w / 2} y={y - height} width={w} height={height} preserveAspectRatio="xMidYMax meet" />
       ) : (
         <g transform={`translate(${x - w / 2} ${y - height}) scale(${s})`}>
-          <PortraitArt spec={spec} />
+          <PortraitArt spec={spec!} />
         </g>
       )}
     </g>

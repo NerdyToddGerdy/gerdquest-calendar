@@ -65,6 +65,9 @@ test('plays all seven pages in one sitting, then Congratulations leads to the pi
     if (titles[n] === 'A Small Fright') {
       // Before the fight, each enemy shows its health in full.
       await expect(page.locator('.step.combat .enemy').first()).toContainText(/Health (\d+) of \1/)
+      // Every foe has a picture: on its card, and standing in the scene facing the hero.
+      await expect(page.locator('.step.combat .enemy .foe-portrait svg').first()).toBeVisible()
+      await expect(page.locator('article.day .scene .scene-actor')).toHaveCount(2)
     }
     await playPage(page)
     if (titles[n] === 'A Small Fright') {

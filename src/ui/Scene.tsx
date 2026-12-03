@@ -10,8 +10,11 @@ interface Props {
   found: boolean[]
   disabled: boolean
   onFind: (index: number) => void
-  /** Characters standing in the scene: the hero on the left, a boss facing them on the right. */
-  actors?: { hero?: string; foe?: string }
+  /**
+   * Characters standing in the scene: the hero on the left, facing up to three
+   * foes on the right (the first in front; drawn large when it is a boss).
+   */
+  actors?: { hero?: string; foes?: string[]; boss?: boolean; craft?: boolean }
 }
 
 
@@ -42,7 +45,19 @@ export function Scene({ scene: asked, icons, found, disabled, onFind, actors }: 
         </defs>
         <rect width="400" height="200" fill={`url(#sky-${scene})`} />
         {hit ? hit.art : CLASSIC_SCENES[scene as ClassicScene]}
-        {actors?.foe && <SceneActor id={actors.foe} x={300} y={197} height={150} flip />}
+        {(actors?.foes ?? [])
+          .slice(0, 3)
+          .map((id, i) => ({ id, i }))
+          .reverse()
+          .map(({ id, i }) => {
+            // The front foe stands at 300; the rest further back, smaller, to either side.
+            const front = actors?.boss ? 150 : actors?.craft ? 96 : 118
+            // Craft fly: higher up, and kept clear of the right edge.
+            const spot = actors?.craft
+              ? [{ x: 290, h: front, y: 150 }, { x: 340, h: front * 0.7, y: 96 }, { x: 236, h: front * 0.62, y: 88 }][i]
+              : [{ x: 300, h: front, y: 197 }, { x: 356, h: front * 0.7, y: 191 }, { x: 236, h: front * 0.62, y: 185 }][i]
+            return <SceneActor key={`${id}-${i}`} id={id} x={spot.x} y={spot.y} height={spot.h} flip />
+          })}
         {actors?.hero && <SceneActor id={actors.hero} x={96} y={197} height={112} />}
       </svg>
       {icons.map((icon, i) =>

@@ -3,6 +3,7 @@ import { stepsDone } from '@questender/engine/state'
 import type { Day, GameState } from '@questender/engine/types'
 import { craftDef, shipStat } from '@questender/engine/vehicle'
 import { FightResult } from './FightResult'
+import { Portrait } from './Portrait'
 import { RollPanel } from './RollPanel'
 
 /** A ship-to-ship fight on the current page. */
@@ -25,6 +26,7 @@ export function DogfightView({ state, day, dispatch }: { state: GameState; day: 
           const def = craftDef(c.defId)
           return (
             <div key={i} className={`enemy ${c.downed ? 'defeated' : ''}`} title={def.text}>
+              <Portrait id={c.defId} name={def.name} className="foe-portrait" decorative />
               <b>{def.name}</b>
               <span>Take out on Aim {def.evade}+</span>
               <span>
