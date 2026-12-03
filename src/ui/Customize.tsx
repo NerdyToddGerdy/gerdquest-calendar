@@ -3,6 +3,7 @@ import { listCatalog } from '@questender/engine/campaign'
 import type { Progress } from '@questender/engine/progress'
 import { DESK_STYLES, STYLE_CATEGORIES, STYLE_LABELS, allRewardThemes, type StyleCategory } from '@questender/engine/rewards'
 import { Panel } from './Modal'
+import { artCampaignIds, useCampaignArt } from './sceneArt'
 import { styleAttrs } from './styleAttrs'
 import { TokenChooser } from './Token'
 
@@ -78,6 +79,8 @@ function Swatch({ category, id }: { category: StyleCategory; id: string | null }
  * "Campaign's own" keeps each campaign's standard look.
  */
 function LooksChooser({ progress, onLook }: { progress: Progress; onLook: Props['onLook'] }) {
+  // Swatches preview looks from campaigns not opened yet, so fetch every campaign's look CSS.
+  useCampaignArt(artCampaignIds())
   const owned = new Set(progress.looks.map((l) => l.id))
   const all = [...Object.values(allRewardThemes()).flatMap((t) => t.styles), ...DESK_STYLES]
   const titles = new Map(listCatalog().map((e) => [e.id, e.title]))

@@ -164,8 +164,10 @@ describe('reward and look validation', () => {
 
 describe('dice looks', () => {
   it('are plain colours: SVG dice paint a CSS gradient black', async () => {
-    const { readFileSync } = await import('node:fs')
-    const css = readFileSync(new URL('../src/App.css', import.meta.url), 'utf8')
+    const { readFileSync, readdirSync } = await import('node:fs')
+    // App.css plus each campaign's own CSS (src/ui/scenes/<id>.css).
+    const dir = new URL('../src/ui/scenes/', import.meta.url)
+    const css = [new URL('../src/App.css', import.meta.url), ...readdirSync(dir).filter((n) => n.endsWith('.css')).map((n) => new URL(n, dir))].map((u) => readFileSync(u, 'utf8')).join('\n')
     const fills = [...css.matchAll(/--die-fill:\s*([^;]+);/g)].map((m) => m[1])
     expect(fills.length).toBeGreaterThan(4)
     for (const f of fills) expect(f, f).not.toMatch(/gradient|url\(/)

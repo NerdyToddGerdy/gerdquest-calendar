@@ -1,0 +1,11 @@
+/* Verdant Accord: card theme, ambient motion, and its page paper, edge and dice. Loaded with the campaign's scene art (src/ui/sceneArt.ts). */
+.theme-verdant { --theme: light-dark(#4a7a1e, #8fc45a); --theme-ink: light-dark(#3a5e14, #b4dc7e); --theme-ink-dark: #b4dc7e; --theme-deep: light-dark(#e6f0da, #16220f); }
+.theme-verdant .campaign-ambient {
+  background-image: radial-gradient(3px 2px at 18% 30%, #9fd06a 50%, transparent 51%), radial-gradient(2px 3px at 64% 18%, #c8e08a 50%, transparent 51%),
+    radial-gradient(3px 2px at 82% 46%, #7fb04a 50%, transparent 51%);
+  background-size: 110px 80px; bottom: 45%; animation: camp-twinkle 4.5s ease-in-out infinite alternate;
+}
+[data-paper='verdant-paper'] { --paper: color-mix(in srgb, var(--camp-verdant) 11%, var(--panel));
+  --paper-art: repeating-linear-gradient(115deg, color-mix(in srgb, var(--camp-verdant) 10%, transparent) 0 1px, transparent 1px 22px); }
+[data-edge='verdant-edge'] { --edge: var(--camp-verdant); }
+[data-dice='verdant-dice'] { --die-fill: color-mix(in srgb, #a06a34 26%, var(--panel)); --die-stroke: #8a5a2b; }

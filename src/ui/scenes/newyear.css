@@ -1,0 +1,15 @@
+/* The Stopped Year: card theme, ambient motion, and its page paper, edge and dice. Loaded with the campaign's scene art (src/ui/sceneArt.ts). */
+/* ---------- The Stopped Year (January campaign) ---------- */
+.theme-newyear { --theme: light-dark(#24407a, #8fa8e8); --theme-ink: light-dark(#1a2e5a, #b8c8f0); --theme-ink-dark: #c8d4f4; --theme-deep: light-dark(#e4e8f4, #10162a); }
+.theme-newyear .campaign-ambient {
+  background-image: radial-gradient(1.5px 1.5px at 15% 25%, #ffe08a 50%, transparent 51%), radial-gradient(2px 2px at 55% 15%, #fff 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 75% 60%, #ffe08a 50%, transparent 51%), radial-gradient(2px 2px at 35% 75%, #fff 50%, transparent 51%);
+  background-size: 120px 100px; opacity: 0.8; animation: camp-snow 9s linear infinite;
+}
+/* Almanac paper: faint ruled lines and a margin, like a new almanac's first page. */
+[data-paper='newyear-paper'] { --paper: color-mix(in srgb, var(--camp-newyear) 7%, var(--panel));
+  --paper-art: repeating-linear-gradient(0deg, color-mix(in srgb, var(--camp-newyear) 10%, transparent) 0 1px, transparent 1px 22px),
+    linear-gradient(90deg, transparent 0 28px, color-mix(in srgb, #c8463a 18%, transparent) 28px 29px, transparent 29px); }
+[data-edge='newyear-edge'] { --edge: #1c2a5a; --edge-glow: 0 0 14px -5px #d9a93a; }
+/* Dice are SVG: --die-fill must be a plain colour (a gradient paints them black). */
+[data-dice='newyear-dice'] { --die-fill: color-mix(in srgb, #c8d4e8 34%, var(--panel)); --die-stroke: #7a8aa8; }

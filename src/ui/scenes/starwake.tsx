@@ -1,3 +1,4 @@
+import './starwake.css'
 import type { ReactNode } from 'react'
 import type { StarwakeScene } from '@questender/engine/types'
 

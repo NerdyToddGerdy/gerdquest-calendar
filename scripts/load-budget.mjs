@@ -4,7 +4,7 @@
 // and first month). Fails if anything is over its budget in load-budget.json.
 //
 //   node scripts/load-budget.mjs [dist]
-import { readFileSync, existsSync } from 'node:fs'
+import { readFileSync, readdirSync, existsSync } from 'node:fs'
 import { join, dirname, resolve } from 'node:path'
 import { gzipSync } from 'node:zlib'
 
@@ -25,7 +25,7 @@ function firstLoad(page) {
   const css = files.filter((f) => f.endsWith('.css'))
   for (const f of files) if (!existsSync(f)) throw new Error(`${page} references ${f}, which the build didn't write`)
   const sum = (fs) => fs.reduce((n, f) => n + gz(f), 0)
-  return { js: sum(js), css: sum(css), files: files.length }
+  return { js: sum(js), css: sum(css), files: files.length, jsFiles: js, cssFiles: css }
 }
 
 const rows = []
@@ -36,10 +36,34 @@ const check = (what, actual, limitKb) => {
   if (!ok) over.push(`${what}: ${kb(actual).toFixed(1)} kB > ${limitKb} kB`)
 }
 
+const firstLoads = {}
 for (const [page, b] of Object.entries(budget.pages)) {
-  const r = firstLoad(page)
+  const r = (firstLoads[page] = firstLoad(page))
   check(`${page} scripts`, r.js, b.js)
   check(`${page} styles`, r.css, b.css)
+}
+
+// A campaign's scene art and CSS load with the campaign (src/ui/sceneArt.ts,
+// issue #146), so adding a campaign must not grow the play page's first
+// download. For every src/ui/scenes/<id>.tsx: none of its sky colour pairs may
+// appear in the play page's entry scripts, and none of its look selectors
+// (<id>-paper / -edge / -dice) in its entry styles.
+{
+  const play = firstLoads['play/index.html']
+  const js = play.jsFiles.map((f) => readFileSync(f, 'utf8')).join('\n')
+  const css = play.cssFiles.map((f) => readFileSync(f, 'utf8')).join('\n')
+  const scenesDir = new URL('../src/ui/scenes/', import.meta.url)
+  const leaks = []
+  for (const f of readdirSync(scenesDir).filter((n) => n.endsWith('.tsx'))) {
+    const id = f.replace(/\.tsx$/, '')
+    const src = readFileSync(new URL(f, scenesDir), 'utf8')
+    for (const m of src.matchAll(/\[\s*'(#[0-9a-fA-F]{3,8})',\s*'(#[0-9a-fA-F]{3,8})'\s*\]/g)) {
+      if (js.includes(`"${m[1]}","${m[2]}"`) || js.includes(`'${m[1]}','${m[2]}'`)) leaks.push(`${id}: sky ${m[1]}/${m[2]} is in the play entry scripts`)
+    }
+    for (const k of ['paper', 'edge', 'dice']) if (css.includes(`${id}-${k}`)) leaks.push(`${id}: [data-${k}='${id}-${k}'] is in the play entry styles`)
+  }
+  rows.push({ what: 'campaign art stays out of play first load', 'gzip kB': '-', 'budget kB': '-', ok: leaks.length ? 'LEAK' : 'yes' })
+  over.push(...leaks.map((l) => `${l}; keep it in src/ui/scenes/${l.split(':')[0]}.tsx/.css (see src/ui/sceneArt.ts)`))
 }
 
 // Opening a campaign: its manifest and first month file.
