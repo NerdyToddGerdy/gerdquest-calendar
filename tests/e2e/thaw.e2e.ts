@@ -41,3 +41,12 @@ test('after March 7 it is gone until next February', async ({ page }) => {
   await page.getByRole('button', { name: 'New campaign' }).click()
   await expect(page.getByText('Letters Before the Thaw')).toHaveCount(0)
 })
+
+test('while January’s grace week overlaps, the button and the highlight lead with February', async ({ page }) => {
+  await openDesk(page, '2027-02-03')
+  const btn = page.getByRole('button', { name: /^New campaign/ })
+  await expect(btn).toHaveClass(/festive-thaw/)
+  await btn.click()
+  const events = page.locator('.event-highlight')
+  await expect(events.first()).toContainText('Letters Before the Thaw')
+})

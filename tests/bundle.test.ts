@@ -74,7 +74,7 @@ describe('built bundle', () => {
       // (Brightwatch's first page shares the campaign's own id, which the manifest has anyway.)
       for (const p of c.pages.filter((x) => x.id !== c.id)) expect(manifest.includes(JSON.stringify(p.id)), `${c.id}: page id ${p.id} in the manifest`).toBe(false)
     }
-  })
+  }, 30_000) // walks every campaign's pages: slow under a full parallel run
 
   it('tells the app every manifest file name (month names come from the manifest), and keeps the schema out of the entry', () => {
     const entry = chunks.find((c) => c.isEntry && c.fileName.includes('play'))!

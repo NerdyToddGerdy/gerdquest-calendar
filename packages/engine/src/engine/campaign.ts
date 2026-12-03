@@ -361,8 +361,15 @@ export function availableCatalog(today: ISODate): CampaignEntry[] {
 }
 
 /** Seasonal campaigns in season today, for the New Campaign highlight. */
+/**
+ * Seasonal campaigns open today, the one whose season began most recently
+ * first: from February 2 to 7, January's grace week overlaps February, and
+ * February is the one to offer.
+ */
 export function seasonalEvents(today: ISODate): CampaignEntry[] {
-  return listCatalog().filter((c) => !!c.season && isInSeason(c, today))
+  return listCatalog()
+    .filter((c) => !!c.season && isInSeason(c, today))
+    .sort((a, b) => seasonStart(b as Seasonal, today).localeCompare(seasonStart(a as Seasonal, today)))
 }
 
 /**

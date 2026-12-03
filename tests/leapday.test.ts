@@ -175,3 +175,12 @@ function playPageNoTurn(s: GameState): GameState {
   }
   return t
 }
+
+describe('overlapping events', () => {
+  it('from February 2 to 7, February comes before January’s grace week', async () => {
+    const { seasonalEvents } = await import('@questender/engine/campaign')
+    const real = (d: string) => seasonalEvents(d).map((c) => c.id).filter((id) => id !== 'leaptest')
+    expect(real('2027-02-03')).toEqual(['thaw', 'newyear'])
+    expect(real('2027-01-01')).toEqual(['newyear', 'santa'])
+  })
+})

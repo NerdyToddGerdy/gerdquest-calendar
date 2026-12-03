@@ -9,6 +9,31 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.32.0] — 2026-12-03
+
+### Added
+- **Letters Before the Thaw** (#128, part of #125): the February seasonal campaign, `thaw` (content ids `lt_`).
+  28 pages (Feb 1–28), open until Mar 7, modern rules, enemy health factor 1.1. Four heroes: Pip Fenwick,
+  Odalys Marrow, Wendell Thimble, Ione Vesper. Bosses on 7, 14, 21 and 28 use January's stats, and rests are on
+  6, 13, 20 and 27. Twelve letters, three a week, chain within each week like January's resolutions; each fully
+  delivered week colours the finale. Design note in `packages/engine/src/content/campaigns/thaw/YEAR.md`, art in
+  `src/ui/scenes/thaw.tsx` and `thaw.css`. The balance sim gives 9.0% of runs a death, all at the finale
+  (January 10%, Santa 12%).
+- **Leap-day pages:** `season.leapDayPage` on a catalog entry adds a page that exists only in leap years (the pack
+  carries `pageCount + 1` pages, the last dated Feb 29). A run's length is `pageTotal(campaign, startDate)`, and
+  `seasonPageCount(entry, year)` gives a season's length. Unlocks, finishing, the desk, the shelf, status, save
+  migration and the grace window all use them. Thaw's page 29, The Leap Letter, is a no-fight epilogue with a
+  trinket and the secret achievement The Borrowed Day.
+
+### Changed
+- **Per-campaign scene art and CSS load with the campaign** (#146). `src/ui/sceneArt.ts` registers each campaign's
+  `src/ui/scenes/<id>.tsx`, which imports its own `<id>.css` (the card theme, ambient motion and
+  `[data-paper|edge|dice='<id>-…']` looks). `Scene` draws the generic scene until the chunk arrives. The service
+  worker precaches the chunks. Play page first load: scripts about 163 → 145.8 kB, styles about 18.0 → 17.1 kB.
+  The budget is now 160 / 18.8 kB, and `scripts/load-budget.mjs` fails if a campaign's art reaches the play first load.
+- **Overlapping events:** `seasonalEvents` lists the event whose season began most recently first, so from
+  February 2 to 7 the New campaign button and highlight lead with February rather than January's grace week.
+
 ## [0.31.0] — 2026-12-02
 
 ### Changed

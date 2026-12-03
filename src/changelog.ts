@@ -14,6 +14,17 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.32.0',
+    date: '2026-12-03',
+    title: 'Letters Before the Thaw, for February',
+    changes: [
+      'A new event for February: Letters Before the Thaw. The frost will seal Sallow Pass on the last night of the month, and you hold twelve letters. Deliver them, one page a day from February 1.',
+      'Each letter is a small story. How many you deliver each week changes the ending. In leap years there is a secret 29th page.',
+      'Four new heroes, five keepsakes, Envelope paper, a Frost-lace edge, Sealing-wax dice, two rims, a thaw-bell emblem and five achievements.',
+      'The game loads faster: each campaign’s pictures now arrive with that campaign instead of all at once.',
+    ],
+  },
+  {
     version: '0.31.0',
     date: '2026-12-02',
     title: 'Enemy health',
