@@ -12,6 +12,7 @@ export const SANTA_ENTRY: CampaignEntry = {
     'Santa’s sleigh has come down empty in the snow outside Pinecrook, and something called the Hush wants this year to end in silence. One door a day, December 1 to Christmas morning. Modern rules.',
   authoredYear: 2026,
   rulesetId: 'modern',
+  enemyHealth: 1.25,
   pageCount: 25,
   firstDate: '2026-12-01',
   heroIds: ['ss_juniper', 'ss_rowan', 'ss_marigold', 'ss_nell'],
