@@ -88,7 +88,7 @@ const member = z.strictObject({
   follower: z.strictObject({ upkeep: int, grants: z.array(z.string()) }).optional(),
 })
 
-const enemy = z.strictObject({ id, name: text, text, ac: int, toughness: int, hits: int, dmg: int })
+const enemy = z.strictObject({ id, name: text, text, ac: int, toughness: int, health: int.optional(), hits: int, dmg: int })
 
 const shipStats = z.strictObject({ aim: int.optional(), evasion: int.optional(), shield: int.optional(), integrity: int.optional() })
 const ship = z.strictObject({ id, name: text, text, aim: int, evasion: int, shield: int, integrity: int })
@@ -206,6 +206,7 @@ export const entryShape = {
   blurb: text,
   authoredYear: int,
   rulesetId: z.enum(['classic', 'frontier', 'modern']),
+  enemyHealth: z.number().positive().optional(),
   pageCount: int.min(1),
   chaptersWritten: int.optional(),
   chaptersPlanned: int.optional(),

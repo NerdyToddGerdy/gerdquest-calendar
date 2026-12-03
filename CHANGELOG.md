@@ -9,6 +9,18 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.31.0] — 2026-12-02
+
+### Changed
+- **Enemy health.** Enemies have health that every landed hit wears down (`combat.ts`: `enemyHealth`,
+  `DEFAULT_HEALTH_FACTOR` 1.2, and `CombatState` enemies gain `hp` and `max`). Health is toughness × the campaign's new
+  catalog field `enemyHealth` (tuned with the sim: Brightwatch 1.25, Halcyon 1.22, Santa and Verdant 1.25, Starwake 1.3,
+  Ember Road 1.4), or an enemy's own optional `health` (pack schema). Saves mid-fight from before count enemies at full
+  health. Halcyon's solo stun still applies: before the final round, a felling blow leaves a lone enemy on 1, Stunned.
+  Round lines read "hit for 3 (2 of 5 health left)". Balance results are in docs/balance/REPORT.md.
+- **Enemy cards** show a health bar and "Health n of m" in place of "Defeat with N+ dmg".
+- **Load budget:** play-page styles 18 → 19 kB (see load-budget.json), until #146 moves per-campaign CSS out.
+
 ## [0.30.0] — 2026-12-02
 
 ### Changed

@@ -8,6 +8,7 @@ export const STARWAKE_ENTRY: CampaignEntry = {
     'The star that held the night sky in place has fallen into the sea. Sail the Saltreach for its shards before a corsair-prince cages it. Classic rules.',
   authoredYear: 2022,
   rulesetId: 'classic',
+  enemyHealth: 1.3,
   pageCount: 313,
   firstDate: '2022-01-01',
   startHero: 'sw_greta',

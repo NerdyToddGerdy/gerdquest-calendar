@@ -8,6 +8,7 @@ export const HALCYON_ENTRY: CampaignEntry = {
     'A courier, a stolen data core, and a dented long-hauler racing a pirate captain across the Shoal.',
   authoredYear: 2023,
   rulesetId: 'frontier',
+  enemyHealth: 1.22,
   pageCount: 313,
   firstDate: '2023-01-01',
   // Pages 0–5 (Sun Jan 1 – Fri Jan 6) are the prologue; the lottery starts after.
