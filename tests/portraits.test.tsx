@@ -1,13 +1,14 @@
 // Character portraits: every hero and boss has one, and they render in cards,
 // sheets and scenes.
 import { renderToStaticMarkup } from 'react-dom/server'
-import { describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
 import { listCampaigns } from '@questender/engine/campaign'
 import { campaignHeroes, enemy, heroDef } from '@questender/engine/content'
 import { hasPortrait } from '../src/ui/portraits/art'
 import { PORTRAITS } from '../src/ui/portraits/specs'
 import { Portrait } from '../src/ui/Portrait'
 import { Scene } from '../src/ui/Scene'
+import { loadAllCampaignArt } from '../src/ui/sceneArt'
 
 const heroIds = new Set<string>()
 const bossIds = new Set<string>()
@@ -29,6 +30,7 @@ for (const id of [
   bossIds.add(id)
 
 describe('portraits', () => {
+  beforeAll(loadAllCampaignArt)
   it('every playable hero has one', () => {
     expect([...heroIds].filter((id) => !hasPortrait(id))).toEqual([])
   })

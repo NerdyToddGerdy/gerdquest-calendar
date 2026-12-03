@@ -135,6 +135,18 @@ export const PORTRAITS: Record<string, PortraitSpec> = {
   jy_doorwarden: fig({ build: 'armored', skin: '#8a8a96', hair: '#6a6a76', hairStyle: 'bald', beard: true, outfit: '#5a5a6a', trim: '#3a3a46', prop: 'halberd', scale: 1.15 }),
   jy_lingering: fig({ build: 'robed', skin: SKIN.fair, hair: HAIR.white, hairStyle: 'bun', outfit: '#6a4a2e', trim: '#c8a24a', prop: 'cane', cloak: '#4a3422', head: 'hat', headColor: '#3a2a1e' }),
 
+  // ---------- Letters Before the Thaw: heroes ----------
+  lt_pip: fig({ build: 'slim', skin: SKIN.tan, hair: HAIR.brown, hairStyle: 'short', outfit: '#9a3a32', trim: '#e0c060', prop: 'dagger', head: 'cap', headColor: '#3a3a4a', cloak: '#5a3a26' }),
+  lt_odalys: fig({ build: 'broad', skin: SKIN.brown, hair: HAIR.black, hairStyle: 'braid', outfit: '#3a5a7a', trim: '#e8e0d0', prop: 'staff', head: 'hood', headColor: '#2a3a5a', cloak: '#26384a' }),
+  lt_wendell: fig({ build: 'robed', skin: SKIN.fair, hair: HAIR.grey, hairStyle: 'bald', beard: true, outfit: '#8a2f3f', trim: '#e0c060', prop: 'hammer', head: 'cap', headColor: '#5a2a30' }),
+  lt_ione: fig({ build: 'slim', skin: SKIN.deep, hair: HAIR.black, hairStyle: 'bun', outfit: '#c8902e', trim: '#3a2a1e', prop: 'staff', glow: '#ffd88a', cloak: '#4a3422' }),
+
+  // ---------- Letters Before the Thaw: bosses ----------
+  lt_frostwarden: beast({ shape: 'construct', body: '#cfe6f2', accent: '#7aa8c8', eye: '#ffd88a' }),
+  lt_hoarstag: beast({ shape: 'beast', body: '#f0f4f8', accent: '#b8c8dc', eye: '#e8f4ff', crown: true }),
+  lt_closingkeeper: fig({ build: 'armored', skin: '#7a7a86', hair: '#5a5a66', hairStyle: 'bald', beard: true, outfit: '#4a4a56', trim: '#2a2a36', prop: 'halberd', scale: 1.15 }),
+  lt_undelivered: fig({ build: 'robed', skin: SKIN.fair, hair: HAIR.white, hairStyle: 'long', outfit: '#e8dcc0', trim: '#b8a070', prop: 'cane', cloak: '#d8ccb0', head: 'hood', headColor: '#c8bc9c' }),
+
   // ---------- Verdant Accord: bosses ----------
   va_knucklebark: fig({ build: 'broad', skin: '#6a5a3a', hair: '#4f6a3a', hairStyle: 'wild', beard: true, outfit: '#4a3a26', trim: '#2a2a2a', prop: 'fists', scale: 1.15 }),
   va_sluicemother: beast({ shape: 'serpent', body: '#3a4a3a', accent: '#7a8a5a', eye: '#e8d07a' }),

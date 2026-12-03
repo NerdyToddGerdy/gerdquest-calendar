@@ -1,6 +1,6 @@
 import { useState, type CSSProperties } from 'react'
 import { formatLong, formatShort, formatSpan, parseISO, type ISODate } from '@questender/engine/calendar'
-import { campaign, eventsToStart } from '@questender/engine/campaign'
+import { campaign, eventsToStart, pageTotal } from '@questender/engine/campaign'
 import { canGoForward, deskSpanEnd, earliestDate, pagesOwed, prevDeskDate, startingDate, tabView, type TabView } from '@questender/engine/desk'
 import { canAdvance, currentDay, type Action } from '@questender/engine/state'
 import type { GameState, ShelvedWhy } from '@questender/engine/types'
@@ -22,6 +22,7 @@ import { CalendarView, ClosingCard, Customize, ExportDialog, Journal, Notes, Set
 import { BackupNotice } from './BackupNotice'
 import type { Progress } from '@questender/engine/progress'
 import { styleAttrs } from './styleAttrs'
+import { lookCampaign, useCampaignArt } from './sceneArt'
 import { TokenMenu } from './TokenMenu'
 import { recordExport } from '../deviceStorage'
 import { readDevOverride, writeDevOverride } from './today'
@@ -68,6 +69,8 @@ interface Props {
  * that date below.
  */
 export function Desk(p: Props) {
+  // A chosen look's CSS ships with its campaign's chunk (sceneArt.ts).
+  useCampaignArt(Object.values(p.progress.lookChoice ?? {}).map((id) => (id ? lookCampaign(id) : undefined)))
   const [mode, setMode] = useState<'day' | 'calendar' | 'shelf'>('day')
   const [calView, setCalView] = useState<CalView>('month')
   // The pop-out panels the token menu opens.
@@ -489,7 +492,7 @@ export function CampaignPanel({ slot, viewDate, today, dispatch, onDate, onDelet
       <div className="main-col">
         <div className="panel-tools row">
           <span className="muted small">
-            {state.hero!.name}: page {Math.min(state.dayIndex + 1, c.pages.length)} of {c.pages.length}, begun {formatLong(state.startDate).replace(/, \d{4}$/, '')}
+            {state.hero!.name}: page {Math.min(state.dayIndex + 1, pageTotal(c, state.startDate))} of {pageTotal(c, state.startDate)}, begun {formatLong(state.startDate).replace(/, \d{4}$/, '')}
           </span>
           <span className="spacer" />
           {panel !== 'page' && <button onClick={() => setPanel('page')}>Back to page</button>}
@@ -590,6 +593,15 @@ function FestiveMark({ id }: { id: string }) {
       <svg className="festive-mark" viewBox="0 0 14 12" aria-hidden="true">
         <path d="M7 1.2c-2.6 0-3.6 2.2-3.6 4.6 0 1.6-.8 2.6-1.8 3.4h10.8c-1-.8-1.8-1.8-1.8-3.4 0-2.4-1-4.6-3.6-4.6Z" fill="#f2c94c" stroke="#7a5a12" strokeWidth="0.6" />
         <circle cx="7" cy="10.4" r="1.2" fill="#f2c94c" stroke="#7a5a12" strokeWidth="0.5" />
+      </svg>
+    )
+  if (id === 'thaw')
+    // A small red sealed envelope.
+    return (
+      <svg className="festive-mark" viewBox="0 0 14 12" aria-hidden="true">
+        <rect x="1" y="2" width="12" height="8.5" rx="1" fill="#f4ead4" stroke="#7a2f3f" strokeWidth="0.6" />
+        <path d="M1.4 2.6 L7 7 L12.6 2.6" fill="none" stroke="#7a2f3f" strokeWidth="0.6" />
+        <circle cx="7" cy="7.2" r="1.5" fill="#b8323f" />
       </svg>
     )
   return null

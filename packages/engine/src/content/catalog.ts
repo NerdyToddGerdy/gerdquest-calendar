@@ -17,10 +17,11 @@ import { STARWAKE_ENTRY } from './campaigns/starwake/meta'
 import { VERDANT_ENTRY } from './campaigns/verdant/meta'
 import { SANTA_ENTRY } from './campaigns/santa/meta'
 import { NEWYEAR_ENTRY } from './campaigns/newyear/meta'
+import { THAW_ENTRY } from './campaigns/thaw/meta'
 import { TUTORIAL_ENTRY } from './campaigns/tutorial/meta'
 
 /** Every bundled campaign's catalog entry, in menu order. Add new campaigns here and in packs.ts. */
-export const BUNDLED_CATALOG: CampaignEntry[] = [BRIGHTWATCH_ENTRY, EMBER_ROAD_ENTRY, HALCYON_ENTRY, STARWAKE_ENTRY, VERDANT_ENTRY, SANTA_ENTRY, NEWYEAR_ENTRY, TUTORIAL_ENTRY]
+export const BUNDLED_CATALOG: CampaignEntry[] = [BRIGHTWATCH_ENTRY, EMBER_ROAD_ENTRY, HALCYON_ENTRY, STARWAKE_ENTRY, VERDANT_ENTRY, SANTA_ENTRY, NEWYEAR_ENTRY, THAW_ENTRY, TUTORIAL_ENTRY]
 
 registerContent('base', { abilities: ABILITIES, enemies: ENEMIES, heroes: HEROES, items: ITEMS, members: MEMBERS })
 for (const e of BUNDLED_CATALOG) registerCatalog(e)

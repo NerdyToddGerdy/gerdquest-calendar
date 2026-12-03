@@ -1,0 +1,11 @@
+/* Starwake: card theme, ambient motion, and its page paper, edge and dice. Loaded with the campaign's scene art (src/ui/sceneArt.ts). */
+.theme-starwake { --theme: light-dark(#2f9a8e, #3fb5a8); --theme-ink: light-dark(#8a5300, #f0c76a); --theme-ink-dark: #f0c76a; --theme-deep: light-dark(#d8eeea, #0c2a2e); }
+.theme-starwake .campaign-ambient {
+  background-image: radial-gradient(1.5px 1.5px at 15% 20%, #ffe9a8 50%, transparent 51%), radial-gradient(1px 1px at 72% 12%, #fff 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 48% 32%, #f0c76a 50%, transparent 51%), radial-gradient(1px 1px at 88% 38%, #fff 50%, transparent 51%);
+  background-size: 100px 70px; bottom: 45%; animation: camp-twinkle 3.5s ease-in-out infinite alternate;
+}
+[data-paper='starwake-paper'] { --paper: color-mix(in srgb, var(--camp-starwake) 12%, var(--panel));
+  --paper-art: repeating-radial-gradient(ellipse 60px 14px at 50% 100%, color-mix(in srgb, var(--camp-starwake) 12%, transparent) 0 1px, transparent 1px 12px); }
+[data-edge='starwake-edge'] { --edge: #d8ae3c; }
+[data-dice='starwake-dice'] { --die-fill: color-mix(in srgb, var(--text) 12%, var(--panel)); --die-stroke: var(--camp-starwake); }

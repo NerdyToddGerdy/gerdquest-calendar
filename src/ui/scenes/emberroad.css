@@ -1,0 +1,12 @@
+/* Ember Road: card theme, ambient motion, and its page paper, edge and dice. Loaded with the campaign's scene art (src/ui/sceneArt.ts). */
+.theme-winter { --theme: #b9d7f0; --theme-deep: #1b2433; }
+.theme-winter .campaign-ambient { background-image: radial-gradient(2px 2px at 20% 30%, #fff 50%, transparent 51%), radial-gradient(1.5px 1.5px at 60% 10%, #fff 50%, transparent 51%),
+  radial-gradient(2px 2px at 80% 50%, #fff 50%, transparent 51%), radial-gradient(1.5px 1.5px at 40% 70%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 10% 85%, #fff 50%, transparent 51%);
+  background-size: 120px 110px; opacity: 0.8; animation: camp-snow 6s linear infinite; }
+/* Winter road, ember accent: matches Ember Road's campaign colour in tabs and calendar. */
+.theme-winter { --theme: light-dark(#bf4a17, #ee7a42); --theme-ink: light-dark(#9a3a10, #f29a6c); --theme-ink-dark: #f7c3a5; --theme-deep: light-dark(#f6e6dc, #1f1f2b); }
+[data-paper='emberroad-paper'] { --paper: color-mix(in srgb, #9fd0ea 11%, var(--panel));
+  --paper-art: radial-gradient(circle at 20% 30%, color-mix(in srgb, var(--text) 9%, transparent) 1.5px, transparent 2.5px) 0 0 / 38px 38px,
+    radial-gradient(circle at 70% 70%, color-mix(in srgb, var(--text) 7%, transparent) 1px, transparent 2px) 0 0 / 27px 27px; }
+[data-edge='emberroad-edge'] { --edge: var(--camp-emberroad); --edge-glow: 0 0 16px -6px var(--camp-emberroad); }
+[data-dice='emberroad-dice'] { --die-fill: color-mix(in srgb, #9fd8f2 26%, var(--panel)); --die-stroke: #4f9fc9; }

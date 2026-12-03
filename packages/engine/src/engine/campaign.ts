@@ -7,7 +7,7 @@
 // same number of days, so weekdays, weekend pages and the Sunday lottery all
 // line up with the real calendar — no need to wait for January.
 import { KNOWN_IDS, registerContent } from './content'
-import { addDays, daysBetween, parseISO, toISO, weekday, type ISODate } from './calendar'
+import { addDays, daysBetween, isLeapYear, parseISO, toISO, weekday, type ISODate } from './calendar'
 import { isManifest, isStub, monthsThrough, type MonthChunk, type MonthRef, type PackManifest } from './packChunks'
 import { packVersion } from './packVersion'
 import { rulesFor } from './ruleset'
@@ -156,7 +156,7 @@ export interface RunNeed {
 /** The last page a run can reach by `today`: where it is, or the last page unlocked by date. */
 function neededThrough(c: Campaign, r: RunNeed, today: ISODate): number {
   const byDate = r.startDate ? unlockedThrough(c, r.startDate, today) : -1
-  return Math.min(c.pages.length - 1, Math.max(0, r.dayIndex ?? 0, byDate))
+  return Math.min((r.startDate ? pageTotal(c, r.startDate) : c.pages.length) - 1, Math.max(0, r.dayIndex ?? 0, byDate))
 }
 
 /** Are the campaigns of these runs loaded, with every page they can reach by `today`? */
@@ -262,13 +262,13 @@ export function pageDates(c: Campaign, index: number, startDate: ISODate): ISODa
 
 export function isPageUnlocked(c: Campaign, index: number, startDate: ISODate, today: ISODate): boolean {
   // A page whose month hasn't loaded stays locked until it has (issue #95).
-  return index >= 0 && index < c.pages.length && pageDate(c, index, startDate) <= today && !isStub(c.pages[index])
+  return index >= 0 && index < pageTotal(c, startDate) && pageDate(c, index, startDate) <= today && !isStub(c.pages[index])
 }
 
 /** Index of the last page unlocked by `today`, or −1 if none yet. */
 export function unlockedThrough(c: Campaign, startDate: ISODate, today: ISODate): number {
   let last = -1
-  for (let i = 0; i < c.pages.length; i++) {
+  for (let i = 0; i < pageTotal(c, startDate); i++) {
     if (pageDate(c, i, startDate) <= today) last = i
     else break
   }
@@ -282,7 +282,7 @@ export function pageCovers(c: Campaign, index: number, startDate: ISODate, date:
 
 /** The lottery is offered on any page that covers the ruleset's lottery weekday. */
 export function isLotteryPage(c: Campaign, index: number, startDate: ISODate): boolean {
-  if (index < 0 || index >= c.pages.length) return false
+  if (index < 0 || index >= pageTotal(c, startDate)) return false
   const lot = rulesFor(c.rulesetId).lottery
   if (lot?.afterPrologue && index < (c.prologuePages ?? 0)) return false
   return !!lot && pageDates(c, index, startDate).some((d) => weekday(d) === lot.weekday)
@@ -308,10 +308,25 @@ export const SEASON_GRACE_DAYS = 7
 
 type Seasonal = CampaignEntry & { season: NonNullable<CampaignEntry['season']> }
 
+/** Pages a seasonal campaign has in one year: `pageCount`, plus its leap-day page in a leap year. */
+export function seasonPageCount(c: CampaignEntry, year: number): number {
+  return c.pageCount + (c.season?.leapDayPage && isLeapYear(year) ? 1 : 0)
+}
+
+/**
+ * How many pages a run has: every page of the pack, except that a campaign
+ * with a leap-day page (`season.leapDayPage`) drops it in a year with no
+ * February 29. Always use this, not `pages.length`, for a run's length.
+ */
+export function pageTotal(c: Pick<Campaign, 'pages' | 'season'>, startDate: ISODate): number {
+  const n = c.pages.length
+  return c.season?.leapDayPage && !isLeapYear(parseISO(startDate).year) ? n - 1 : n
+}
+
 /** A seasonal campaign's window in one year: day 1 of its month to its last page plus the grace days. */
 export function seasonWindow(c: Seasonal, year: number): { start: ISODate; end: ISODate } {
   const start = toISO(year, c.season.month, 1)
-  return { start, end: addDays(start, c.pageCount - 1 + SEASON_GRACE_DAYS) }
+  return { start, end: addDays(start, seasonPageCount(c, year) - 1 + SEASON_GRACE_DAYS) }
 }
 
 /**
@@ -346,8 +361,15 @@ export function availableCatalog(today: ISODate): CampaignEntry[] {
 }
 
 /** Seasonal campaigns in season today, for the New Campaign highlight. */
+/**
+ * Seasonal campaigns open today, the one whose season began most recently
+ * first: from February 2 to 7, January's grace week overlaps February, and
+ * February is the one to offer.
+ */
 export function seasonalEvents(today: ISODate): CampaignEntry[] {
-  return listCatalog().filter((c) => !!c.season && isInSeason(c, today))
+  return listCatalog()
+    .filter((c) => !!c.season && isInSeason(c, today))
+    .sort((a, b) => seasonStart(b as Seasonal, today).localeCompare(seasonStart(a as Seasonal, today)))
 }
 
 /**

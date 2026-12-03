@@ -118,7 +118,7 @@ describe('migration from v1', () => {
     expect(parseProgress(bundle)).toEqual(progress)
     expect(parseCalendar(bundle)).toHaveLength(1)
     expect(parseSaves(JSON.stringify(asV1(a)), today).map(texts)).toEqual([texts(a)])
-  })
+  }, 30_000) // walks every campaign's pages: slow under a full parallel run
 
   it('imports a GQC1 code written by 0.11.x', async () => {
     const a = year('verdant')

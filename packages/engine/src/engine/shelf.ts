@@ -10,7 +10,7 @@
 // The desk holds at most DESK_LIMITS.yearRound year-round and DESK_LIMITS.monthly
 // seasonal runs; books count toward neither.
 import { addDays, parseISO, type ISODate } from './calendar'
-import { campaign, campaignEntry, seasonWindow } from './campaign'
+import { campaign, campaignEntry, pageTotal, seasonWindow } from './campaign'
 import { keepsakesEarned } from './rewards'
 import type { GameState, ShelvedWhy } from './types'
 
@@ -89,7 +89,7 @@ export interface BookStatus {
 }
 
 export function bookStatus(s: GameState, today: ISODate): BookStatus {
-  const pages = campaign(s.campaignId).pages.length
+  const pages = pageTotal(campaign(s.campaignId), s.startDate)
   const page = Math.min(s.dayIndex + 1, pages)
   if (s.finished) return { kind: 'completed', page: pages, pages }
   return { kind: isReadOnlyBook(s, today) ? 'notInTime' : 'setAside', page, pages }

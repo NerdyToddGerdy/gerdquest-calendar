@@ -1,18 +1,9 @@
-// Sky colours for every drawn scene, and the fallback for scene names with no
+// Sky colours for the generic scenes (campaign skies load with their campaign, see sceneArt.ts), and the fallback for scene names with no
 // art (e.g. a pack from storage naming art this build doesn't have; issue #90).
-import type { Scene as SceneKind } from '@questender/engine/types'
-import { EMBER_SKIES } from './scenes/emberroad'
-import { STARWAKE_SKIES } from './scenes/starwake'
-import { VERDANT_SKIES } from './scenes/verdant'
-import { SANTA_SKIES } from './scenes/santa'
-import { NEWYEAR_SKIES } from './scenes/newyear'
+import type { ClassicScene, Scene as SceneKind } from '@questender/engine/types'
+import { sceneCampaign } from './sceneArt'
 
-export const SKIES: Record<SceneKind, [string, string]> = {
-  ...EMBER_SKIES,
-  ...STARWAKE_SKIES,
-  ...VERDANT_SKIES,
-  ...SANTA_SKIES,
-  ...NEWYEAR_SKIES,
+export const SKIES: Record<ClassicScene, [string, string]> = {
   harbor: ['#1d3149', '#7b6a62'],
   tower: ['#22324a', '#c08a52'],
   cellar: ['#14110f', '#3a2d24'],
@@ -28,7 +19,7 @@ export const SKIES: Record<SceneKind, [string, string]> = {
 /** Drawn for a scene name no art exists for. */
 export const FALLBACK_SCENE: SceneKind = 'inn'
 
-/** The scene to draw: the one asked for if it's drawn, else the generic fallback. */
+/** The scene to draw: the one asked for if some art exists for it (a campaign's may still be loading), else the generic fallback. */
 export function drawableScene(name: string): SceneKind {
-  return Object.hasOwn(SKIES, name) ? (name as SceneKind) : FALLBACK_SCENE
+  return Object.hasOwn(SKIES, name) || sceneCampaign(name) ? (name as SceneKind) : FALLBACK_SCENE
 }

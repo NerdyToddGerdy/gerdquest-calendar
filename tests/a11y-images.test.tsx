@@ -2,11 +2,12 @@
 // from assistive tech or has an accessible name, and icon buttons are named.
 import { readFileSync } from 'node:fs'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
 import { listCampaigns } from '@questender/engine/campaign'
 import { Portrait } from '../src/ui/Portrait'
 import { PORTRAITS } from '../src/ui/portraits/specs'
 import { Scene } from '../src/ui/Scene'
+import { loadAllCampaignArt } from '../src/ui/sceneArt'
 
 /** Problems found in a chunk of markup (empty when it is fine). */
 function imageProblems(html: string): string[] {
@@ -24,6 +25,7 @@ function imageProblems(html: string): string[] {
 const read = (f: string) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')
 
 describe('image accessibility', () => {
+  beforeAll(loadAllCampaignArt)
   it('static pages: img has alt, svg is hidden or named', () => {
     for (const f of ['index.html', 'play/index.html', 'privacy.html', 'terms.html', '404.html']) {
       expect(imageProblems(read(f)), f).toEqual([])

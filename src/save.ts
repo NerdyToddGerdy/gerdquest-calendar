@@ -5,7 +5,7 @@
 // v1 slots are upgraded and rewritten on load.
 // The single-save format from v1 (questender.save.v1) is migrated on first load.
 import { toISO, type ISODate } from '@questender/engine/calendar'
-import { alignedOnOrBefore, campaign, campaignEntry, DEFAULT_CAMPAIGN, defaultStartDate, listCatalog, loadForRuns, pageDate, type RunNeed } from '@questender/engine/campaign'
+import { alignedOnOrBefore, campaign, campaignEntry, DEFAULT_CAMPAIGN, defaultStartDate, listCatalog, loadForRuns, pageDate, pageTotal, type RunNeed } from '@questender/engine/campaign'
 import { NOTES_MAX, type GameState, type JournalEntry } from '@questender/engine/types'
 import { loadEntries, sanitizeEntries, type CalendarEntry } from './calendarNotes'
 import { sanitizeProgress, type Progress } from '@questender/engine/progress'
@@ -77,7 +77,7 @@ export function normalizeState(input: GameState | StoredState, today: ISODate): 
   if (!Array.isArray(s.journal)) {
     const c = campaign(s.campaignId)
     const journal: JournalEntry[] = []
-    for (let page = 0; page < Math.min(s.dayIndex, c.pages.length); page++) {
+    for (let page = 0; page < Math.min(s.dayIndex, pageTotal(c, s.startDate)); page++) {
       journal.push({
         page,
         date: pageDate(c, page, s.startDate),

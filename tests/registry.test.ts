@@ -130,7 +130,7 @@ describe('bundled catalog', () => {
     for (const e of BUNDLED_CATALOG) {
       const c = campaign(e.id)
       expect(campaignEntry(e.id), e.id).toBe(e)
-      expect(c.pages.length, `${e.id} pageCount`).toBe(e.pageCount)
+      expect(c.pages.length, `${e.id} pageCount`).toBe(e.pageCount + (e.season?.leapDayPage ? 1 : 0))
       expect(authoredDate(c, 0), `${e.id} firstDate`).toBe(e.firstDate)
       expect(c.heroIds, e.id).toEqual(e.heroIds)
     }

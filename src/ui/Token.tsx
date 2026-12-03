@@ -99,6 +99,15 @@ function Emblem({ art }: { art: EmblemArt }) {
           <circle cx="50" cy="74" r="4" />
         </g>
       )
+    case 'thaw-bell':
+      // A small bell with a drop of meltwater under it.
+      return (
+        <g {...s}>
+          <path d="M50 20 C40 20 36 30 36 42 C36 52 32 58 28 62 H72 C68 58 64 52 64 42 C64 30 60 20 50 20 Z" />
+          <path d="M50 20 V14" />
+          <path d="M50 70 C46 76 46 80 50 82 C54 80 54 76 50 70 Z" />
+        </g>
+      )
     default:
       // 'leaf', and the fallback for any other name.
       return (

@@ -1,3 +1,4 @@
+import './santa.css'
 import type { ReactNode } from 'react'
 import type { SantaScene } from '@questender/engine/types'
 

@@ -251,7 +251,11 @@ export type SantaScene = (typeof SANTA_SCENES)[number]
 export const NEWYEAR_SCENES = ['jy_town', 'jy_clockworks', 'jy_orchard', 'jy_moonhills', 'jy_inn', 'jy_hall', 'jy_door', 'jy_dawn'] as const
 export type NewYearScene = (typeof NEWYEAR_SCENES)[number]
 
-export type Scene = ClassicScene | EmberScene | StarwakeScene | VerdantScene | SantaScene | NewYearScene
+/** Backgrounds drawn for Letters Before the Thaw, the February campaign (see src/ui/scenes/thaw.tsx). */
+export const THAW_SCENES = ['lt_postoffice', 'lt_village', 'lt_bridge', 'lt_mill', 'lt_candlewood', 'lt_inn', 'lt_cottage', 'lt_pass', 'lt_gate', 'lt_dawn'] as const
+export type ThawScene = (typeof THAW_SCENES)[number]
+
+export type Scene = ClassicScene | EmberScene | StarwakeScene | VerdantScene | SantaScene | NewYearScene | ThawScene
 
 export interface HiddenIcon {
   kind: 'pickpocket' | 'loot'
@@ -461,6 +465,14 @@ export interface CampaignSeason {
   month: number
   /** Short label for the highlight on the New Campaign screen, e.g. "Holiday event". */
   label: string
+  /**
+   * The last page of the pack is a secret February 29 page that exists only
+   * in leap years (month must be 2; it is dated by offset, 28 days after page 1). `pageCount` on the entry counts the
+   * regular pages (28); a run has `pageCount + 1` pages when its year is a
+   * leap year. Use `pageTotal` / `seasonPageCount` (engine/campaign.ts), never
+   * `pages.length`, for how long a run is.
+   */
+  leapDayPage?: boolean
 }
 
 /** A loaded campaign: its catalog entry plus pages and content. */
@@ -786,8 +798,8 @@ export interface RimLook {
 }
 
 /** Emblem drawings in the app's shared library (src/ui/Token.tsx). */
-export type EmblemArt = 'lighthouse' | 'waystone' | 'ringed-planet' | 'compass-star' | 'leaf' | 'star-tree' | 'thirteen-bell' | 'compass' | 'open-hand'
-export const EMBLEM_ARTS: EmblemArt[] = ['lighthouse', 'waystone', 'ringed-planet', 'compass-star', 'leaf', 'star-tree', 'thirteen-bell', 'compass', 'open-hand']
+export type EmblemArt = 'lighthouse' | 'waystone' | 'ringed-planet' | 'compass-star' | 'leaf' | 'star-tree' | 'thirteen-bell' | 'thaw-bell' | 'compass' | 'open-hand'
+export const EMBLEM_ARTS: EmblemArt[] = ['lighthouse', 'waystone', 'ringed-planet', 'compass-star', 'leaf', 'star-tree', 'thirteen-bell', 'thaw-bell', 'compass', 'open-hand']
 
 /**
  * A page look (paper, dice or edge). Bundled campaigns have hand-written CSS
