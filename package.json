@@ -20,7 +20,9 @@
     "budget": "node scripts/load-budget.mjs",
     "scan:secrets": "node scripts/scan-secrets.mjs dist",
     "speed": "node scripts/lighthouse.mjs",
-    "pack:check": "node scripts/pack-check.mjs"
+    "pack:check": "node scripts/pack-check.mjs",
+    "pack:upload": "npm --prefix infra/cdk run --silent pack:upload --",
+    "pack:grant": "npm --prefix infra/cdk run --silent pack:grant --"
   },
   "dependencies": {
     "@questender/engine": "*",

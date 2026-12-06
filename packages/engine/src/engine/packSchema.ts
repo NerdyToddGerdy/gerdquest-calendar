@@ -8,8 +8,9 @@
 // (a misspelt field) fails rather than being silently ignored.
 import { z } from 'zod'
 import { EMBLEM_ARTS, RIM_MOTIFS, type Campaign, type ContentPack } from './types'
-import { fromManifest, withMonth, type MonthChunk, type MonthRef, type PackManifest } from './packChunks'
+import { fromManifest, fromReleased, withMonth, type MonthChunk, type MonthRef, type PackManifest } from './packChunks'
 import { tooNewProblems } from './packFormat'
+import type { ReleasedPack } from './packRelease'
 import { RULESETS } from './ruleset'
 import type { RulesetId } from './types'
 
@@ -411,4 +412,34 @@ export function parseMonth(data: unknown, c: Campaign, ref: MonthRef, known: Kno
   const problems = referenceProblems(next, known)
   if (problems.length) throw new PackError(c.id, problems)
   return next
+}
+
+// ---------- released packs (issue #3, step 2) ----------
+// What the server sends for a paid campaign: the manifest fields (no month
+// file list) and the bodies of the pages unlocked so far. See packRelease.ts.
+
+export const releasedSchema = packSchema.omit({ pages: true }).extend({
+  format: z.literal('released'),
+  stamp: z.string().min(1),
+  dates: z.array(z.tuple([int.min(1).max(12), int.min(1).max(31), int.min(1)])).min(1),
+  lastFight: int.min(-1),
+  released: int.min(0),
+  pages: z.array(day),
+})
+
+/** Validate an untrusted released pack and turn it into a campaign (unreleased pages are stubs). */
+export function parseReleased(data: unknown, known: KnownIds, expectedId: string): Campaign {
+  refuseTooNew(data, expectedId)
+  const r = releasedSchema.safeParse(data)
+  if (!r.success) throw new PackError(expectedId, issues(r.error))
+  let c: Campaign
+  try {
+    c = fromReleased(data as ReleasedPack)
+  } catch (e) {
+    throw new PackError(expectedId, [(e as Error).message])
+  }
+  const problems = referenceProblems(c, known)
+  if (c.id !== expectedId) problems.unshift(`id is "${c.id}", expected "${expectedId}"`)
+  if (problems.length) throw new PackError(expectedId, problems)
+  return c
 }

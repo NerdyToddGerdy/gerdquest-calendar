@@ -8,12 +8,18 @@
     "test": "vitest run",
     "synth": "cdk synth --quiet",
     "synth:prod": "cdk synth --quiet -c stage=prod",
-    "analytics": "tsx scripts/analytics-report.ts"
+    "analytics": "tsx scripts/analytics-report.ts",
+    "pack:upload": "tsx scripts/pack-upload.ts",
+    "pack:grant": "tsx scripts/pack-grant.ts"
   },
   "devDependencies": {
+    "@aws-sdk/client-cognito-identity-provider": "^3.1185.0",
     "@aws-sdk/client-dynamodb": "^3.1180.0",
+    "@aws-sdk/client-s3": "^3.1185.0",
+    "@aws-sdk/client-ssm": "^3.1185.0",
     "@aws-sdk/lib-dynamodb": "^3.1180.0",
     "@gerdquest/api-types": "file:../../packages/api-types",
+    "@questender/engine": "file:../../packages/engine",
     "@types/aws-lambda": "^8.10.164",
     "@types/node": "^24.19.4",
     "aws-cdk": "^2.1149.0",
