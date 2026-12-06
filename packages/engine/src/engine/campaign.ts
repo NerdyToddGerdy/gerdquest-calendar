@@ -6,7 +6,7 @@
 // same weekday as the campaign's first page. Every page then shifts by the
 // same number of days, so weekdays, weekend pages and the Sunday lottery all
 // line up with the real calendar — no need to wait for January.
-import { KNOWN_IDS, registerContent } from './content'
+import { hasContent, KNOWN_IDS, registerContent } from './content'
 import { addDays, daysBetween, isLeapYear, parseISO, toISO, weekday, type ISODate } from './calendar'
 import { isManifest, isStub, monthsThrough, type MonthChunk, type MonthRef, type PackManifest } from './packChunks'
 import { packVersion } from './packVersion'
@@ -23,6 +23,10 @@ const manifests = new Map<string, PackManifest>()
 const monthLoaders = new Map<string, (file: string) => Promise<unknown>>()
 const monthsIn = new Map<string, Set<number>>()
 const monthsInFlight = new Map<string, Promise<void>>()
+// Server-released packs (issue #3, step 2): how to ask for a run's pages, and which (start, day) were asked.
+const releasers = new Map<string, (startDate?: string) => Promise<unknown>>()
+const releaseChecks = new Map<string, Set<string>>()
+let releaseSeq = 0
 
 /** Campaign a new game starts in when nothing else is chosen. */
 export const DEFAULT_CAMPAIGN = 'brightwatch'
@@ -85,6 +89,11 @@ export function loadCampaign(id: string): Promise<Campaign> {
   if (done) return Promise.resolve(done)
   const running = inFlight.get(id)
   if (running) return running
+  if (releasers.has(id)) {
+    const p = fetchReleased(id).finally(() => inFlight.delete(id))
+    inFlight.set(id, p)
+    return p
+  }
   const loader = loaders.get(id)
   if (!loader) return Promise.reject(new Error(`Unknown campaign: ${id}`))
   // The schema (and zod) is imported only when a pack loads, keeping it off the first page load.
@@ -106,6 +115,81 @@ export function loadCampaign(id: string): Promise<Campaign> {
     .finally(() => inFlight.delete(id))
   inFlight.set(id, p)
   return p
+}
+
+// ---------- server-released packs (issue #3, step 2) ----------
+//
+// A paid campaign never comes as a file. The server releases a run's pages as
+// they unlock (see packRelease.ts): `fetchRelease(startDate)` returns a
+// released pack, or with no start date (choosing a campaign) one with no
+// pages. Each answer is merged into what's loaded, so pages only ever get
+// added. The app's fetcher may fall back to a copy cached on the device.
+
+/**
+ * Say how to ask the server for a campaign's released pages. Its catalog
+ * entry must already be registered (from the player's library).
+ */
+export function registerReleaseLoader(id: string, fetchRelease: (startDate?: string) => Promise<unknown>): void {
+  releasers.set(id, fetchRelease)
+}
+
+/** Is this campaign released page by page by the server (a paid campaign)? */
+export function isServerReleased(id: string): boolean {
+  return releasers.has(id)
+}
+
+/** Union by id, keeping the first definition of each. */
+function unionById<T extends { id: string }>(a: T[] | undefined, b: T[] | undefined): T[] | undefined {
+  if (!a) return b
+  if (!b) return a
+  const seen = new Set(a.map((x) => x.id))
+  return [...a, ...b.filter((x) => !seen.has(x.id))]
+}
+
+/** `prev` and `next` (same content version) together: every page that either has. */
+function mergeReleased(prev: Campaign, next: Campaign): Campaign {
+  const pages = next.pages.map((p, i) => (isStub(p) && prev.pages[i] && !isStub(prev.pages[i]) ? prev.pages[i]! : p))
+  const content = { ...prev.content }
+  for (const k of Object.keys(next.content ?? {}) as (keyof NonNullable<Campaign['content']>)[]) {
+    ;(content as Record<string, unknown>)[k] = unionById(prev.content?.[k] as { id: string }[] | undefined, next.content?.[k] as { id: string }[] | undefined)
+  }
+  return { ...next, pages, content, legacy: unionById(prev.legacy, next.legacy) }
+}
+
+async function fetchReleased(id: string, startDate?: string): Promise<Campaign> {
+  const [data, schema] = await Promise.all([releasers.get(id)!(startDate), import('./packSchema')])
+  const next = schema.parseReleased(data, KNOWN_IDS, id)
+  const stamp = (data as { stamp: string }).stamp
+  const prev = loaded.get(id)
+  if (!prev) {
+    registerCampaign(next, stamp)
+    return next
+  }
+  // A new version of the pack replaces the old pages outright; the same version only adds.
+  const merged = versions.get(id) === stamp ? mergeReleased(prev, next) : next
+  // Definitions not registered yet join the registry under a fresh key.
+  const fresh: NonNullable<Campaign['content']> = {}
+  for (const [k, defs] of Object.entries(merged.content ?? {}) as [keyof NonNullable<Campaign['content']>, { id: string }[]][]) {
+    const add = defs.filter((d) => !hasContent(k, d.id))
+    if (add.length) (fresh as Record<string, unknown>)[k] = add
+  }
+  registerContent(`${id}#r${++releaseSeq}`, fresh)
+  loaded.set(id, merged)
+  versions.set(id, stamp)
+  return merged
+}
+
+/** The earliest start among a campaign's runs: it has the most pages unlocked. */
+function earliestStart(runs: RunNeed[], id: string): string | undefined {
+  return runs
+    .filter((r) => r.campaignId === id && r.startDate)
+    .map((r) => r.startDate!)
+    .sort()[0]
+}
+
+/** Asked the server today for this start (it may release less than the device's clock expects). */
+function releaseAsked(id: string, start: string, today: ISODate): boolean {
+  return releaseChecks.get(id)?.has(`${start}|${today}`) ?? false
 }
 
 function fetchMonth(id: string, ref: MonthRef): Promise<unknown> {
@@ -141,6 +225,8 @@ function loadMonth(id: string, ref: MonthRef): Promise<void> {
  */
 export async function loadPagesThrough(id: string, index: number): Promise<Campaign> {
   await loadCampaign(id)
+  // A server-released campaign gets pages by run (loadForRuns), never by index.
+  if (releasers.has(id)) return campaign(id)
   const m = manifests.get(id)
   if (m) await Promise.all(monthsThrough(m, index).map((ref) => loadMonth(id, ref)))
   return campaign(id)
@@ -164,6 +250,10 @@ export function runsCovered(runs: RunNeed[], today: ISODate): boolean {
   return runs.every((r) => {
     const c = loaded.get(r.campaignId)
     if (!c) return false
+    if (releasers.has(r.campaignId)) {
+      const start = earliestStart(runs, r.campaignId)
+      if (start && releaseAsked(r.campaignId, start, today)) return true
+    }
     const last = neededThrough(c, r, today)
     for (let i = 0; i <= last; i++) if (isStub(c.pages[i])) return false
     return true
@@ -179,6 +269,16 @@ export async function loadForRuns(runs: RunNeed[], today: ISODate): Promise<void
   const ids = [...new Set(runs.map((r) => r.campaignId))]
   await Promise.all(
     ids.map(async (id) => {
+      if (releasers.has(id)) {
+        const start = earliestStart(runs, id)
+        if (!start) return void (await loadCampaign(id))
+        if (releaseAsked(id, start, today) || (loaded.has(id) && runsCovered(runs.filter((r) => r.campaignId === id), today))) return
+        await fetchReleased(id, start)
+        let asked = releaseChecks.get(id)
+        if (!asked) releaseChecks.set(id, (asked = new Set()))
+        asked.add(`${start}|${today}`)
+        return
+      }
       const c = await loadCampaign(id)
       const last = Math.max(...runs.filter((r) => r.campaignId === id).map((r) => neededThrough(c, r, today)))
       await loadPagesThrough(id, last)

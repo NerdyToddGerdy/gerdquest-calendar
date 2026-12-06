@@ -9,6 +9,32 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.35.0] — 2026-12-06
+
+### Added
+- **Paid campaigns in the app** (#3, step 2, client). The device never holds more of a paid campaign than the server
+  has released to this player.
+  - Engine: `registerReleaseLoader(id, fetchRelease)` registers a campaign that the server releases by run.
+    `loadCampaign` asks with no start date (for choosing a campaign: heroes and dates, no pages). `loadForRuns`
+    asks for the earliest start among the campaign's runs, once per start and day, and merges each answer. Pages
+    are only ever added; a new pack version replaces them. Foes and items register only as their pages arrive.
+    `runsCovered` counts a campaign as covered once asked today, so a server a few hours behind the device's
+    clock can't leave the desk loading. `isServerReleased(id)` tells the two kinds apart.
+  - App (`src/paidCampaigns.ts`, `src/cloud/commerceClient.ts`): after sign-in the library comes from
+    `GET /v1/library`, its entries are checked with `entrySchema` and registered, and the library is remembered
+    for offline start-ups. Released packs are kept in IndexedDB (`gerdquest-paid`), and a copy is only replaced
+    by a newer version or one with as many pages or more. They are read from there only when offline or signed
+    out. Starting a paid run registers it with the server first, and a refusal shows as a toast. Signing out
+    forgets the library and the kept pages. Deleting the account also calls commerce `DELETE /v1/me`.
+  - `VITE_COMMERCE_API_URL` turns paid campaigns on: set for dev, not yet for prod.
+- Commerce API: `GET /v1/packs/{id}/pages` without `start` returns no pages, only the entry, heroes and page dates,
+  for choosing a campaign before its run exists.
+
+### Changed
+- Privacy page: what an account stores for server-released campaigns (which ones you may play, run start dates,
+  the time zone sent with each request, pages kept on the device until sign-out), and that account deletion
+  removes them.
+
 ## [0.34.0] — 2026-12-06
 
 ### Added

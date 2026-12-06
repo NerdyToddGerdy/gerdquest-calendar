@@ -30,3 +30,10 @@ export const cloudConfig: CloudConfig | null = readCloudConfig(import.meta.env a
 export function redirectUri(loc: Pick<Location, 'origin' | 'pathname'> = location): string {
   return loc.origin + loc.pathname.replace(/index\.html$/, '')
 }
+
+/**
+ * The commerce API (#3): paid campaigns, released page by page. Public, like
+ * the values above. Without it (or without cloud saves) there are no paid
+ * campaigns, and nothing here touches the network.
+ */
+export const commerceApiUrl: string | null = (cloudConfig && (import.meta.env.VITE_COMMERCE_API_URL as string | undefined)?.replace(/\/+$/, '')) || null
