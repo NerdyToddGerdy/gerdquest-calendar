@@ -1,0 +1,54 @@
+// Commerce API (#3, ADR 0005): shapes shared by the game and the commerce
+// Lambda. Step 2 is date release: the server hands out a paid campaign's pages
+// only as each one unlocks, and only to a player who owns it.
+//
+// Every route but health needs a Cognito access token. The player comes only
+// from the token's `sub`, never from anything sent here.
+//
+// A run of a paid campaign is registered once, when it starts: the server keeps
+// its start date and accepts only a date the app would offer that day, so a
+// made-up early start can't unlock pages. Pages are then asked for by start
+// date, and the server checks today's date in the player's time zone.
+import { z } from 'zod'
+
+const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
+
+export const campaignIdSchema = z.string().regex(/^[a-z0-9][a-z0-9-]{0,63}$/)
+
+/** An IANA time zone name, e.g. "America/Denver" (checked again by the server against Intl). */
+export const timeZoneSchema = z.string().min(1).max(64).regex(/^[A-Za-z0-9_+\-/]+$/)
+
+/** POST /v1/packs/{campaignId}/runs: start a run. */
+export const registerRunSchema = z.strictObject({ startDate: isoDate, tz: timeZoneSchema })
+export type RegisterRun = z.infer<typeof registerRunSchema>
+
+export interface RunResponse {
+  campaignId: string
+  startDate: string
+  /** False when this run was already registered (the call is idempotent). */
+  created: boolean
+}
+
+/** GET /v1/packs/{campaignId}/pages?start=<startDate>&tz=<zone>: query string. */
+export const pagesQuerySchema = z.object({ start: isoDate, tz: timeZoneSchema })
+
+/** Most runs one player may register per campaign (the server's storage bound, not a game rule). */
+export const MAX_RUNS_PER_CAMPAIGN = 50
+
+/** GET /v1/library: the server campaigns this player may play. */
+export interface LibraryEntry {
+  /** The campaign's catalog entry (engine CampaignEntry; the app validates it with entrySchema). */
+  entry: unknown
+  /** Content version of the pack the server releases from. */
+  version: string
+  /** Why the player has it. */
+  access: 'free' | 'owned'
+}
+export interface LibraryResponse {
+  campaigns: LibraryEntry[]
+}
+
+export interface ErrorResponse {
+  error: 'unauthorized' | 'not_found' | 'bad_request' | 'not_owned' | 'no_run' | 'bad_start' | 'too_many_runs'
+  detail?: string
+}

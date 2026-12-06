@@ -8,7 +8,11 @@
 // (a misspelt field) fails rather than being silently ignored.
 import { z } from 'zod'
 import { EMBLEM_ARTS, RIM_MOTIFS, type Campaign, type ContentPack } from './types'
-import { fromManifest, withMonth, type MonthChunk, type MonthRef, type PackManifest } from './packChunks'
+import { fromManifest, fromReleased, withMonth, type MonthChunk, type MonthRef, type PackManifest } from './packChunks'
+import { tooNewProblems } from './packFormat'
+import type { ReleasedPack } from './packRelease'
+import { RULESETS } from './ruleset'
+import type { RulesetId } from './types'
 
 const trait = z.enum(['str', 'dex', 'con', 'int', 'wis', 'cha'])
 const statKey = z.enum(['str', 'dex', 'con', 'int', 'wis', 'cha', 'atk', 'def', 'dmg', 'maxHp', 'roll'])
@@ -205,7 +209,8 @@ export const entryShape = {
   title: text.min(1),
   blurb: text,
   authoredYear: int,
-  rulesetId: z.enum(['classic', 'frontier', 'modern']),
+  rulesetId: z.enum(Object.keys(RULESETS) as [RulesetId, ...RulesetId[]]),
+  packFormat: int.min(1).optional(),
   enemyHealth: z.number().positive().optional(),
   pageCount: int.min(1),
   chaptersWritten: int.optional(),
@@ -246,6 +251,28 @@ export class PackError extends Error {
     this.campaignId = campaignId
     this.problems = problems
   }
+}
+
+/**
+ * A pack this app can't run: it needs a newer pack format or a ruleset this
+ * app doesn't have. The message is for players (it asks them to update), and
+ * `problems` says why.
+ */
+export class PackTooNewError extends PackError {
+  readonly needsUpdate = true
+  constructor(campaignId: string, title: string | undefined, problems: string[]) {
+    super(campaignId, problems)
+    this.name = 'PackTooNewError'
+    this.message = `${title ? `"${title}"` : 'This campaign'} needs a newer version of GerdQuest Calendar. Reload the page to update.`
+  }
+}
+
+/** Refuse a pack this app can't run before the strict schema sees fields it doesn't know. */
+function refuseTooNew(data: unknown, cid: string): void {
+  const problems = tooNewProblems(data)
+  if (!problems.length) return
+  const title = (data as { title?: unknown }).title
+  throw new PackTooNewError(cid, typeof title === 'string' ? title : undefined, problems)
 }
 
 /**
@@ -313,6 +340,7 @@ export function referenceProblems(c: Campaign, known: KnownIds): string[] {
 export function parsePack(data: unknown, known: KnownIds, expectedId?: string): Campaign {
   const fallbackId = (data as { id?: unknown } | null)?.id
   const cid = expectedId ?? (typeof fallbackId === 'string' ? fallbackId : '?')
+  refuseTooNew(data, cid)
   const r = packSchema.safeParse(data)
   if (!r.success) throw new PackError(cid, r.error.issues.map((i) => `${i.path.join('.') || '(root)'}: ${i.message}`))
   // Keep the original object (not zod's copy) so content identity and key order are untouched.
@@ -354,6 +382,7 @@ const issues = (e: z.ZodError) => e.issues.map((i) => `${i.path.join('.') || '(r
  * all stubs (see packChunks.ts). Checks that the months tile the pages exactly.
  */
 export function parseManifest(data: unknown, known: KnownIds, expectedId: string): { manifest: PackManifest; campaign: Campaign } {
+  refuseTooNew(data, expectedId)
   const r = manifestSchema.safeParse(data)
   if (!r.success) throw new PackError(expectedId, issues(r.error))
   const m = data as PackManifest
@@ -383,4 +412,34 @@ export function parseMonth(data: unknown, c: Campaign, ref: MonthRef, known: Kno
   const problems = referenceProblems(next, known)
   if (problems.length) throw new PackError(c.id, problems)
   return next
+}
+
+// ---------- released packs (issue #3, step 2) ----------
+// What the server sends for a paid campaign: the manifest fields (no month
+// file list) and the bodies of the pages unlocked so far. See packRelease.ts.
+
+export const releasedSchema = packSchema.omit({ pages: true }).extend({
+  format: z.literal('released'),
+  stamp: z.string().min(1),
+  dates: z.array(z.tuple([int.min(1).max(12), int.min(1).max(31), int.min(1)])).min(1),
+  lastFight: int.min(-1),
+  released: int.min(0),
+  pages: z.array(day),
+})
+
+/** Validate an untrusted released pack and turn it into a campaign (unreleased pages are stubs). */
+export function parseReleased(data: unknown, known: KnownIds, expectedId: string): Campaign {
+  refuseTooNew(data, expectedId)
+  const r = releasedSchema.safeParse(data)
+  if (!r.success) throw new PackError(expectedId, issues(r.error))
+  let c: Campaign
+  try {
+    c = fromReleased(data as ReleasedPack)
+  } catch (e) {
+    throw new PackError(expectedId, [(e as Error).message])
+  }
+  const problems = referenceProblems(c, known)
+  if (c.id !== expectedId) problems.unshift(`id is "${c.id}", expected "${expectedId}"`)
+  if (problems.length) throw new PackError(expectedId, problems)
+  return c
 }

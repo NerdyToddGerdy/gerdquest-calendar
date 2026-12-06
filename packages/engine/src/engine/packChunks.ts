@@ -13,6 +13,7 @@
 import { authoredDate } from './campaign'
 import { parseISO } from './calendar'
 import { packVersion } from './packVersion'
+import type { ReleasedPack } from './packRelease'
 import type { Campaign, CraftDef, Day, EnemyDef } from './types'
 
 /** One month file, as listed in the manifest. */
@@ -75,13 +76,18 @@ export function isManifest(x: unknown): x is PackManifest {
   return !!x && typeof x === 'object' && (x as { format?: unknown }).format === 'monthly'
 }
 
-/** Split a whole pack into its manifest and month chunks. `fileFor` names each month's file. */
-export function splitPack(c: Campaign, fileFor: (chunk: MonthChunk) => string): { manifest: PackManifest; chunks: { ref: MonthRef; chunk: MonthChunk }[] } {
-  const { pages, ...rest } = c
-  const dates = pages.map((p, i): [number, number, number] => {
+/** Every page's authored [month, day, span], in order: what a manifest's `dates` holds. */
+export function pageLayout(c: Campaign): [number, number, number][] {
+  return c.pages.map((p, i) => {
     const d = parseISO(authoredDate(c, i))
     return [d.month, d.day, Math.max(1, p.span ?? 1)]
   })
+}
+
+/** Split a whole pack into its manifest and month chunks. `fileFor` names each month's file. */
+export function splitPack(c: Campaign, fileFor: (chunk: MonthChunk) => string): { manifest: PackManifest; chunks: { ref: MonthRef; chunk: MonthChunk }[] } {
+  const { pages, ...rest } = c
+  const dates = pageLayout(c)
   const chunks: { ref: MonthRef; chunk: MonthChunk }[] = []
   pages.forEach((p, i) => {
     const month = dates[i]![0]
@@ -132,6 +138,22 @@ export function splitPack(c: Campaign, fileFor: (chunk: MonthChunk) => string): 
 export function fromManifest(m: PackManifest): Campaign {
   const { format: _f, stamp: _s, dates, lastFight, months: _m, ...rest } = m
   return { ...rest, lastFight, pages: dates.map((d, i) => stubPage(i, d)) }
+}
+
+/**
+ * A campaign from a released pack (packRelease.ts): its released pages are
+ * real, the rest are stubs. Throws if a page's date differs from `dates`.
+ */
+export function fromReleased(r: ReleasedPack): Campaign {
+  const { format: _f, stamp: _s, dates, lastFight, released, pages: shown, ...rest } = r
+  if (released !== shown.length || released > dates.length) throw new Error(`released says ${released} pages, but ${shown.length} came of ${dates.length}`)
+  const pages = dates.map((d, i) => {
+    const p = shown[i]
+    if (!p) return stubPage(i, d)
+    if ((p.month && p.month !== d[0]) || (p.day && p.day !== d[1]) || Math.max(1, p.span ?? 1) !== d[2]) throw new Error(`Page ${i + 1} has a different date than the pack's dates`)
+    return p
+  })
+  return { ...rest, lastFight, pages }
 }
 
 /** A copy of `c` with one month's pages in place of their stubs. Throws if the chunk doesn't fit. */

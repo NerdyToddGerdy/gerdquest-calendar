@@ -14,6 +14,15 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.34.0',
+    date: '2026-12-06',
+    title: 'Ready for new kinds of campaigns',
+    changes: [
+      'If a campaign needs a newer version of GerdQuest Calendar than the one you have open, it now says so and asks you to reload, instead of showing an error.',
+      'Behind the scenes: new campaigns can be checked before release, so updates never move a page you have already played.',
+    ],
+  },
+  {
     version: '0.33.0',
     date: '2026-12-03',
     title: 'Face your foes',

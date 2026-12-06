@@ -1,0 +1,229 @@
+import { CreateTableCommand, DeleteTableCommand, DynamoDBClient } from '@aws-sdk/client-dynamodb';
+import { DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb';
+import type { APIGatewayProxyEventV2WithJWTAuthorizer, APIGatewayProxyStructuredResultV2 } from 'aws-lambda';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import '@questender/engine/content/catalog';
+import { ALL_PACKS } from '@questender/engine/content/allPacks';
+import { KNOWN_IDS } from '@questender/engine/content';
+import { parseReleased } from '@questender/engine/packSchema';
+import { packVersion } from '@questender/engine/packVersion';
+import type { Campaign } from '@questender/engine/types';
+import { makeHandler, todayIn } from '../lib/services/commerce/handlers/api.js';
+import { commerceRepository, type CatalogRow, type CommerceRepository } from '../lib/services/commerce/repository.js';
+import type { PackStore } from '../lib/services/commerce/packStore.js';
+
+// Commerce date release (#3, step 2): who gets which pages, and when.
+// The handler runs against an in-memory repository; the repository itself
+// runs against DynamoDB Local when DYNAMODB_ENDPOINT is set (as in CI).
+
+const pack = (id: string): Campaign => {
+  const c = ALL_PACKS.find((p) => p.id === id);
+  if (!c) throw new Error(id);
+  return JSON.parse(JSON.stringify(c));
+};
+// Stand-ins for paid campaigns: a year-round one (Brightwatch) and a seasonal one (February).
+const PAID = { ...pack('brightwatch'), id: 'paid-year' };
+const SEASONAL = { ...pack('thaw'), id: 'paid-feb' };
+const FREE = { ...pack('tutorial'), id: 'free-one' };
+
+function memoryRepo(): CommerceRepository & { rows: Map<string, unknown> } {
+  const rows = new Map<string, unknown>();
+  const catalog = new Map<string, CatalogRow>();
+  return {
+    rows,
+    getCatalog: async (id) => catalog.get(id) ?? null,
+    listCatalog: async () => [...catalog.values()],
+    putCatalog: async (r) => void catalog.set(r.campaignId, r),
+    owns: async (sub, id) => rows.has(`${sub}|OWNS#${id}`),
+    grant: async (sub, id, source) => void rows.set(`${sub}|OWNS#${id}`, source),
+    hasRun: async (sub, id, d) => rows.has(`${sub}|RUN#${id}#${d}`),
+    addRun: async (sub, id, d) => {
+      const k = `${sub}|RUN#${id}#${d}`;
+      if (rows.has(k)) return false;
+      rows.set(k, 1);
+      return true;
+    },
+    countRuns: async (sub, id) => [...rows.keys()].filter((k) => k.startsWith(`${sub}|RUN#${id}#`)).length,
+    deleteUser: async (sub) => {
+      for (const k of [...rows.keys()]) if (k.startsWith(`${sub}|`)) rows.delete(k);
+    },
+  };
+}
+
+const store: PackStore = {
+  async get(id, version) {
+    const c = [PAID, SEASONAL, FREE].find((p) => p.id === id);
+    if (!c || packVersion(c) !== version) throw new Error(`no pack ${id}@${version}`);
+    return c;
+  },
+};
+
+async function setup(nowIso: string) {
+  const repo = memoryRepo();
+  for (const [c, free] of [[PAID, false], [SEASONAL, false], [FREE, true]] as const) {
+    const { pages: _p, content: _c, calendar: _k, legacy: _l, ...entry } = c;
+    await repo.putCatalog({ campaignId: c.id, version: packVersion(c), free, entry, updated: 0 });
+  }
+  let now = new Date(nowIso);
+  const handler = makeHandler({ repo, packs: store, now: () => now });
+  const call = async (routeKey: string, o: { sub?: string | null; id?: string; body?: unknown; query?: Record<string, string> } = {}) => {
+    const sub = o.sub === undefined ? 'player-a' : o.sub;
+    const event = {
+      routeKey,
+      pathParameters: o.id ? { campaignId: o.id } : undefined,
+      queryStringParameters: o.query,
+      body: o.body === undefined ? undefined : JSON.stringify(o.body),
+      isBase64Encoded: false,
+      requestContext: { authorizer: sub ? { jwt: { claims: { sub }, scopes: [] } } : undefined },
+    } as unknown as APIGatewayProxyEventV2WithJWTAuthorizer;
+    const res = (await handler(event)) as APIGatewayProxyStructuredResultV2;
+    return { status: res.statusCode, body: res.body ? JSON.parse(res.body) : undefined, headers: res.headers };
+  };
+  return { repo, call, setNow: (iso: string) => void (now = new Date(iso)) };
+}
+
+const TZ = 'America/Denver';
+
+describe('todayIn', () => {
+  it('gives the date in the zone, and null for a zone Intl does not know', () => {
+    const t = new Date('2027-03-10T05:30:00Z');
+    expect(todayIn('America/Denver', t)).toBe('2027-03-09');
+    expect(todayIn('Asia/Tokyo', t)).toBe('2027-03-10');
+    expect(todayIn('Mars/Olympus', t)).toBeNull();
+  });
+});
+
+describe('commerce API', () => {
+  it('needs a signed-in player (health aside)', async () => {
+    const { call } = await setup('2027-03-10T18:00:00Z');
+    expect((await call('GET /v1/health', { sub: null })).status).toBe(200);
+    expect((await call('GET /v1/library', { sub: null })).status).toBe(401);
+  });
+
+  it('lists free campaigns and owned ones only', async () => {
+    const { call, repo } = await setup('2027-03-10T18:00:00Z');
+    const ids = async () => (await call('GET /v1/library')).body.campaigns.map((c: { entry: { id: string }; access: string }) => `${c.entry.id}:${c.access}`);
+    expect(await ids()).toEqual(['free-one:free']);
+    await repo.grant('player-a', 'paid-year', 'grant');
+    expect(await ids()).toEqual(['paid-year:owned', 'free-one:free']);
+    expect((await call('GET /v1/library', { sub: 'player-b' })).body.campaigns).toHaveLength(1);
+  });
+
+  it('refuses pages and runs of a campaign the player does not own', async () => {
+    const { call } = await setup('2027-03-10T18:00:00Z');
+    expect((await call('POST /v1/packs/{campaignId}/runs', { id: 'paid-year', body: { startDate: '2027-03-01', tz: TZ } })).status).toBe(403);
+    expect((await call('GET /v1/packs/{campaignId}/pages', { id: 'paid-year', query: { start: '2027-03-01', tz: TZ } })).status).toBe(403);
+    expect((await call('GET /v1/packs/{campaignId}/pages', { id: 'nope', query: { start: '2027-03-01', tz: TZ } })).status).toBe(404);
+  });
+
+  it('accepts only a start date the app offers today, once, and refuses a backdated one', async () => {
+    const { call, repo } = await setup('2027-03-10T18:00:00Z');
+    await repo.grant('player-a', 'paid-year', 'grant');
+    const bad = await call('POST /v1/packs/{campaignId}/runs', { id: 'paid-year', body: { startDate: '2026-01-05', tz: TZ } });
+    expect(bad.status).toBe(422);
+    expect(bad.body.error).toBe('bad_start');
+    const offered: string[] = bad.body.detail.replace('start dates offered today: ', '').split(', ');
+    expect(offered.length).toBeGreaterThan(0);
+    const start = offered[0]!;
+    expect((await call('POST /v1/packs/{campaignId}/runs', { id: 'paid-year', body: { startDate: start, tz: TZ } })).body).toEqual({ campaignId: 'paid-year', startDate: start, created: true });
+    const again = await call('POST /v1/packs/{campaignId}/runs', { id: 'paid-year', body: { startDate: start, tz: TZ } });
+    expect([again.status, again.body.created]).toEqual([200, false]);
+    expect((await call('POST /v1/packs/{campaignId}/runs', { id: 'paid-year', body: { startDate: start, tz: 'Nowhere/Land' } })).status).toBe(400);
+  });
+
+  it('releases only the pages unlocked today, and more as the days pass', async () => {
+    const { call, repo, setNow } = await setup('2027-03-10T18:00:00Z');
+    await repo.grant('player-a', 'paid-year', 'grant');
+    const offered: string[] = (await call('POST /v1/packs/{campaignId}/runs', { id: 'paid-year', body: { startDate: '1999-01-01', tz: TZ } })).body.detail
+      .replace('start dates offered today: ', '')
+      .split(', ');
+    const start = offered.sort()[0]!;
+    await call('POST /v1/packs/{campaignId}/runs', { id: 'paid-year', body: { startDate: start, tz: TZ } });
+    expect((await call('GET /v1/packs/{campaignId}/pages', { id: 'paid-year', query: { start: '2027-03-09', tz: TZ } })).body.error).toBe('no_run');
+
+    const get = async () => (await call('GET /v1/packs/{campaignId}/pages', { id: 'paid-year', query: { start, tz: TZ } })).body;
+    const first = await get();
+    expect(first.format).toBe('released');
+    expect(first.released).toBeGreaterThan(0);
+    expect(first.released).toBeLessThan(PAID.pages.length);
+    // Exactly the released pages; the rest of the text isn't anywhere in the response.
+    expect(first.pages).toHaveLength(first.released);
+    const text = JSON.stringify(first);
+    for (const p of PAID.pages.slice(first.released)) if (p.text.length > 40) expect(text).not.toContain(p.text);
+    // It loads in the app.
+    expect(parseReleased(first, KNOWN_IDS, 'paid-year').pages).toHaveLength(PAID.pages.length);
+
+    setNow('2027-03-17T18:00:00Z');
+    expect((await get()).released).toBeGreaterThan(first.released);
+  });
+
+  it('never lets a response be cached in between', async () => {
+    const { call } = await setup('2027-03-10T18:00:00Z');
+    expect((await call('GET /v1/library')).headers?.['cache-control']).toBe('private, no-store');
+  });
+
+  it('opens a seasonal campaign only in its month', async () => {
+    const { call, repo } = await setup('2027-03-10T18:00:00Z');
+    await repo.grant('player-a', 'paid-feb', 'grant');
+    expect((await call('POST /v1/packs/{campaignId}/runs', { id: 'paid-feb', body: { startDate: '2027-02-01', tz: TZ } })).body.detail).toBe('start dates offered today: none');
+    const feb = await setup('2027-02-03T18:00:00Z');
+    await feb.repo.grant('player-a', 'paid-feb', 'grant');
+    expect((await feb.call('POST /v1/packs/{campaignId}/runs', { id: 'paid-feb', body: { startDate: '2027-02-01', tz: TZ } })).status).toBe(201);
+    const got = (await feb.call('GET /v1/packs/{campaignId}/pages', { id: 'paid-feb', query: { start: '2027-02-01', tz: TZ } })).body;
+    expect(got.released).toBe(3);
+  });
+
+  it('caps runs per campaign, and forgets a player entirely on DELETE /v1/me', async () => {
+    const { call, repo } = await setup('2027-03-10T18:00:00Z');
+    await repo.grant('player-a', 'free-one', 'grant');
+    for (let i = 0; i < 50; i++) await repo.addRun('player-a', 'free-one', `x${i}`);
+    const start = (await call('POST /v1/packs/{campaignId}/runs', { id: 'free-one', body: { startDate: '1999-01-01', tz: TZ } })).body.detail.split(': ')[1].split(', ')[0];
+    expect((await call('POST /v1/packs/{campaignId}/runs', { id: 'free-one', body: { startDate: start, tz: TZ } })).status).toBe(429);
+    expect((await call('DELETE /v1/me')).status).toBe(204);
+    expect([...repo.rows.keys()].filter((k) => k.startsWith('player-a|'))).toEqual([]);
+  });
+});
+
+const endpoint = process.env.DYNAMODB_ENDPOINT;
+const table = `commerce-test-${process.pid}`;
+
+describe.skipIf(!endpoint)('commerce repository on DynamoDB Local', () => {
+  const client = new DynamoDBClient({ endpoint, region: 'us-east-1', credentials: { accessKeyId: 'local', secretAccessKey: 'local' } });
+  const repo = commerceRepository(DynamoDBDocumentClient.from(client), table);
+
+  beforeAll(async () => {
+    await client.send(
+      new CreateTableCommand({
+        TableName: table,
+        BillingMode: 'PAY_PER_REQUEST',
+        AttributeDefinitions: [
+          { AttributeName: 'pk', AttributeType: 'S' },
+          { AttributeName: 'sk', AttributeType: 'S' },
+        ],
+        KeySchema: [
+          { AttributeName: 'pk', KeyType: 'HASH' },
+          { AttributeName: 'sk', KeyType: 'RANGE' },
+        ],
+      }),
+    );
+  });
+  afterAll(async () => {
+    await client.send(new DeleteTableCommand({ TableName: table }));
+  });
+
+  it('stores the catalog, entitlements and runs per player', async () => {
+    await repo.putCatalog({ campaignId: 'c1', version: 'v1', free: false, entry: { id: 'c1', title: 'One' }, updated: 1 });
+    expect(await repo.getCatalog('c1')).toEqual({ campaignId: 'c1', version: 'v1', free: false, entry: { id: 'c1', title: 'One' }, updated: 1 });
+    expect((await repo.listCatalog()).map((r) => r.campaignId)).toEqual(['c1']);
+    expect(await repo.owns('u1', 'c1')).toBe(false);
+    await repo.grant('u1', 'c1', 'grant');
+    expect([await repo.owns('u1', 'c1'), await repo.owns('u2', 'c1')]).toEqual([true, false]);
+    expect(await repo.addRun('u1', 'c1', '2027-03-01')).toBe(true);
+    expect(await repo.addRun('u1', 'c1', '2027-03-01')).toBe(false);
+    await repo.addRun('u1', 'c10', '2027-03-01');
+    expect([await repo.countRuns('u1', 'c1'), await repo.hasRun('u1', 'c1', '2027-03-01'), await repo.hasRun('u2', 'c1', '2027-03-01')]).toEqual([1, true, false]);
+    await repo.deleteUser('u1');
+    expect([await repo.owns('u1', 'c1'), await repo.countRuns('u1', 'c1'), await repo.countRuns('u1', 'c10')]).toEqual([false, 0, 0]);
+    expect(await repo.getCatalog('c1')).not.toBeNull();
+  });
+});

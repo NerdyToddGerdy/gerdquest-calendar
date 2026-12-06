@@ -2,6 +2,7 @@ import type { App, Environment, Stack } from 'aws-cdk-lib';
 import { loadConfig } from './shared/config.js';
 import { DeployStack } from './platform/deploy-stack.js';
 import { PlatformStack } from './platform/platform-stack.js';
+import { CommerceStack } from './services/commerce/commerce-stack.js';
 import { AnalyticsStack } from './services/analytics/analytics-stack.js';
 import { IdentityStack } from './services/identity/identity-stack.js';
 import { SavesStack } from './services/saves/saves-stack.js';
@@ -20,10 +21,13 @@ export function buildStacks(app: App, env?: Environment): Stack[] {
   const saves = new SavesStack(app, name('saves'), { env, config, description: 'GerdQuest saves service: cloud saves API and table' });
   const analytics = new AnalyticsStack(app, name('analytics'), { env, config, description: 'GerdQuest analytics service: anonymous daily counters, no identifiers' });
 
+  const commerce = new CommerceStack(app, name('commerce'), { env, config, description: 'GerdQuest commerce service: private campaign packs released by date' });
+
   const deploy = new DeployStack(app, name('deploy'), { env, config, description: 'GerdQuest: role GitHub Actions deploys with (OIDC, no stored keys)' });
 
   identity.addStackDependency(platform);
   saves.addStackDependency(identity);
   analytics.addStackDependency(platform);
-  return [platform, identity, saves, analytics, deploy];
+  commerce.addStackDependency(identity);
+  return [platform, identity, saves, analytics, commerce, deploy];
 }

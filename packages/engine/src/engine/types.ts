@@ -458,6 +458,12 @@ export interface CampaignEntry {
    * the automatic content hash (see engine/packVersion.ts).
    */
   version?: string
+  /**
+   * Pack format this campaign needs (see engine/packFormat.ts); absent means 1.
+   * An app whose PACK_FORMAT is lower refuses the pack and asks the player to
+   * update, instead of failing on a field it doesn't know.
+   */
+  packFormat?: number
 }
 
 export interface CampaignSeason {

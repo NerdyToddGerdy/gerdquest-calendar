@@ -9,6 +9,45 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.34.0] — 2026-12-06
+
+### Added
+- **Pack formats** (#3, step 1). A campaign pack can say which format it needs (`packFormat`, default 1). The engine's
+  `PACK_FORMAT` (`packages/engine/src/engine/packFormat.ts`) is the newest it can run. `parsePack` and `parseManifest`
+  refuse a pack with a newer format, or a `rulesetId` the app doesn't have, before the strict schema runs. They throw a
+  `PackTooNewError` (a `PackError` with `needsUpdate`) whose message asks the player to reload and update. Bump
+  `PACK_FORMAT` whenever a pack can use something an older engine can't run.
+- **`npm run pack:check -- <pack.json | manifest.json> [--previous <old>]`** (`scripts/pack-check.mjs`). It checks a
+  whole pack, or a monthly manifest and every month file it lists, exactly as the app loads them, against the base
+  content plus the pack's own. With `--previous`, `layoutProblems()` also checks that the update keeps every existing
+  page at the same index and date, plus the same id, first date and ruleset, so saved runs keep working. Pages may be
+  added at the end.
+
+- **Date release on the server** (#3, step 2, backend). A new **commerce** service
+  (`infra/cdk/lib/services/commerce/`, ADR 0005) has three parts:
+  - A private S3 bucket of whole packs (`packs/<id>/<version>.json`). It blocks all public access, takes no ACLs and
+    accepts SSL only, and only the service's function can read it.
+  - A `commerce` table holding the catalog, entitlements and registered runs.
+  - A JWT-protected HTTP API. `GET /v1/library` lists free and owned campaigns. `POST /v1/packs/{id}/runs` registers
+    a run, accepting only a start date that `startDateOptions` offers that day in the player's time zone. `GET
+    /v1/packs/{id}/pages?start&tz` returns only the pages that run has unlocked. `DELETE /v1/me` removes the player's
+    runs and entitlements. Responses are `private, no-store`.
+- **`releasePack()`** (`packRelease.ts`) builds a released pack: the manifest fields (no month file list), the bodies
+  of unlocked pages, and only the items, foes, party members, ships, crew, upgrades and legacy marks those pages or
+  the catalog entry name. `parseReleased()` and `fromReleased()` load one in the app, with unreleased pages as
+  stubs.
+- **`npm run pack:upload -- <pack.json> [--free] [--stage dev|prod]`** checks a pack and refuses an update that
+  moves pages. It then writes the pack to the private bucket and points the catalog at it. **`npm run pack:grant --
+  <id> --email <email>`** gives a player a campaign before checkout exists. Paid packs stay outside the repo.
+- `@gerdquest/api-types/commerce`: request and response shapes for the commerce API.
+
+### Changed
+- `infra/cdk` type-checks with bundler module resolution so it can import the engine package. Its code only ever
+  runs through esbuild or tsx.
+- The pack schema's ruleset list now comes from `RULESETS`, so a new ruleset needs one edit.
+- `pageLayout()` (`packChunks.ts`) gives every page's authored [month, day, span]. `splitPack` uses it for the
+  manifest's `dates`.
+
 ## [0.33.0] — 2026-12-03
 
 ### Added

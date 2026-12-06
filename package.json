@@ -1,7 +1,7 @@
 {
   "name": "gerdquest-calendar",
   "private": true,
-  "version": "0.33.0",
+  "version": "0.34.0",
   "type": "module",
   "workspaces": [
     "packages/*"
@@ -19,7 +19,10 @@
     "test:e2e": "playwright test -c tests/e2e/playwright.config.ts",
     "budget": "node scripts/load-budget.mjs",
     "scan:secrets": "node scripts/scan-secrets.mjs dist",
-    "speed": "node scripts/lighthouse.mjs"
+    "speed": "node scripts/lighthouse.mjs",
+    "pack:check": "node scripts/pack-check.mjs",
+    "pack:upload": "npm --prefix infra/cdk run --silent pack:upload --",
+    "pack:grant": "npm --prefix infra/cdk run --silent pack:grant --"
   },
   "dependencies": {
     "@questender/engine": "*",
