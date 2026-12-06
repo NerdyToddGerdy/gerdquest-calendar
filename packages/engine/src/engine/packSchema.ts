@@ -9,6 +9,9 @@
 import { z } from 'zod'
 import { EMBLEM_ARTS, RIM_MOTIFS, type Campaign, type ContentPack } from './types'
 import { fromManifest, withMonth, type MonthChunk, type MonthRef, type PackManifest } from './packChunks'
+import { tooNewProblems } from './packFormat'
+import { RULESETS } from './ruleset'
+import type { RulesetId } from './types'
 
 const trait = z.enum(['str', 'dex', 'con', 'int', 'wis', 'cha'])
 const statKey = z.enum(['str', 'dex', 'con', 'int', 'wis', 'cha', 'atk', 'def', 'dmg', 'maxHp', 'roll'])
@@ -205,7 +208,8 @@ export const entryShape = {
   title: text.min(1),
   blurb: text,
   authoredYear: int,
-  rulesetId: z.enum(['classic', 'frontier', 'modern']),
+  rulesetId: z.enum(Object.keys(RULESETS) as [RulesetId, ...RulesetId[]]),
+  packFormat: int.min(1).optional(),
   enemyHealth: z.number().positive().optional(),
   pageCount: int.min(1),
   chaptersWritten: int.optional(),
@@ -246,6 +250,28 @@ export class PackError extends Error {
     this.campaignId = campaignId
     this.problems = problems
   }
+}
+
+/**
+ * A pack this app can't run: it needs a newer pack format or a ruleset this
+ * app doesn't have. The message is for players (it asks them to update), and
+ * `problems` says why.
+ */
+export class PackTooNewError extends PackError {
+  readonly needsUpdate = true
+  constructor(campaignId: string, title: string | undefined, problems: string[]) {
+    super(campaignId, problems)
+    this.name = 'PackTooNewError'
+    this.message = `${title ? `"${title}"` : 'This campaign'} needs a newer version of GerdQuest Calendar. Reload the page to update.`
+  }
+}
+
+/** Refuse a pack this app can't run before the strict schema sees fields it doesn't know. */
+function refuseTooNew(data: unknown, cid: string): void {
+  const problems = tooNewProblems(data)
+  if (!problems.length) return
+  const title = (data as { title?: unknown }).title
+  throw new PackTooNewError(cid, typeof title === 'string' ? title : undefined, problems)
 }
 
 /**
@@ -313,6 +339,7 @@ export function referenceProblems(c: Campaign, known: KnownIds): string[] {
 export function parsePack(data: unknown, known: KnownIds, expectedId?: string): Campaign {
   const fallbackId = (data as { id?: unknown } | null)?.id
   const cid = expectedId ?? (typeof fallbackId === 'string' ? fallbackId : '?')
+  refuseTooNew(data, cid)
   const r = packSchema.safeParse(data)
   if (!r.success) throw new PackError(cid, r.error.issues.map((i) => `${i.path.join('.') || '(root)'}: ${i.message}`))
   // Keep the original object (not zod's copy) so content identity and key order are untouched.
@@ -354,6 +381,7 @@ const issues = (e: z.ZodError) => e.issues.map((i) => `${i.path.join('.') || '(r
  * all stubs (see packChunks.ts). Checks that the months tile the pages exactly.
  */
 export function parseManifest(data: unknown, known: KnownIds, expectedId: string): { manifest: PackManifest; campaign: Campaign } {
+  refuseTooNew(data, expectedId)
   const r = manifestSchema.safeParse(data)
   if (!r.success) throw new PackError(expectedId, issues(r.error))
   const m = data as PackManifest

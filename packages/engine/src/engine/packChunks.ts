@@ -75,13 +75,18 @@ export function isManifest(x: unknown): x is PackManifest {
   return !!x && typeof x === 'object' && (x as { format?: unknown }).format === 'monthly'
 }
 
-/** Split a whole pack into its manifest and month chunks. `fileFor` names each month's file. */
-export function splitPack(c: Campaign, fileFor: (chunk: MonthChunk) => string): { manifest: PackManifest; chunks: { ref: MonthRef; chunk: MonthChunk }[] } {
-  const { pages, ...rest } = c
-  const dates = pages.map((p, i): [number, number, number] => {
+/** Every page's authored [month, day, span], in order: what a manifest's `dates` holds. */
+export function pageLayout(c: Campaign): [number, number, number][] {
+  return c.pages.map((p, i) => {
     const d = parseISO(authoredDate(c, i))
     return [d.month, d.day, Math.max(1, p.span ?? 1)]
   })
+}
+
+/** Split a whole pack into its manifest and month chunks. `fileFor` names each month's file. */
+export function splitPack(c: Campaign, fileFor: (chunk: MonthChunk) => string): { manifest: PackManifest; chunks: { ref: MonthRef; chunk: MonthChunk }[] } {
+  const { pages, ...rest } = c
+  const dates = pageLayout(c)
   const chunks: { ref: MonthRef; chunk: MonthChunk }[] = []
   pages.forEach((p, i) => {
     const month = dates[i]![0]

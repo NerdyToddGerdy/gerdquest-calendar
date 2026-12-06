@@ -9,6 +9,25 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.34.0] — 2026-12-06
+
+### Added
+- **Pack formats** (#3, step 1). A campaign pack can say which format it needs (`packFormat`, default 1). The engine's
+  `PACK_FORMAT` (`packages/engine/src/engine/packFormat.ts`) is the newest it can run. `parsePack` and `parseManifest`
+  refuse a pack with a newer format, or a `rulesetId` the app doesn't have, before the strict schema runs. They throw a
+  `PackTooNewError` (a `PackError` with `needsUpdate`) whose message asks the player to reload and update. Bump
+  `PACK_FORMAT` whenever a pack can use something an older engine can't run.
+- **`npm run pack:check -- <pack.json | manifest.json> [--previous <old>]`** (`scripts/pack-check.mjs`). It checks a
+  whole pack, or a monthly manifest and every month file it lists, exactly as the app loads them, against the base
+  content plus the pack's own. With `--previous`, `layoutProblems()` also checks that the update keeps every existing
+  page at the same index and date, plus the same id, first date and ruleset, so saved runs keep working. Pages may be
+  added at the end.
+
+### Changed
+- The pack schema's ruleset list now comes from `RULESETS`, so a new ruleset needs one edit.
+- `pageLayout()` (`packChunks.ts`) gives every page's authored [month, day, span]. `splitPack` uses it for the
+  manifest's `dates`.
+
 ## [0.33.0] — 2026-12-03
 
 ### Added
