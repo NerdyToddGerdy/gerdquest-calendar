@@ -110,14 +110,16 @@ export function makeHandler({ repo, packs, now = () => new Date() }: Deps) {
 
       case 'GET /v1/packs/{campaignId}/pages': {
         const q = pagesQuerySchema.safeParse(event.queryStringParameters ?? {});
-        if (!q.success) return fail(400, 'bad_request', 'needs ?start=YYYY-MM-DD&tz=<time zone>');
+        if (!q.success) return fail(400, 'bad_request', 'needs ?tz=<time zone>, and start=YYYY-MM-DD for a run');
         const today = todayIn(q.data.tz, now());
         if (!today) return fail(400, 'bad_request', 'unknown time zone');
         const ok = await playable(sub, campaignId);
         if ('result' in ok) return ok.result;
-        if (!(await repo.hasRun(sub, campaignId, q.data.start))) return fail(404, 'no_run', 'start the run first');
+        const { start } = q.data;
+        if (start && !(await repo.hasRun(sub, campaignId, start))) return fail(404, 'no_run', 'start the run first');
         const pack = await packs.get(campaignId, ok.row.version);
-        return json(200, releasePack(pack, unlockedThrough(pack, q.data.start, today)));
+        // No run yet: no pages, only what choosing a hero needs.
+        return json(200, releasePack(pack, start ? unlockedThrough(pack, start, today) : -1));
       }
 
       case 'DELETE /v1/me':

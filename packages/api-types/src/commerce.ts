@@ -29,8 +29,12 @@ export interface RunResponse {
   created: boolean
 }
 
-/** GET /v1/packs/{campaignId}/pages?start=<startDate>&tz=<zone>: query string. */
-export const pagesQuerySchema = z.object({ start: isoDate, tz: timeZoneSchema })
+/**
+ * GET /v1/packs/{campaignId}/pages?start=<startDate>&tz=<zone>: query string.
+ * Without `start` (choosing a campaign, before any run exists) the server
+ * sends no pages at all: just the catalog entry, heroes and the page dates.
+ */
+export const pagesQuerySchema = z.object({ start: isoDate.optional(), tz: timeZoneSchema })
 
 /** Most runs one player may register per campaign (the server's storage bound, not a game rule). */
 export const MAX_RUNS_PER_CAMPAIGN = 50

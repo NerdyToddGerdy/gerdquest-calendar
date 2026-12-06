@@ -10,6 +10,7 @@ import { cloudConfig } from './config'
 import { savesApi } from './savesClient'
 import { createCloudSync, emptyLedger, type CloudSync, type Ledger, type RemoteChanges, type SyncStatus } from './sync'
 import { setSignInWelcome, welcomeFor } from './welcome'
+import { deleteCommerceData, forgetPaidCampaigns, refreshLibrary } from '../paidCampaigns'
 
 const LEDGER_KEY = 'gerdquest.cloud.ledger'
 
@@ -100,8 +101,13 @@ async function start(waitMs: number): Promise<void> {
   if (!isSignedIn()) return
   let changes: RemoteChanges | null = null
   await Promise.race([
-    cloud.syncAll().then((c) => {
-      changes = c
+    Promise.all([
+      cloud.syncAll().then((c) => {
+        changes = c
+      }),
+      // Paid campaigns (#3): in the catalog before synced runs of them are read.
+      refreshLibrary().catch((e: unknown) => console.warn("Couldn't load your library:", e)),
+    ]).then(() => {
       startupSynced = true
     }),
     new Promise((r) => setTimeout(r, waitMs)),
@@ -150,14 +156,17 @@ export const account = {
     if (!cloudConfig || !cloud) return
     await cloud.flush().catch(() => {})
     cloud.reset()
+    await forgetPaidCampaigns()
     await signOut(cloudConfig)
   },
   /** Delete the cloud data, then the account. This device's copy stays. */
   async deleteAccount() {
     if (!cloudConfig || !cloud) return
     await cloud.deleteCloudData()
+    await deleteCommerceData()
     await deleteUser(cloudConfig)
     cloud.reset()
+    await forgetPaidCampaigns()
   },
   syncNow: () => cloud?.syncAll(),
 }

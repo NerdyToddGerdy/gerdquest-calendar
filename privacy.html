@@ -43,7 +43,8 @@
       <ul>
         <li>your email address, which is how you sign in and how we send you a code to confirm it or reset your password;</li>
         <li>a random account ID, and how you sign in;</li>
-        <li>your game data, so it follows you between devices: the same campaigns, notes, calendar entries, progress record and settings described above, including the time zone your device reports.</li>
+        <li>your game data, so it follows you between devices: the same campaigns, notes, calendar entries, progress record and settings described above, including the time zone your device reports;</li>
+        <li>if you play a campaign the server releases page by page: which of those campaigns you may play, and the start date of each run you begin. Each time you open such a campaign, the game sends your device's time zone so the server knows which pages have reached their day. Those pages are kept on your device so you can re-read them offline, until you sign out.</li>
       </ul>
       <p>You sign in with your email address and a password. Your password is handled by the sign-in service and never seen by us.</p>
       <p>Signing in with Google is not offered yet. If it is added, Google would tell us your email address and confirm it is yours. We would not keep your Google name, photo or contacts, or post anything to your Google account. This page will be updated before it is offered.</p>
@@ -56,7 +57,7 @@
       <p>With an account you receive only the emails needed to use it: a code to confirm your address, and a code when you reset your password. They are sent by Amazon Cognito. No newsletters and no marketing, and your address is never sold or shared for advertising.</p>
 
       <h2>Deleting your account</h2>
-      <p>You can delete your account yourself: tap your token at the top right, open Settings, then Account, then Delete account. That removes your account and all the game data stored with it straight away. Backups the database keeps for recovery are overwritten within 35 days, after which nothing remains. The copy on your device is yours: deleting the account does not touch it, and clearing site data removes it. You can also ask us by email to delete your account or to send you a copy of your data; in the game, Export already gives you a copy of everything on your device.</p>
+      <p>You can delete your account yourself: tap your token at the top right, open Settings, then Account, then Delete account. That removes your account and all the game data stored with it straight away, including the campaigns you may play and the start dates of your runs, and clears the campaign pages kept on your device. Backups the database keeps for recovery are overwritten within 35 days, after which nothing remains. The copy on your device is yours: deleting the account does not touch it, and clearing site data removes it. You can also ask us by email to delete your account or to send you a copy of your data; in the game, Export already gives you a copy of everything on your device.</p>
 
       <h2 id="counts">Anonymous counts</h2>
       <p>We count how the game is used so we can tell whether it is working and which campaigns people enjoy. These are plain counters, kept on our own AWS server (US East, N. Virginia), not by an analytics company. Each time one of these things happens, the game sends a tiny message naming only the event, and the server adds 1 to that day's counter for it:</p>

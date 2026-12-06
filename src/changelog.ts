@@ -14,6 +14,15 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.35.0',
+    date: '2026-12-06',
+    title: 'Getting ready for new campaigns',
+    changes: [
+      'Behind the scenes: the game can now play campaigns that arrive a page at a time from the game server, each page on its own day. None are out yet.',
+      'The privacy page explains what an account would keep for those campaigns.',
+    ],
+  },
+  {
     version: '0.34.0',
     date: '2026-12-06',
     title: 'Ready for new kinds of campaigns',

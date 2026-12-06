@@ -8,7 +8,7 @@ import type { ShelvedWhy } from '@questender/engine/types'
 import type { Progress } from '@questender/engine/progress'
 import { mergeProgress, recordAchievements, recordChest, recordVisit, syncProgress, welcomeDue } from '@questender/engine/progress'
 import { keepsakesEarned, stylesUnlocked } from '@questender/engine/rewards'
-import { campaign, campaignEntry, defaultStartDate, loadCampaign, loadForRuns } from '@questender/engine/campaign'
+import { campaign, campaignEntry, defaultStartDate, isServerReleased, loadCampaign, loadForRuns } from '@questender/engine/campaign'
 import { newSeed } from '@questender/engine/rng'
 import { canTakeDown, comesBackOn, deskFull, isShelved, shelfDue } from '@questender/engine/shelf'
 import { canWelcomeBack, initialState, playedDates, reduce, type Action } from '@questender/engine/state'
@@ -19,6 +19,8 @@ import { importSaveText, migrateLegacySave, savedCampaignIds, savedRuns, slotIdF
 import { localSaveStore, syncedSaveStore, type SaveStore } from './saveStore'
 import { ThankYou } from './ui/ThankYou'
 import { welcomeLines } from './cloud/welcome'
+import { registerPaidRun } from './paidCampaigns'
+import { Offline } from './cloud/net'
 import { cloud, cloudStartupNeeded, startCloud, syncedAtStartup, takeSignInError, takeSignInWelcome } from './cloud'
 import { useCampaignPacks } from './useCampaignPacks'
 import { loadProgress, saveProgress } from './progressStore'
@@ -433,10 +435,22 @@ function Game({ initial }: { initial: DeskSlot[] }) {
     setScreen('desk')
   }
 
-  const start = (campaignId: string, startDate: ISODate, heroId?: string) => {
+  const begin = (campaignId: string, startDate: ISODate, heroId?: string) => {
     track({ event: 'campaign_started', campaign: campaignId })
     if (deskFull(campaignId, slots.map((s) => s.state))) return
     addAll([reduce(initialState(), { type: 'NEW_GAME', heroId, seed: newSeed(), campaignId, startDate })])
+  }
+  // A paid campaign's run is registered with the server first (#3): it fixes the start date there.
+  const start = (campaignId: string, startDate: ISODate, heroId?: string) => {
+    if (!isServerReleased(campaignId)) return begin(campaignId, startDate, heroId)
+    registerPaidRun(campaignId, startDate).then(
+      () => begin(campaignId, startDate, heroId),
+      (e: unknown) => {
+        warn('start a paid campaign')(e)
+        const text = e instanceof Offline ? 'You need a connection to start this campaign. Try again when you are online.' : e instanceof Error ? e.message : String(e)
+        setToasts((q) => [...q.filter((x) => x.id !== 'paid-start'), { id: 'paid-start', label: 'Not started', title: campaignEntry(campaignId).title, text }])
+      },
+    )
   }
 
   /** The fresh desk's offer: load the tutorial's pack, then begin it started a week back (its heroes come on page one). */

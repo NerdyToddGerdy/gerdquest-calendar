@@ -157,6 +157,17 @@ describe('commerce API', () => {
     expect((await get()).released).toBeGreaterThan(first.released);
   });
 
+  it('without a start date, sends no pages: only the entry, heroes and dates (choosing a campaign)', async () => {
+    const { call, repo } = await setup('2027-03-10T18:00:00Z');
+    expect((await call('GET /v1/packs/{campaignId}/pages', { id: 'paid-year', query: { tz: TZ } })).status).toBe(403);
+    await repo.grant('player-a', 'paid-year', 'grant');
+    const r = (await call('GET /v1/packs/{campaignId}/pages', { id: 'paid-year', query: { tz: TZ } })).body;
+    expect([r.released, r.pages]).toEqual([0, []]);
+    expect(r.dates).toHaveLength(PAID.pages.length);
+    const got = parseReleased(r, KNOWN_IDS, 'paid-year');
+    expect(got.pages.every((p) => p.text === '')).toBe(true);
+  });
+
   it('never lets a response be cached in between', async () => {
     const { call } = await setup('2027-03-10T18:00:00Z');
     expect((await call('GET /v1/library')).headers?.['cache-control']).toBe('private, no-store');
