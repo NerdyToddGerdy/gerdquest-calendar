@@ -9,6 +9,35 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.37.0] — 2026-12-07
+
+### Changed
+- **Campaign tests are written per style, not per story.** The eight per-campaign files (`brightwatch`,
+  `emberroad`, `halcyon-year`, `starwake`, `verdant`, `santa`, `newyear`, `thaw`) and the Ember-Road-only
+  `scenes.test.ts` are replaced by style suites in `tests/campaigns/`, each choosing its campaigns from data:
+  - `every-campaign`: unique ids and page count, no weekday or (when the player picks) hero names, scenes drawn and
+    used, hero level caps match the level-ups on offer, no repeated abilities, and every hero plays to the end.
+  - `year-long` (no `season`): no date gaps, Sat+Sun weekend pages, in-world months follow real ones, a long fight
+    every month, a dogfight every month where there are dogfights, and the hero relay up to the pick page.
+  - `seasonal` (`season`): one page a day from the 1st, same date every year, leap-day page, the season window and
+    start date, event flagging, pacing (bosses on 7/14/21 after rests, two level-ups), keepsakes within the month,
+    and every one of the campaign's achievements earnable by a bot that takes options that leave a mark.
+  - `gated-choices` (options with `requires`): requirements name flags or marks set on earlier pages, no step can
+    be locked, versioned steps show exactly one version, and the reducer refuses locked options.
+  - `chapters` (`legacy`): two outcomes per chapter, decided once per chapter by a boss or a choice, later chapters
+    use both, one outcome per chapter in a run, and locked-option labels never spoil.
+  Assertions that only restated a story's data (boss page numbers, resolution pages, bosses' stats) are gone; the
+  references, portraits and catalog-matches-pack checks they repeated were already covered by `packs`,
+  `portraits`, `foe-portraits` and `registry` tests. 1055 tests (was 1008), about 1,400 fewer lines.
+- Shared test helpers in `tests/helpers/`: `content.ts` (`effectsOf`, `textsOf`, `campaignsWhere`, …), `play.ts`
+  (`newRun`, `finishPage`, `playRun` with first/second/greedy policies; `playYear` now wraps it) and
+  `storage.ts` (`stubStorage`), replacing copies in 13 files.
+- Engine: the seasonal achievements share `everyPageOnItsDay(state, days)` and `seasonYears(states, id)`, replacing
+  `everyDoorOnItsDay`, `everyJanuaryPageOnItsDay`, `everyThawPageOnItsDay`, `adventYears`, `januaryYears` and
+  `februaryYears`. Achievement ids and checks are unchanged.
+- `src/ui/sceneArt.ts`: `campaignScenes(id)`, the scene names a campaign has art for.
+- CLAUDE.md: tests are per campaign style.
+
 ## [0.36.1] — 2026-12-07
 
 ### Changed

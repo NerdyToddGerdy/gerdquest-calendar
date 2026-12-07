@@ -14,6 +14,14 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.37.0',
+    date: '2026-12-07',
+    title: 'Checks for every campaign to come',
+    changes: [
+      'Behind the scenes: the game’s checks now test each kind of campaign (year-long, seasonal, chapters) rather than each story, so new campaigns are checked from the day they arrive.',
+    ],
+  },
+  {
     version: '0.36.1',
     date: '2026-12-07',
     title: 'Steadier updates',

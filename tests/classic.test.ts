@@ -29,7 +29,7 @@ describe('Ember Road structure', () => {
   it('follows the 2022 layout: Jan 1 is a Saturday weekend page, then Mon–Fri + Sat/Sun pages', () => {
     expect(er.rulesetId).toBe('classic')
     expect(weekday(authoredDate(er, 0))).toBe(6)
-    // (Full-year layout checks live in tests/emberroad.test.ts.)
+    // (Full-year layout checks live in tests/campaigns/year-long.test.ts.)
     er.pages.slice(0, 25).forEach((p, i) => {
       const wd = weekday(authoredDate(er, i))
       if (p.span === 2) expect(wd).toBe(6)
@@ -258,4 +258,4 @@ describe('classic death table and magical items', () => {
   })
 })
 
-// The seeded full-year playthrough for every hero lives in tests/emberroad.test.ts.
+// The seeded full-year playthrough for every hero lives in tests/campaigns/every-campaign.test.ts.

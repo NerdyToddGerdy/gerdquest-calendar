@@ -22,6 +22,7 @@ import { allRewardThemes, rewardTheme, hasRerollKeepsake, keepsakesEarned, style
 import { canAdvance, initialState, playedDates, reduce } from '@questender/engine/state'
 import type { GameState } from '@questender/engine/types'
 import { bundleSaves, parseProgress, parseSaves } from '../src/save'
+import { finishPage } from './helpers/play'
 
 const TODAY = '2026-03-18' // a Wednesday
 const START = '2026-03-11'
@@ -35,18 +36,6 @@ function withPages(s: GameState, n: number): GameState {
   const c = campaign(s.campaignId)
   const journal = Array.from({ length: n }, (_, page) => ({ page, date: pageDate(c, page, s.startDate), lines: [] }))
   return { ...s, journal, dayIndex: n, finished: n >= c.pages.length }
-}
-
-function finishPage(s: GameState): GameState {
-  for (let guard = 0; guard < 50 && !canAdvance(s); guard++) {
-    if (s.pending) {
-      s = s.pending.type === 'pickpocket' ? reduce(s, { type: 'PICKPOCKET', take: false }) : reduce(s, { type: 'CONFIRM' })
-      continue
-    }
-    const next = s.progress.steps.findIndex((x) => x === null)
-    s = next >= 0 ? reduce(s, { type: 'CHOOSE', step: next, option: 0 }) : reduce(s, { type: 'ROLL_ROUND' })
-  }
-  return s
 }
 
 const ctx = (states: GameState[], progress: Progress = emptyProgress(), today = TODAY): AchievementContext => ({

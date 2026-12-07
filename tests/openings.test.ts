@@ -9,20 +9,11 @@ import { campaign } from '@questender/engine/campaign'
 import { heroDef } from '@questender/engine/content'
 import { BUNDLED_CATALOG } from '@questender/engine/content/bundled'
 import { fightFlag, initialState, openingFor, reduce, recapFor } from '@questender/engine/state'
-import type { Campaign, Day, Effect } from '@questender/engine/types'
+import type { Campaign } from '@questender/engine/types'
+import { effectsOf } from './helpers/content'
 
 /** Every bundled campaign: a new campaign must come with openings. */
 const COVERED = BUNDLED_CATALOG.map((e) => e.id)
-
-function effectsOf(p: Day): Effect[] {
-  const out: Effect[] = []
-  for (const st of p.steps) for (const o of st.options) {
-    out.push(...(o.effects ?? []))
-    for (const b of o.bands ?? []) out.push(...(b.effects ?? []))
-  }
-  for (const f of [p.combat, p.dogfight]) if (f) out.push(...(f.win ?? []), ...(f.lose ?? []))
-  return out
-}
 
 /** First names of every hero a player of this campaign could be playing. */
 function heroNames(c: Campaign): string[] {

@@ -3,15 +3,7 @@ import { entriesOn, importEntries, loadEntries, mergeEntries, sanitizeEntries, s
 import { bundleSaves, parseCalendar, parseSaves } from '../src/save'
 import { addMonths, monthCells, shiftCursor, viewTitle, weekCells } from '@questender/engine/calview'
 import { initialState, reduce } from '@questender/engine/state'
-
-function stubStorage() {
-  const m = new Map<string, string>()
-  ;(globalThis as { localStorage?: unknown }).localStorage = {
-    getItem: (k: string) => m.get(k) ?? null,
-    setItem: (k: string, v: string) => void m.set(k, v),
-    removeItem: (k: string) => void m.delete(k),
-  }
-}
+import { stubStorage } from './helpers/storage'
 
 describe('calendar notes', () => {
   beforeEach(stubStorage)

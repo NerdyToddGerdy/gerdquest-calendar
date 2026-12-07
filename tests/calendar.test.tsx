@@ -22,6 +22,7 @@ import { normalizeState } from '../src/save'
 import { canGoForward, dayComplete, dayStatus, nextDeskDate, pagesOwed, pickTab, startingDate, tabView, turnPast, turnThrough } from '@questender/engine/desk'
 import { CalendarView } from '../src/ui/CalendarView'
 import { Desk } from '../src/ui/Desk'
+import { finishPage } from './helpers/play'
 
 const bw = campaign('brightwatch')
 
@@ -47,20 +48,6 @@ const AFTER_END = addDays(pageEndDate(bw, bw.pages.length - 1, START), 1)
 
 function newGame(startDate = START, heroId = 'wren'): GameState {
   return reduce(initialState(), { type: 'NEW_GAME', heroId, seed: 3, campaignId: 'brightwatch', startDate })
-}
-
-/** Finish whatever is on the current page (Brightwatch page 1 is three checks). */
-function finishPage(s: GameState): GameState {
-  for (let guard = 0; guard < 50 && !canAdvance(s); guard++) {
-    if (s.pending) {
-      s = s.pending.type === 'pickpocket' ? reduce(s, { type: 'PICKPOCKET', take: false }) : reduce(s, { type: 'CONFIRM' })
-      continue
-    }
-    const next = s.progress.steps.findIndex((x) => x === null)
-    if (next >= 0) s = reduce(s, { type: 'CHOOSE', step: next, option: 0 })
-    else s = reduce(s, { type: 'ROLL_ROUND' })
-  }
-  return s
 }
 
 describe('calendar math', () => {

@@ -46,6 +46,9 @@ export function lookCampaign(lookId: string): string | undefined {
   return Object.hasOwn(CAMPAIGN_ART, id) ? id : undefined
 }
 
+/** The scene names a campaign draws with its own art (none for campaigns on the classic scenes). */
+export const campaignScenes = (id: string): readonly string[] => (Object.hasOwn(CAMPAIGN_ART, id) ? CAMPAIGN_ART[id].scenes : [])
+
 /** Every campaign id that has lazy art and CSS. */
 export const artCampaignIds = (): string[] => Object.keys(CAMPAIGN_ART)
 

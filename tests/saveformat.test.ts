@@ -7,21 +7,12 @@ import { bundleSaves, CODE_LOG_KEEP, importSaveText, listSlots, loadSlot, normal
 import { decodeSave, encodeSave } from '../src/saveCode'
 import { emptyProgress } from '@questender/engine/progress'
 import { playYear } from './helpers/playYear'
+import { stubStorage } from './helpers/storage'
 
 const today = '2030-06-01'
 const texts = (s: GameState) => s.journal.map((j) => [j.page, j.date, j.lines])
 const asV1 = (s: GameState) => ({ ...s, version: 1 }) as GameState
 const viaJson = <T>(v: T): T => JSON.parse(JSON.stringify(v))
-
-function stubStorage() {
-  const m = new Map<string, string>()
-  ;(globalThis as { localStorage?: unknown }).localStorage = {
-    getItem: (k: string) => m.get(k) ?? null,
-    setItem: (k: string, v: string) => void m.set(k, v),
-    removeItem: (k: string) => void m.delete(k),
-  }
-  return m
-}
 
 const years = new Map<string, GameState>()
 const year = (id: string) => {

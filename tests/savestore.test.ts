@@ -2,17 +2,9 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { campaign, defaultStartDate } from '@questender/engine/campaign'
 import { initialState, reduce } from '@questender/engine/state'
 import { localSaveStore } from '../src/saveStore'
+import { stubStorage } from './helpers/storage'
 
 const today = '2026-11-23'
-
-function stubStorage() {
-  const m = new Map<string, string>()
-  ;(globalThis as { localStorage?: unknown }).localStorage = {
-    getItem: (k: string) => m.get(k) ?? null,
-    setItem: (k: string, v: string) => void m.set(k, v),
-    removeItem: (k: string) => void m.delete(k),
-  }
-}
 
 describe('localSaveStore (SaveStore over localStorage)', () => {
   beforeEach(stubStorage)
