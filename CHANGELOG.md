@@ -9,6 +9,19 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.36.0] — 2026-12-07
+
+### Added
+- **`campaign_finished` analytics event** (#21). Sent once, with the campaign id only, when a run's `finished`
+  flips to true (`NEXT_DAY` past the last page). Counter key `campaign_finished#<campaign>`. Works signed in or
+  not, like every count; Do Not Track and GPC still send nothing. Privacy page lists it.
+- `npm run analytics` shows a `finished` column per day and a per-campaign table of starts, finishes and a rough
+  finish rate (`infra/cdk/scripts/campaign-report.ts`, tested).
+
+### Fixed
+- `campaign_started` was sent before the full-desk check, so a refused start still counted. It now counts only
+  once the run is put on the desk.
+
 ## [0.35.0] — 2026-12-06
 
 ### Added

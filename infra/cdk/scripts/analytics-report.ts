@@ -7,6 +7,7 @@
 //   npm run analytics -- --days 30 --stage prod
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
 import { DynamoDBDocumentClient, QueryCommand } from '@aws-sdk/lib-dynamodb';
+import { campaignRows, formatCampaignRows } from './campaign-report.js';
 import { formatHeroRows, heroRows, type Roster } from './hero-report.js';
 
 const arg = (name: string, fallback: string) => {
@@ -47,10 +48,12 @@ for (const date of dates) {
 const sum = (prefix: string, c: Map<string, number>) => [...c].filter(([k]) => k.startsWith(prefix)).reduce((a, [, n]) => a + n, 0);
 
 console.log(`Analytics, ${table}, last ${days} days (UTC days)\n`);
-console.log('date        active  started  pages  signed-in');
+console.log('date        active  started  finished  pages  signed-in');
 for (const date of dates) {
   const c = perDay.get(date)!;
-  console.log(`${date}  ${String(sum('visit#', c)).padStart(6)}  ${String(sum('campaign_started#', c)).padStart(7)}  ${String(sum('page_completed#', c)).padStart(5)}  ${String(sum('signed_in#', c)).padStart(9)}`);
+  console.log(
+    `${date}  ${String(sum('visit#', c)).padStart(6)}  ${String(sum('campaign_started#', c)).padStart(7)}  ${String(sum('campaign_finished#', c)).padStart(8)}  ${String(sum('page_completed#', c)).padStart(5)}  ${String(sum('signed_in#', c)).padStart(9)}`,
+  );
 }
 
 const total = new Map<string, number>();
@@ -58,6 +61,11 @@ for (const c of perDay.values()) for (const [k, n] of c) total.set(k, (total.get
 console.log('\nTotals by counter:');
 for (const [k, n] of [...total].sort(([a], [b]) => a.localeCompare(b))) console.log(`  ${k.replace(/#/g, ' / ')}: ${n}`);
 if (!total.size) console.log('  (nothing counted yet)');
+
+// Campaigns: starts and finishes over these days. A run can start inside the window and finish
+// after it (or the other way round), so the rate is a rough guide, not a per-run figure.
+console.log('\nCampaigns (started and finished over these days):');
+console.log(formatCampaignRows(campaignRows(total)).join('\n'));
 
 // Heroes (#123): every hero of every bundled campaign, including ones never picked.
 // The roster comes from the engine's catalog, read from source (the CDK package has no build link to it).

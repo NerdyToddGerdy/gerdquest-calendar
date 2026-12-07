@@ -343,6 +343,8 @@ function Game({ initial }: { initial: DeskSlot[] }) {
     const now = slots.find((s) => s.id === a.id)?.state
     // A page finished (anonymous count: campaign id and week of the page, nothing else).
     if (now && now.dayIndex > a.before.dayIndex) track({ event: 'page_completed', campaign: now.campaignId, week: Math.min(60, Math.floor(a.before.dayIndex / 7) + 1) })
+    // The run just reached the end of its last page (anonymous: campaign id only).
+    if (now?.finished && !a.before.finished) track({ event: 'campaign_finished', campaign: now.campaignId })
     const sfx = now && now !== a.before ? diceSoundFor(a.before, now) : null
     if (sfx) playDiceSound(sfx)
   }, [slots])
@@ -436,8 +438,8 @@ function Game({ initial }: { initial: DeskSlot[] }) {
   }
 
   const begin = (campaignId: string, startDate: ISODate, heroId?: string) => {
-    track({ event: 'campaign_started', campaign: campaignId })
     if (deskFull(campaignId, slots.map((s) => s.state))) return
+    track({ event: 'campaign_started', campaign: campaignId })
     addAll([reduce(initialState(), { type: 'NEW_GAME', heroId, seed: newSeed(), campaignId, startDate })])
   }
   // A paid campaign's run is registered with the server first (#3): it fixes the start date there.
