@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { analyticsDisabled, createTracker, type TrackerEnv } from '../src/analytics'
+import { analyticsDisabled, createTracker, progressEvents, type TrackerEnv } from '../src/analytics'
 
 const URL_ = 'https://abc.execute-api.us-east-1.amazonaws.com/'
 
@@ -83,5 +83,25 @@ describe('analytics client', () => {
 
   it('is on for an ordinary browser on the live site', () => {
     expect(analyticsDisabled({ url: URL_, dev: false, hostname: 'nerdytoddgerdy.github.io', navigator: { doNotTrack: '0' } })).toBe(false)
+  })
+})
+
+describe('progressEvents', () => {
+  const run = (dayIndex: number, finished = false) => ({ campaignId: 'verdant', dayIndex, finished })
+  it('counts nothing when no page turned', () => {
+    expect(progressEvents(run(3), run(3))).toEqual([])
+  })
+  it('counts a turned page by its week', () => {
+    expect(progressEvents(run(7), run(8))).toEqual([{ event: 'page_completed', campaign: 'verdant', week: 2 }])
+  })
+  it('counts each page when several turn at once', () => {
+    expect(progressEvents(run(5), run(8)).map((e) => (e as { week: number }).week)).toEqual([1, 1, 2])
+  })
+  it('counts the finish once, with the last page', () => {
+    expect(progressEvents(run(9), run(10, true))).toEqual([
+      { event: 'page_completed', campaign: 'verdant', week: 2 },
+      { event: 'campaign_finished', campaign: 'verdant' },
+    ])
+    expect(progressEvents(run(10, true), run(10, true))).toEqual([])
   })
 })

@@ -13,7 +13,7 @@ import { newSeed } from '@questender/engine/rng'
 import { canTakeDown, comesBackOn, deskFull, isShelved, shelfDue } from '@questender/engine/shelf'
 import { canWelcomeBack, initialState, playedDates, reduce, type Action } from '@questender/engine/state'
 import { importEntries } from './calendarNotes'
-import { track, trackVisit } from './analytics'
+import { progressEvents, track, trackVisit } from './analytics'
 import { requestPersistence } from './deviceStorage'
 import { importSaveText, migrateLegacySave, savedCampaignIds, savedRuns, slotIdFor } from './save'
 import { localSaveStore, syncedSaveStore, type SaveStore } from './saveStore'
@@ -341,10 +341,7 @@ function Game({ initial }: { initial: DeskSlot[] }) {
     if (!a) return
     acted.current = null
     const now = slots.find((s) => s.id === a.id)?.state
-    // A page finished (anonymous count: campaign id and week of the page, nothing else).
-    if (now && now.dayIndex > a.before.dayIndex) track({ event: 'page_completed', campaign: now.campaignId, week: Math.min(60, Math.floor(a.before.dayIndex / 7) + 1) })
-    // The run just reached the end of its last page (anonymous: campaign id only).
-    if (now?.finished && !a.before.finished) track({ event: 'campaign_finished', campaign: now.campaignId })
+    if (now) progressEvents(a.before, now).forEach(track)
     const sfx = now && now !== a.before ? diceSoundFor(a.before, now) : null
     if (sfx) playDiceSound(sfx)
   }, [slots])
@@ -417,6 +414,8 @@ function Game({ initial }: { initial: DeskSlot[] }) {
   const forward = () => {
     const next = nextDeskDate(deskStates, viewDate, today)
     const turned = slots.map((s) => (isShelved(s.state) ? s : { ...s, state: turnThrough(s.state, viewDate, next) }))
+    // Pages turn here, not in dispatch: count them (and any finished run) here.
+    turned.forEach((s, i) => progressEvents(slots[i].state, s.state).forEach(track))
     update(() => turned)
     setViewDate(next)
     // A new page starts at its top, not wherever the last one was scrolled to.

@@ -21,6 +21,10 @@ Versions before 0.5.0 were reconstructed after the fact from the code.
 ### Fixed
 - `campaign_started` was sent before the full-desk check, so a refused start still counted. It now counts only
   once the run is put on the desk.
+- **`page_completed` never fired** (since 0.22.0, #122). It was checked in the `dispatch` hook, but pages turn in
+  `forward()` via `turnThrough`, which never goes through `dispatch`. Both counts now come from one pure helper,
+  `progressEvents(before, after)` in `src/analytics.ts` (tested), called wherever pages can turn. It emits one
+  `page_completed` per page passed and `campaign_finished` when `finished` flips.
 
 ## [0.35.0] — 2026-12-06
 
