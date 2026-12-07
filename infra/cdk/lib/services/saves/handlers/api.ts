@@ -1,6 +1,6 @@
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
 import { DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb';
-import type { APIGatewayProxyEventV2WithJWTAuthorizer, APIGatewayProxyResultV2 } from 'aws-lambda';
+import type { APIGatewayProxyEventV2WithJWTAuthorizer } from 'aws-lambda';
 import {
   MAX_PROGRESS_BYTES,
   MAX_SETTINGS_BYTES,
@@ -13,6 +13,7 @@ import {
   slotIdSchema,
   type ErrorResponse,
 } from '@gerdquest/api-types/saves';
+import { responses, subOf, type Result } from '../../../shared/http.js';
 import { Conflict, savesRepository, type SavesRepository } from '../repository.js';
 
 // Saves API (#2). One rule above all: the player comes only from the verified
@@ -20,14 +21,8 @@ import { Conflict, savesRepository, type SavesRepository } from '../repository.j
 // *their* items to touch, and the repository puts the sub in every key.
 
 type Event = APIGatewayProxyEventV2WithJWTAuthorizer;
-type Result = APIGatewayProxyResultV2;
 
-const json = (statusCode: number, body: unknown, headers: Record<string, string> = {}): Result => ({
-  statusCode,
-  headers: { 'content-type': 'application/json', ...headers },
-  body: JSON.stringify(body),
-});
-const fail = (statusCode: number, error: ErrorResponse['error'], detail?: string) => json(statusCode, detail ? { error, detail } : { error });
+const { json, fail, readBody: parseBody } = responses<ErrorResponse['error']>();
 const etag = (rev: number) => ({ etag: `"${rev}"` });
 
 /** The rev a write expects, from `If-Match: "<rev>"`; null when missing or malformed. */
@@ -35,27 +30,6 @@ function expectedRev(event: Event): number | null {
   const raw = event.headers?.['if-match'];
   const m = raw?.trim().match(/^(?:W\/)?"?(\d{1,9})"?$/);
   return m ? Number(m[1]) : null;
-}
-
-type Parsed<T> = { ok: true; value: T } | { ok: false; result: Result };
-
-/** The bit of a zod schema used here (kept structural so this package needs no zod of its own). */
-interface Schema<T> {
-  safeParse(raw: unknown): { success: true; data: T } | { success: false; error: { issues: { message: string }[] } };
-}
-
-function parseBody<T>(event: Event, schema: Schema<T>, maxBytes: number): Parsed<T> {
-  const text = event.body ? (event.isBase64Encoded ? Buffer.from(event.body, 'base64').toString('utf8') : event.body) : '';
-  if (Buffer.byteLength(text) > maxBytes) return { ok: false, result: fail(413, 'too_large', `limit ${maxBytes} bytes`) };
-  let raw: unknown;
-  try {
-    raw = JSON.parse(text);
-  } catch {
-    return { ok: false, result: fail(400, 'bad_request', 'body is not JSON') };
-  }
-  const parsed = schema.safeParse(raw);
-  if (!parsed.success) return { ok: false, result: fail(400, 'bad_request', parsed.error.issues[0]?.message) };
-  return { ok: true, value: parsed.data };
 }
 
 export function makeHandler(repo: SavesRepository) {
@@ -142,8 +116,8 @@ export function makeHandler(repo: SavesRepository) {
 
   return async function handler(event: Event): Promise<Result> {
     if (event.routeKey === 'GET /v1/health') return json(200, { ok: true, service: 'saves' });
-    const sub = event.requestContext.authorizer?.jwt?.claims?.sub;
-    if (typeof sub !== 'string' || sub.length === 0) return fail(401, 'unauthorized');
+    const sub = subOf(event);
+    if (!sub) return fail(401, 'unauthorized');
     try {
       return await route(event, sub);
     } catch (e) {

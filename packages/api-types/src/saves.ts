@@ -7,6 +7,7 @@
 // with the current meta, so a phone and a laptop never silently overwrite
 // each other.
 import { z } from 'zod'
+import { campaignIdSchema, isoDate } from '@gerdquest/api-types/common'
 
 /** Largest save the server accepts, as raw JSON (gzipped at rest, ADR 0004). */
 export const MAX_SLOT_BYTES = 256 * 1024
@@ -14,12 +15,10 @@ export const MAX_PROGRESS_BYTES = 64 * 1024
 export const MAX_SETTINGS_BYTES = 8 * 1024
 export const MAX_CALENDAR_ENTRIES = 2000
 
-const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
-const isoDate = z.string().regex(ISO_DATE)
 
 /** Slot ids are `<campaignId>-<startDate>` (save.ts `slotIdFor`). */
 export const slotIdSchema = z.string().regex(/^[a-z0-9][a-z0-9-]{0,63}-\d{4}-\d{2}-\d{2}$/)
-export const campaignIdSchema = z.string().regex(/^[a-z0-9][a-z0-9-]{0,63}$/)
+export { campaignIdSchema }
 
 export const slotIdFor = (campaignId: string, startDate: string) => `${campaignId}-${startDate}`
 

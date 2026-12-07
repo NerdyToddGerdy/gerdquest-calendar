@@ -4,6 +4,7 @@
 // refresh token (30 days) keeps the player signed in between visits.
 import { redirectUri, type CloudConfig } from './config'
 import { netFetch } from './net'
+import { readJSON, removeKey, writeJSON } from '../storage'
 
 const SESSION_KEY = 'gerdquest.auth'
 const PENDING_KEY = 'gerdquest.auth.pending'
@@ -26,22 +27,14 @@ export function subscribeAuth(fn: Listener): () => void {
 const changed = () => listeners.forEach((fn) => fn())
 
 function readSession(): Session | null {
-  try {
-    const raw = localStorage.getItem(SESSION_KEY)
-    const s = raw ? (JSON.parse(raw) as Session) : null
-    return s && typeof s.refreshToken === 'string' && typeof s.accessToken === 'string' ? s : null
-  } catch {
-    return null
-  }
+  const s = readJSON<Session | null>(SESSION_KEY, null)
+  return s && typeof s.refreshToken === 'string' && typeof s.accessToken === 'string' ? s : null
 }
 
 function writeSession(s: Session | null) {
-  try {
-    if (s) localStorage.setItem(SESSION_KEY, JSON.stringify(s))
-    else localStorage.removeItem(SESSION_KEY)
-  } catch {
-    /* storage unavailable: signed in for this page only */
-  }
+  // Storage unavailable: signed in for this page only.
+  if (s) writeJSON(SESSION_KEY, s)
+  else removeKey(SESSION_KEY)
   changed()
 }
 

@@ -1,5 +1,6 @@
 import { formatLong } from '@questender/engine/calendar'
-import { APP_VERSION, CHANGELOG, type Release } from '../changelog'
+import { APP_VERSION } from '../appVersion'
+import { CHANGELOG, type Release } from '../changelog'
 import { Modal } from './Modal'
 
 /** What's new (from the token menu): this version, its release notes, and earlier ones folded away. */

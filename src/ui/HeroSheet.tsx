@@ -10,9 +10,9 @@ import { ItemTip } from './ItemTip'
 import type { GameState, GearSlot } from '@questender/engine/types'
 import { ShipSheet } from './ShipSheet'
 import { Portrait } from './Portrait'
+import { formatSigned as sign } from './format'
 
 const SLOTS: GearSlot[] = ['head', 'body', 'hands', 'feet', 'trinket']
-const sign = (n: number) => (n >= 0 ? `+${n}` : `−${-n}`)
 
 export function HeroSheet({ state, dispatch }: { state: GameState; dispatch: (a: Action) => void }) {
   const hero = state.hero!

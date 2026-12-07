@@ -1,6 +1,7 @@
 import './thaw.css'
 import type { ReactNode } from 'react'
 import type { ThawScene } from '@questender/engine/types'
+import { drifts as kitDrifts, rnd, snowfall, stars as kitStars } from './kit'
 
 // Backgrounds for Letters Before the Thaw, the February campaign: a post-house
 // at dusk, the market village, a frozen river bridge, a stopped mill, the
@@ -22,34 +23,10 @@ export const THAW_SKIES: Record<ThawScene, [string, string]> = {
 }
 
 // ---------- shared pieces ----------
-const rnd = (i: number, salt = 1) => {
-  const x = Math.sin(i * 127.1 + salt * 311.7) * 43758.5453
-  return x - Math.floor(x)
-}
-
-const stars = (n: number, maxY = 90, salt = 3) => (
-  <g>
-    {[...Array(n)].map((_, i) => (
-      <circle key={i} cx={rnd(i, salt) * 400} cy={rnd(i, salt + 5) * maxY} r={0.5 + rnd(i, salt + 9) * 0.8} fill="#f4f0ff" opacity={0.3 + rnd(i, salt + 2) * 0.6} />
-    ))}
-  </g>
-)
-
-const snowfall = (n: number, salt = 7) => (
-  <g>
-    {[...Array(n)].map((_, i) => (
-      <circle key={i} cx={rnd(i, salt) * 400} cy={rnd(i, salt + 4) * 200} r={0.8 + rnd(i, salt + 8) * 1.4} fill="#ffffff" opacity={0.4 + rnd(i, salt + 1) * 0.5} />
-    ))}
-  </g>
-)
+const stars = (n: number, maxY = 90, salt = 3) => kitStars(n, maxY, salt, '#f4f0ff')
 
 /** Rolling snowy ground from height y. */
-const drifts = (y: number, color = '#eef2fa', shade = '#bcc8de') => (
-  <>
-    <path d={`M0 ${y} Q70 ${y - 10} 140 ${y} T280 ${y - 2} T400 ${y} V200 H0 Z`} fill={shade} />
-    <path d={`M0 ${y + 8} Q90 ${y - 2} 180 ${y + 8} T330 ${y + 6} T400 ${y + 8} V200 H0 Z`} fill={color} />
-  </>
-)
+const drifts = (y: number, color = '#eef2fa', shade = '#bcc8de') => kitDrifts(y, color, shade)
 
 /** A snowy pine, base centre at (x, y). */
 const pine = (x: number, y: number, s = 1, fill = '#1e3a32') => (

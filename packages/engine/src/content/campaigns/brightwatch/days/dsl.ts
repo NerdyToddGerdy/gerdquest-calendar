@@ -3,48 +3,15 @@
 // Pages are written without dates; `week()` stamps Mon–Fri plus a Sat/Sun
 // weekend page (span 2) onto them from the Monday's date, so a month file is
 // just a list of weeks.
-import { addDays, parseISO } from '../../../../engine/calendar'
-import type { Band, Day, Effect, HiddenIcon, Option, Scene, StatKey, Step, Trait } from '../../../../engine/types'
+import type { Band, Day, Effect, HiddenIcon, Option, Scene, Step, Trait } from '../../../../engine/types'
+import { lineBand as band, type Line, type PageSpec } from '../../../authoring'
 
-/** A page before its date is stamped on. */
-export type PageSpec = Omit<Day, 'month' | 'day' | 'span'>
-
-const stamp = (p: PageSpec, iso: string, span?: number): Day => {
-  const { month, day } = parseISO(iso)
-  return span ? { ...p, month, day, span } : { ...p, month, day }
-}
-
-/** Six pages: Monday … Friday, then the Saturday/Sunday weekend page. `monday` is '2024-MM-DD'. */
-export function week(monday: string, pages: PageSpec[]): Day[] {
-  if (pages.length !== 6) throw new Error(`week ${monday} needs 6 pages, got ${pages.length}`)
-  return pages.map((p, i) => (i < 5 ? stamp(p, addDays(monday, i)) : stamp(p, addDays(monday, 5), 2)))
-}
-
-/** Consecutive single-day pages from `first` (used for the year's last few days). */
-export function days(first: string, pages: PageSpec[]): Day[] {
-  return pages.map((p, i) => stamp(p, addDays(first, i)))
-}
-
-// ---------- effects ----------
-
-export const dmg = (amount: number): Effect => ({ type: 'damage', amount })
-export const heal = (amount: number): Effect => ({ type: 'heal', amount })
-export const gl = (amount: number): Effect => ({ type: 'glint', amount })
-export const vir = (amount: number): Effect => ({ type: 'virtue', amount })
-export const itm = (id: string, qty = 1): Effect => ({ type: 'item', id, qty })
-export const buff = (stat: StatKey, amount: number): Effect => ({ type: 'pageBonus', stat, amount })
-export const travel = (rations: number): Effect => ({ type: 'travel', rations })
-export const poison: Effect = { type: 'condition', poisoned: true }
-export const curse: Effect = { type: 'condition', cursed: true }
-export const LEVEL: Effect = { type: 'levelUp' }
-export const BOON: Effect = { type: 'boon' }
-
-// ---------- options & steps ----------
+export { act, buff, curse, days, dmg, heal, poison, step, travel, week } from '../../../authoring'
+export { boon as BOON, gold as gl, item as itm, levelUp as LEVEL, virtue as vir } from '../../../authoring'
+export type { PageSpec } from '../../../authoring'
 
 /** An outcome: plain text, or [text, ...effects]. */
-export type Outcome = string | [string, ...Effect[]]
-const band = (o: Outcome, range: Pick<Band, 'min' | 'max'>): Band =>
-  typeof o === 'string' ? { ...range, text: o } : { ...range, text: o[0], effects: o.slice(1) as Effect[] }
+export type Outcome = Line
 
 /**
  * A d20 check. Below `dc` → `fail`; `dc`+ → `pass`; optional `great` from `greatAt`.
@@ -57,16 +24,6 @@ export function chk(label: string, trait: Trait, tags: string[], dc: number, fai
     bands.push(band(pass, { min: dc }))
   }
   return { label, check: { trait, tags }, bands }
-}
-
-/** An option without a roll. */
-export function act(label: string, result: string, ...effects: Effect[]): Option {
-  return effects.length ? { label, result, effects } : { label, result }
-}
-
-/** A step: one option = do it; several = pick one. */
-export function step(title: string | undefined, ...options: Option[]): Step {
-  return title ? { title, options } : { options }
 }
 
 // ---------- combat ----------

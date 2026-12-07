@@ -4,7 +4,7 @@
 import type { Day, Effect } from '../../../../engine/types'
 import { withOpenings } from '../../../openings'
 import { OPENINGS } from './openings'
-import { boss, buff, check, check3, dmg, fight, gold, haven, heal, item, page, pick, plain, task, travel, virtue, type Draft } from '../../emberroad/days/build'
+import { boss, buff, check, check3, dateMonth, dmg, type Draft, fight, gold, haven, heal, item, page, pick, plain, task, travel, virtue } from '../../../authoring'
 
 const SHOP_GREEN = [
   { id: 'ss_cocoa', price: 5 },
@@ -180,14 +180,4 @@ export const DRAFTS: Draft[] = [
     { note: 'The last door. Merry Christmas.' }),
 ]
 
-/** Give each draft its December date: one page per day, December 1–25. */
-export function dateAdvent(drafts: Draft[]): Day[] {
-  if (drafts.length !== 25) throw new Error(`Saving Santa needs 25 doors, got ${drafts.length}`)
-  return drafts.map((d, i) => {
-    const { wk: _wk, ...rest } = d
-    void _wk
-    return { ...rest, id: `ss-${i + 1}`, month: 12, day: i + 1 }
-  })
-}
-
-export const DAYS: Day[] = withOpenings(dateAdvent(DRAFTS), OPENINGS)
+export const DAYS: Day[] = withOpenings(dateMonth(DRAFTS, { prefix: 'ss', name: 'Saving Santa', month: 12, days: 25 }), OPENINGS)

@@ -1,6 +1,8 @@
 // Market stock for the Ember Road year, tiered as the road (and prices) climb.
 
-type Stock = { id: string; price: number }[]
+import type { Stock } from '../../../authoring'
+
+export { with_ } from '../../../authoring'
 
 /** Late winter: basics. */
 export const SHOP_WINTER: Stock = [
@@ -60,4 +62,3 @@ export const SHOP_LONGNIGHT: Stock = [
   { id: 'er_rune', price: 16 },
 ]
 
-export const with_ = (stock: Stock, ...extra: Stock): Stock => [...stock, ...extra]

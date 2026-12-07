@@ -2,6 +2,7 @@
 // localStorage under one key. Entries may sit on any date, including future
 // ones; they never touch campaign content.
 import type { ISODate } from '@questender/engine/calendar'
+import { readJSON, writeJSON } from './storage'
 
 const KEY = 'questender.calendar'
 export const CALENDAR_EVENT = 'questender:calendar'
@@ -79,20 +80,11 @@ export function newEntryId(): string {
 }
 
 export function loadEntries(): CalendarEntry[] {
-  try {
-    const raw = localStorage.getItem(KEY)
-    return raw ? sanitizeEntries(JSON.parse(raw)) : []
-  } catch {
-    return []
-  }
+  return sanitizeEntries(readJSON<unknown>(KEY, []))
 }
 
 export function saveEntries(list: CalendarEntry[]) {
-  try {
-    localStorage.setItem(KEY, JSON.stringify(list))
-  } catch {
-    /* storage unavailable — entries last for this session only */
-  }
+  writeJSON(KEY, list) // storage unavailable: entries last for this session only
   try {
     window.dispatchEvent(new Event(CALENDAR_EVENT))
   } catch {

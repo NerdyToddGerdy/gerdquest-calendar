@@ -1,23 +1,16 @@
 // Dice sounds synthesised with the Web Audio API, so the game ships no audio files.
 import type { DiceSound } from './diceEvents'
+import { readString, writeString } from '../storage'
 
 const PREF_KEY = 'questender.sound'
 let ctx: AudioContext | null = null
 
 export function soundEnabled(): boolean {
-  try {
-    return localStorage.getItem(PREF_KEY) !== 'off'
-  } catch {
-    return true
-  }
+  return readString(PREF_KEY) !== 'off'
 }
 
 export function setSoundEnabled(on: boolean) {
-  try {
-    localStorage.setItem(PREF_KEY, on ? 'on' : 'off')
-  } catch {
-    /* ignore */
-  }
+  writeString(PREF_KEY, on ? 'on' : 'off')
 }
 
 function audio(): AudioContext | null {

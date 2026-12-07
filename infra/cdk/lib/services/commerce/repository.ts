@@ -1,4 +1,5 @@
-import { DeleteCommand, GetCommand, PutCommand, QueryCommand, type DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb';
+import { DeleteCommand, GetCommand, PutCommand, type DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb';
+import { queryAll } from '../../shared/dynamo.js';
 
 // Commerce table (#3, ADR 0005). One table, owned by this service alone:
 //
@@ -39,26 +40,7 @@ const user = (sub: string) => `USER#${sub}`;
 
 export function commerceRepository(db: DynamoDBDocumentClient, table: string): CommerceRepository {
   /** Every item under `pk` whose sk starts with `prefix` (all of them when it's empty). */
-  const query = async (pk: string, prefix: string, select?: 'COUNT') => {
-    let items: Record<string, unknown>[] = [];
-    let count = 0;
-    let start: Record<string, unknown> | undefined;
-    do {
-      const out = await db.send(
-        new QueryCommand({
-          TableName: table,
-          KeyConditionExpression: prefix ? 'pk = :pk AND begins_with(sk, :p)' : 'pk = :pk',
-          ExpressionAttributeValues: prefix ? { ':pk': pk, ':p': prefix } : { ':pk': pk },
-          ExclusiveStartKey: start,
-          ...(select ? { Select: select } : {}),
-        }),
-      );
-      items = items.concat((out.Items ?? []) as Record<string, unknown>[]);
-      count += out.Count ?? 0;
-      start = out.LastEvaluatedKey;
-    } while (start);
-    return { items, count };
-  };
+  const query = (pk: string, prefix: string, select?: 'COUNT') => queryAll(db, table, pk, { prefix, select });
   const exists = async (pk: string, sk: string) => !!(await db.send(new GetCommand({ TableName: table, Key: { pk, sk }, ProjectionExpression: 'pk' }))).Item;
   const strip = (item: Record<string, unknown>): CatalogRow => {
     const { pk: _pk, sk: _sk, ...row } = item;

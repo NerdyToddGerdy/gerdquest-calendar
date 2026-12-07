@@ -10,10 +10,9 @@
 // made-up early start can't unlock pages. Pages are then asked for by start
 // date, and the server checks today's date in the player's time zone.
 import { z } from 'zod'
+import { campaignIdSchema, isoDate } from '@gerdquest/api-types/common'
 
-const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
-
-export const campaignIdSchema = z.string().regex(/^[a-z0-9][a-z0-9-]{0,63}$/)
+export { campaignIdSchema }
 
 /** An IANA time zone name, e.g. "America/Denver" (checked again by the server against Intl). */
 export const timeZoneSchema = z.string().min(1).max(64).regex(/^[A-Za-z0-9_+\-/]+$/)

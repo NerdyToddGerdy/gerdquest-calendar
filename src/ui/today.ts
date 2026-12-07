@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { localISO, type ISODate } from '@questender/engine/calendar'
+import { readString, removeKey, writeString } from '../storage'
 
 const OVERRIDE_KEY = 'questender.devToday'
 
@@ -26,22 +27,14 @@ function readE2EToday(): ISODate | null {
 /** Dev builds only: a "pretend today is…" override for testing date locks. */
 export function readDevOverride(): ISODate | null {
   if (!import.meta.env.DEV) return readE2EToday()
-  try {
-    const v = localStorage.getItem(OVERRIDE_KEY)
-    return v && ISO.test(v) ? v : null
-  } catch {
-    return null
-  }
+  const v = readString(OVERRIDE_KEY)
+  return v && ISO.test(v) ? v : null
 }
 
 export function writeDevOverride(v: ISODate | null) {
   if (!import.meta.env.DEV) return
-  try {
-    if (v) localStorage.setItem(OVERRIDE_KEY, v)
-    else localStorage.removeItem(OVERRIDE_KEY)
-  } catch {
-    /* ignore */
-  }
+  if (v) writeString(OVERRIDE_KEY, v)
+  else removeKey(OVERRIDE_KEY)
 }
 
 function computeToday(): ISODate {

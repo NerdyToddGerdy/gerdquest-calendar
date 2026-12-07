@@ -2,7 +2,7 @@
 // January's opening arc (Jan 1–30) carries explicit dates; the rest of the
 // year is written month by month and dated by `datePages`.
 import type { Day } from '../../../../engine/types'
-import { datePages } from './build'
+import { datePages } from '../../../authoring'
 import { APR } from './apr'
 import { FEB, JAN_TAIL } from './feb'
 import { JAN } from './jan'
@@ -34,6 +34,6 @@ export const DAYS: Day[] = [
       [11, NOV],
       [12, DEC],
     ],
-    JAN.length + 1,
+    { prefix: 'er', name: 'Ember Road', year: 2022, firstId: JAN.length + 1, lastDay: '2022-12-31' },
   ),
 ]

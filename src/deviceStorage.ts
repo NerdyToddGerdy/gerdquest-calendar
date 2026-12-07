@@ -1,25 +1,18 @@
 // Browser glue for save safety: persistent-storage request and backup bookkeeping.
 // Every call is feature-detected and wrapped; none of it may block play.
 import type { ISODate } from '@questender/engine/calendar'
+import { readString, writeString } from './storage'
 
 const EXPORT_KEY = 'questender.lastExport'
 const SNOOZE_KEY = 'questender.backupSnooze'
 
 function getDate(key: string): ISODate | null {
-  try {
-    const v = localStorage.getItem(key)
-    return v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null
-  } catch {
-    return null
-  }
+  const v = readString(key)
+  return v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null
 }
 
 function setDate(key: string, d: ISODate) {
-  try {
-    localStorage.setItem(key, d)
-  } catch {
-    /* storage unavailable: the reminder just reappears next visit */
-  }
+  writeString(key, d) // storage unavailable: the reminder just reappears next visit
 }
 
 export const lastExportDate = () => getDate(EXPORT_KEY)

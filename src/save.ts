@@ -12,6 +12,7 @@ import { sanitizeProgress, type Progress } from '@questender/engine/progress'
 import { loadProgress } from './progressStore'
 import { fromStored, isStored, SAVE_FORMAT, toStored, type StoredState } from '@questender/engine/saveFormat'
 import { decodeSave, looksLikeCode } from './saveCode'
+import { readJSON, removeKey, writeJSON } from './storage'
 
 const INDEX_KEY = 'questender.slots'
 const SLOT_PREFIX = 'questender.slot.'
@@ -29,30 +30,10 @@ export function slotIdFor(campaignId: string, startDate: string): string {
   return `${campaignId}-${startDate}`
 }
 
-function read<T>(key: string): T | null {
-  try {
-    const raw = localStorage.getItem(key)
-    return raw ? (JSON.parse(raw) as T) : null
-  } catch {
-    return null
-  }
-}
-
-function write(key: string, value: unknown) {
-  try {
-    localStorage.setItem(key, JSON.stringify(value))
-  } catch {
-    /* storage unavailable (private mode etc.) — play continues unsaved */
-  }
-}
-
-function remove(key: string) {
-  try {
-    localStorage.removeItem(key)
-  } catch {
-    /* ignore */
-  }
-}
+// Storage unavailable (private mode etc.): play continues unsaved.
+const read = <T>(key: string): T | null => readJSON<T | null>(key, null)
+const write = writeJSON
+const remove = removeKey
 
 /** Shape of saves from before start dates replaced play years. */
 type LegacyFields = { playYear?: number }

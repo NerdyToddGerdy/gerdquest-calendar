@@ -5,7 +5,6 @@ import { Scene } from './Scene'
 import { anchorWeekday, availableCatalog, campaign, defaultStartDate, seasonDaysLeft, seasonPageCount, seasonStart, seasonalEvents, startDateOptions, unlockedThrough } from '@questender/engine/campaign'
 import { ability, campaignHeroes, heroDef } from '@questender/engine/content'
 import { HeroPreviewButton, HeroPreviewModal } from './HeroPreview'
-import { TRAITS } from '@questender/engine/types'
 import { rulesFor } from '@questender/engine/ruleset'
 import { slotExists, slotIdFor } from '../save'
 import { deskFull, isShelved } from '@questender/engine/shelf'
@@ -14,6 +13,7 @@ import { useCampaignPacks } from '../useCampaignPacks'
 import { Opening } from './Opening'
 import { Portrait } from './Portrait'
 import { ConfirmHero } from './ConfirmHero'
+import { HeroCard } from './HeroCard'
 
 interface Props {
   today: ISODate
@@ -248,25 +248,7 @@ export function NewCampaign({ today, slots, onShelve, onStart, onCancel }: Props
       <h2>Choose your hero</h2>
       <div className="hero-picks">
         {campaignHeroes(camp).map((h) => (
-          <div key={h.id} className="hero-pick" style={{ ['--hero' as string]: h.color }}>
-            <Portrait id={h.id} name={h.name} className="pick-portrait" />
-            <h3>{h.name}</h3>
-            <div className="muted">{h.title}</div>
-            <p>{h.blurb}</p>
-            <div className="mini-stats">
-              <span>HP {h.maxHp}</span>
-              <span>Atk +{h.atk}</span>
-              <span>Def +{h.def}</span>
-              <span>d{h.dmgDie}</span>
-            </div>
-            <div className="mini-stats">
-              {TRAITS.map((t) => (
-                <span key={t}>
-                  {t.toUpperCase()} {h.traits[t] >= 0 ? '+' : ''}
-                  {h.traits[t]}
-                </span>
-              ))}
-            </div>
+          <HeroCard key={h.id} hero={h} className="hero-pick" portraitClass="pick-portrait">
             <ul className="small">
               {h.abilities.map((id) => (
                 <li key={id}>
@@ -280,7 +262,7 @@ export function NewCampaign({ today, slots, onShelve, onStart, onCancel }: Props
               </button>
               <button onClick={() => setPreviewId(h.id)}>Preview</button>
             </div>
-          </div>
+          </HeroCard>
         ))}
       </div>
       {previewId && (

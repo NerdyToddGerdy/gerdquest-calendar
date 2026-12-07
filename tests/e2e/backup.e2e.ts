@@ -1,5 +1,5 @@
 import { readFile, writeFile } from 'node:fs/promises'
-import { exportAllCode, expect, importCode, openDesk, openPanel, startCampaign, test } from './fixtures'
+import { exportAllCode, expect, importCode, onFreshDesk, openDesk, openImportDialog, openPanel, startCampaign, test } from './fixtures'
 
 test('Export all, then Import in a fresh context restores the same tabs', async ({ page, browser, baseURL }) => {
   await openDesk(page)
@@ -13,14 +13,7 @@ test('Export all, then Import in a fresh context restores the same tabs', async 
   expect(code.startsWith('GQC2')).toBe(true)
   expect(code).not.toMatch(/\s/)
 
-  const fresh = await browser.newContext({ baseURL })
-  try {
-    await fresh.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.fulfill({ status: 200, contentType: 'text/css', body: '' }))
-    const other = await fresh.newPage()
-    const problems: string[] = []
-    other.on('console', (m) => m.type() === 'error' && problems.push(m.text()))
-    other.on('pageerror', (e) => problems.push(e.message))
-    await openDesk(other)
+  await onFreshDesk(browser, baseURL, async (other, problems) => {
     await expect(other.getByRole('tab').filter({ hasText: /Brightwatch|Halcyon/ })).toHaveCount(0)
     await importCode(other, code)
     await expect(other.getByRole('tab').filter({ hasText: /Brightwatch|Halcyon/ })).toHaveCount(2)
@@ -28,9 +21,7 @@ test('Export all, then Import in a fresh context restores the same tabs', async 
     await other.reload()
     await expect(other.getByRole('tab').filter({ hasText: /Brightwatch|Halcyon/ })).toHaveCount(2)
     expect(problems).toEqual([])
-  } finally {
-    await fresh.close()
-  }
+  })
 })
 
 test('Export code dialog: copy and save work, Esc closes and returns focus', async ({ page, context }, testInfo) => {
@@ -69,22 +60,15 @@ test('Import dialog: a code file, an old .json file, and a mistyped code', async
   const txt = testInfo.outputPath('code.txt')
   await writeFile(txt, code + '\n')
 
-  const fresh = await browser.newContext({ baseURL })
-  try {
-    await fresh.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.fulfill({ status: 200, contentType: 'text/css', body: '' }))
-    const other = await fresh.newPage()
-    await openDesk(other)
-    await other.getByRole('button', { name: /^or import a save/ }).click()
-    const dialog = other.getByRole('dialog', { name: 'Import a save' })
+  await onFreshDesk(browser, baseURL, async (other) => {
+    const dialog = await openImportDialog(other)
     await dialog.getByRole('textbox', { name: 'Paste a save code' }).fill(code.slice(0, code.length - 40))
     await dialog.getByRole('button', { name: 'Open this code' }).click()
     await expect(dialog.getByRole('alert')).toContainText('incomplete or mistyped')
     await dialog.getByLabel('Save file').setInputFiles(txt)
     await expect(other.getByRole('tab', { name: /Ember Road/ })).toBeVisible()
     await expect(dialog).toHaveCount(0)
-  } finally {
-    await fresh.close()
-  }
+  })
 })
 
 test('Import dialog still opens an old .json export file', async ({ page, browser, baseURL }, testInfo) => {
@@ -101,17 +85,10 @@ test('Import dialog still opens an old .json export file', async ({ page, browse
   const file = testInfo.outputPath('gerdquest-all.json')
   await writeFile(file, json)
 
-  const fresh = await browser.newContext({ baseURL })
-  try {
-    await fresh.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.fulfill({ status: 200, contentType: 'text/css', body: '' }))
-    const other = await fresh.newPage()
-    await openDesk(other)
-    await other.getByRole('button', { name: /^or import a save/ }).click()
-    await other.getByRole('dialog', { name: 'Import a save' }).getByLabel('Save file').setInputFiles(file)
+  await onFreshDesk(browser, baseURL, async (other) => {
+    await (await openImportDialog(other)).getByLabel('Save file').setInputFiles(file)
     await expect(other.getByRole('tab', { name: /Ember Road/ })).toBeVisible()
-  } finally {
-    await fresh.close()
-  }
+  })
 })
 
 test('customize: the theme choice persists; settings: the legal links work', async ({ page }) => {

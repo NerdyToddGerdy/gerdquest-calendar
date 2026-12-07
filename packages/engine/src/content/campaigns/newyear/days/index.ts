@@ -9,7 +9,7 @@
 import type { Day, Effect, Option, Step } from '../../../../engine/types'
 import { withOpenings } from '../../../openings'
 import { OPENINGS } from './openings'
-import { boss, buff, check, check3, dmg, fight, gold, haven, heal, item, page, plain, task, travel, virtue, type Draft } from '../../emberroad/days/build'
+import { boss, buff, check, check3, dateMonth, dmg, type Draft, fight, gold, haven, heal, item, page, plain, task, travel, virtue } from '../../../authoring'
 
 const SHOP_TOWN = [
   { id: 'jy_bread', price: 5 },
@@ -279,14 +279,4 @@ export const DRAFTS: Draft[] = [
     { note: 'The last page. Happy new year.' }),
 ]
 
-/** Give each draft its January date: one page per day, January 1–31. */
-export function dateJanuary(drafts: Draft[]): Day[] {
-  if (drafts.length !== 31) throw new Error(`The Stopped Year needs 31 pages, got ${drafts.length}`)
-  return drafts.map((d, i) => {
-    const { wk: _wk, ...rest } = d
-    void _wk
-    return { ...rest, id: `jy-${i + 1}`, month: 1, day: i + 1 }
-  })
-}
-
-export const DAYS: Day[] = withOpenings(dateJanuary(DRAFTS), OPENINGS)
+export const DAYS: Day[] = withOpenings(dateMonth(DRAFTS, { prefix: 'jy', name: 'The Stopped Year', month: 1, days: 31 }), OPENINGS)

@@ -16,7 +16,8 @@ import { isSignedIn } from './cloud/auth'
 import { commerceApi, type CommerceApi } from './cloud/commerceClient'
 import { cloudConfig, commerceApiUrl } from './cloud/config'
 import { Offline } from './cloud/net'
-import { SignedOut } from './cloud/savesClient'
+import { SignedOut } from './cloud/request'
+import { readJSON, removeKey, writeJSON } from './storage'
 
 const LIBRARY_KEY = 'gerdquest.library'
 
@@ -89,12 +90,8 @@ export function releaseFetcher(api: CommerceApi, cache: ReleaseCache, id: string
 }
 
 function readLibrary(): LibraryEntry[] {
-  try {
-    const raw = JSON.parse(localStorage.getItem(LIBRARY_KEY) ?? '[]') as unknown
-    return Array.isArray(raw) ? (raw as LibraryEntry[]) : []
-  } catch {
-    return []
-  }
+  const raw = readJSON<unknown>(LIBRARY_KEY, [])
+  return Array.isArray(raw) ? (raw as LibraryEntry[]) : []
 }
 
 /**
@@ -139,17 +136,13 @@ export async function refreshLibrary(): Promise<void> {
   }
   const { entrySchema } = await import('@questender/engine/packSchema')
   const valid = lib.filter((l) => entrySchema.safeParse(l.entry).success)
-  try {
-    localStorage.setItem(LIBRARY_KEY, JSON.stringify(valid))
-  } catch {
-    /* no room: the library is fetched again next time */
-  }
+  writeJSON(LIBRARY_KEY, valid) // no room: the library is fetched again next time
   registerLibrary(valid, api, cache)
 }
 
 /**
  * Tell the server a paid run starts (it checks the start date and keeps it).
- * Free campaigns need nothing. Throws a CommerceError (or Offline) when it can't.
+ * Free campaigns need nothing. Throws an ApiError (or Offline) when it can't.
  */
 export async function registerPaidRun(campaignId: string, startDate: string): Promise<void> {
   if (!isServerReleased(campaignId)) return
@@ -159,11 +152,7 @@ export async function registerPaidRun(campaignId: string, startDate: string): Pr
 
 /** Forget the library and every released page on this device (sign-out, account deletion). */
 export async function forgetPaidCampaigns(): Promise<void> {
-  try {
-    localStorage.removeItem(LIBRARY_KEY)
-  } catch {
-    /* ignore */
-  }
+  removeKey(LIBRARY_KEY)
   await cache?.clear()
 }
 

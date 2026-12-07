@@ -1,4 +1,4 @@
-import { expect, test as base, type Page } from '@playwright/test'
+import { expect, test as base, type Browser, type BrowserContext, type Locator, type Page } from '@playwright/test'
 
 /** The pinned "today" for every game test (a Wednesday). Needs the VITE_E2E build the config makes. */
 export const TODAY = '2026-03-18'
@@ -11,6 +11,10 @@ export const CAMPAIGNS = [
   { id: 'verdant', title: 'The Verdant Accord' },
 ] as const
 
+/** Nothing leaves the machine: any off-site request gets an empty answer (fonts are self-hosted). */
+const keepLocal = (context: BrowserContext) =>
+  context.route(/^https?:\/\/(?!127\.0\.0\.1)/, (route) => route.fulfill({ status: 200, contentType: 'text/css', body: '' }))
+
 /**
  * `test` with two guarantees on every spec: nothing leaves the machine (the
  * any off-site request gets an empty answer; fonts are self-hosted), and the page logs no console
@@ -20,7 +24,7 @@ export const test = base.extend<{ problems: string[] }>({
   problems: [
     async ({ context, page }, use) => {
       const problems: string[] = []
-      await context.route(/^https?:\/\/(?!127\.0\.0\.1)/, (route) => route.fulfill({ status: 200, contentType: 'text/css', body: '' }))
+      await keepLocal(context)
       page.on('console', (m) => m.type() === 'error' && !m.location().url.includes('/definitely-not-a-page') && problems.push(`console: ${m.text()}`))
       page.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`))
       // Aborted requests are just navigations interrupting a load.
@@ -96,10 +100,35 @@ export async function exportAllCode(page: Page): Promise<string> {
   return code
 }
 
+/** Open the Import dialog from the title screen. */
+export async function openImportDialog(page: Page): Promise<Locator> {
+  await page.getByRole('button', { name: /^or import a save/ }).click()
+  return page.getByRole('dialog', { name: 'Import a save' })
+}
+
 /** Paste a code (or JSON text) into the Import dialog opened from the title screen. */
 export async function importCode(page: Page, code: string) {
-  await page.getByRole('button', { name: /^or import a save/ }).click()
-  const dialog = page.getByRole('dialog', { name: 'Import a save' })
+  const dialog = await openImportDialog(page)
   await dialog.getByRole('textbox', { name: 'Paste a save code' }).fill(code)
   await dialog.getByRole('button', { name: 'Open this code' }).click()
+}
+
+/**
+ * Another device: a new browser context with nothing saved, kept off the
+ * network like `test`, opened at the desk. `problems` collects its console and
+ * page errors for the caller to check. The context is closed afterwards.
+ */
+export async function onFreshDesk(browser: Browser, baseURL: string | undefined, play: (page: Page, problems: string[]) => Promise<void>) {
+  const fresh = await browser.newContext({ baseURL })
+  try {
+    await keepLocal(fresh)
+    const page = await fresh.newPage()
+    const problems: string[] = []
+    page.on('console', (m) => m.type() === 'error' && problems.push(m.text()))
+    page.on('pageerror', (e) => problems.push(e.message))
+    await openDesk(page)
+    await play(page, problems)
+  } finally {
+    await fresh.close()
+  }
 }

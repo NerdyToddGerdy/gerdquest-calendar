@@ -1,6 +1,7 @@
 import './starwake.css'
 import type { ReactNode } from 'react'
 import type { StarwakeScene } from '@questender/engine/types'
+import { rnd, water } from './kit'
 
 // Backgrounds for The Starwake: a sea of scattered isles under drifting stars.
 // Same style as Scene.tsx (400x200 viewBox, layered SVG); every shape here is
@@ -28,11 +29,6 @@ export const STARWAKE_SKIES: Record<StarwakeScene, [string, string]> = {
 }
 
 // ---------- shared pieces ----------
-const rnd = (i: number, salt = 1) => {
-  const x = Math.sin(i * 127.1 + salt * 311.7) * 43758.5453
-  return x - Math.floor(x)
-}
-
 /** Stars, a few of them smeared sideways: the drifting Night Chart. */
 const driftingStars = (n: number, maxY = 100, salt = 4) => (
   <g>
@@ -49,12 +45,7 @@ const driftingStars = (n: number, maxY = 100, salt = 4) => (
   </g>
 )
 
-const sea = (y: number, top: string, bottom: string) => (
-  <>
-    <rect x="0" y={y} width="400" height={200 - y} fill={bottom} />
-    <path d={`M0 ${y} ${[...Array(20)].map((_, i) => `Q${i * 20 + 10} ${y - 4} ${i * 20 + 20} ${y}`).join(' ')} V${y + 10} H0 Z`} fill={top} />
-  </>
-)
+const sea = (y: number, top: string, bottom: string) => water(y, top, bottom, 4, 10)
 
 /** A small sloop (the Second Chance), waterline centered at (x, y). */
 const sloop = (x: number, y: number, s = 1, lit = true) => (

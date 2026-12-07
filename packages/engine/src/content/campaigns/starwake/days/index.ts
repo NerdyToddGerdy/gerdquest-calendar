@@ -1,7 +1,7 @@
 // The Starwake — every page of the whole year, in order, dated against 2022
 // (Jan 1 was a Saturday, so the voyage opens on a Sat/Sun weekend page).
 import type { Day } from '../../../../engine/types'
-import { datePages } from './build'
+import { datePages } from '../../../authoring'
 import { M1 } from './m1'
 import { M2 } from './m2'
 import { M3 } from './m3'
@@ -28,4 +28,4 @@ export const DAYS: Day[] = datePages('2022-01-01', [
   [10, M10],
   [11, M11],
   [12, M12],
-])
+], { prefix: 'sw', name: 'Starwake', year: 2022, lastDay: '2022-12-31' })

@@ -1,6 +1,7 @@
 import './verdant.css'
 import type { ReactNode } from 'react'
 import type { VerdantScene } from '@questender/engine/types'
+import { rnd, stars, water } from './kit'
 
 // Backgrounds for The Verdant Accord: deep green forest roads, and the city of
 // Highmarrow built inside the ring of an ancient fallen tree. Same style as
@@ -34,19 +35,6 @@ export const VERDANT_SKIES: Record<VerdantScene, [string, string]> = {
 }
 
 // ---------- shared pieces ----------
-const rnd = (i: number, salt = 1) => {
-  const x = Math.sin(i * 127.1 + salt * 311.7) * 43758.5453
-  return x - Math.floor(x)
-}
-
-const stars = (n: number, maxY = 90, salt = 3) => (
-  <g>
-    {[...Array(n)].map((_, i) => (
-      <circle key={i} cx={rnd(i, salt) * 400} cy={rnd(i, salt + 5) * maxY} r={0.5 + rnd(i, salt + 9) * 0.8} fill="#eef4ff" opacity={0.3 + rnd(i, salt + 2) * 0.6} />
-    ))}
-  </g>
-)
-
 /** A broad-leaved tree, trunk base at (x, y). */
 const tree = (x: number, y: number, s = 1, leaf = '#2f5a34', trunk = '#3a2a1e') => (
   <g transform={`translate(${x} ${y}) scale(${s})`}>
@@ -98,13 +86,6 @@ const wagon = (x: number, y: number, s = 1) => (
     <circle cx="-18" cy="-6" r="7" fill="none" stroke="#2a1d16" strokeWidth="3" />
     <circle cx="18" cy="-6" r="7" fill="none" stroke="#2a1d16" strokeWidth="3" />
   </g>
-)
-
-const water = (y: number, top: string, bottom: string) => (
-  <>
-    <rect x="0" y={y} width="400" height={200 - y} fill={bottom} />
-    <path d={`M0 ${y} ${[...Array(20)].map((_, i) => `Q${i * 20 + 10} ${y - 3} ${i * 20 + 20} ${y}`).join(' ')} V${y + 8} H0 Z`} fill={top} />
-  </>
 )
 
 const candle = (x: number, y: number, h = 14) => (

@@ -1,46 +1,28 @@
 // Small builders that keep the year's ~290 pages readable.
-import { addDays, parseISO, toISO } from '../../../engine/calendar'
-import type { Band, Day, Effect, Option, Scene, Step, Trait } from '../../../engine/types'
+import { toISO } from '../../../engine/calendar'
+import type { Day, Effect, Option, Scene, Step, Trait } from '../../../engine/types'
+import { act, lineBand as band, step, week as weekOf, type Line, type PageSpec } from '../../authoring'
 
-export type PageSpec = Omit<Day, 'month' | 'day' | 'span'>
+export { act, boon, dmg, heal, levelUp, step, virtue } from '../../authoring'
+export { buff as bonus, curse as malfunction, gold as cr, poison as infected } from '../../authoring'
+export type { PageSpec } from '../../authoring'
 type Six = [PageSpec, PageSpec, PageSpec, PageSpec, PageSpec, PageSpec]
 
 /**
  * One calendar week of 2023: Monday–Friday pages plus a Saturday/Sunday page.
  * `month`/`day` is the Monday; every page's date is computed from it.
  */
-export function week(month: number, day: number, pages: Six): Day[] {
-  const monday = toISO(2023, month, day)
-  return pages.map((p, i) => {
-    const d = parseISO(addDays(monday, i))
-    return { ...p, month: d.month, day: d.day, ...(i === 5 ? { span: 2 } : {}) }
-  })
-}
+export const week = (month: number, day: number, pages: Six): Day[] => weekOf(toISO(2023, month, day), pages)
 
 // ---------- Effects ----------
-export const dmg = (amount: number): Effect => ({ type: 'damage', amount })
-export const heal = (amount: number): Effect => ({ type: 'heal', amount })
-export const cr = (amount: number): Effect => ({ type: 'glint', amount })
-export const virtue = (amount: number): Effect => ({ type: 'virtue', amount })
 export const give = (id: string, qty?: number): Effect => ({ type: 'item', id, ...(qty ? { qty } : {}) })
 export const parts = (n: number): Effect => ({ type: 'ship', parts: n })
 export const repair = (n: number): Effect => ({ type: 'ship', repair: n })
 export const travel = (rations = 1): Effect => ({ type: 'travel', rations })
-export const levelUp: Effect = { type: 'levelUp' }
-export const boon: Effect = { type: 'boon' }
-export const infected: Effect = { type: 'condition', poisoned: true }
-export const malfunction: Effect = { type: 'condition', cursed: true }
 export const cured: Effect = { type: 'condition', poisoned: false, cursed: false }
-export const bonus = (stat: 'str' | 'dex' | 'con' | 'int' | 'wis' | 'cha' | 'atk' | 'def' | 'dmg' | 'roll', amount: number): Effect => ({
-  type: 'pageBonus',
-  stat,
-  amount,
-})
 
 // ---------- Options & steps ----------
-type Outcome = string | [string, ...Effect[]]
-const band = (o: Outcome, range: Pick<Band, 'min' | 'max'>): Band =>
-  typeof o === 'string' ? { ...range, text: o } : { ...range, text: o[0], effects: o.slice(1) as Effect[] }
+type Outcome = Line
 
 /** A two-band check: below `dc` fails, `dc` or more succeeds. */
 export function chk(label: string, trait: Trait, tags: string[], fail: Outcome, pass: Outcome, dc = 11): Option {
@@ -55,13 +37,6 @@ export function chk3(label: string, trait: Trait, tags: string[], fail: Outcome,
     bands: [band(fail, { max: dc - 1 }), band(mid, { min: dc, max: dc + 4 }), band(great, { min: dc + 5 })],
   }
 }
-
-/** An option with no roll. */
-export function act(label: string, result: string, ...effects: Effect[]): Option {
-  return { label, result, ...(effects.length ? { effects } : {}) }
-}
-
-export const step = (title: string | undefined, ...options: Option[]): Step => ({ ...(title ? { title } : {}), options })
 
 // ---------- Pages ----------
 export function page(id: string, title: string, scene: Scene, text: string, steps: Step[], extra: Partial<PageSpec> = {}): PageSpec {

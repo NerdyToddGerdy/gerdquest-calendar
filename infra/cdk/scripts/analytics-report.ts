@@ -7,18 +7,14 @@
 //   npm run analytics -- --days 30 --stage prod
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
 import { DynamoDBDocumentClient, QueryCommand } from '@aws-sdk/lib-dynamodb';
+import { awsTarget, cli, die } from './cli.js';
 import { campaignRows, formatCampaignRows } from './campaign-report.js';
 import { formatHeroRows, heroRows, type Roster } from './hero-report.js';
 
-const arg = (name: string, fallback: string) => {
-  const i = process.argv.indexOf(`--${name}`);
-  return i >= 0 && process.argv[i + 1] ? process.argv[i + 1] : fallback;
-};
-const days = Math.min(400, Math.max(1, Number(arg('days', '14')) || 14));
-const stage = arg('stage', 'dev');
-if (stage !== 'dev' && stage !== 'prod') throw new Error('--stage must be dev or prod');
-const profile = arg('profile', process.env.AWS_PROFILE ?? 'gerdquest-dev');
-const region = process.env.AWS_REGION ?? 'us-east-1';
+const { opt } = cli();
+const days = Math.min(400, Math.max(1, Number(opt('days', '14')) || 14));
+const target = awsTarget(opt) ?? die('--stage must be dev or prod', 2);
+const { stage, region, profile } = target;
 
 const doc = DynamoDBDocumentClient.from(new DynamoDBClient({ region, profile }));
 const table = `gerdquest-${stage}-analytics`;
