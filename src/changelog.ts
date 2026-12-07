@@ -14,6 +14,12 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.36.1',
+    date: '2026-12-07',
+    title: 'Steadier updates',
+    changes: ['Behind the scenes: the checks that run before each update no longer depend on a slow download, so updates reach you more reliably.'],
+  },
+  {
     version: '0.36.0',
     date: '2026-12-07',
     title: 'Counting finished campaigns',
