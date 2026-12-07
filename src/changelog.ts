@@ -14,6 +14,16 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.36.0',
+    date: '2026-12-07',
+    title: 'Counting finished campaigns',
+    changes: [
+      'The anonymous counts now include a campaign finished: which campaign, when a run reaches the end of its last page. Nothing else is sent, and Do Not Track or Global Privacy Control still turns every count off.',
+      'A campaign start is now counted only when the run actually goes on your desk.',
+      'Fixed: finished pages were never being counted. They are now, still with only the campaign and the week of the page.',
+    ],
+  },
+  {
     version: '0.35.0',
     date: '2026-12-06',
     title: 'Getting ready for new campaigns',

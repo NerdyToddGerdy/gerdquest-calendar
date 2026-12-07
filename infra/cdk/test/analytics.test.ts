@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { makeHandler, type CounterStore } from '../lib/services/analytics/handlers/events.js';
+import { campaignRows, formatCampaignRows } from '../scripts/campaign-report.js';
 import { formatHeroRows, heroRows } from '../scripts/hero-report.js';
 import { byType, synth } from './helpers.js';
 
@@ -62,6 +63,7 @@ describe('events handler', () => {
   it.each([
     [{ event: 'visit' }, 'visit#-'],
     [{ event: 'campaign_started', campaign: 'verdant' }, 'campaign_started#verdant'],
+    [{ event: 'campaign_finished', campaign: 'verdant' }, 'campaign_finished#verdant'],
     [{ event: 'page_completed', campaign: 'verdant', week: 3 }, 'page_completed#verdant#w03'],
     [{ event: 'days_played', days: 7 }, 'days_played#007'],
     [{ event: 'signed_in' }, 'signed_in#-'],
@@ -82,6 +84,7 @@ describe('events handler', () => {
     ['hero choice with an unknown how', { event: 'hero_chosen', campaign: 'verdant', hero: 'va_brannoc', how: 'preview' }],
     ['hero choice with a player name', { event: 'hero_chosen', campaign: 'verdant', hero: 'va_brannoc', how: 'start', name: 'Bo' }],
     ['unlisted milestone', { event: 'days_played', days: 8 }],
+    ['finish with extra detail', { event: 'campaign_finished', campaign: 'verdant', hero: 'wren' }],
     ['week out of range', { event: 'page_completed', campaign: 'verdant', week: 500 }],
     ['not JSON', 'nope'],
     ['empty', ''],
@@ -125,5 +128,29 @@ describe('hero report', () => {
   });
   it('still shows a counted hero missing from the roster', () => {
     expect(heroRows(total, []).map((r) => r.hero)).toEqual(['a', 'b']);
+  });
+});
+
+describe('campaign report', () => {
+  const total = new Map([
+    ['campaign_started#verdant', 4],
+    ['campaign_finished#verdant', 1],
+    ['campaign_started#brightwatch', 6],
+    ['campaign_finished#old-one', 2],
+    ['page_completed#verdant#w01', 9],
+    ['visit#-', 30],
+  ]);
+  it('pairs starts with finishes per campaign, most started first', () => {
+    expect(campaignRows(total)).toEqual([
+      { campaign: 'brightwatch', started: 6, finished: 0 },
+      { campaign: 'verdant', started: 4, finished: 1 },
+      { campaign: 'old-one', started: 0, finished: 2 },
+    ]);
+  });
+  it('shows a finish rate, and none when nothing started', () => {
+    const lines = formatCampaignRows(campaignRows(total));
+    expect(lines[2]).toMatch(/verdant\s+4\s+1\s+25%$/);
+    expect(lines[3]).toMatch(/old-one\s+0\s+2\s+—$/);
+    expect(formatCampaignRows([])).toEqual(['  (no campaigns started or finished yet)']);
   });
 });

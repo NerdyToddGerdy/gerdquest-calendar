@@ -9,6 +9,19 @@ import type { AnalyticsEvent } from '@gerdquest/api-types/analytics'
 
 export type { AnalyticsEvent }
 
+/**
+ * The anonymous counts a change to one run earns: a page_completed for each
+ * page it moved past (campaign id and the page's week only), and a
+ * campaign_finished when it just reached the end of its last page.
+ */
+export function progressEvents(before: { campaignId: string; dayIndex: number; finished: boolean }, after: typeof before): AnalyticsEvent[] {
+  if (before.campaignId !== after.campaignId) return []
+  const out: AnalyticsEvent[] = []
+  for (let i = before.dayIndex; i < after.dayIndex; i++) out.push({ event: 'page_completed', campaign: after.campaignId, week: Math.min(60, Math.floor(i / 7) + 1) })
+  if (after.finished && !before.finished) out.push({ event: 'campaign_finished', campaign: after.campaignId })
+  return out
+}
+
 const VISIT_KEY = 'gerdquest.analytics.visit'
 
 export interface TrackerEnv {
