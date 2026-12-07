@@ -10,19 +10,14 @@ import { emptyProgress, syncProgress } from '@questender/engine/progress'
 import { DESK_STYLES } from '@questender/engine/rewards'
 import { deskFull } from '@questender/engine/shelf'
 import { canAdvance, initialState, reduce } from '@questender/engine/state'
-import type { Day, Effect, GameState } from '@questender/engine/types'
+import type { Day, GameState } from '@questender/engine/types'
 import { enemy, item } from '@questender/engine/content'
 import { campaignTheme } from '../src/ui/campaignThemes'
+import { effectsOf } from './helpers/content'
 
 const TODAY = '2026-12-02'
 const tu = campaign('tutorial')
 const entry = BUNDLED_CATALOG.find((e) => e.id === 'tutorial')!
-
-const effectsOf = (d: Day): Effect[] => [
-  ...d.steps.flatMap((st) => st.options.flatMap((o) => [...(o.effects ?? []), ...(o.bands ?? []).flatMap((b) => b.effects ?? [])])),
-  ...(d.combat?.win ?? []),
-  ...(d.combat?.lose ?? []),
-]
 
 /**
  * Every kind of page or step the engine supports, and how to tell the tutorial

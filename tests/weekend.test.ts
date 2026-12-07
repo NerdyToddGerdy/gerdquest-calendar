@@ -2,20 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { deskSpanEnd, deskSpanStart, nextDeskDate, prevDeskDate, turnThrough } from '@questender/engine/desk'
 import { canAdvance, initialState, reduce } from '@questender/engine/state'
-import type { GameState } from '@questender/engine/types'
-
-function finishPage(s: GameState): GameState {
-  for (let guard = 0; guard < 50 && !canAdvance(s); guard++) {
-    if (s.pending) {
-      s = s.pending.type === 'pickpocket' ? reduce(s, { type: 'PICKPOCKET', take: false }) : reduce(s, { type: 'CONFIRM' })
-      continue
-    }
-    const next = s.progress.steps.findIndex((x) => x === null)
-    if (next >= 0) s = reduce(s, { type: 'CHOOSE', step: next, option: 0 })
-    else s = reduce(s, { type: 'ROLL_ROUND' })
-  }
-  return s
-}
+import { finishPage } from './helpers/play'
 
 // The Ember Road opens on a weekend page (Sat + Sun); start it on Sat Jan 3, 2026.
 const game = (campaignId = 'emberroad', startDate = '2026-01-03') => reduce(initialState(), { type: 'NEW_GAME', seed: 1, campaignId, startDate })

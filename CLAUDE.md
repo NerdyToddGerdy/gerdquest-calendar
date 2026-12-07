@@ -12,3 +12,10 @@ Read `docs/PRINCIPLES.md` before designing features. In particular:
 
 Workflow and architecture: `docs/adr/` (trunk-based PRs with CI, the engine
 package, lazy campaign packs). Balance tooling: `docs/balance/REPORT.md`.
+
+**Tests are written per campaign style, never per story.** The suites in
+`tests/campaigns/` (every campaign, year-long, seasonal, gated choices,
+chapters) pick their campaigns from catalog and page data, so a new campaign
+is checked with no new test code. Add a rule to a style suite (or a new style
+suite) instead of a `<campaign>.test.ts`. Shared helpers live in
+`tests/helpers/`.

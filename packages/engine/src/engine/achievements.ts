@@ -10,7 +10,7 @@ import { cosmetics } from './tokens'
 import { keepsakesEarned, rewardTheme } from './rewards'
 import { playedDates } from './state'
 import type { GameState } from './types'
-import type { ISODate } from './calendar'
+import { addDays, type ISODate } from './calendar'
 
 export interface AchievementContext {
   states: GameState[]
@@ -63,36 +63,32 @@ export function seenBothRoads(marks: string[]): boolean {
 /** Virtue a Saving Santa run needs at the end to make the Nice List. */
 export const NICE_LIST_VIRTUE = 6
 
-/** Every date from December 1 to 25 of the year this run began in. */
-function adventDates(s: GameState): ISODate[] {
-  const year = Number(s.startDate.slice(0, 4))
-  return Array.from({ length: 25 }, (_, i) => `${year}-12-${String(i + 1).padStart(2, '0')}`)
+/**
+ * Every real date a seasonal run has a page on: the 1st of its month on, one
+ * page a day, as many as this run's year has (a leap-day page counts only in a
+ * leap year). Empty for campaigns without a season.
+ */
+function seasonPageDates(s: GameState): ISODate[] {
+  const c = campaign(s.campaignId)
+  if (!c.season) return []
+  return Array.from({ length: pageTotal(c, s.startDate) }, (_, i) => addDays(s.startDate, i))
 }
 
-/** A finished Saving Santa run whose every door was opened on its own day (no catching up). */
-export function everyDoorOnItsDay(s: GameState, days: ISODate[]): boolean {
-  if (s.campaignId !== 'santa' || !s.finished) return false
+/** A finished seasonal run whose every page was played on its own day (no catching up). */
+export function everyPageOnItsDay(s: GameState, days: ISODate[]): boolean {
+  if (!s.finished) return false
+  const dates = seasonPageDates(s)
   const played = new Set(days)
-  return adventDates(s).every((d) => played.has(d))
+  return dates.length > 0 && dates.every((d) => played.has(d))
 }
 
-/** Saving Santa runs begun in at least two different Decembers. */
-export function adventYears(states: GameState[]): number {
-  return new Set(states.filter((s) => s.campaignId === 'santa').map((s) => s.startDate.slice(0, 4))).size
+/** How many different years a seasonal campaign has been begun in. */
+export function seasonYears(states: GameState[], campaignId: string): number {
+  return new Set(states.filter((s) => s.campaignId === campaignId).map((s) => s.startDate.slice(0, 4))).size
 }
 
-/** Every date from January 1 to 31 of the year this run began in. */
-function januaryDates(s: GameState): ISODate[] {
-  const year = s.startDate.slice(0, 4)
-  return Array.from({ length: 31 }, (_, i) => `${year}-01-${String(i + 1).padStart(2, '0')}`)
-}
-
-/** A finished Stopped Year run whose every page was played on its own day (no catching up). */
-export function everyJanuaryPageOnItsDay(s: GameState, days: ISODate[]): boolean {
-  if (s.campaignId !== 'newyear' || !s.finished) return false
-  const played = new Set(days)
-  return januaryDates(s).every((d) => played.has(d))
-}
+/** "Every page on its day" for one seasonal campaign. */
+const onItsDay = (campaignId: string) => (c: AchievementContext) => anyRun(c, (s) => s.campaignId === campaignId && everyPageOnItsDay(s, c.progress.days))
 
 /** The flags a Stopped Year run sets when each resolution was kept at all three of its tests (see campaigns/newyear). */
 export const RESOLUTION_KEPT_FLAGS = ['jy_brave_kept', 'jy_kind_kept', 'jy_wise_kept']
@@ -100,25 +96,6 @@ export const RESOLUTION_KEPT_FLAGS = ['jy_brave_kept', 'jy_kind_kept', 'jy_wise_
 /** A Stopped Year run that kept all three resolutions every time. */
 export function keptEveryResolution(s: GameState): boolean {
   return s.campaignId === 'newyear' && RESOLUTION_KEPT_FLAGS.every((f) => (s.flags ?? []).includes(f))
-}
-
-/** Stopped Year runs begun in at least two different Januarys. */
-export function januaryYears(states: GameState[]): number {
-  return new Set(states.filter((s) => s.campaignId === 'newyear').map((s) => s.startDate.slice(0, 4))).size
-}
-
-/** Every date a Letters Before the Thaw run has a page on: February 1 to 28, or to 29 in a leap year. */
-function thawDates(s: GameState): ISODate[] {
-  const year = s.startDate.slice(0, 4)
-  const n = pageTotal(campaign(s.campaignId), s.startDate)
-  return Array.from({ length: n }, (_, i) => `${year}-02-${String(i + 1).padStart(2, '0')}`)
-}
-
-/** A finished Letters Before the Thaw run whose every page (28, or 29 in a leap year) was played on its own day. */
-export function everyThawPageOnItsDay(s: GameState, days: ISODate[]): boolean {
-  if (s.campaignId !== 'thaw' || !s.finished) return false
-  const played = new Set(days)
-  return thawDates(s).every((d) => played.has(d))
 }
 
 /** The flags a Letters Before the Thaw run sets when all three of a week's letters were delivered (see campaigns/thaw). */
@@ -132,11 +109,6 @@ export function deliveredEveryLetter(s: GameState): boolean {
 /** A finished Letters Before the Thaw run that played the secret February 29 page (page 29). */
 export function playedLeapDay(s: GameState): boolean {
   return s.campaignId === 'thaw' && s.finished && s.journal.some((j) => j.page === 28)
-}
-
-/** Letters Before the Thaw runs begun in at least two different Februarys. */
-export function februaryYears(states: GameState[]): number {
-  return new Set(states.filter((s) => s.campaignId === 'thaw').map((s) => s.startDate.slice(0, 4))).size
 }
 
 export const WANDERER_CAMPAIGNS = 3
@@ -208,7 +180,7 @@ const SHARED: AchievementDef[] = [
     name: 'Every door on its day',
     hint: 'In Saving Santa, open each of the 25 doors on its own day.',
     text: 'Twenty-five mornings in a row, one door each. Not one opened early, not one left for later.',
-    check: (c) => anyRun(c, (s) => everyDoorOnItsDay(s, c.progress.days)),
+    check: onItsDay('santa'),
   },
   {
     id: 'nice-list',
@@ -224,7 +196,7 @@ const SHARED: AchievementDef[] = [
     name: 'Back next December',
     hint: 'Play Saving Santa in two different Decembers.',
     text: 'The doors opened again this year, and so did you.',
-    check: (c) => adventYears(c.states) >= 2,
+    check: (c) => seasonYears(c.states, 'santa') >= 2,
   },
   {
     id: 'jy-every-page',
@@ -232,7 +204,7 @@ const SHARED: AchievementDef[] = [
     name: 'Every page on its day',
     hint: 'In The Stopped Year, play each of the 31 pages on its own day.',
     text: 'Thirty-one mornings, one page each, and the year carried in one day at a time.',
-    check: (c) => anyRun(c, (s) => everyJanuaryPageOnItsDay(s, c.progress.days)),
+    check: onItsDay('newyear'),
   },
   {
     id: 'jy-resolutions',
@@ -248,7 +220,7 @@ const SHARED: AchievementDef[] = [
     name: 'Back next January',
     hint: 'Play The Stopped Year in two different Januarys.',
     text: 'Old Tolly struck thirteen again, and again you carried the new year in.',
-    check: (c) => januaryYears(c.states) >= 2,
+    check: (c) => seasonYears(c.states, 'newyear') >= 2,
   },
   {
     id: 'lt-every-page',
@@ -256,7 +228,7 @@ const SHARED: AchievementDef[] = [
     name: 'Every page on its day',
     hint: 'In Letters Before the Thaw, play every page on its own day, however many the year has.',
     text: 'A page a day, all of February, and not one letter left to the last night.',
-    check: (c) => anyRun(c, (s) => everyThawPageOnItsDay(s, c.progress.days)),
+    check: onItsDay('thaw'),
   },
   {
     id: 'lt-letters',
@@ -280,7 +252,7 @@ const SHARED: AchievementDef[] = [
     name: 'Back next February',
     hint: 'Play Letters Before the Thaw in two different Februarys.',
     text: 'Sallow Pass froze again, and again you carried the post across it.',
-    check: (c) => februaryYears(c.states) >= 2,
+    check: (c) => seasonYears(c.states, 'thaw') >= 2,
   },
 ]
 
