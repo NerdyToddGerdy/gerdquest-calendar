@@ -9,6 +9,16 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.36.1] — 2026-12-07
+
+### Changed
+- **CI: `speed` and `e2e` run in the Playwright container image** (`mcr.microsoft.com/playwright:v<version>-noble`).
+  It already has Chromium and its system libraries, so the jobs no longer run `playwright install-deps` (apt-get).
+  On 0.36.0's Pages deploy a slow Ubuntu mirror (61 kB/s) held that step for 9½ minutes, `speed` hit its
+  10-minute timeout, and the deploy was skipped. A small `playwright version` job reads `@playwright/test` from
+  `package-lock.json` so the image always matches the installed version, including after Dependabot bumps.
+  The browser cache steps are gone too.
+
 ## [0.36.0] — 2026-12-07
 
 ### Added

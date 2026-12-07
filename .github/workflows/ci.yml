@@ -126,12 +126,33 @@ jobs:
       - run: npm run synth
       - run: npm run synth:prod
 
+  # The @playwright/test version in the lockfile, which picks the matching
+  # Playwright container image for the browser jobs below.
+  playwright:
+    name: playwright version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.pw.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: package-lock.json
+          sparse-checkout-cone-mode: false
+      - id: pw
+        run: echo "version=$(jq -r '.packages["node_modules/@playwright/test"].version' package-lock.json)" >> "$GITHUB_OUTPUT"
+
   # Mobile page speed: Lighthouse (mobile preset, simulated throttling) on the
   # production build, median of three runs per page against the minimums in
-  # load-budget.json. Uses the Playwright Chromium, cached like e2e.
+  # load-budget.json. Uses the Chromium in the Playwright image.
   speed:
     name: speed
     runs-on: ubuntu-latest
+    needs: playwright
+    # Playwright's own image already holds Chromium and its system libraries,
+    # so no apt-get (a slow Ubuntu mirror once held this job for 10 minutes).
+    container:
+      image: mcr.microsoft.com/playwright:v${{ needs.playwright.outputs.version }}-noble
+      options: --ipc=host
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
@@ -140,17 +161,6 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - id: pw
-        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@v6
-        id: browsers
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}
-      - if: steps.browsers.outputs.cache-hit != 'true'
-        run: npx playwright install --with-deps chromium
-      - if: steps.browsers.outputs.cache-hit == 'true'
-        run: npx playwright install-deps chromium
       - run: npm run build
       - run: npm run speed
 
@@ -160,6 +170,12 @@ jobs:
   e2e:
     name: e2e
     runs-on: ubuntu-latest
+    needs: playwright
+    # Playwright's own image already holds Chromium and its system libraries,
+    # so no apt-get (a slow Ubuntu mirror once held this job for 10 minutes).
+    container:
+      image: mcr.microsoft.com/playwright:v${{ needs.playwright.outputs.version }}-noble
+      options: --ipc=host
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
@@ -168,17 +184,6 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - id: pw
-        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@v6
-        id: browsers
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}
-      - if: steps.browsers.outputs.cache-hit != 'true'
-        run: npx playwright install --with-deps chromium
-      - if: steps.browsers.outputs.cache-hit == 'true'
-        run: npx playwright install-deps chromium
       - run: npm run test:e2e
       - if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
