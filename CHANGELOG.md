@@ -28,7 +28,7 @@ Versions before 0.5.0 were reconstructed after the fact from the code.
     use both, one outcome per chapter in a run, and locked-option labels never spoil.
   Assertions that only restated a story's data (boss page numbers, resolution pages, bosses' stats) are gone; the
   references, portraits and catalog-matches-pack checks they repeated were already covered by `packs`,
-  `portraits`, `foe-portraits` and `registry` tests. 1055 tests (was 1008), about 1,400 fewer lines.
+  `portraits`, `foe-portraits` and `registry` tests. 1055 tests (was 1008), about 1,100 fewer lines.
 - Shared test helpers in `tests/helpers/`: `content.ts` (`effectsOf`, `textsOf`, `campaignsWhere`, …), `play.ts`
   (`newRun`, `finishPage`, `playRun` with first/second/greedy policies; `playYear` now wraps it) and
   `storage.ts` (`stubStorage`), replacing copies in 13 files.
