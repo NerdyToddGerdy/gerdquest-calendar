@@ -9,6 +9,15 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.42.0] — 2026-12-08
+
+### Fixed
+- `/play/` now has Open Graph and Twitter card tags (title, a description of the game, and `og.png`). Before, a shared link showed the "your desk" title and description written for someone already playing.
+- The landing page's descriptions no longer say "five campaigns". They describe the game and the kinds of campaign it has instead.
+
+### Tests
+- `tests/share-card.test.ts`: the landing and `/play/` pages each have a share card that says what the game is, and never give a campaign count.
+
 ## [0.41.0] — 2026-12-08
 
 ### Changed
