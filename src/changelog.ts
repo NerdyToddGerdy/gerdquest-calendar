@@ -14,6 +14,14 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.42.0',
+    date: '2026-12-08',
+    title: 'Links that say what the game is',
+    changes: [
+      'A shared link to the game now shows a proper card in Discord, Slack and messages: what GerdQuest Calendar is, with its picture.',
+    ],
+  },
+  {
     version: '0.41.0',
     date: '2026-12-08',
     title: 'Straight to what happened',
