@@ -1,29 +1,7 @@
-import { expect, openDesk, test } from './fixtures'
-import type { Page } from '@playwright/test'
+import { expect, finishPage, openDesk, test } from './fixtures'
 
 // The tutorial (#149): a fresh desk offers it, it starts a week back so all
 // seven pages are open, and its Congratulations card leads to the picker.
-
-/** Play whatever is on the page until it is complete: hero hand-off, steps, rolls, the fight. */
-async function playPage(page: Page) {
-  const done = page.locator('.page-end.done')
-  for (let i = 0; i < 40 && !(await done.isVisible()); i++) {
-    const yes = page.getByRole('button', { name: /^Yes, play as / })
-    const accept = page.getByRole('button', { name: 'Accept result' })
-    const resolve = page.getByRole('button', { name: 'Resolve round' })
-    const fight = page.getByRole('button', { name: /^(Roll round \d+|Begin the fight)$/ })
-    const step = page.locator('.step:not(.done) .option-btn:enabled').first()
-    const next = yes.or(accept).or(resolve).or(fight).or(step).or(done)
-    await expect(next.first()).toBeVisible()
-    for (const b of [yes, accept, resolve, fight, step]) {
-      if (await b.first().isVisible()) {
-        await b.first().click()
-        break
-      }
-    }
-  }
-  await expect(done).toBeVisible()
-}
 
 test('a fresh desk offers the tutorial, with a way to skip it', async ({ page }) => {
   await openDesk(page)
@@ -69,7 +47,7 @@ test('plays all seven pages in one sitting, then Congratulations leads to the pi
       await expect(page.locator('.step.combat .enemy .foe-portrait svg').first()).toBeVisible()
       await expect(page.locator('article.day .scene .scene-actor')).toHaveCount(2)
     }
-    await playPage(page)
+    await finishPage(page)
     if (titles[n] === 'A Small Fright') {
       // When the fight ends, its result is plain to see.
       const result = page.getByLabel('Fight result')

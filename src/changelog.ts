@@ -14,6 +14,15 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.41.0',
+    date: '2026-12-08',
+    title: 'Straight to what happened',
+    changes: [
+      'After you press Accept result, the page moves to the result so you can read what happened, even on a phone.',
+      'The same happens when a fight or ship battle ends: the page moves to who won.',
+    ],
+  },
+  {
     version: '0.40.0',
     date: '2026-12-08',
     title: 'The roll is the story',
