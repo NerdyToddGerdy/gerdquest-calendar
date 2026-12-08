@@ -41,3 +41,6 @@ playwright-report
 credentials
 credentials.*
 .aws/
+
+# Python (tools/analytics-tui)
+__pycache__/

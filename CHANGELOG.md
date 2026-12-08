@@ -9,6 +9,15 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.39.0] — 2026-12-08
+
+### Added
+- `npm run analytics:tui`: a Textual (terminal) viewer for the owner's analytics report (`tools/analytics-tui/`). It shows headline totals, a daily trend, and tabs for days, campaigns, heroes and a filterable list of raw counters. Keys: `r` refreshes, `s` switches dev and prod, `d` cycles through 7, 14, 30 and 90 days. It runs through `pipx`, which installs Textual on its own. `--file` opens a saved report without AWS, and an expired AWS sign-in shows the `aws sso login` command to run.
+- `npm run analytics -- --json`: the same report as JSON, which is what the viewer reads, so the numbers are tallied in one place only (`infra/cdk/scripts/report-data.ts`).
+
+### Changed
+- The analytics report script uses the shared `queryAll`.
+
 ## [0.38.0] — 2026-12-07
 
 ### Fixed

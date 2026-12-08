@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { makeHandler, type CounterStore } from '../lib/services/analytics/handlers/events.js';
 import { campaignRows, formatCampaignRows } from '../scripts/campaign-report.js';
 import { formatHeroRows, heroRows } from '../scripts/hero-report.js';
+import { buildReport } from '../scripts/report-data.js';
 import { byType, synth } from './helpers.js';
 
 const analytics = (stage = 'dev') => synth({ stage }).find((s) => s.stack.endsWith('-analytics'))!;
@@ -152,5 +153,35 @@ describe('campaign report', () => {
     expect(lines[2]).toMatch(/verdant\s+4\s+1\s+25%$/);
     expect(lines[3]).toMatch(/old-one\s+0\s+2\s+—$/);
     expect(formatCampaignRows([])).toEqual(['  (no campaigns started or finished yet)']);
+  });
+});
+
+describe('report data', () => {
+  const perDay = new Map([
+    ['2026-12-01', new Map([['visit#web', 3], ['campaign_started#santa', 2], ['hero_chosen#santa#start#ss_holly', 2]])],
+    ['2026-12-02', new Map([['visit#web', 5], ['page_completed#santa', 4], ['campaign_finished#santa', 1], ['signed_in#email', 1]])],
+  ]);
+  const report = buildReport({ table: 't', stage: 'dev' }, perDay, [{ campaign: 'santa', heroes: ['ss_holly', 'ss_birch'] }]);
+
+  it('sums each day into the daily columns, oldest first', () => {
+    expect(report.days).toBe(2);
+    expect(report.daily).toEqual([
+      { date: '2026-12-01', active: 3, started: 2, finished: 0, pages: 0, signedIn: 0 },
+      { date: '2026-12-02', active: 5, started: 0, finished: 1, pages: 4, signedIn: 1 },
+    ]);
+  });
+
+  it('totals every counter and builds the campaign and hero rows from them', () => {
+    expect(report.totals['visit#web']).toBe(8);
+    expect(Object.keys(report.totals)).toEqual([...Object.keys(report.totals)].sort());
+    expect(report.campaigns).toEqual([{ campaign: 'santa', started: 2, finished: 1 }]);
+    expect(report.heroes.map((h) => [h.hero, h.start, h.share])).toEqual([
+      ['ss_holly', 2, 1],
+      ['ss_birch', 0, 0],
+    ]);
+  });
+
+  it('survives a JSON round trip (the Textual viewer reads it as JSON)', () => {
+    expect(JSON.parse(JSON.stringify(report))).toEqual(report);
   });
 });

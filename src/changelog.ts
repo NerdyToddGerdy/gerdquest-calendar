@@ -14,6 +14,14 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.39.0',
+    date: '2026-12-08',
+    title: 'A clearer view of who’s playing',
+    changes: [
+      'Behind the scenes: a new terminal dashboard for the game’s anonymous play counts (campaigns started and finished, pages played, heroes chosen), so it’s easier to see what players enjoy.',
+    ],
+  },
+  {
     version: '0.38.0',
     date: '2026-12-07',
     title: 'Tidier hero cards',
