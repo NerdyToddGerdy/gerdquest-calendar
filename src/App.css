@@ -170,13 +170,18 @@ a.brand:hover { text-decoration: underline; text-underline-offset: 4px; }
 .check { color: var(--accent); font-size: 0.85rem; white-space: nowrap; }
 .bands { display: flex; gap: 6px; margin-top: 4px; }
 .bands span { font-size: 0.72rem; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 0 6px; }
+/* A step's result is the high point of the page: set like the story, larger than the
+   page-complete note below it. The roll is a small label above. */
 .result {
   margin: 10px 0 0;
-  padding: 8px 12px;
-  border-left: 3px solid var(--accent);
+  padding: 12px 16px 14px;
+  border-left: 4px solid var(--accent);
   background: var(--panel-2);
   border-radius: 0 6px 6px 0;
 }
+.result-roll { display: block; font-size: 0.85rem; font-weight: 600; color: var(--accent); margin-bottom: 2px; }
+.result-roll.nat1 { color: var(--bad); }
+.result-story { font-family: var(--display); font-size: 1.35rem; line-height: 1.4; color: var(--text); }
 .day-footer { padding: 18px 0 22px; display: flex; justify-content: flex-end; border-top: 1px solid var(--line); }
 
 /* ---------- Rolls ---------- */
@@ -1417,8 +1422,11 @@ fieldset.looks legend { font-family: var(--display); font-size: 1.1rem; padding:
 .page-end h3 { margin: 0 0 6px; }
 .page-end p { margin: 0 0 10px; }
 .page-end ul { margin: 0; padding-left: 1.2em; line-height: 1.5; }
-.page-end.done { border-color: var(--good); background: color-mix(in srgb, var(--good) 8%, transparent); }
-.page-end.done h3 { color: var(--good); }
+/* Page complete is a quiet footer: the step results above carry the page. */
+.page-end.done { border: 0; border-radius: 0; padding: 0; background: none; }
+.page-end.done h3 { color: var(--good); font-family: var(--body); font-size: 0.95rem; font-weight: 600; margin-bottom: 4px; }
+.page-end.done p { color: var(--muted); font-size: 0.95rem; }
+.page-end.done p b { color: var(--text); }
 .page-end.done .primary.big { width: 100%; max-width: 360px; }
 
 /* ---------- Tutorial tips ---------- */

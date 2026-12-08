@@ -9,6 +9,12 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.40.0] — 2026-12-08
+
+### Changed
+- A step's result is now the high point of the page. The story text is set in the display serif at 1.35rem, and the roll ("You rolled 14.", or a natural 1 in red) is a small label above it. The new `StepResult` component lives in `DayView.tsx`.
+- "Page complete" is now a quiet footer: a small green line and muted text, with no box. The next-page button is unchanged. "Not done yet" keeps its box.
+
 ## [0.39.0] — 2026-12-08
 
 ### Added

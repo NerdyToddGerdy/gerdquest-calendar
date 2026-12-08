@@ -182,12 +182,12 @@ export function DayView({ state, day, dispatch, today, onNext, nextHint }: Props
                         bands={opt.bands}
                       />
                     )}
-                    {isChosen && p.results[si] && <p className="result">{p.results[si]}</p>}
+                    {isChosen && p.results[si] && <StepResult text={p.results[si]} />}
                   </div>
                 )
               })}
             </div>
-            {p.results[si] && chosen === null && <p className="result">{p.results[si]}</p>}
+            {p.results[si] && chosen === null && <StepResult text={p.results[si]} />}
           </section>
         )
       })}
@@ -302,6 +302,26 @@ function remaining(state: GameState, day: Day): string[] {
   if (day.combat && !state.progress.combat?.done) left.push(state.progress.combat ? 'Finish the fight.' : 'Fight: press Begin the fight once the steps are done.')
   if (day.dogfight && state.ship && !state.progress.dogfight?.done) left.push('Finish the ship battle.')
   return left
+}
+
+// A check's result opens with the roll ("You rolled 14." or "Natural 1 — automatic failure."): see
+// the engine's resolveCheck. The roll shows as a small label; what happened is the story, set large.
+const ROLL_PREFIX = /^(You rolled \d+\.|Natural 1 — automatic failure\.)\s*/
+
+/** What came of a step: the high point of the page, so it reads like the story above it. */
+export function StepResult({ text }: { text: string }) {
+  const m = ROLL_PREFIX.exec(text)
+  const story = m ? text.slice(m[0].length) : text
+  return (
+    <p className="result">
+      {m && (
+        <>
+          <span className={`result-roll ${m[1].startsWith('Natural 1') ? 'nat1' : ''}`}>{m[1]}</span>{' '}
+        </>
+      )}
+      <span className="result-story">{story}</span>
+    </p>
+  )
 }
 
 interface EndProps {

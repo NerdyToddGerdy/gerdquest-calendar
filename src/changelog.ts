@@ -14,6 +14,15 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.40.0',
+    date: '2026-12-08',
+    title: 'The roll is the story',
+    changes: [
+      'What happens after a roll now reads like the story: larger, in the same type as the page, with the number you rolled as a small label above it.',
+      'Page complete is now a quiet note at the foot of the page, so it no longer outshines what just happened.',
+    ],
+  },
+  {
     version: '0.39.0',
     date: '2026-12-08',
     title: 'A clearer view of who’s playing',
