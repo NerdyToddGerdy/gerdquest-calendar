@@ -14,6 +14,16 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.38.0',
+    date: '2026-12-07',
+    title: 'Tidier hero cards',
+    changes: [
+      'Hero stats now show a proper minus sign everywhere, so a negative stat no longer reads “+-1” when choosing a hero.',
+      'The hero picker now labels damage “Damage d6”, like the hero preview.',
+      'Behind the scenes: shared building blocks for campaigns, scene art, saving and the save server, so future campaigns are quicker to make and fixes land everywhere at once.',
+    ],
+  },
+  {
     version: '0.37.0',
     date: '2026-12-07',
     title: 'Checks for every campaign to come',
@@ -499,24 +509,3 @@ export const CHANGELOG: Release[] = [
     ],
   },
 ]
-
-export const APP_VERSION = CHANGELOG[0].version
-
-const SEEN_KEY = 'questender.seenVersion'
-
-/** Has the player opened What's new since the latest release? */
-export function seenLatest(): boolean {
-  try {
-    return localStorage.getItem(SEEN_KEY) === APP_VERSION
-  } catch {
-    return true
-  }
-}
-
-export function markSeen(): void {
-  try {
-    localStorage.setItem(SEEN_KEY, APP_VERSION)
-  } catch {
-    /* ignore */
-  }
-}

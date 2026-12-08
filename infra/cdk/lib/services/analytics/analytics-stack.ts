@@ -2,14 +2,13 @@ import { fileURLToPath } from 'node:url';
 import { Stack, type StackProps } from 'aws-cdk-lib';
 import { HttpMethod } from 'aws-cdk-lib/aws-apigatewayv2';
 import { HttpLambdaIntegration } from 'aws-cdk-lib/aws-apigatewayv2-integrations';
-import { AttributeType, Billing, TableV2 } from 'aws-cdk-lib/aws-dynamodb';
 import { StringParameter } from 'aws-cdk-lib/aws-ssm';
 import type { Construct } from 'constructs';
 import type { Config } from '../../shared/config.js';
 import { params } from '../../shared/contracts.js';
-import { dataRemovalPolicy } from '../../shared/naming.js';
 import { ServiceApi } from '../../shared/service-api.js';
 import { ServiceFunction } from '../../shared/service-function.js';
+import { ServiceTable } from '../../shared/service-table.js';
 
 export interface AnalyticsStackProps extends StackProps {
   config: Config;
@@ -23,20 +22,10 @@ export class AnalyticsStack extends Stack {
   constructor(scope: Construct, id: string, props: AnalyticsStackProps) {
     super(scope, id, props);
     const { config } = props;
-    const prod = config.stage === 'prod';
 
-    const table = new TableV2(this, 'Table', {
-      tableName: `${config.prefix}-analytics`,
-      partitionKey: { name: 'pk', type: AttributeType.STRING },
-      sortKey: { name: 'sk', type: AttributeType.STRING },
-      billing: Billing.onDemand(),
-      timeToLiveAttribute: 'ttl',
-      // No PITR in any stage: these are disposable counters, so a point-in-time
-      // backup would only add cost. Prod still can't be deleted by accident.
-      pointInTimeRecoverySpecification: { pointInTimeRecoveryEnabled: false },
-      deletionProtection: prod,
-      removalPolicy: dataRemovalPolicy(config),
-    });
+    // No PITR in any stage: these are disposable counters, so a point-in-time
+    // backup would only add cost. Prod still can't be deleted by accident.
+    const table = new ServiceTable(this, 'Table', { config, service: 'analytics', timeToLiveAttribute: 'ttl', pointInTimeRecovery: false });
 
     const fn = new ServiceFunction(this, 'Api', {
       entry: fileURLToPath(new URL('./handlers/events.ts', import.meta.url)),

@@ -1,6 +1,7 @@
 import './newyear.css'
 import type { ReactNode } from 'react'
 import type { NewYearScene } from '@questender/engine/types'
+import { drifts as kitDrifts, rnd, snowfall, stars } from './kit'
 
 // Backgrounds for The Stopped Year, the January campaign: the clockmakers' town
 // of Tickwell and its great clock, the wassail orchards, the moor under the
@@ -19,34 +20,8 @@ export const NEWYEAR_SKIES: Record<NewYearScene, [string, string]> = {
 }
 
 // ---------- shared pieces ----------
-const rnd = (i: number, salt = 1) => {
-  const x = Math.sin(i * 127.1 + salt * 311.7) * 43758.5453
-  return x - Math.floor(x)
-}
-
-const stars = (n: number, maxY = 90, salt = 3) => (
-  <g>
-    {[...Array(n)].map((_, i) => (
-      <circle key={i} cx={rnd(i, salt) * 400} cy={rnd(i, salt + 5) * maxY} r={0.5 + rnd(i, salt + 9) * 0.8} fill="#eef4ff" opacity={0.3 + rnd(i, salt + 2) * 0.6} />
-    ))}
-  </g>
-)
-
-const snowfall = (n: number, salt = 7, color = '#ffffff') => (
-  <g>
-    {[...Array(n)].map((_, i) => (
-      <circle key={i} cx={rnd(i, salt) * 400} cy={rnd(i, salt + 4) * 200} r={0.8 + rnd(i, salt + 8) * 1.4} fill={color} opacity={0.4 + rnd(i, salt + 1) * 0.5} />
-    ))}
-  </g>
-)
-
 /** Rolling snowy ground from height y. */
-const drifts = (y: number, color = '#e8eef8', shade = '#b8c4dc') => (
-  <>
-    <path d={`M0 ${y} Q70 ${y - 10} 140 ${y} T280 ${y - 2} T400 ${y} V200 H0 Z`} fill={shade} />
-    <path d={`M0 ${y + 8} Q90 ${y - 2} 180 ${y + 8} T330 ${y + 6} T400 ${y + 8} V200 H0 Z`} fill={color} />
-  </>
-)
+const drifts = (y: number, color = '#e8eef8', shade = '#b8c4dc') => kitDrifts(y, color, shade)
 
 /** A clock face of radius r at (x, y), hands at `hour`:`minute`. */
 const clockFace = (x: number, y: number, r: number, hour = 12, minute = 1, face = '#f4ecd4', ink = '#2a2a3a') => {

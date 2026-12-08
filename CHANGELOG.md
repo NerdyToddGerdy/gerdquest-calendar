@@ -9,6 +9,22 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.38.0] — 2026-12-07
+
+### Fixed
+- Hero stats use a true minus sign on every screen; the hero picker no longer shows "+-1" for a negative stat.
+
+### Changed
+- The hero picker's damage chip reads "Damage dN", matching the preview and confirm step.
+- DRY pass across the codebase, with no change to content or saves:
+  - Campaign authoring kit (`packages/engine/src/content/authoring/`): shared effects, page builders, `datePages`/`dateMonth` daters and `with_`. Every campaign's page data is byte-identical.
+  - Scene drawing kit (`src/ui/scenes/kit.tsx`) and one star field in `Scene.tsx`. Every scene renders identical SVG.
+  - `HeroCard` and `formatSigned` shared by the hero preview, picker and confirm step.
+  - `src/storage.ts` wraps every localStorage read and write; `changelog.ts` no longer duplicates the "seen" helpers.
+  - One signed-in request helper and one `ApiError` for the saves and commerce clients.
+  - Backend: shared Lambda HTTP helpers, `queryAll`, a `ServiceTable` construct (CloudFormation unchanged) and one CLI helper for the owner scripts.
+  - `@gerdquest/api-types/common` for the shared campaign-id and date schemas; a shared `Fight` base type for combat and dogfights; shared e2e steps.
+
 ## [0.37.0] — 2026-12-07
 
 ### Changed

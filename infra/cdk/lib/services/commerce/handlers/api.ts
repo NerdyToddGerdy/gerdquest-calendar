@@ -1,7 +1,7 @@
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
 import { S3Client } from '@aws-sdk/client-s3';
 import { DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb';
-import type { APIGatewayProxyEventV2WithJWTAuthorizer, APIGatewayProxyResultV2 } from 'aws-lambda';
+import type { APIGatewayProxyEventV2WithJWTAuthorizer } from 'aws-lambda';
 import { addDays } from '@questender/engine/calendar';
 import { startDateOptions, unlockedThrough } from '@questender/engine/campaign';
 import { releasePack } from '@questender/engine/packRelease';
@@ -15,6 +15,7 @@ import {
   type LibraryResponse,
   type RunResponse,
 } from '@gerdquest/api-types/commerce';
+import { responses, subOf, type Result } from '../../../shared/http.js';
 import { commerceRepository, type CatalogRow, type CommerceRepository } from '../repository.js';
 import { s3PackStore, type PackStore } from '../packStore.js';
 
@@ -30,15 +31,9 @@ import { s3PackStore, type PackStore } from '../packStore.js';
 //   A player who lies about their zone gains at most the hours between zones.
 
 type Event = APIGatewayProxyEventV2WithJWTAuthorizer;
-type Result = APIGatewayProxyResultV2;
 
-const json = (statusCode: number, body: unknown): Result => ({
-  statusCode,
-  // Released pages are per player and per day: never cached by anything in between.
-  headers: { 'content-type': 'application/json', 'cache-control': 'private, no-store' },
-  body: JSON.stringify(body),
-});
-const fail = (statusCode: number, error: ErrorResponse['error'], detail?: string) => json(statusCode, detail ? { error, detail } : { error });
+// Released pages are per player and per day: never cached by anything in between.
+const { json, fail, readBody } = responses<ErrorResponse['error']>({ 'cache-control': 'private, no-store' });
 
 /** Today's date (YYYY-MM-DD) in an IANA time zone, or null for a zone Intl doesn't know. */
 export function todayIn(tz: string, now: Date): string | null {
@@ -84,15 +79,9 @@ export function makeHandler({ repo, packs, now = () => new Date() }: Deps) {
       }
 
       case 'POST /v1/packs/{campaignId}/runs': {
-        let raw: unknown;
-        try {
-          raw = JSON.parse(event.body ? (event.isBase64Encoded ? Buffer.from(event.body, 'base64').toString('utf8') : event.body) : '');
-        } catch {
-          return fail(400, 'bad_request', 'body is not JSON');
-        }
-        const body = registerRunSchema.safeParse(raw);
-        if (!body.success) return fail(400, 'bad_request', body.error.issues[0]?.message);
-        const { startDate, tz } = body.data;
+        const body = readBody(event, registerRunSchema);
+        if (!body.ok) return body.result;
+        const { startDate, tz } = body.value;
         const today = todayIn(tz, now());
         if (!today) return fail(400, 'bad_request', 'unknown time zone');
         const ok = await playable(sub, campaignId);
@@ -133,8 +122,8 @@ export function makeHandler({ repo, packs, now = () => new Date() }: Deps) {
 
   return async function handler(event: Event): Promise<Result> {
     if (event.routeKey === 'GET /v1/health') return json(200, { ok: true });
-    const sub = event.requestContext.authorizer?.jwt?.claims?.sub;
-    if (typeof sub !== 'string' || !sub) return fail(401, 'unauthorized');
+    const sub = subOf(event);
+    if (!sub) return fail(401, 'unauthorized');
     return route(event, sub);
   };
 }

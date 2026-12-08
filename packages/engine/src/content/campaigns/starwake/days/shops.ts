@@ -1,6 +1,8 @@
 // Port stock for The Starwake, tiered as the voyage (and prices) climb.
 
-type Stock = { id: string; price: number }[]
+import type { Stock } from '../../../authoring'
+
+export { with_ } from '../../../authoring'
 
 /** Saltmere Quay and the near isles. */
 export const SHOP_PORT: Stock = [
@@ -64,4 +66,3 @@ export const SHOP_SKY: Stock = [
   { id: 'sw_tarredgrip', price: 10 },
 ]
 
-export const with_ = (stock: Stock, ...extra: Stock): Stock => [...stock, ...extra]

@@ -1,4 +1,4 @@
-import { exportAllCode, expect, finishPage, importCode, openDesk, startCampaign, test, openPanel } from './fixtures'
+import { exportAllCode, expect, finishPage, importCode, onFreshDesk, openDesk, startCampaign, test, openPanel } from './fixtures'
 
 const shelfTab = (page: import('@playwright/test').Page) => page.getByRole('tab', { name: 'Shelf', exact: true })
 
@@ -25,22 +25,13 @@ test('finishing a page earns First light, shown by a toast and on the shelf, and
 
   const code = await exportAllCode(page)
 
-  const fresh = await browser.newContext({ baseURL })
-  try {
-    await fresh.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.fulfill({ status: 200, contentType: 'text/css', body: '' }))
-    const other = await fresh.newPage()
-    const problems: string[] = []
-    other.on('console', (m) => m.type() === 'error' && problems.push(m.text()))
-    other.on('pageerror', (e) => problems.push(e.message))
-    await openDesk(other)
+  await onFreshDesk(browser, baseURL, async (other, problems) => {
     await importCode(other, code)
     await expect(other.getByRole('tab', { name: /Brightwatch/ })).toBeVisible()
     await shelfTab(other).click()
     await expect(other.getByRole('listitem').filter({ hasText: 'First light' })).toContainText('Your first page is done')
     expect(problems).toEqual([])
-  } finally {
-    await fresh.close()
-  }
+  })
 })
 
 test('starting a campaign grants the hero’s token, which sits top right and is picked in Customize', async ({ page }) => {

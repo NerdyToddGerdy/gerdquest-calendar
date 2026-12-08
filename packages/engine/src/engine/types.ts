@@ -273,18 +273,21 @@ export interface Day {
   steps: Step[]
   /** Steps may be done in any order (exploration days). */
   anyOrder?: boolean
-  combat?: {
-    enemies: string[]
-    rounds: number
-    intro: string
-    winText: string
-    loseText: string
-    win?: Effect[]
-    lose?: Effect[]
-  }
+  combat?: Fight & { enemies: string[] }
   icons?: HiddenIcon[]
   shop?: { items: { id: string; price: number }[]; hires?: string[] }
   rest?: boolean
+}
+
+/** What every fight on a page has, ground combat or dogfight: who it's against is added by each. */
+export interface Fight {
+  /** Rounds the hero has to win in. */
+  rounds: number
+  intro: string
+  winText: string
+  loseText: string
+  win?: Effect[]
+  lose?: Effect[]
 }
 
 // ---------- Runtime state ----------
@@ -623,15 +626,7 @@ export interface ContentPack {
 
 export interface Day {
   /** A ship-to-ship fight, fought after the page's steps (and before any ground combat). */
-  dogfight?: {
-    craft: string[]
-    rounds: number
-    intro: string
-    winText: string
-    loseText: string
-    win?: Effect[]
-    lose?: Effect[]
-  }
+  dogfight?: Fight & { craft: string[] }
   /** A shipyard: hire crew, buy/sell upgrades, buy Ship Parts. */
   dock?: { crew?: string[]; upgrades?: { id: string; price: number }[]; partsPrice?: number }
 }

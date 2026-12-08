@@ -16,7 +16,7 @@
 import type { Day, Effect, Option, Step } from '../../../../engine/types'
 import { withOpenings } from '../../../openings'
 import { OPENINGS } from './openings'
-import { check3, dmg, fight, gold, heal, item, levelUp, page, pick, plain, task } from '../../emberroad/days/build'
+import { check3, dmg, fight, gold, heal, item, levelUp, page, pick, plain, task } from '../../../authoring'
 
 const hero = (heroId: string, label: string, result: string): Option => ({
   label,

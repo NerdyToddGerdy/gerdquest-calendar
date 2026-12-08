@@ -2,14 +2,13 @@ import { fileURLToPath } from 'node:url';
 import { Stack, type StackProps } from 'aws-cdk-lib';
 import { HttpMethod } from 'aws-cdk-lib/aws-apigatewayv2';
 import { HttpLambdaIntegration } from 'aws-cdk-lib/aws-apigatewayv2-integrations';
-import { AttributeType, Billing, TableV2 } from 'aws-cdk-lib/aws-dynamodb';
 import { StringParameter } from 'aws-cdk-lib/aws-ssm';
 import type { Construct } from 'constructs';
 import type { Config } from '../../shared/config.js';
 import { params } from '../../shared/contracts.js';
-import { dataRemovalPolicy } from '../../shared/naming.js';
 import { ServiceApi } from '../../shared/service-api.js';
 import { ServiceFunction } from '../../shared/service-function.js';
+import { ServiceTable } from '../../shared/service-table.js';
 
 export interface SavesStackProps extends StackProps {
   config: Config;
@@ -27,19 +26,8 @@ export class SavesStack extends Stack {
   constructor(scope: Construct, id: string, props: SavesStackProps) {
     super(scope, id, props);
     const { config } = props;
-    const prod = config.stage === 'prod';
 
-    const table = new TableV2(this, 'Table', {
-      tableName: `${config.prefix}-saves`,
-      partitionKey: { name: 'pk', type: AttributeType.STRING },
-      sortKey: { name: 'sk', type: AttributeType.STRING },
-      billing: Billing.onDemand(),
-      timeToLiveAttribute: 'ttl',
-      // PITR is a few cents a month; dev skips it to stay at $0.
-      pointInTimeRecoverySpecification: { pointInTimeRecoveryEnabled: prod },
-      deletionProtection: prod,
-      removalPolicy: dataRemovalPolicy(config),
-    });
+    const table = new ServiceTable(this, 'Table', { config, service: 'saves', timeToLiveAttribute: 'ttl' });
 
     // One function per service ("Lambdalith") until a route needs different
     // memory, timeout or permissions: fewer cold starts, one log group.

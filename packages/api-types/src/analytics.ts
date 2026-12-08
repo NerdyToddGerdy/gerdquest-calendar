@@ -4,10 +4,8 @@
 // this shape, and the server keeps none of them. Anything not listed here is
 // refused, so a bug (or a curious caller) can't slip personal data in.
 import { z } from 'zod'
+import { campaignIdSchema } from '@gerdquest/api-types/common'
 
-// Same shape as saves.ts's campaignIdSchema (not imported: the CDK package's
-// nodenext resolution needs file extensions the game's bundler build rejects).
-const campaignIdSchema = z.string().regex(/^[a-z0-9][a-z0-9-]{0,63}$/)
 
 // A hero's content id (for example "wren" or "va_brannoc"), never the name a
 // player sees. Same idea as a campaign id, plus underscores.

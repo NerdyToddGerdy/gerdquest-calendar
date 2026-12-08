@@ -3,6 +3,7 @@ import { maxHp, stat, woundName } from '@questender/engine/hero'
 import { rules } from '@questender/engine/ruleset'
 import type { GameState } from '@questender/engine/types'
 import { Token } from './Token'
+import { formatSigned as sign } from './format'
 
 /** Phones get the dock; wider screens keep the sheet beside (or under) the page. */
 const PHONE = '(max-width: 600px)'
@@ -18,8 +19,6 @@ function usePhone(): boolean {
     () => false,
   )
 }
-
-const sign = (n: number) => (n >= 0 ? `+${n}` : `−${-n}`)
 
 /**
  * The hero on a phone: a bar locked to the bottom of the screen with the

@@ -1,6 +1,7 @@
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
 import { DynamoDBDocumentClient, UpdateCommand } from '@aws-sdk/lib-dynamodb';
 import type { APIGatewayProxyEventV2, APIGatewayProxyResultV2 } from 'aws-lambda';
+import { bodyText } from '../../../shared/http.js';
 import { analyticsEventSchema, counterKey, dayKey, EVENT_TTL_SECONDS, MAX_EVENT_BYTES } from '@gerdquest/api-types/analytics';
 
 // POST /v1/events (#21). Public and anonymous. This handler never reads the
@@ -33,7 +34,7 @@ export function counterStore(doc: DynamoDBDocumentClient, table: string): Counte
 
 export function makeHandler(store: CounterStore, now: () => Date = () => new Date()) {
   return async function handler(event: Pick<APIGatewayProxyEventV2, 'body' | 'isBase64Encoded'>): Promise<Result> {
-    const text = event.body ? (event.isBase64Encoded ? Buffer.from(event.body, 'base64').toString('utf8') : event.body) : '';
+    const text = bodyText(event);
     if (Buffer.byteLength(text) > MAX_EVENT_BYTES) return status(413);
     let raw: unknown;
     try {

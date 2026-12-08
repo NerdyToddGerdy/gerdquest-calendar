@@ -11,6 +11,7 @@ import { savesApi } from './savesClient'
 import { createCloudSync, emptyLedger, type CloudSync, type Ledger, type RemoteChanges, type SyncStatus } from './sync'
 import { setSignInWelcome, welcomeFor } from './welcome'
 import { deleteCommerceData, forgetPaidCampaigns, refreshLibrary } from '../paidCampaigns'
+import { readJSON, writeJSON } from '../storage'
 
 const LEDGER_KEY = 'gerdquest.cloud.ledger'
 
@@ -41,18 +42,10 @@ function makeSync(): CloudSync | null {
     },
     ledger: {
       load() {
-        try {
-          return { ...emptyLedger(), ...(JSON.parse(localStorage.getItem(LEDGER_KEY) ?? '{}') as Partial<Ledger>) }
-        } catch {
-          return emptyLedger()
-        }
+        return { ...emptyLedger(), ...readJSON<Partial<Ledger>>(LEDGER_KEY, {}) }
       },
       save(l) {
-        try {
-          localStorage.setItem(LEDGER_KEY, JSON.stringify(l))
-        } catch {
-          /* ignore */
-        }
+        writeJSON(LEDGER_KEY, l)
       },
     },
   })

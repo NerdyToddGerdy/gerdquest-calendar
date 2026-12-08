@@ -1,9 +1,7 @@
 import { heroDef } from '@questender/engine/content'
 import { track } from '../analytics'
+import { HeroCard } from './HeroCard'
 import { Modal } from './Modal'
-import { Portrait } from './Portrait'
-
-const sign = (n: number) => (n >= 0 ? `+${n}` : `${n}`)
 
 interface Props {
   heroId: string
@@ -21,16 +19,7 @@ export function ConfirmHero({ heroId, replacesId, count, onConfirm, onCancel }: 
   const first = h.name.split(' ')[0]
   return (
     <Modal label={`Play as ${first}?`} onClose={onCancel}>
-      <div className="confirm-hero" style={{ ['--hero' as string]: h.color }}>
-        <Portrait id={h.id} name={h.name} className="preview-portrait" />
-        <h3>{h.name}</h3>
-        <div className="muted">{h.title}</div>
-        <div className="mini-stats">
-          <span>HP {h.maxHp}</span>
-          <span>Atk {sign(h.atk)}</span>
-          <span>Def {sign(h.def)}</span>
-          <span>Damage d{h.dmgDie}</span>
-        </div>
+      <HeroCard hero={h} className="confirm-hero" portraitClass="preview-portrait" blurb={false} traits={false}>
         <p>
           {replacesId && replacesId !== heroId
             ? `${heroDef(replacesId).name}’s story ends here; ${h.name} carries on.`
@@ -46,7 +35,7 @@ export function ConfirmHero({ heroId, replacesId, count, onConfirm, onCancel }: 
           </button>
           <button onClick={onCancel}>Go back</button>
         </div>
-      </div>
+      </HeroCard>
     </Modal>
   )
 }

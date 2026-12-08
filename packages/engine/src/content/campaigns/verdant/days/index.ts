@@ -2,7 +2,8 @@
 // (Jan 1 was a Saturday, so the year opens on a Sat/Sun weekend page).
 // Chapters 11–12 are added here as they are written.
 import type { Day } from '../../../../engine/types'
-import { datePages } from './build'
+import { datePages } from '../../../authoring'
+import { YEAR } from './build'
 import { M1 } from './m1'
 import { M2 } from './m2'
 import { M3 } from './m3'
@@ -25,4 +26,4 @@ export const DAYS: Day[] = datePages('2022-01-01', [
   [8, M8],
   [9, M9],
   [10, M10],
-])
+], { prefix: 'va', name: 'Verdant Accord', year: YEAR })

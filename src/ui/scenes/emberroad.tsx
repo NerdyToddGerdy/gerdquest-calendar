@@ -1,6 +1,7 @@
 import './emberroad.css'
 import type { ReactNode } from 'react'
 import type { EmberScene } from '@questender/engine/types'
+import { rnd } from './kit'
 
 // Backgrounds for the Ember Road: a frozen north road, its waystones, and the
 // places along it. Same style as Scene.tsx (400x200 viewBox, layered SVG);
@@ -29,11 +30,6 @@ export const EMBER_SKIES: Record<EmberScene, [string, string]> = {
 
 // ---------- shared pieces ----------
 /** Cheap deterministic pseudo-random in [0,1) so art never shifts between renders. */
-const rnd = (i: number, salt = 1) => {
-  const x = Math.sin(i * 127.1 + salt * 311.7) * 43758.5453
-  return x - Math.floor(x)
-}
-
 const stars = (n: number, maxY = 90, salt = 3) => (
   <g fill="#e6eeff">
     {[...Array(n)].map((_, i) => (

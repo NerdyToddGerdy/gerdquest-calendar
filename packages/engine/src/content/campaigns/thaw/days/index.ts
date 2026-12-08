@@ -15,7 +15,7 @@
 import type { Day, Effect, Option, Step } from '../../../../engine/types'
 import { withOpenings } from '../../../openings'
 import { OPENINGS } from './openings'
-import { boss, buff, check, check3, dmg, fight, gold, haven, heal, item, page, plain, task, travel, virtue, type Draft } from '../../emberroad/days/build'
+import { boss, buff, check, check3, dateMonth, dmg, type Draft, fight, gold, haven, heal, item, page, plain, task, travel, virtue } from '../../../authoring'
 
 const SHOP_POST = [
   { id: 'lt_soup', price: 6 },
@@ -335,21 +335,8 @@ const LEAP_PAGE: Draft = page('The Leap Letter', 'lt_dawn',
   ],
   { note: 'A secret page that only exists in a leap year. Nothing here changes the ending.' })
 
-/**
- * Give each draft its February date: pages 1 to 28 are February 1 to 28, and
- * the leap-day page carries no date of its own, so it falls on the 29th.
- */
-export function dateFebruary(drafts: Draft[]): Day[] {
-  if (drafts.length !== 29) throw new Error(`Letters Before the Thaw needs 28 pages and a leap-day page, got ${drafts.length}`)
-  return drafts.map((d, i) => {
-    const { wk: _wk, ...rest } = d
-    void _wk
-    return i < 28 ? { ...rest, id: `lt-${i + 1}`, month: 2, day: i + 1 } : { ...rest, id: 'lt-29' }
-  })
-}
-
 // The last boss page opens with the valley's answers (steps come before the fight).
 const LAST = DRAFTS[DRAFTS.length - 1]
 LAST.steps = [...ANSWERS, ...LAST.steps]
 
-export const DAYS: Day[] = withOpenings(dateFebruary([...DRAFTS, LEAP_PAGE]), OPENINGS)
+export const DAYS: Day[] = withOpenings(dateMonth([...DRAFTS, LEAP_PAGE], { prefix: 'lt', name: 'Letters Before the Thaw', month: 2, days: 28, leapPage: true }), OPENINGS)

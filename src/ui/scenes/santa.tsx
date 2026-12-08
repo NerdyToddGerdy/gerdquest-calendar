@@ -1,6 +1,7 @@
 import './santa.css'
 import type { ReactNode } from 'react'
 import type { SantaScene } from '@questender/engine/types'
+import { rnd, snowfall as kitSnowfall, stars } from './kit'
 
 // Backgrounds for Saving Santa, the December advent campaign: the snowy
 // village of Pinecrook, the snowwood, the workshop of the winter folk, and the
@@ -19,27 +20,8 @@ export const SANTA_SKIES: Record<SantaScene, [string, string]> = {
 }
 
 // ---------- shared pieces ----------
-const rnd = (i: number, salt = 1) => {
-  const x = Math.sin(i * 127.1 + salt * 311.7) * 43758.5453
-  return x - Math.floor(x)
-}
-
-const stars = (n: number, maxY = 90, salt = 3) => (
-  <g>
-    {[...Array(n)].map((_, i) => (
-      <circle key={i} cx={rnd(i, salt) * 400} cy={rnd(i, salt + 5) * maxY} r={0.5 + rnd(i, salt + 9) * 0.8} fill="#eef4ff" opacity={0.3 + rnd(i, salt + 2) * 0.6} />
-    ))}
-  </g>
-)
-
 /** Falling snow over the whole scene. */
-const snowfall = (n: number, salt = 7, color = '#ffffff') => (
-  <g>
-    {[...Array(n)].map((_, i) => (
-      <circle key={i} cx={rnd(i, salt) * 400} cy={rnd(i, salt + 4) * 200} r={0.8 + rnd(i, salt + 8) * 1.6} fill={color} opacity={0.45 + rnd(i, salt + 1) * 0.5} />
-    ))}
-  </g>
-)
+const snowfall = (n: number, salt = 7, color = '#ffffff') => kitSnowfall(n, salt, color, 1.6, 0.45)
 
 /** Rolling snowy ground from height y. */
 const drifts = (y: number, color = '#eef3f8', shade = '#c8d4e4') => (

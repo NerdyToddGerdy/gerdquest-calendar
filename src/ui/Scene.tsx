@@ -117,6 +117,23 @@ const lighthouse = (x: number, base: number, scale = 1) => (
   </g>
 )
 
+/** The fixed star field behind the starship scenes (bridge, space, wreck). */
+const starField = (
+  <>
+    <circle cx="30" cy="20" r="1" fill="#dfe8ff" opacity="0.8" />
+    <circle cx="80" cy="60" r="1.2" fill="#dfe8ff" opacity="0.6" />
+    <circle cx="140" cy="30" r="0.8" fill="#dfe8ff" opacity="0.9" />
+    <circle cx="200" cy="15" r="1" fill="#dfe8ff" opacity="0.7" />
+    <circle cx="260" cy="50" r="1.3" fill="#dfe8ff" opacity="0.5" />
+    <circle cx="320" cy="25" r="0.9" fill="#dfe8ff" opacity="0.8" />
+    <circle cx="370" cy="70" r="1" fill="#dfe8ff" opacity="0.6" />
+    <circle cx="50" cy="120" r="0.8" fill="#dfe8ff" opacity="0.5" />
+    <circle cx="110" cy="150" r="1" fill="#dfe8ff" opacity="0.7" />
+    <circle cx="350" cy="140" r="0.8" fill="#dfe8ff" opacity="0.6" />
+    <circle cx="230" cy="110" r="1" fill="#dfe8ff" opacity="0.4" />
+  </>
+)
+
 const CLASSIC_SCENES: Record<ClassicScene, ReactNode> = {
   harbor: (
     <>
@@ -208,17 +225,7 @@ const CLASSIC_SCENES: Record<ClassicScene, ReactNode> = {
     <>
       <path d="M0 0 H400 V40 L330 70 H70 L0 40 Z" fill="#081018" />
       <path d="M70 70 H330 L360 140 H40 Z" fill="#04070d" stroke="#2c4157" />
-      <circle cx="30" cy="20" r="1" fill="#dfe8ff" opacity="0.8" />
-      <circle cx="80" cy="60" r="1.2" fill="#dfe8ff" opacity="0.6" />
-      <circle cx="140" cy="30" r="0.8" fill="#dfe8ff" opacity="0.9" />
-      <circle cx="200" cy="15" r="1" fill="#dfe8ff" opacity="0.7" />
-      <circle cx="260" cy="50" r="1.3" fill="#dfe8ff" opacity="0.5" />
-      <circle cx="320" cy="25" r="0.9" fill="#dfe8ff" opacity="0.8" />
-      <circle cx="370" cy="70" r="1" fill="#dfe8ff" opacity="0.6" />
-      <circle cx="50" cy="120" r="0.8" fill="#dfe8ff" opacity="0.5" />
-      <circle cx="110" cy="150" r="1" fill="#dfe8ff" opacity="0.7" />
-      <circle cx="350" cy="140" r="0.8" fill="#dfe8ff" opacity="0.6" />
-      <circle cx="230" cy="110" r="1" fill="#dfe8ff" opacity="0.4" />
+      {starField}
       <rect x="40" y="140" width="320" height="60" fill="#162232" />
       {[0, 1, 2, 3, 4, 5].map((i) => (
         <rect key={i} x={60 + i * 50} y="152" width="34" height="10" rx="2" fill={i % 2 ? '#4fa3c7' : '#e8b25a'} opacity="0.55" />
@@ -227,17 +234,7 @@ const CLASSIC_SCENES: Record<ClassicScene, ReactNode> = {
   ),
   space: (
     <>
-      <circle cx="30" cy="20" r="1" fill="#dfe8ff" opacity="0.8" />
-      <circle cx="80" cy="60" r="1.2" fill="#dfe8ff" opacity="0.6" />
-      <circle cx="140" cy="30" r="0.8" fill="#dfe8ff" opacity="0.9" />
-      <circle cx="200" cy="15" r="1" fill="#dfe8ff" opacity="0.7" />
-      <circle cx="260" cy="50" r="1.3" fill="#dfe8ff" opacity="0.5" />
-      <circle cx="320" cy="25" r="0.9" fill="#dfe8ff" opacity="0.8" />
-      <circle cx="370" cy="70" r="1" fill="#dfe8ff" opacity="0.6" />
-      <circle cx="50" cy="120" r="0.8" fill="#dfe8ff" opacity="0.5" />
-      <circle cx="110" cy="150" r="1" fill="#dfe8ff" opacity="0.7" />
-      <circle cx="350" cy="140" r="0.8" fill="#dfe8ff" opacity="0.6" />
-      <circle cx="230" cy="110" r="1" fill="#dfe8ff" opacity="0.4" />
+      {starField}
       <circle cx="330" cy="150" r="90" fill="#7a2a1a" opacity="0.55" />
       <circle cx="330" cy="150" r="90" fill="url(#glow)" opacity="0.15" />
       <path d="M60 110 L120 100 L135 108 L120 116 L60 112 Z" fill="#c8d2e0" />
@@ -246,17 +243,7 @@ const CLASSIC_SCENES: Record<ClassicScene, ReactNode> = {
   ),
   wreck: (
     <>
-      <circle cx="30" cy="20" r="1" fill="#dfe8ff" opacity="0.8" />
-      <circle cx="80" cy="60" r="1.2" fill="#dfe8ff" opacity="0.6" />
-      <circle cx="140" cy="30" r="0.8" fill="#dfe8ff" opacity="0.9" />
-      <circle cx="200" cy="15" r="1" fill="#dfe8ff" opacity="0.7" />
-      <circle cx="260" cy="50" r="1.3" fill="#dfe8ff" opacity="0.5" />
-      <circle cx="320" cy="25" r="0.9" fill="#dfe8ff" opacity="0.8" />
-      <circle cx="370" cy="70" r="1" fill="#dfe8ff" opacity="0.6" />
-      <circle cx="50" cy="120" r="0.8" fill="#dfe8ff" opacity="0.5" />
-      <circle cx="110" cy="150" r="1" fill="#dfe8ff" opacity="0.7" />
-      <circle cx="350" cy="140" r="0.8" fill="#dfe8ff" opacity="0.6" />
-      <circle cx="230" cy="110" r="1" fill="#dfe8ff" opacity="0.4" />
+      {starField}
       <path d="M40 160 L120 90 L220 110 L260 70 L340 120 L300 170 L180 180 Z" fill="#1c1a18" stroke="#3a332c" />
       <path d="M120 90 L140 130 M220 110 L210 150 M260 70 L280 120" stroke="#3a332c" strokeWidth="3" />
       <circle cx="230" cy="135" r="4" fill="#e07a5a" opacity="0.8" />

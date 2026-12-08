@@ -35,6 +35,7 @@ import { Desk, type DeskSlot } from './ui/Desk'
 import { useToday } from './ui/today'
 import { readTheme, writeTheme, type ThemePref } from './theme'
 import './App.css'
+import { readString, writeString } from './storage'
 
 /** How far ahead (days) to fetch a run's next month, so it unlocks offline. */
 const OFFLINE_LOOKAHEAD_DAYS = 7
@@ -67,13 +68,7 @@ async function loadAll(today: ISODate): Promise<DeskSlot[]> {
     .sort(byStart)
 }
 
-function readTab(): string | null {
-  try {
-    return localStorage.getItem(TAB_KEY)
-  } catch {
-    return null
-  }
-}
+const readTab = () => readString(TAB_KEY)
 
 /**
  * Fold the campaigns' days, achievements and token unlocks into the progress
@@ -305,11 +300,7 @@ function Game({ initial }: { initial: DeskSlot[] }) {
 
   const select = (id: string) => {
     setSelected(id)
-    try {
-      localStorage.setItem(TAB_KEY, id)
-    } catch {
-      /* ignore */
-    }
+    writeString(TAB_KEY, id)
   }
 
   /** Apply a change to the campaign list, marking changed campaigns for autosave. */

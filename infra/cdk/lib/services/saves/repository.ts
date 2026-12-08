@@ -1,6 +1,7 @@
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { ConditionalCheckFailedException, TransactionCanceledException } from '@aws-sdk/client-dynamodb';
-import { DeleteCommand, GetCommand, PutCommand, QueryCommand, TransactWriteCommand, type DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb';
+import { DeleteCommand, GetCommand, PutCommand, TransactWriteCommand, type DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb';
+import { queryAll } from '../../shared/dynamo.js';
 import type { CalendarBody, SettingsBody, SlotMeta } from '@gerdquest/api-types/saves';
 
 // The only code that builds keys for the saves table (ADR 0004 "DynamoDB
@@ -46,21 +47,7 @@ export function savesRepository(db: DynamoDBDocumentClient, table: string) {
 
   return {
     async listSlots(sub: string): Promise<SlotMeta[]> {
-      const out: SlotMeta[] = [];
-      let start: Record<string, unknown> | undefined;
-      do {
-        const page = await db.send(
-          new QueryCommand({
-            TableName: table,
-            KeyConditionExpression: 'pk = :pk AND begins_with(sk, :slot)',
-            ExpressionAttributeValues: { ':pk': pk(sub), ':slot': 'SLOT#' },
-            ExclusiveStartKey: start,
-          }),
-        );
-        for (const item of page.Items ?? []) out.push(toMeta(item));
-        start = page.LastEvaluatedKey;
-      } while (start);
-      return out;
+      return (await queryAll(db, table, pk(sub), { prefix: 'SLOT#' })).items.map(toMeta);
     },
 
     async getSlot(sub: string, slotId: string): Promise<{ meta: SlotMeta; state: unknown } | null> {
@@ -151,25 +138,9 @@ export function savesRepository(db: DynamoDBDocumentClient, table: string) {
 
     /** Everything this player has here (account deletion, a later step of #2). */
     async deleteEverything(sub: string): Promise<number> {
-      let removed = 0;
-      let start: Record<string, unknown> | undefined;
-      do {
-        const page = await db.send(
-          new QueryCommand({
-            TableName: table,
-            KeyConditionExpression: 'pk = :pk',
-            ExpressionAttributeValues: { ':pk': pk(sub) },
-            ProjectionExpression: 'pk, sk',
-            ExclusiveStartKey: start,
-          }),
-        );
-        for (const item of page.Items ?? []) {
-          await db.send(new DeleteCommand({ TableName: table, Key: { pk: item.pk, sk: item.sk } }));
-          removed++;
-        }
-        start = page.LastEvaluatedKey;
-      } while (start);
-      return removed;
+      const { items } = await queryAll(db, table, pk(sub), { projection: 'pk, sk' });
+      for (const item of items) await db.send(new DeleteCommand({ TableName: table, Key: { pk: item.pk, sk: item.sk } }));
+      return items.length;
     },
   };
 }

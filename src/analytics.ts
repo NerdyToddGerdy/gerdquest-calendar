@@ -6,6 +6,7 @@
 // Off when: no VITE_ANALYTICS_URL is set, on localhost / dev builds, or when
 // the browser says Do Not Track or Global Privacy Control.
 import type { AnalyticsEvent } from '@gerdquest/api-types/analytics'
+import { localISO } from '@questender/engine/calendar'
 
 export type { AnalyticsEvent }
 
@@ -42,7 +43,6 @@ export function analyticsDisabled(env: Pick<TrackerEnv, 'url' | 'dev' | 'hostnam
   return nav.doNotTrack === '1' || nav.doNotTrack === 'yes' || nav.globalPrivacyControl === true
 }
 
-const localDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 
 export function createTracker(env: TrackerEnv) {
   const off = analyticsDisabled(env)
@@ -65,7 +65,7 @@ export function createTracker(env: TrackerEnv) {
   function trackVisit(): void {
     if (off) return
     try {
-      const today = localDay((env.now ?? (() => new Date()))())
+      const today = localISO((env.now ?? (() => new Date()))())
       if (env.storage?.getItem(VISIT_KEY) === today) return
       env.storage?.setItem(VISIT_KEY, today)
       track({ event: 'visit' })

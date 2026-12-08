@@ -1,6 +1,7 @@
 // Tutorial tips: which ones the player has seen, and whether tips are off.
 // Stored per device; a tiny subscribe/notify store so Settings can turn tips
 // back on while the desk is open.
+import { readJSON, readString, writeJSON } from '../storage'
 
 const KEY = 'questender.tutorial'
 
@@ -20,26 +21,18 @@ let cache: TutorialPrefs | null = null
 
 export function readTutorial(): TutorialPrefs {
   if (cache) return cache
-  try {
-    const raw = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Partial<TutorialPrefs> | null
-    cache = {
-      off: !!raw?.off,
-      seen: Array.isArray(raw?.seen) ? raw.seen.filter((x) => typeof x === 'string') : [],
-      days: Array.isArray(raw?.days) ? raw.days.filter((x) => typeof x === 'string') : [],
-    }
-  } catch {
-    cache = { off: false, seen: [], days: [] }
+  const raw = readJSON<Partial<TutorialPrefs> | null>(KEY, null)
+  cache = {
+    off: !!raw?.off,
+    seen: Array.isArray(raw?.seen) ? raw.seen.filter((x) => typeof x === 'string') : [],
+    days: Array.isArray(raw?.days) ? raw.days.filter((x) => typeof x === 'string') : [],
   }
   return cache
 }
 
 function write(next: TutorialPrefs): void {
   cache = next
-  try {
-    localStorage.setItem(KEY, JSON.stringify(next))
-  } catch {
-    /* tips still work for this visit */
-  }
+  writeJSON(KEY, next) // if storage is unavailable, tips still work for this visit
   listeners.forEach((l) => l())
 }
 
@@ -83,11 +76,7 @@ export function subscribeTutorial(fn: () => void): () => void {
  * behind them start with tips off (they can turn them on in Settings).
  */
 export function initTutorial(veteran: boolean): void {
-  let stored = true
-  try {
-    stored = localStorage.getItem(KEY) !== null
-  } catch {
-    /* treat as stored: never force tips off when storage is unreadable */
-  }
+  // Unreadable storage counts as stored: never force tips off then.
+  const stored = readString(KEY, '') !== null
   if (!stored && veteran) write({ ...readTutorial(), off: true })
 }

@@ -2,21 +2,8 @@
 // carries the signed-in player's access token and the server decides
 // everything from it. Shapes from @gerdquest/api-types (types only).
 import type { LibraryResponse, RunResponse } from '@gerdquest/api-types/commerce'
-import { accessToken } from './auth'
 import type { CloudConfig } from './config'
-import { netFetch } from './net'
-import { SignedOut } from './savesClient'
-
-export class CommerceError extends Error {
-  readonly status: number
-  readonly code: string | undefined
-  constructor(status: number, body: unknown) {
-    const b = body as { error?: string; detail?: string } | null
-    super(b?.detail ?? b?.error ?? `commerce API ${status}`)
-    this.status = status
-    this.code = b?.error
-  }
-}
+import { signedInRequest } from './request'
 
 export interface CommerceApi {
   library(): Promise<LibraryResponse>
@@ -27,16 +14,9 @@ export interface CommerceApi {
 }
 
 export function commerceApi(cfg: CloudConfig, base: string): CommerceApi {
-  async function call(method: string, path: string, body?: unknown): Promise<Response> {
-    const token = await accessToken(cfg)
-    if (!token) throw new SignedOut()
-    const headers: Record<string, string> = { authorization: `Bearer ${token}` }
-    if (body !== undefined) headers['content-type'] = 'application/json'
-    const res = await netFetch(`${base}${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body), cache: 'no-store' })
-    if (res.status === 401) throw new SignedOut()
-    if (!res.ok) throw new CommerceError(res.status, await res.json().catch(() => null))
-    return res
-  }
+  // Released pages change by the day: never let the browser's cache answer.
+  const request = signedInRequest(cfg, base, 'commerce', { cache: 'no-store' })
+  const call = (method: string, path: string, body?: unknown) => request(method, path, { body })
   const pack = (id: string) => `/v1/packs/${encodeURIComponent(id)}`
   return {
     library: async () => (await (await call('GET', '/v1/library')).json()) as LibraryResponse,

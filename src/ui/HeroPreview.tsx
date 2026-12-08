@@ -2,9 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { ability, heroDef } from '@questender/engine/content'
 import { POOL_NAMES, costLabel } from '@questender/engine/pools'
 import { TRAITS, type HeroDef, type PoolId } from '@questender/engine/types'
-import { Portrait } from './Portrait'
-
-const sign = (n: number) => (n >= 0 ? `+${n}` : `${n}`)
+import { formatSigned as sign } from './format'
+import { HeroCard } from './HeroCard'
 
 function Ability({ id }: { id: string }) {
   const a = ability(id)
@@ -26,26 +25,19 @@ export function HeroPreview({ hero }: { hero: HeroDef }) {
     .filter((l) => l >= 2 && l <= 8)
     .sort((a, b) => a - b)
   return (
-    <article className="hero-preview" style={{ ['--hero' as string]: h.color }} aria-label={`${h.name} preview`}>
-      <Portrait id={h.id} name={h.name} className="preview-portrait" />
-      <h3>{h.name}</h3>
-      <div className="muted">{h.title}</div>
-      <p>{h.blurb}</p>
-      <div className="mini-stats">
-        <span>HP {h.maxHp}</span>
-        <span>Atk {sign(h.atk)}</span>
-        <span>Def {sign(h.def)}</span>
-        <span>Damage d{h.dmgDie}</span>
-        <span>Weapon: {h.weapon}</span>
-        <span>Glint {h.glint}</span>
-      </div>
-      <div className="mini-stats">
-        {TRAITS.map((t) => (
-          <span key={t}>
-            {t.toUpperCase()} {sign(h.traits[t])}
-          </span>
-        ))}
-      </div>
+    <HeroCard
+      hero={h}
+      as="article"
+      className="hero-preview"
+      portraitClass="preview-portrait"
+      ariaLabel={`${h.name} preview`}
+      extraStats={
+        <>
+          <span>Weapon: {h.weapon}</span>
+          <span>Glint {h.glint}</span>
+        </>
+      }
+    >
       {pools.length > 0 && (
         <div className="mini-stats">
           {pools.map(([p, n]) => (
@@ -105,7 +97,7 @@ export function HeroPreview({ hero }: { hero: HeroDef }) {
           </div>
         </>
       )}
-    </article>
+    </HeroCard>
   )
 }
 
