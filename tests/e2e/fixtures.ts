@@ -60,17 +60,30 @@ export async function startCampaign(page: Page, title: string) {
   await expect(page.getByRole('tab', { name: new RegExp(title) })).toBeVisible()
 }
 
-/** Play whatever is open on the selected page until it reports "Page complete" (choose, roll, accept). */
+/** Play whatever is open on the selected page until it reports "Page complete": hero hand-off, steps, rolls, the fight. */
 export async function finishPage(page: Page) {
-  const done = page.locator('.day-footer', { hasText: 'Page complete' })
-  for (let i = 0; i < 12 && !(await done.isVisible()); i++) {
-    const before = await page.locator('.step.done').count()
-    await page.locator('.step:not(.done) .option-btn:enabled').first().click()
+  const done = page.locator('.page-end.done')
+  for (let i = 0; i < 40 && !(await done.isVisible()); i++) {
+    const yes = page.getByRole('button', { name: /^Yes, play as / })
     const accept = page.getByRole('button', { name: 'Accept result' })
-    await expect(accept.or(page.locator('.step.done').nth(before))).toBeVisible()
-    if (await accept.isVisible()) await accept.click()
+    const resolve = page.getByRole('button', { name: 'Resolve round' })
+    const fight = page.getByRole('button', { name: /^(Roll round \d+|Begin the fight)$/ })
+    const step = page.locator('.step:not(.done) .option-btn:enabled').first()
+    await expect(yes.or(accept).or(resolve).or(fight).or(step).or(done).first()).toBeVisible()
+    for (const b of [yes, accept, resolve, fight, step]) {
+      if (await b.first().isVisible()) {
+        await b.first().click()
+        break
+      }
+    }
   }
   await expect(done).toBeVisible()
+}
+
+/** From a finished page, turn to the next one and wait for it. */
+export async function turnPage(page: Page) {
+  await page.getByRole('button', { name: /^Turn to the next page|^Next day/ }).first().click()
+  await expect(page.locator('article.day')).toHaveCount(1)
 }
 
 /** Every line of visible text plus every aria-label / title / alt value: what a player (or screen reader) could find on the page. */

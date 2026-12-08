@@ -3,6 +3,7 @@ import { stepsDone } from '@questender/engine/state'
 import type { Day, GameState } from '@questender/engine/types'
 import { craftDef, shipStat } from '@questender/engine/vehicle'
 import { FightResult } from './FightResult'
+import { useBecameTrue } from './reveal'
 import { Portrait } from './Portrait'
 import { RollPanel } from './RollPanel'
 
@@ -12,6 +13,7 @@ export function DogfightView({ state, day, dispatch }: { state: GameState; day: 
   const p = state.progress
   const pend = state.pending
   const fight = p.dogfight
+  const justEnded = useBecameTrue(!!fight?.done)
   const craft = fight?.craft ?? df.craft.map((defId) => ({ defId, downed: false }))
   return (
     <section className="step combat dogfight">
@@ -37,7 +39,7 @@ export function DogfightView({ state, day, dispatch }: { state: GameState; day: 
         })}
       </div>
       {fight && !fight.done && <div className="muted small">{`Volley ${fight.round} of ${df.rounds}`}</div>}
-      {fight?.done && <FightResult state={state} won={fight.won} outcome={fight.outcome} />}
+      {fight?.done && <FightResult state={state} won={fight.won} outcome={fight.outcome} reveal={justEnded} />}
       {!state.ship ? (
         <p className="muted">You have no ship for this fight.</p>
       ) : pend?.type === 'dogfight' ? (

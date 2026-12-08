@@ -9,6 +9,17 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.41.0] — 2026-12-08
+
+### Changed
+- After Accept result, the step's result is brought into view and focused, so screen readers read it. The page scrolls to centre it only if it isn't already fully on screen, and jumps instead of gliding when reduced motion is on.
+- The same happens for the fight result when a combat or ship battle ends.
+- Results already on a page when it opens don't scroll. The helpers are in `src/ui/reveal.ts`.
+
+### Tests
+- New `reveal.e2e.ts` (phone-sized): a roll's result and a fight's result end up focused and fully in view.
+- One shared `finishPage` e2e helper, which now also plays hero hand-offs and fights, plus a new `turnPage` helper. The tutorial spec no longer keeps its own copy.
+
 ## [0.40.0] — 2026-12-08
 
 ### Changed

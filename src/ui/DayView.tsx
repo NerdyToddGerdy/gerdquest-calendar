@@ -22,6 +22,7 @@ import { DockView } from './DockView'
 import { DogfightView } from './DogfightView'
 import { FightResult } from './FightResult'
 import { Portrait } from './Portrait'
+import { useBecameTrue, useJustRolled, useReveal } from './reveal'
 
 /** Month and weekday parts for the sheet header; weekend pages span Sat to Sun. */
 function sheetParts(first: ISODate, last: ISODate) {
@@ -62,6 +63,9 @@ export function DayView({ state, day, dispatch, today, onNext, nextHint }: Props
   const sheet = sheetParts(realDate, realEnd)
   const letters = 'ABCDEFG'
   const [handoff, setHandoff] = useState<{ step: number; option: number; heroId: string } | null>(null)
+  // A result that just happened is brought into view: the step whose roll was accepted, or the fight that ended.
+  const justRolled = useJustRolled(pend?.type === 'check' ? pend.step : null)
+  const fightJustEnded = useBecameTrue(!!p.combat?.done)
   const recap = recapFor(state)
   const opening = openingFor(state, day)
 
@@ -182,12 +186,12 @@ export function DayView({ state, day, dispatch, today, onNext, nextHint }: Props
                         bands={opt.bands}
                       />
                     )}
-                    {isChosen && p.results[si] && <StepResult text={p.results[si]} />}
+                    {isChosen && p.results[si] && <StepResult text={p.results[si]} reveal={justRolled === si} />}
                   </div>
                 )
               })}
             </div>
-            {p.results[si] && chosen === null && <StepResult text={p.results[si]} />}
+            {p.results[si] && chosen === null && <StepResult text={p.results[si]} reveal={justRolled === si} />}
           </section>
         )
       })}
@@ -230,7 +234,7 @@ export function DayView({ state, day, dispatch, today, onNext, nextHint }: Props
             })}
           </div>
           {p.combat && !p.combat.done && <div className="muted small">{`Round ${p.combat.round} of ${maxRounds(state)}`}</div>}
-          {p.combat?.done && <FightResult state={state} won={p.combat.won} outcome={p.combat.outcome} />}
+          {p.combat?.done && <FightResult state={state} won={p.combat.won} outcome={p.combat.outcome} reveal={fightJustEnded} />}
           {pend?.type === 'combat' ? (
             <RollPanel state={state} slots={pend.slots} dispatch={dispatch} confirmLabel="Resolve round" today={today} />
           ) : (
@@ -309,11 +313,12 @@ function remaining(state: GameState, day: Day): string[] {
 const ROLL_PREFIX = /^(You rolled \d+\.|Natural 1 — automatic failure\.)\s*/
 
 /** What came of a step: the high point of the page, so it reads like the story above it. */
-export function StepResult({ text }: { text: string }) {
+export function StepResult({ text, reveal = false }: { text: string; reveal?: boolean }) {
+  const ref = useReveal<HTMLParagraphElement>(reveal)
   const m = ROLL_PREFIX.exec(text)
   const story = m ? text.slice(m[0].length) : text
   return (
-    <p className="result">
+    <p className="result" ref={ref} tabIndex={-1}>
       {m && (
         <>
           <span className={`result-roll ${m[1].startsWith('Natural 1') ? 'nat1' : ''}`}>{m[1]}</span>{' '}
