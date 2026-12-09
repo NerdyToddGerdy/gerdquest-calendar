@@ -3,9 +3,9 @@ import type { StoredState } from '@questender/engine/saveFormat'
 import { emptyProgress, type Progress } from '@questender/engine/progress'
 import type { CalendarEntry } from '../src/calendarNotes'
 import type { SlotMeta } from '../src/save'
-import { createCloudSync, emptyLedger, syncText, type Ledger, type LocalSide } from '../src/cloud/sync'
+import { createCloudSync, describeSyncError, emptyLedger, syncText, type Ledger, type LocalSide } from '../src/cloud/sync'
 import { readCloudConfig, redirectUri } from '../src/cloud/config'
-import { Offline, type RemoteSlotMeta, type SavesApi } from '../src/cloud/savesClient'
+import { ApiError, Offline, SignInError, type RemoteSlotMeta, type SavesApi } from '../src/cloud/savesClient'
 import { netFetch } from '../src/cloud/net'
 
 // Cloud sync (#2 step 5), with two devices against one in-memory server that
@@ -273,7 +273,32 @@ describe('cloud sync', () => {
     await phone.sync.syncAll()
     console.error = err
     expect(phone.sync.status()).toMatchObject({ phase: 'error', lastSync: last })
-    expect(syncText(phone.sync.status())).toMatch(/^Sync hit a problem\. Try again\. Last synced at /)
+    expect(syncText(phone.sync.status())).toMatch(/^Couldn’t sync your progress: the game hit a bug \(TypeError: x is undefined\)\. Your play is safe on this device\..* Last synced at /)
+  })
+
+  it('says what it was syncing and who failed', () => {
+    expect(describeSyncError(new ApiError(503, null), 'campaigns')).toBe(
+      'The save server had a problem while syncing your campaigns (error 503). Your play is safe on this device. Try again in a few minutes.',
+    )
+    expect(describeSyncError(new ApiError(400, { error: 'bad_request', detail: 'x' }), 'calendar notes')).toBe(
+      'The save server turned down your calendar notes (error 400, bad_request). Your play is safe on this device.',
+    )
+    expect(describeSyncError(new ApiError(413, null), 'campaigns')).toMatch(/^A campaign is too big to back up/)
+    expect(describeSyncError(new SignInError(500), 'campaigns')).toMatch(/^Couldn’t renew your sign-in: the sign-in service answered 500\./)
+    expect(describeSyncError(new Offline(), 'progress')).toBe('Couldn’t reach the save server.')
+    expect(describeSyncError('boom', null)).toMatch(/^Couldn’t sync your saves: the game hit a bug \(boom\)/)
+    expect(describeSyncError(new Error('y'.repeat(300)), 'progress').length).toBeLessThan(260)
+  })
+
+  it('names the step a failing sync stopped at', async () => {
+    const server = fakeServer()
+    const api: SavesApi = { ...server.api, putCalendar: () => Promise.reject(new ApiError(500, null)) }
+    const phone = device({ ...server, api })
+    const err = console.error
+    console.error = () => {}
+    await phone.sync.syncAll()
+    console.error = err
+    expect(phone.sync.status().error).toMatch(/while syncing your calendar notes \(error 500\)/)
   })
 
   it('says when it last synced while offline', () => {

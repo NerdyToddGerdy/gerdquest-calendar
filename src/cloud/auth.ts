@@ -96,13 +96,23 @@ interface TokenResponse {
   expires_in: number
 }
 
+/** The sign-in service (Cognito) answered a token request with an error status. */
+export class SignInError extends Error {
+  readonly status: number
+  constructor(status: number) {
+    super(`sign-in failed (${status})`)
+    this.name = 'SignInError'
+    this.status = status
+  }
+}
+
 async function tokenRequest(cfg: CloudConfig, body: Record<string, string>): Promise<TokenResponse> {
   const res = await netFetch(`${cfg.authUrl}/oauth2/token`, {
     method: 'POST',
     headers: { 'content-type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({ client_id: cfg.clientId, ...body }),
   })
-  if (!res.ok) throw Object.assign(new Error(`sign-in failed (${res.status})`), { status: res.status })
+  if (!res.ok) throw new SignInError(res.status)
   return (await res.json()) as TokenResponse
 }
 
@@ -165,7 +175,7 @@ export async function accessToken(cfg: CloudConfig): Promise<string | null> {
     return t.access_token
   } catch (e) {
     // A refused refresh token (revoked, expired) means signed out; a network error doesn't.
-    if ((e as { status?: number }).status === 400) writeSession(null)
+    if (e instanceof SignInError && e.status === 400) writeSession(null)
     throw e
   }
 }

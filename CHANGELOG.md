@@ -9,6 +9,18 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.44.0] — 2026-12-08
+
+### Changed
+- Sync errors say what failed: `describeSyncError(e, step)` in `src/cloud/sync.ts` names the step (campaigns, calendar notes, progress) and the cause: offline, the sign-in service (new `SignInError` from `tokenRequest`), a save-server 5xx, a refusal (status and error code), or a bug (its name and message, cut to 120 characters). It replaces the catch-all "Sync hit a problem. Try again."
+
+### Fixed
+- Offline from the first visit: packs the game loaded before the new service worker took over were never cached, so a campaign started on a first visit could fail to open offline. On the first `controllerchange`, `src/offline.ts` observes resource timing (buffered) and fetches every pack loaded without the worker (`workerStart` 0) again through it. This was the cause of the flaky `offline` e2e spec (7 failures in 32 runs before, none in 112 after).
+
+### Tests
+- Unit: `describeSyncError` for each cause, the step a failing sync names (`cloud-sync`); `packsFetched` (`offline-packs`).
+- e2e: `offline` waits until every pack the page loaded is in the worker's cache, not just one.
+
 ## [0.43.0] — 2026-12-08
 
 Design fixes from the 0.36.1 review (#170–#181), an analytics opt-out, and sign-out clears the desk.

@@ -17,7 +17,7 @@ import { mergeProgress, sanitizeProgress } from '@questender/engine/progress'
 import { isStored, type StoredState } from '@questender/engine/saveFormat'
 import { mergeEntries, type CalendarEntry } from '../calendarNotes'
 import type { SlotMeta } from '../save'
-import { ApiError, Offline, SignedOut, type RemoteSlotMeta, type SavesApi } from './savesClient'
+import { ApiError, Offline, SignedOut, SignInError, type RemoteSlotMeta, type SavesApi } from './savesClient'
 
 /** This device's saves, as sync sees them. */
 export interface LocalSide {
@@ -67,11 +67,26 @@ export function syncText(s: SyncStatus): string {
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 
-function describe(e: unknown): string {
-  if (e instanceof ApiError && e.status === 413) return 'A campaign is too big to back up (over 256 KB).'
-  if (e instanceof ApiError) return `The save server answered ${e.status}. Try again later.`
+/** What a sync was doing when it stopped, in the player's words. */
+export type SyncStep = 'campaigns' | 'calendar notes' | 'progress'
+
+const SAFE = 'Your play is safe on this device.'
+
+/**
+ * Why a sync stopped, for Settings: what it was syncing, who failed (the
+ * connection, the sign-in service, the save server, or the game itself) and
+ * what to do. A bug's own message is included, so a report can quote it.
+ */
+export function describeSyncError(e: unknown, step: SyncStep | null): string {
+  const what = step ? `your ${step}` : 'your saves'
   if (e instanceof Offline) return 'Couldn’t reach the save server.'
-  return 'Sync hit a problem. Try again.'
+  if (e instanceof ApiError && e.status === 413) return `A campaign is too big to back up (over 256 KB). ${SAFE}`
+  if (e instanceof SignInError) return `Couldn’t renew your sign-in: the sign-in service answered ${e.status}. ${SAFE} Try again in a few minutes.`
+  if (e instanceof ApiError && e.status >= 500) return `The save server had a problem while syncing ${what} (error ${e.status}). ${SAFE} Try again in a few minutes.`
+  if (e instanceof ApiError) return `The save server turned down ${what} (error ${e.status}${e.code ? `, ${e.code}` : ''}). ${SAFE}`
+  const raw = e instanceof Error ? `${e.name}: ${e.message}` : String(e)
+  const detail = raw.length > 120 ? `${raw.slice(0, 119)}…` : raw
+  return `Couldn’t sync ${what}: the game hit a bug (${detail}). ${SAFE} If it keeps happening, tell us this message.`
 }
 
 export interface CloudSync {
@@ -227,9 +242,11 @@ export function createCloudSync({ api, local, ledger: store, signedIn, delay = 2
     }
   }
 
+  let step: SyncStep | null = null
   async function guarded(job: (changes: RemoteChanges) => Promise<void>): Promise<RemoteChanges> {
     const changes: RemoteChanges = { slots: [], removed: [] }
     if (!signedIn()) return changes
+    step = null
     setStatus({ ...status, phase: 'syncing', error: undefined })
     try {
       await job(changes)
@@ -239,7 +256,7 @@ export function createCloudSync({ api, local, ledger: store, signedIn, delay = 2
       else {
         // Only a request that never got an answer is "offline"; anything else is a real error, never hidden as one.
         if (!(e instanceof Offline)) console.error('cloud sync failed', e)
-        setStatus({ phase: e instanceof Offline ? 'offline' : 'error', lastSync: status.lastSync, error: describe(e) })
+        setStatus({ phase: e instanceof Offline ? 'offline' : 'error', lastSync: status.lastSync, error: describeSyncError(e, step) })
       }
     } finally {
       saveLedger()
@@ -259,6 +276,7 @@ export function createCloudSync({ api, local, ledger: store, signedIn, delay = 2
     timer = null
     return serial(() =>
       guarded(async (changes) => {
+        step = 'campaigns'
         for (const id of [...pendingDeletes]) {
           pendingDeletes.delete(id)
           await api.deleteSlot(id)
@@ -269,10 +287,12 @@ export function createCloudSync({ api, local, ledger: store, signedIn, delay = 2
           await push(id, changes)
         }
         if (pendingCalendar) {
+          step = 'calendar notes'
           pendingCalendar = false
           await syncCalendar()
         }
         if (pendingProgress) {
+          step = 'progress'
           pendingProgress = false
           if (JSON.stringify(local.loadProgress()) !== lastProgress) await syncProgress(changes)
         }
@@ -289,8 +309,11 @@ export function createCloudSync({ api, local, ledger: store, signedIn, delay = 2
     syncAll: () =>
       serial(() =>
         guarded(async (changes) => {
+          step = 'campaigns'
           await syncSlots(changes)
+          step = 'calendar notes'
           await syncCalendar()
+          step = 'progress'
           await syncProgress(changes)
         }),
       ),
