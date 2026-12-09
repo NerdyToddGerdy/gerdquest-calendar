@@ -14,6 +14,15 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.44.0',
+    date: '2026-12-08',
+    title: 'Clearer sync, and offline from the first visit',
+    changes: [
+      'When a sync stops, Settings now says what it was syncing (campaigns, calendar notes or progress), what went wrong (the connection, your sign-in, the save server or the game) and what to do.',
+      'A campaign you start on your very first visit now opens offline too. Before, it could need a second visit first.',
+    ],
+  },
+  {
     version: '0.43.0',
     date: '2026-12-08',
     title: 'Less in the way',

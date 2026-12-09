@@ -10,6 +10,7 @@ import { signedInRequest } from './request'
 
 export { Offline } from './net'
 export { ApiError, SignedOut } from './request'
+export { SignInError } from './auth'
 
 export type RemoteSlotMeta = SlotMeta
 

@@ -22,10 +22,49 @@ function setWaiting(w: ServiceWorker | null) {
   for (const l of listeners) l()
 }
 
+/**
+ * Campaign files this page loaded without the worker (on a first visit the
+ * game loads its packs while the worker is still installing), as absolute
+ * URLs under `base`. Read from resource timing entries: `workerStart` is 0
+ * when no worker handled the request.
+ */
+export function packsFetched(entries: readonly { name: string; workerStart?: number }[], base: string): string[] {
+  const prefix = new URL('packs/', base).href
+  return [...new Set(entries.filter((e) => !e.workerStart).map((e) => e.name.split('#')[0]).filter((url) => url.startsWith(prefix)))]
+}
+
 /** Start offline support. Safe to call once at startup. */
 export function registerOffline(): void {
   if (!enabled()) return
   const sw = navigator.serviceWorker
+  // First visit: once the new worker takes over, fetch the packs loaded without
+  // it again, through it, so it keeps them (the browser's HTTP cache answers;
+  // nothing is downloaded twice). Buffered, so packs already loaded count, and
+  // observed, so one still loading when the worker takes over counts too.
+  if (!sw.controller && typeof PerformanceObserver !== 'undefined') {
+    sw.addEventListener(
+      'controllerchange',
+      () => {
+        const base = new URL('../', here).href
+        const done = new Set<string>()
+        const observer = new PerformanceObserver((list) => {
+          for (const url of packsFetched(list.getEntries() as PerformanceResourceTiming[], base)) {
+            if (done.has(url)) continue
+            done.add(url)
+            void fetch(url).catch(() => {})
+          }
+        })
+        try {
+          observer.observe({ type: 'resource', buffered: true })
+        } catch {
+          /* no resource timing: packs are kept from the next visit on, as before */
+        }
+        // Anything started before the takeover has finished long before this.
+        setTimeout(() => observer.disconnect(), 60_000)
+      },
+      { once: true },
+    )
+  }
   const start = async () => {
     try {
       const reg = await sw.register(new URL('../sw.js', here), { updateViaCache: 'none' })
