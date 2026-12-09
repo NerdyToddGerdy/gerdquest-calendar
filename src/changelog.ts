@@ -14,6 +14,24 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.43.0',
+    date: '2026-12-08',
+    title: 'Less in the way',
+    changes: [
+      'Pop-ups wait their turn: a new token or keepsake notice waits until the tutorial tip is closed and no roll is open, and on a wide screen it appears over the hero sheet, not the page.',
+      'The tutorial tip no longer covers the line it explains, and it steps aside when you open Notes, the Journal, the token menu or a dialog.',
+      'On the New campaign screen, choosing a campaign brings its details and Begin straight into view. The cards sit in balanced rows, each says its rules once, and there is one way back to the desk.',
+      'The hero confirm says how long you play that hero: the prologue, the first week, the practice week or the whole run.',
+      'Abilities say how often they can be used, for example "Once per rest · 1 left".',
+      'Stats have the same names everywhere: Health, Attack, Defense and Damage.',
+      'Export, Put it on the shelf and Delete are under a More menu above the page, with Delete marked in red.',
+      'On a phone, a weekend page’s date is short ("Mar 14–15"), so the date bar stays one line.',
+      'The calendar card on the front page shows today’s date.',
+      'With reduced motion turned on in your device settings, nothing on the page moves: no falling snow, twinkling stars or sliding panels.',
+      'A new Settings switch, Don’t count my play, stops this browser sending the anonymous daily counts.',
+    ],
+  },
+  {
     version: '0.42.0',
     date: '2026-12-08',
     title: 'Links that say what the game is',

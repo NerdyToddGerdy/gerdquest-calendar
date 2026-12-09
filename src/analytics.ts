@@ -4,9 +4,11 @@
 // Fire-and-forget: it never blocks play, never throws, never retries or queues.
 //
 // Off when: no VITE_ANALYTICS_URL is set, on localhost / dev builds, or when
-// the browser says Do Not Track or Global Privacy Control.
+// the browser says Do Not Track or Global Privacy Control, or the player
+// turned it off in Settings ("Don't count my play").
 import type { AnalyticsEvent } from '@gerdquest/api-types/analytics'
 import { localISO } from '@questender/engine/calendar'
+import { readString, removeKey, writeString } from './storage'
 
 export type { AnalyticsEvent }
 
@@ -24,6 +26,18 @@ export function progressEvents(before: { campaignId: string; dayIndex: number; f
 }
 
 const VISIT_KEY = 'gerdquest.analytics.visit'
+const OPT_OUT_KEY = 'gerdquest.analytics.optOut'
+
+/** True when the player turned the counts off in Settings on this browser. */
+export function readAnalyticsOptOut(): boolean {
+  return readString(OPT_OUT_KEY) === '1'
+}
+
+/** Turn the anonymous counts off (or back on) for this browser; takes effect at once. */
+export function setAnalyticsOptOut(optOut: boolean): void {
+  if (optOut) writeString(OPT_OUT_KEY, '1')
+  else removeKey(OPT_OUT_KEY)
+}
 
 export interface TrackerEnv {
   url: string | undefined
@@ -33,6 +47,8 @@ export interface TrackerEnv {
   fetch?: typeof fetch
   storage?: Pick<Storage, 'getItem' | 'setItem'>
   now?: () => Date
+  /** Checked at send time; defaults to the Settings switch in localStorage. */
+  optedOut?: () => boolean
 }
 
 /** True when this browser or build must send nothing. */
@@ -48,8 +64,10 @@ export function createTracker(env: TrackerEnv) {
   const off = analyticsDisabled(env)
   const endpoint = env.url ? `${env.url.replace(/\/+$/, '')}/v1/events` : ''
 
+  const blocked = () => off || (env.optedOut ?? readAnalyticsOptOut)()
+
   function track(event: AnalyticsEvent): void {
-    if (off) return
+    if (blocked()) return
     try {
       const body = JSON.stringify(event)
       // text/plain keeps this a "simple" request: no CORS preflight, nothing extra sent.
@@ -63,7 +81,7 @@ export function createTracker(env: TrackerEnv) {
 
   /** The daily visit: at most once per local day per browser. The only thing remembered is that day's date. */
   function trackVisit(): void {
-    if (off) return
+    if (blocked()) return
     try {
       const today = localISO((env.now ?? (() => new Date()))())
       if (env.storage?.getItem(VISIT_KEY) === today) return
@@ -97,5 +115,7 @@ const live = createTracker({
   })(),
 })
 
+/** True when this build and browser would send counts (ignoring the Settings switch). */
+export const analyticsAvailable = live.enabled
 export const track = live.track
 export const trackVisit = live.trackVisit

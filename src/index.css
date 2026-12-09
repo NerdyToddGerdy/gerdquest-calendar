@@ -117,3 +117,16 @@ code {
   padding: 1px 5px;
   border-radius: 4px;
 }
+
+/* Reduced motion: one backstop for every animation and transition in the app
+   (scenes, dice, toasts, panels). Component rules may also switch things off. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0s !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+    scroll-behavior: auto !important;
+  }
+}

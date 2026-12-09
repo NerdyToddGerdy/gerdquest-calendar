@@ -2,6 +2,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react'
 import { persistenceMessage } from '../backup'
 import { isPersisted, requestPersistence } from '../deviceStorage'
 import { APP_VERSION } from '../appVersion'
+import { analyticsAvailable, readAnalyticsOptOut, setAnalyticsOptOut } from '../analytics'
 import { AccountSection } from './AccountSection'
 import { Panel } from './Modal'
 import { TUTORIAL_DAYS, readTutorial, restartTutorial, skipTutorial, subscribeTutorial } from './tutorialPrefs'
@@ -27,6 +28,8 @@ export function Settings({ sound, onToggleSound, campaigns, onImport, onExportAl
     void isPersisted().then(setPersisted)
   }, [])
 
+  const [optOut, setOptOut] = useState(readAnalyticsOptOut)
+
   return (
     <Panel label="Settings" onClose={onClose} className="settings">
         <section className="settings-section" aria-label="Sound">
@@ -35,6 +38,28 @@ export function Settings({ sound, onToggleSound, campaigns, onImport, onExportAl
             <input type="checkbox" checked={sound} onChange={onToggleSound} />
             Dice sounds
           </label>
+        </section>
+
+        <section className="settings-section" aria-label="Privacy">
+          <h3>Privacy</h3>
+          {analyticsAvailable ? (
+            <>
+              <label className="small toggle">
+                <input
+                  type="checkbox"
+                  checked={optOut}
+                  onChange={(e) => {
+                    setAnalyticsOptOut(e.target.checked)
+                    setOptOut(e.target.checked)
+                  }}
+                />
+                {"Don't count my play"}
+              </label>
+              <p className="muted small">This browser stops sending the anonymous daily counts.</p>
+            </>
+          ) : (
+            <p className="muted small">The anonymous daily counts are already off here (your browser asks not to be tracked, or this is a development copy).</p>
+          )}
         </section>
 
         <section className="settings-section" aria-label="Tutorial tips">

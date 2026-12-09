@@ -1,4 +1,6 @@
 import { useState, type CSSProperties } from 'react'
+import { MoreMenu } from './MoreMenu'
+import { formatCompactSpan } from './format'
 import { formatLong, formatShort, formatSpan, parseISO, type ISODate } from '@questender/engine/calendar'
 import { campaign, eventsToStart, pageTotal } from '@questender/engine/campaign'
 import { canGoForward, deskSpanEnd, earliestDate, pagesOwed, prevDeskDate, startingDate, tabView, type TabView } from '@questender/engine/desk'
@@ -294,7 +296,16 @@ export function Desk(p: Props) {
               ‹
             </button>
             <div className="datebar-date">
-              <h2>{spanEnd === p.viewDate ? formatLong(p.viewDate) : `${formatSpan(p.viewDate, spanEnd)}, ${parseISO(spanEnd).year}`}</h2>
+              <h2>
+                {spanEnd === p.viewDate ? (
+                  formatLong(p.viewDate)
+                ) : (
+                  <>
+                    <span className="date-full">{`${formatSpan(p.viewDate, spanEnd)}, ${parseISO(spanEnd).year}`}</span>
+                    <span className="date-compact" aria-hidden="true">{formatCompactSpan(p.viewDate, spanEnd, parseISO(p.today).year)}</span>
+                  </>
+                )}
+              </h2>
               <div className="small muted">
                 {p.viewDate === p.today ? 'Today' : p.viewDate < p.today ? 'Earlier day' : ''}
                 {catchUp < p.viewDate && (
@@ -502,15 +513,19 @@ export function CampaignPanel({ slot, viewDate, today, dispatch, onDate, onDelet
           <button className={panel === 'notes' ? 'active' : ''} aria-pressed={panel === 'notes'} onClick={() => setPanel(panel === 'notes' ? 'page' : 'notes')}>
             Notes{state.notes?.trim() ? ' •' : ''}
           </button>
-          <button onClick={onExport}>Export</button>
-          {onShelve && !hasClosingCard(state) && <button onClick={() => onShelve(state.finished ? 'finished' : 'setAside')}>Put it on the shelf</button>}
-          <button
-            onClick={() => {
-              if (confirm(`Delete this ${c.title} save? This can't be undone.`)) onDelete()
-            }}
-          >
-            Delete
-          </button>
+          <MoreMenu
+            items={[
+              { label: 'Export', onSelect: onExport },
+              ...(onShelve && !hasClosingCard(state) ? [{ label: 'Put it on the shelf', onSelect: () => onShelve(state.finished ? 'finished' : 'setAside') }] : []),
+              {
+                label: 'Delete',
+                danger: true,
+                onSelect: () => {
+                  if (confirm(`Delete this ${c.title} save? This can't be undone.`)) onDelete()
+                },
+              },
+            ]}
+          />
         </div>
         {main}
       </div>

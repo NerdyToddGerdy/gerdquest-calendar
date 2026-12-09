@@ -59,9 +59,9 @@
             <svg viewBox="0 0 300 380" aria-hidden="true" focusable="false">
               <rect class="paper" x="8" y="30" width="284" height="340" rx="14" />
               <path class="head" d="M8 44a14 14 0 0 1 14-14h256a14 14 0 0 1 14 14v52H8z" />
-              <text class="head-t" x="150" y="73" text-anchor="middle">Today</text>
+              <text class="head-t" id="leaf-head" x="150" y="73" text-anchor="middle">Today</text>
               <circle class="ring" cx="70" cy="30" r="9" /><circle class="ring" cx="150" cy="30" r="9" /><circle class="ring" cx="230" cy="30" r="9" />
-              <text class="num" x="150" y="238" text-anchor="middle">24</text>
+              <text class="num" id="leaf-num" x="150" y="238" text-anchor="middle">24</text>
               <text class="small" x="150" y="290" text-anchor="middle">A locked gate in the fog,</text>
               <text class="small" x="150" y="320" text-anchor="middle">and one choice to make.</text>
             </svg>
@@ -110,6 +110,17 @@
     </footer>
 
     <div class="sticky-cta" id="sticky"><a class="btn" href="play/">Start playing</a></div>
+    <script>
+      // Put today's real date on the hero card (the static text is the no-JS fallback; the SVG text is centred, so nothing shifts).
+      ;(function () {
+        var d = new Date(), head = document.getElementById('leaf-head'), num = document.getElementById('leaf-num')
+        if (!head || !num) return
+        var days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+        var months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+        head.textContent = days[d.getDay()] + ' \u00b7 ' + months[d.getMonth()]
+        num.textContent = String(d.getDate())
+      })()
+    </script>
     <script>
       // Show the phone CTA bar once the hero button is out of view.
       ;(function () {

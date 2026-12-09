@@ -15,7 +15,7 @@ describe.each(['brightwatch', 'emberroad', 'halcyon'])('HeroPreview for %s', (id
       const html = renderToStaticMarkup(<HeroPreview hero={h} />)
       expect(html).toContain(esc(h.name))
       expect(html).toContain(esc(h.blurb))
-      expect(html).toContain(`HP ${h.maxHp}`)
+      expect(html).toContain(`Health ${h.maxHp}`)
       expect(html).toContain(`d${h.dmgDie}`)
       expect(html).toContain(esc(h.weapon))
       expect(html).toContain('Level progression')

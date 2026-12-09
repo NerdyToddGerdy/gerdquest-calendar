@@ -372,7 +372,11 @@ a.brand:hover { text-decoration: underline; text-underline-offset: 4px; }
 .slot-card.status-done .status-pill, .slot-card.status-complete .status-pill { color: var(--good); border-color: var(--good); }
 .dev-date { display: flex; gap: 8px; align-items: center; justify-content: center; flex-wrap: wrap; border-top: 1px dashed var(--line); padding-top: 16px; }
 .dev-date input, select { font: inherit; color: var(--text); background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; }
-.campaign-picks { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; width: 100%; }
+.campaign-picks { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; width: 100%; }
+.campaign-picks > .campaign-pick { flex: 1 1 240px; max-width: 100%; }
+@media (min-width: 900px) { .campaign-picks > .campaign-pick { flex: 0 1 calc((100% - 24px) / 3); } }
+.campaign-details { display: flex; flex-direction: column; gap: 18px; width: 100%; scroll-margin-top: 12px; }
+.campaign-details:focus { outline: none; }
 .campaign-pick { text-align: left; padding: 14px 16px; background: var(--panel); display: flex; flex-direction: column; gap: 4px; }
 .campaign-pick.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 .campaign-pick h3 { font-size: 1.4rem; }
@@ -488,6 +492,26 @@ button.active { border-color: var(--accent); }
 .panel-tools { align-items: center; }
 .panel-tools .spacer { flex: 1; }
 .panel-tools button { padding: 4px 10px; font-size: 0.85rem; }
+.panel-tools { flex-wrap: nowrap; }
+.panel-tools > .muted { min-width: 0; }
+.more-menu-wrap { position: relative; display: inline-flex; }
+.more-menu {
+  position: absolute; top: calc(100% + 6px); right: 0; z-index: 60; min-width: 190px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+  box-shadow: 0 12px 30px var(--shadow); padding: 5px; display: flex; flex-direction: column;
+}
+.more-menu button[role='menuitem'] { text-align: left; background: transparent; border: 0; border-radius: 8px; padding: 8px 10px; font-size: 0.9rem; color: inherit; margin: 0; }
+.more-menu button[role='menuitem']:hover, .more-menu button[role='menuitem']:focus-visible { background: color-mix(in srgb, var(--accent) 14%, transparent); outline: none; }
+.more-menu button.danger { color: #b3261e; border-top: 1px solid var(--line); border-radius: 0 0 8px 8px; margin-top: 3px; padding-top: 10px; font-weight: 600; }
+.more-menu button.danger:hover, .more-menu button.danger:focus-visible { background: color-mix(in srgb, #b3261e 14%, transparent); }
+.date-compact { display: none; }
+@media (max-width: 600px) {
+  .date-full { display: none; }
+  .date-compact { display: inline; }
+  .panel-tools { gap: 6px; }
+  .panel-tools button { padding: 4px 8px; }
+  .panel-tools > .muted { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1 1 0; }
+}
 .sheet-wrap { border: none; margin: 0; padding: 0; min-width: 0; align-self: start; position: sticky; top: 70px; }
 .sheet-wrap .sheet { position: static; }
 @media (max-width: 860px) { .sheet-wrap { position: static; } .datebar, .tabs { padding: 0 16px; } }
@@ -766,7 +790,7 @@ button.active { border-color: var(--accent); }
 .sheet-head { display: flex; gap: 12px; align-items: center; }
 .sheet-portrait { width: 72px; height: 84px; }
 .pick-portrait { width: 96px; height: 112px; margin: 0 auto 6px; border-color: var(--hero, var(--line)); }
-.prologue-start .pick-portrait { margin: 8px 0; }
+.prologue-start .pick-portrait { margin: 8px auto; }
 .preview-portrait { width: 120px; height: 140px; border-color: var(--hero, var(--line)); }
 .scene-actor { pointer-events: none; }
 /* ---- sheet pass ---- */
@@ -1375,6 +1399,8 @@ fieldset.looks legend { font-family: var(--display); font-size: 1.1rem; padding:
 .toast-title { font-family: var(--display); font-size: 1.3rem; }
 .toast-text, .toast-more { margin: 2px 0 0; font-size: 0.9rem; }
 .toast-more { color: var(--muted); font-size: 0.8rem; }
+/* On a wide screen toasts sit at the right, over the hero sheet, away from the page column. */
+@media (min-width: 861px) { .toast-region { left: auto; right: 16px; transform: none; width: min(360px, calc(100vw - 32px)); } }
 @keyframes toast-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .toast { animation: none; } }
 

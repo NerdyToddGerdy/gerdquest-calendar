@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
+import { tipsBlocked } from './overlayState'
 import { initTutorial, markSeen, readTutorial, recordTutorialDay, skipTutorial, subscribeTutorial, tutorialActive } from './tutorialPrefs'
 
 interface Tip {
@@ -90,6 +91,18 @@ function visible(el: Element): boolean {
   return r.width > 0 && r.height > 0
 }
 
+/**
+ * The box the tip points at. For the date bar it also covers the hint line
+ * under it ("Finish this page ... to move on"), so the tip sits below both.
+ */
+function anchorRect(tip: Tip, el: HTMLElement): DOMRect {
+  const r = el.getBoundingClientRect()
+  if (tip.target !== '.datebar') return r
+  const hint = document.querySelector('.forward-hint')?.getBoundingClientRect()
+  if (!hint || hint.height === 0 || hint.bottom <= r.bottom) return r
+  return new DOMRect(r.x, r.y, r.width, hint.bottom - r.y)
+}
+
 function findTarget(selector: string): HTMLElement | null {
   for (const el of document.querySelectorAll<HTMLElement>(selector)) if (visible(el)) return el
   return null
@@ -157,7 +170,7 @@ export function Tutorial({ today, veteran }: { today: string; veteran: boolean }
     let raf = 0
     const loop = () => {
       let next: Placed | null = null
-      for (const tip of TIPS) {
+      for (const tip of tipsBlocked() ? [] : TIPS) {
         if (prefs.seen.includes(keyFor(tip, today))) continue
         const el = findTarget(tip.target)
         if (el) {
@@ -167,7 +180,7 @@ export function Tutorial({ today, veteran }: { today: string; veteran: boolean }
       }
       setPlaced((cur) => (cur?.tip === next?.tip && cur?.el === next?.el ? cur : next))
       const box = boxRef.current?.getBoundingClientRect()
-      const p = next && box ? place(next.el.getBoundingClientRect(), box) : null
+      const p = next && box ? place(anchorRect(next.tip, next.el), box) : null
       setPos((cur) => (samePos(cur, p) ? cur : p))
       raf = requestAnimationFrame(loop)
     }

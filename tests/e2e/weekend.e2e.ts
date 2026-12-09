@@ -18,5 +18,6 @@ test('opening on a Sunday shows the whole weekend', async ({ page }) => {
 
   const heading = page.locator('.datebar h2')
   await openDesk(page, '2026-03-22')
-  await expect(heading).toHaveText('Sat, Mar 21 – Sun, Mar 22, 2026')
+  // The heading's name is the full range; the short phone form (#179) is hidden from screen readers.
+  await expect(heading).toHaveAccessibleName('Sat, Mar 21 – Sun, Mar 22, 2026')
 })
