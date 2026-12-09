@@ -351,7 +351,13 @@ export function applyEffects(s: Draft, effects: Effect[] | undefined, rng: Rng) 
         log(s, `Virtue ${e.amount >= 0 ? '+' : ''}${e.amount}.`)
         break
       case 'item': {
-        const qty = e.qty ?? 1
+        const it = item(e.id)
+        // Luck tokens stop at what you can carry; the rest are politely refused.
+        const qty = it.kind === 'reroll' ? Math.min(e.qty ?? 1, it.carry - itemCount(s.hero, e.id)) : (e.qty ?? 1)
+        if (qty <= 0) {
+          log(s, `Your pockets are full: you can't carry another ${it.name}.`)
+          break
+        }
         s.hero = addItem(s.hero, e.id, qty)
         if (item(e.id).kind === 'gear') s.progress.canChangeGear = true
         log(s, `You receive ${qty > 1 ? `${qty}× ` : ''}${item(e.id).name}.`)
@@ -583,6 +589,15 @@ function step(s: Draft, day: Day, action: Action, rng: Rng): boolean {
           s.hero = addItem(s.hero, it.id, -1)
           applyEffects(s, [{ type: 'pageBonus', stat: it.stat, amount: it.die ? rng.int(it.die) : it.amount }], rng)
           return true
+        case 'reroll': {
+          const slot = findSlot(s, action.slot)
+          if (!slot || !isD20(slot)) return false
+          const before = slot.natural
+          slot.natural = rng.int(slot.die)
+          s.hero = addItem(s.hero, it.id, -1)
+          log(s, `${it.name}: rerolled ${slot.label} (${before} → ${slot.natural}).`)
+          return true
+        }
         case 'boon':
           if (s.hero.boon || !rules(s).boons) return false
           s.hero = addItem(s.hero, it.id, -1)
@@ -752,6 +767,7 @@ function step(s: Draft, day: Day, action: Action, rng: Rng): boolean {
       if (!offer || s.hero.glint < offer.price || s.pending) return false
       const bought = item(offer.id)
       if (bought.kind === 'upgrade' && itemCount(s.hero, offer.id) >= bought.stackMax) return false
+      if (bought.kind === 'reroll' && itemCount(s.hero, offer.id) >= bought.carry) return false
       s.hero = addItem({ ...s.hero, glint: s.hero.glint - offer.price }, offer.id)
       if (item(offer.id).kind === 'gear') s.progress.canChangeGear = true
       log(s, `Bought ${item(offer.id).name} for ${offer.price} ${rules(s).currencyName}.`)

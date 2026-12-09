@@ -68,7 +68,7 @@ export function RollPanel({ state, slots, dispatch, confirmLabel, bands, today }
   })
   const items = Object.keys(hero.inventory)
     .map(item)
-    .filter((it) => it.kind === 'slotDie' && it.slots.includes(slot.kind))
+    .filter((it) => (it.kind === 'slotDie' && it.slots.includes(slot.kind)) || (it.kind === 'reroll' && isD20(slot)))
 
   const keepsakeReady =
     !!today && isD20(slot) && state.perkWeek !== weekStart(today) && hasRerollKeepsake(state.campaignId, playedDates(state).length)

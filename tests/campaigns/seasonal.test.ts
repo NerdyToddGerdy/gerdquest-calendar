@@ -127,8 +127,10 @@ describe.each(named(SEASONAL))('%s: pacing', (_id, c) => {
   const levelUps = pages((i) => effectsOf(c.pages[i]).some((e) => e.type === 'levelUp'))
 
   it('closes each of the first three weeks with a boss, after a rest, and saves a boss for the final week', () => {
-    expect(bosses.slice(0, 3)).toEqual([7, 14, 21])
-    for (const b of [7, 14, 21]) expect(rests, `rest before the boss on page ${b}`).toContain(b - 1)
+    // The third week's boss may come a day early, on the 20th (March's falls on the equinox).
+    expect(bosses.slice(0, 2)).toEqual([7, 14])
+    expect([20, 21]).toContain(bosses[2])
+    for (const b of bosses.slice(0, 3)) expect(rests, `rest before the boss on page ${b}`).toContain(b - 1)
     expect(bosses.at(-1)!).toBeGreaterThan(c.pageCount - 7)
   })
 

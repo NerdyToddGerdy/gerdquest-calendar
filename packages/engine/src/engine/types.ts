@@ -49,6 +49,8 @@ export type ItemDef = ItemBase &
     | { kind: 'slotDie'; die: number; slots: SlotKind[] }
     | { kind: 'pageBonus'; stat: StatKey; amount: number; die?: number }
     | { kind: 'boon' }
+    /** A carried luck token: spend one to reroll a d20 you can see. You can't hold more than `carry`. */
+    | { kind: 'reroll'; carry: number }
     | { kind: 'ration' }
     | { kind: 'cure' }
     | { kind: 'gear'; slot: GearSlot; bonus: Partial<Record<StatKey, number>>; magical?: boolean }
@@ -255,7 +257,11 @@ export type NewYearScene = (typeof NEWYEAR_SCENES)[number]
 export const THAW_SCENES = ['lt_postoffice', 'lt_village', 'lt_bridge', 'lt_mill', 'lt_candlewood', 'lt_inn', 'lt_cottage', 'lt_pass', 'lt_gate', 'lt_dawn'] as const
 export type ThawScene = (typeof THAW_SCENES)[number]
 
-export type Scene = ClassicScene | EmberScene | StarwakeScene | VerdantScene | SantaScene | NewYearScene | ThawScene
+/** Backgrounds drawn for The Bottled Wind, the March campaign (see src/ui/scenes/bottledwind.tsx). */
+export const BOTTLEDWIND_SCENES = ['mw_town', 'mw_meadow', 'mw_mill', 'mw_river', 'mw_downs', 'mw_wood', 'mw_glass', 'mw_orchard', 'mw_cellar', 'mw_festival'] as const
+export type BottledWindScene = (typeof BOTTLEDWIND_SCENES)[number]
+
+export type Scene = ClassicScene | EmberScene | StarwakeScene | VerdantScene | SantaScene | NewYearScene | ThawScene | BottledWindScene
 
 export interface HiddenIcon {
   kind: 'pickpocket' | 'loot'
@@ -799,8 +805,8 @@ export interface RimLook {
 }
 
 /** Emblem drawings in the app's shared library (src/ui/Token.tsx). */
-export type EmblemArt = 'lighthouse' | 'waystone' | 'ringed-planet' | 'compass-star' | 'leaf' | 'star-tree' | 'thirteen-bell' | 'thaw-bell' | 'compass' | 'open-hand'
-export const EMBLEM_ARTS: EmblemArt[] = ['lighthouse', 'waystone', 'ringed-planet', 'compass-star', 'leaf', 'star-tree', 'thirteen-bell', 'thaw-bell', 'compass', 'open-hand']
+export type EmblemArt = 'lighthouse' | 'waystone' | 'ringed-planet' | 'compass-star' | 'leaf' | 'star-tree' | 'thirteen-bell' | 'thaw-bell' | 'corked-jar' | 'compass' | 'open-hand'
+export const EMBLEM_ARTS: EmblemArt[] = ['lighthouse', 'waystone', 'ringed-planet', 'compass-star', 'leaf', 'star-tree', 'thirteen-bell', 'thaw-bell', 'corked-jar', 'compass', 'open-hand']
 
 /**
  * A page look (paper, dice or edge). Bundled campaigns have hand-written CSS

@@ -619,5 +619,14 @@ function FestiveMark({ id }: { id: string }) {
         <circle cx="7" cy="7.2" r="1.5" fill="#b8323f" />
       </svg>
     )
+  if (id === 'bottledwind')
+    // A small diamond kite with a ribboned tail.
+    return (
+      <svg className="festive-mark" viewBox="0 0 14 12" aria-hidden="true">
+        <path d="M8.5 0.8 L12.6 4.6 L8.5 9 L4.4 4.6 Z" fill="#f2d27a" stroke="#2f4a6a" strokeWidth="0.6" />
+        <path d="M8.5 0.8 V9 M4.4 4.6 H12.6" stroke="#2f4a6a" strokeWidth="0.4" />
+        <path d="M8.5 9 Q6 10 5 8.6 T1.2 10.8" fill="none" stroke="#d0503a" strokeWidth="0.7" strokeLinecap="round" />
+      </svg>
+    )
   return null
 }

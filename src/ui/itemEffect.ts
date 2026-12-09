@@ -26,6 +26,8 @@ export function itemEffect(it: ItemDef): string {
       return `${signed(it.amount)}${it.die ? ` + d${it.die}` : ''} ${STAT_LABELS[it.stat]} for the rest of this page.`
     case 'boon':
       return 'Grants a Boon (+d4 to any d20 roll).'
+    case 'reroll':
+      return `Rerolls one d20 after you see it; you keep the new roll. Carry up to ${it.carry}.`
     case 'ration':
       return '' // the item text already explains rations
     case 'cure':

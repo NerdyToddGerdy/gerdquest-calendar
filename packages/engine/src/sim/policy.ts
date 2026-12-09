@@ -205,6 +205,8 @@ function candidates(s: GameState): Candidate[] {
       const it = item(id)
       if (n > 0 && it.kind === 'slotDie' && it.slots.includes(slot.kind)) {
         out.push({ action: { type: 'USE_ITEM', item: id, slot: slot.id }, slotId: slot.id, cost: it.price * 0.4, variants: dieVariants(slot, it.die) })
+      } else if (n > 0 && it.kind === 'reroll' && isD20(slot)) {
+        out.push({ action: { type: 'USE_ITEM', item: id, slot: slot.id }, slotId: slot.id, cost: it.price * 0.4, variants: Array.from({ length: slot.die }, (_, k) => [{ ...slot, natural: k + 1 }, 1 / slot.die] as Variant) })
       }
     }
     s.party.forEach((p, index) => {
@@ -348,6 +350,8 @@ function shop(s: GameState, day: Day, dispatch: Dispatch): GameState {
         const best = Math.max(cur ? gearScore(item(cur)) : 0, ...Object.entries(h.inventory).map(([id, c]) => (c > 0 && item(id).kind === 'gear' && (item(id) as { slot: string }).slot === it.slot ? gearScore(item(id)) : 0)))
         const gain = gearScore(it) - best
         if (gain > 0 && h.glint - offer.price >= (heals === 0 ? 8 : 0)) value = (gain * 12) / Math.max(1, offer.price) + 1
+      } else if (it.kind === 'reroll') {
+        value = itemCount(h, it.id) < Math.min(2, it.carry) && h.glint - offer.price >= 6 ? 3 : 0
       } else if (it.kind === 'upgrade') {
         if (itemCount(h, it.id) < it.stackMax && offer.price <= h.glint * 0.6) value = (gearScore(it) * 10) / Math.max(1, offer.price)
       }

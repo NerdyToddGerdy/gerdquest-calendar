@@ -788,3 +788,16 @@ All of it lands on the final boss, as with Santa (where the Hush is 10%). Hero s
 | 1.05 | 12.5% | 12.5% / 17.5% |
 
 The curve is noisy at 200 runs (1.05 reads higher than 1.1). At 1.1 every run finishes at level 3, all deaths are on the finale, and the hardest ordinary fights are the same size as January's (Wolves on the Ice 41.5% lost at 1.2, against Unfinished Things 42.5%). The leap-day page has no fight, so the extra page changes nothing in the balance. Deliveries do not change the odds: a delivered week only adds a small heal or a +1 roll before the finale.
+
+## The Bottled Wind (March, 31 pages)
+
+`SIM_RUNS=200 SIM_CAMPAIGNS=bottledwind npm run sim` (seeds 1000..1199). The four bosses reuse January's stats (Rusted Weathercock = Watchman, Gust-Hound = Wolf Moon, Long-Night Heron = Doorwarden, Hobb Cramwell = Lingering Year), with the third a day early on the equinox (page 20, rest on 19). The first draft put the last rest on page 26 and a two-foe fight on 28, so heroes reached the giant on page 30 at about 61% health and he killed 18% of runs at `enemyHealth` 1.1. The last week now follows January's shape: one fight (page 23), the rest on 27, two quiet pages, then the giant. The bot's Lucky Buttons (one to start, four from the Pennylucks, a few bought) are spent like any other reroll.
+
+| enemyHealth | Runs with a death | Final boss: deaths / lost |
+|---|---|---|
+| 1.2 (default) | 17.0% | 17.0% / 35.5% |
+| 1.1 | 15.0% | 15.0% / 24.5% |
+| 1.05 | 14.0% | 14.0% / 27.5% |
+| **1.0 (chosen)** | **10.5%** | **10.5% / 23.0%** |
+
+At 1.0 it sits with January (10.0%) and February (9.0%). Every run finishes at level 3, every death is on the finale, and the hardest ordinary fights (the Weatherglass wasps 23.0%, the Bluster Jar 20.0%) are easier than January's and February's (Unfinished Things 42.5%, Wolves on the Ice 40.0%). March's heroes carry less into the finale than February's (78% health against 79%, 36 glint against 39), so the lower factor stands in for February's rest the day before its last boss. Freed winds only add a small heal or a +1 roll before the finale.

@@ -1,0 +1,15 @@
+/* The Bottled Wind: card theme, ambient motion, and its page paper, edge and dice. Loaded with the campaign's scene art (src/ui/sceneArt.ts). */
+/* ---------- The Bottled Wind (March campaign) ---------- */
+.theme-bottledwind { --theme: light-dark(#2f6a8a, #8ec8e8); --theme-ink: light-dark(#1f4a66, #b4dcf0); --theme-ink-dark: #cce8f6; --theme-deep: light-dark(#e6f0f4, #12202a); }
+/* Ambient: thin streaks of wind blowing across the card. */
+.theme-bottledwind .campaign-ambient {
+  background-image: linear-gradient(100deg, transparent 47%, rgba(255, 255, 255, 0.35) 49%, transparent 51%), linear-gradient(100deg, transparent 72%, rgba(242, 210, 122, 0.3) 73%, transparent 75%);
+  background-size: 180px 70px, 240px 110px; opacity: 0.8; animation: camp-gust 7s linear infinite;
+}
+@keyframes camp-gust { from { background-position: -180px 0, -240px 0; } to { background-position: 180px 0, 240px 0; } }
+/* Kite-paper: tissue-thin paper with the faint cross of a kite's spars. */
+[data-paper='bottledwind-paper'] { --paper: color-mix(in srgb, var(--camp-bottledwind) 7%, var(--panel));
+  --paper-art: linear-gradient(45deg, transparent 49.6%, color-mix(in srgb, var(--camp-bottledwind) 16%, transparent) 50%, transparent 50.4%), linear-gradient(-45deg, transparent 49.6%, color-mix(in srgb, #d0503a 12%, transparent) 50%, transparent 50.4%); }
+[data-edge='bottledwind-edge'] { --edge: #f2d27a; --edge-glow: 0 0 14px -5px #d0503a; }
+/* Dice are SVG: --die-fill must be a plain colour (a gradient paints them black). */
+[data-dice='bottledwind-dice'] { --die-fill: color-mix(in srgb, #c8a24a 45%, var(--panel)); --die-stroke: #7a5a1a; }
