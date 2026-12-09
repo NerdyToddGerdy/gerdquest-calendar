@@ -111,6 +111,14 @@ export function playedLeapDay(s: GameState): boolean {
   return s.campaignId === 'thaw' && s.finished && s.journal.some((j) => j.page === 28)
 }
 
+/** The flags a Bottled Wind run sets for each wind let out of its jar (see campaigns/bottledwind). */
+export const WIND_FREED_FLAGS = ['sowing', 'mill', 'gull', 'barge', 'bluster', 'blossom', 'kite'].map((w) => `mw_wind_${w}`)
+
+/** A Bottled Wind run that let all seven winds out of their jars. */
+export function freedEveryWind(s: GameState): boolean {
+  return s.campaignId === 'bottledwind' && WIND_FREED_FLAGS.every((f) => (s.flags ?? []).includes(f))
+}
+
 export const WANDERER_CAMPAIGNS = 3
 export const MANY_HANDS = 10
 
@@ -253,6 +261,30 @@ const SHARED: AchievementDef[] = [
     hint: 'Play Letters Before the Thaw in two different Februarys.',
     text: 'Sallow Pass froze again, and again you carried the post across it.',
     check: (c) => seasonYears(c.states, 'thaw') >= 2,
+  },
+  {
+    id: 'mw-every-page',
+    campaign: 'bottledwind',
+    name: 'Every page on its day',
+    hint: 'In The Bottled Wind, play each of the 31 pages on its own day.',
+    text: 'All of March, lion to lamb, one page a day and not one gust missed.',
+    check: onItsDay('bottledwind'),
+  },
+  {
+    id: 'mw-winds',
+    campaign: 'bottledwind',
+    name: 'Every wind uncorked',
+    hint: 'In The Bottled Wind, let all seven winds out of their jars.',
+    text: 'Sowing, mill, gull, barge, bluster, blossom and kite: every wind came home.',
+    check: (c) => anyRun(c, freedEveryWind),
+  },
+  {
+    id: 'mw-back-next-year',
+    campaign: 'bottledwind',
+    name: 'Back next March',
+    hint: 'Play The Bottled Wind in two different Marches.',
+    text: 'The winds went into their jars again, and again you let them out.',
+    check: (c) => seasonYears(c.states, 'bottledwind') >= 2,
   },
 ]
 

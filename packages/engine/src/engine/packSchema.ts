@@ -43,6 +43,7 @@ const item = z.discriminatedUnion('kind', [
   z.strictObject({ ...itemBase, kind: z.literal('slotDie'), die: int, slots: z.array(slotKind) }),
   z.strictObject({ ...itemBase, kind: z.literal('pageBonus'), stat: statKey, amount: int, die: int.optional() }),
   z.strictObject({ ...itemBase, kind: z.literal('boon') }),
+  z.strictObject({ ...itemBase, kind: z.literal('reroll'), carry: int.min(1) }),
   z.strictObject({ ...itemBase, kind: z.literal('ration') }),
   z.strictObject({ ...itemBase, kind: z.literal('cure') }),
   z.strictObject({ ...itemBase, kind: z.literal('gear'), slot: gearSlot, bonus: partial(statKey), magical: z.boolean().optional() }),

@@ -14,6 +14,17 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.45.0',
+    date: '2026-12-09',
+    title: 'March: The Bottled Wind',
+    changes: [
+      'A new March event, The Bottled Wind: a nervous giant has bottled every wind in the hills, and Tetherby can’t fly its kites. Find and uncork seven jars, one page a day from March 1 to 31, and fly the first kite of spring. It opens on March 1 and comes back every year.',
+      'Four new heroes: a kite-maker, a seed-sower, a barge pilot and a weather-reader.',
+      'Lucky Buttons: a luck token you can carry (up to three). Spend one to reroll a d20 after you see it.',
+      'Earn by playing: five March keepsakes, Kite-paper, a Bunting edge, Brass-button dice, the Weathervane and Equinox rims, a Corked-jar emblem, and four new achievements.',
+    ],
+  },
+  {
     version: '0.44.0',
     date: '2026-12-08',
     title: 'Clearer sync, and offline from the first visit',

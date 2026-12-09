@@ -147,6 +147,18 @@ export const PORTRAITS: Record<string, PortraitSpec> = {
   lt_closingkeeper: fig({ build: 'armored', skin: '#7a7a86', hair: '#5a5a66', hairStyle: 'bald', beard: true, outfit: '#4a4a56', trim: '#2a2a36', prop: 'halberd', scale: 1.15 }),
   lt_undelivered: fig({ build: 'robed', skin: SKIN.fair, hair: HAIR.white, hairStyle: 'long', outfit: '#e8dcc0', trim: '#b8a070', prop: 'cane', cloak: '#d8ccb0', head: 'hood', headColor: '#c8bc9c' }),
 
+  // ---------- The Bottled Wind: heroes ----------
+  mw_ottoline: fig({ build: 'slim', skin: SKIN.rose, hair: HAIR.red, hairStyle: 'wild', outfit: '#d0503a', trim: '#f2d27a', prop: 'cane', head: 'none', cloak: '#2f6a8a' }),
+  mw_cuthbert: fig({ build: 'broad', skin: SKIN.tan, hair: HAIR.brown, hairStyle: 'short', beard: true, outfit: '#6a8a3a', trim: '#b88a58', prop: 'staff', head: 'hat', headColor: '#8a6a3a' }),
+  mw_nell: fig({ build: 'broad', skin: SKIN.brown, hair: HAIR.black, hairStyle: 'cropped', outfit: '#2f6a8a', trim: '#e8e0d0', prop: 'hook', head: 'cap', headColor: '#1f3a4a' }),
+  mw_aldous: fig({ build: 'robed', skin: SKIN.fair, hair: HAIR.grey, hairStyle: 'bald', beard: true, outfit: '#8a6a2e', trim: '#c8a24a', prop: 'wand', glow: '#bfe6ff', head: 'hat', headColor: '#3a2a1e' }),
+
+  // ---------- The Bottled Wind: bosses ----------
+  mw_weathercock: beast({ shape: 'bird', body: '#8a5a3a', accent: '#c8873a', eye: '#ffd88a', crown: true }),
+  mw_gusthound: beast({ shape: 'beast', body: '#9aa8b4', accent: '#d8e2ea', eye: '#e8f4ff' }),
+  mw_heron: beast({ shape: 'bird', body: '#7a8494', accent: '#c8ccd4', eye: '#f2d27a', wings: true }),
+  mw_hobb: fig({ build: 'broad', skin: SKIN.olive, hair: HAIR.brown, hairStyle: 'wild', outfit: '#6a5a4a', trim: '#b88a58', prop: 'fists', cloak: '#4a3a2a', scale: 1.15 }),
+
   // ---------- Verdant Accord: bosses ----------
   va_knucklebark: fig({ build: 'broad', skin: '#6a5a3a', hair: '#4f6a3a', hairStyle: 'wild', beard: true, outfit: '#4a3a26', trim: '#2a2a2a', prop: 'fists', scale: 1.15 }),
   va_sluicemother: beast({ shape: 'serpent', body: '#3a4a3a', accent: '#7a8a5a', eye: '#e8d07a' }),

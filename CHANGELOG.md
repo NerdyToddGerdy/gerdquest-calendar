@@ -9,6 +9,22 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.45.0] — 2026-12-09
+
+The March campaign, The Bottled Wind (#129).
+
+### Added
+- `bottledwind`: a seasonal campaign of 31 pages, March 1–31 (`season: { month: 3, label: 'March event' }`), startable until April 7. Content ids use the prefix `mw_`. Bosses are on pages 7, 14, 20 (the equinox) and 30, and page 31 is an epilogue. Rests are on 6, 13, 19 and 27, with level-ups on 13 and 19. `enemyHealth` is 1.0 (see `docs/balance/REPORT.md`). The outline and its approval are in `campaigns/bottledwind/YEAR.md`.
+- Seven jars: each wind sets `mw_wind_<wind>`. The jars are in three pairs plus the Kite Jar, chained like February's letters (`mw_pair<n>_all`). Page 30 reads them before the fight, and page 31 reads them for the festival. A successful plea on page 30 frees any wind still corked.
+- The `reroll` item kind, `{ kind: 'reroll', carry }`, a carried luck token. `USE_ITEM` rerolls a pending d20. `BUY` refuses one past `carry`, and an `item` effect stops at it. It appears in the roll panel, `itemEffect`, the pack schema and the sim policy (use and buy). The first one is the Lucky Button.
+- `PACK_FORMAT` is now 2 because of the new item kind, and `bottledwind` declares `packFormat: 2`.
+- Scene art and theme in `src/ui/scenes/bottledwind.tsx` and `.css` (ten scenes, Kite-paper, Bunting edge, Brass-button dice). Also portraits for the four heroes and four bosses, the `corked-jar` emblem, a kite festive mark, and the `festive-bottledwind` button.
+- Achievements: `mw-every-page`, `mw-winds` (all seven winds freed) and `mw-back-next-year`. The finish achievement comes from the catalog data.
+
+### Tests
+- `tests/reroll-items.test.ts` covers every campaign with a `reroll` item: pack format 2, start count within `carry`, rerolling a pending check, no use without a roll, the shop and gift caps.
+- The seasonal style suite now lets the third boss fall on page 20 or 21, still after a rest.
+
 ## [0.44.0] — 2026-12-08
 
 ### Changed

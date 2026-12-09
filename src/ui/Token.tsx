@@ -108,6 +108,16 @@ function Emblem({ art }: { art: EmblemArt }) {
           <path d="M50 70 C46 76 46 80 50 82 C54 80 54 76 50 70 Z" />
         </g>
       )
+    case 'corked-jar':
+      // A round-shouldered jar with a big cork and a curl of wind escaping.
+      return (
+        <g {...s}>
+          <path d="M40 32 H60 V38 C70 42 74 52 74 62 C74 74 64 80 50 80 C36 80 26 74 26 62 C26 52 30 42 40 38 Z" />
+          <rect x="38" y="22" width="24" height="10" rx="3" />
+          <path d="M64 24 C72 18 80 22 76 28 C73 32 68 28 72 26" />
+          <path d="M36 56 H64" />
+        </g>
+      )
     default:
       // 'leaf', and the fallback for any other name.
       return (
