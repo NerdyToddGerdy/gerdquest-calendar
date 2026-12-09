@@ -143,6 +143,13 @@ export function writeStoredSlot(meta: SlotMeta, stored: StoredState) {
   write(INDEX_KEY, [meta, ...listSlots().filter((m) => m.slotId !== meta.slotId)])
 }
 
+/** Remove every campaign saved on this device, and the old single save (signing out). */
+export function clearAllSlots() {
+  for (const m of listSlots()) remove(SLOT_PREFIX + m.slotId)
+  remove(INDEX_KEY)
+  remove(LEGACY_KEY)
+}
+
 export function deleteSlot(slotId: string) {
   remove(SLOT_PREFIX + slotId)
   write(INDEX_KEY, listSlots().filter((m) => m.slotId !== slotId))

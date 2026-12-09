@@ -29,6 +29,7 @@ export const CHANGELOG: Release[] = [
       'The calendar card on the front page shows today’s date.',
       'With reduced motion turned on in your device settings, nothing on the page moves: no falling snow, twinkling stars or sliding panels.',
       'A new Settings switch, Don’t count my play, stops this browser sending the anonymous daily counts.',
+      'Signing out now takes your campaigns, calendar notes and progress off this device, so the next person starts with an empty desk. Everything is saved to the cloud first and comes back when you sign in. If it can’t be saved (no connection), you are asked before anything is lost.',
     ],
   },
   {

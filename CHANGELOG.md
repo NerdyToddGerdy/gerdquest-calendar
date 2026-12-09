@@ -11,10 +11,11 @@ Versions before 0.5.0 were reconstructed after the fact from the code.
 
 ## [0.43.0] — 2026-12-08
 
-Design fixes from the 0.36.1 review (#170–#181), plus an analytics opt-out.
+Design fixes from the 0.36.1 review (#170–#181), an analytics opt-out, and sign-out clears the desk.
 
 ### Added
 - Settings → Privacy: "Don't count my play" stores `gerdquest.analytics.optOut` in local storage; `track` and `trackVisit` check it at send time. Where counts are already off (dev, localhost, DNT, GPC, no endpoint) Settings says so instead. The privacy page mentions the switch.
+- Sign-out removes the account's campaigns, calendar notes and progress from the device (`src/cloud/forgetDesk.ts`) and reloads. It runs a full sync first; if that doesn't finish idle, `account.signOut` returns `'unsynced'` and the token menu asks before signing out with `force`. A marker key repeats the clearing as the next page starts, in case a save lands before the reload. Preferences stay. The privacy page says so.
 - `MoreMenu` (Export, Put it on the shelf, Delete) on the page-action row; Delete is styled as destructive (#176).
 
 ### Changed
@@ -29,7 +30,7 @@ Design fixes from the 0.36.1 review (#170–#181), plus an analytics opt-out.
 - A global `prefers-reduced-motion` backstop in `src/index.css` and `public/landing.css` (#181).
 
 ### Tests
-- Unit: `analytics` opt-out, `toast-hold`, `newCampaignBlurb`, `confirmhero` (by campaign style), `format-compact-span`, `reduced-motion` (stylesheet coverage).
+- Unit: `forget-desk` (sign-out clearing), `analytics` opt-out, `toast-hold`, `newCampaignBlurb`, `confirmhero` (by campaign style), `format-compact-span`, `reduced-motion` (stylesheet coverage).
 - e2e: `reduced-motion.e2e.ts` (no long or endless animations with reduced motion), the landing date in `site.e2e.ts`; `backup` and `shelf` use the More menu.
 
 ## [0.42.0] — 2026-12-08

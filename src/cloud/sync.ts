@@ -85,7 +85,7 @@ export interface CloudSync {
   progressChanged(): void
   /** Send anything waiting now (e.g. the page is being hidden). */
   flush(): Promise<void>
-  /** Forget what was synced (sign-out). This device's copy stays. */
+  /** Forget what was synced (sign-out; the account clears its own copy from the device, see forgetDesk.ts). */
   reset(): void
   /** Delete everything the cloud keeps for this player. */
   deleteCloudData(): Promise<void>

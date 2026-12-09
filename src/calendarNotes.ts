@@ -2,7 +2,7 @@
 // localStorage under one key. Entries may sit on any date, including future
 // ones; they never touch campaign content.
 import type { ISODate } from '@questender/engine/calendar'
-import { readJSON, writeJSON } from './storage'
+import { readJSON, removeKey, writeJSON } from './storage'
 
 const KEY = 'questender.calendar'
 export const CALENDAR_EVENT = 'questender:calendar'
@@ -90,6 +90,11 @@ export function saveEntries(list: CalendarEntry[]) {
   } catch {
     /* no window (tests/SSR) */
   }
+}
+
+/** Remove every calendar entry on this device (signing out). Quiet: nothing is sent to the cloud. */
+export function clearEntries() {
+  removeKey(KEY)
 }
 
 /** Merge entries from an import into storage; returns the merged list. */

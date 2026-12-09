@@ -1,7 +1,7 @@
 // The desk-wide progress record, kept in localStorage under one key.
 // Every access is wrapped: play never depends on it.
 import { emptyProgress, sanitizeProgress, type Progress } from '@questender/engine/progress'
-import { readJSON, writeJSON } from './storage'
+import { readJSON, removeKey, writeJSON } from './storage'
 
 const KEY = 'questender.progress'
 
@@ -12,4 +12,9 @@ export function loadProgress(): Progress {
 
 export function saveProgress(p: Progress) {
   writeJSON(KEY, p) // storage unavailable: progress lasts for this session only
+}
+
+/** Remove the progress record from this device (signing out). */
+export function clearProgress() {
+  removeKey(KEY)
 }
