@@ -223,6 +223,19 @@ describe('cloud sync', () => {
     expect(server.progress()?.rev).toBe(2)
   })
 
+  it('merges a cloud progress record saved by an older version (before looks), and brings it up to date', async () => {
+    const server = fakeServer()
+    const laptop = device(server)
+    // An early record: no looks, look choice, started or finished.
+    const { looks: _l, lookChoice: _c, started: _s, finished: _f, ...old } = { ...emptyProgress(), days: ['2026-11-20'] }
+    await server.api.putProgress(old as unknown as Progress, 0)
+    laptop.setProgress({ ...emptyProgress(), days: ['2026-11-21'] })
+    await laptop.sync.syncAll()
+    expect(laptop.sync.status().phase).toBe('idle')
+    expect(laptop.progress().days).toEqual(['2026-11-20', '2026-11-21'])
+    expect(server.progress()?.progress.looks).toEqual([])
+  })
+
   it('does nothing while signed out', async () => {
     const server = fakeServer()
     const laptop = device(server, () => false)

@@ -29,8 +29,11 @@ Design fixes from the 0.36.1 review (#170–#181), an analytics opt-out, and sig
 - The landing card fills in today's date with a tiny inline script; the static text stays as the no-JS fallback (#180).
 - A global `prefers-reduced-motion` backstop in `src/index.css` and `public/landing.css` (#181).
 
+### Fixed
+- Sync failed with "Sync hit a problem" (`TypeError: b.looks is not iterable`) when the cloud's progress record was written before `looks` existed: `syncProgress` now runs the cloud record through `sanitizeProgress` before `mergeProgress`, and the merged record is written back in the current shape.
+
 ### Tests
-- Unit: `forget-desk` (sign-out clearing), `analytics` opt-out, `toast-hold`, `newCampaignBlurb`, `confirmhero` (by campaign style), `format-compact-span`, `reduced-motion` (stylesheet coverage).
+- Unit: `cloud-sync` (an old cloud progress record merges), `forget-desk` (sign-out clearing), `analytics` opt-out, `toast-hold`, `newCampaignBlurb`, `confirmhero` (by campaign style), `format-compact-span`, `reduced-motion` (stylesheet coverage).
 - e2e: `reduced-motion.e2e.ts` (no long or endless animations with reduced motion), the landing date in `site.e2e.ts`; `backup` and `shelf` use the More menu.
 
 ## [0.42.0] — 2026-12-08
