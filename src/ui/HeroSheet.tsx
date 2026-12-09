@@ -10,7 +10,7 @@ import { ItemTip } from './ItemTip'
 import type { GameState, GearSlot } from '@questender/engine/types'
 import { ShipSheet } from './ShipSheet'
 import { Portrait } from './Portrait'
-import { formatSigned as sign } from './format'
+import { formatSigned as sign, STAT_LABEL, TRAIT_ABBR, usesPerLabel } from './format'
 
 const SLOTS: GearSlot[] = ['head', 'body', 'hands', 'feet', 'trinket']
 
@@ -41,21 +41,21 @@ export function HeroSheet({ state, dispatch }: { state: GameState; dispatch: (a:
           <div style={{ width: `${Math.max(0, Math.min(100, (hero.hp / max) * 100))}%` }} />
         </div>
         <span>
-          {hero.hp} / {max} health
+          {hero.hp} / {max} {STAT_LABEL.hp.toLowerCase()}
         </span>
       </div>
 
       <div className="stat-grid">
-        <div><small>Attack</small><b>{sign(stat(hero, 'atk'))}</b></div>
-        <div><small>Defense</small><b>{sign(stat(hero, 'def'))}</b></div>
-        <div><small>Damage</small><b>d{hero.dmgDie}{stat(hero, 'dmg') ? sign(stat(hero, 'dmg')) : ''}</b></div>
+        <div><small>{STAT_LABEL.atk}</small><b>{sign(stat(hero, 'atk'))}</b></div>
+        <div><small>{STAT_LABEL.def}</small><b>{sign(stat(hero, 'def'))}</b></div>
+        <div><small>{STAT_LABEL.dmg}</small><b>d{hero.dmgDie}{stat(hero, 'dmg') ? sign(stat(hero, 'dmg')) : ''}</b></div>
         <div><small>{r.currencyName}</small><b>{hero.glint}</b></div>
       </div>
 
       <div className="traits">
         {TRAITS.map((t) => (
           <div key={t} title={TRAIT_NAMES[t]}>
-            <small>{t.toUpperCase().slice(0, 1) + t.slice(1)}</small>
+            <small><abbr title={TRAIT_NAMES[t]}>{TRAIT_ABBR(t)}</abbr></small>
             <b>{sign(stat(hero, t))}</b>
           </div>
         ))}
@@ -127,11 +127,11 @@ export function HeroSheet({ state, dispatch }: { state: GameState; dispatch: (a:
               </div>
               {a.kind !== 'passive' && a.cost && <span className="tag">{costLabel(a)}</span>}
               {a.kind !== 'passive' && !a.cost && (
-                <div className="pips" aria-label={`${left} of ${total} uses left`}>
+                <div className="pips" aria-label={`${usesPerLabel(total, a.per)}, ${left} left`}>
                   {[...Array(total)].map((_, i) => (
-                    <span key={i} className={i < left ? 'on' : ''} />
+                    <span key={i} className={i < left ? 'on' : ''} aria-hidden="true" />
                   ))}
-                  <small>/{a.per}</small>
+                  <small>{usesPerLabel(total, a.per)} · {left} left</small>
                 </div>
               )}
               {a.kind === 'heal' && (

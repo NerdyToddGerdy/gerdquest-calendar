@@ -17,7 +17,15 @@ test('finishing a page earns First light, shown by a toast and on the shelf, and
   await page.getByRole('tab', { name: 'Day', exact: true }).click()
 
   await finishPage(page)
-  await expect(page.getByRole('status').filter({ hasText: 'First light' })).toBeVisible()
+  // One pop-up at a time (#170): the toast waits while the tutorial tip is open.
+  const toast = page.getByRole('status').filter({ hasText: 'First light' })
+  const tip = page.getByRole('dialog', { name: /^Tip: / })
+  await expect(tip).toBeVisible()
+  await expect(toast).toHaveCount(0)
+  await tip.getByRole('button', { name: 'Skip tutorial' }).click()
+  // The new-token toast from starting the campaign waited too, so it comes first.
+  await page.getByRole('button', { name: 'Dismiss Wren Ashvale' }).click()
+  await expect(toast).toBeVisible()
 
   await shelfTab(page).click()
   await expect(first).toContainText('Your first page is done')
@@ -81,7 +89,8 @@ test('the Bookshelf shows one cover with spines either side and browses with arr
   for (const t of titles) {
     await startCampaign(page, t)
     page.once('dialog', (d) => d.accept())
-    await page.getByRole('button', { name: 'Put it on the shelf' }).click()
+    await page.getByRole('button', { name: 'More', exact: true }).click()
+    await page.getByRole('menuitem', { name: 'Put it on the shelf' }).click()
   }
   await shelfTab(page).click()
   const group = page.getByRole('group', { name: 'Books on the shelf' })

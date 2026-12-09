@@ -28,8 +28,9 @@ test('Export code dialog: copy and save work, Esc closes and returns focus', asy
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
   await openDesk(page)
   await startCampaign(page, 'The Ember Road')
-  const exportBtn = page.getByRole('button', { name: 'Export', exact: true })
-  await exportBtn.click()
+  const moreBtn = page.getByRole('button', { name: 'More', exact: true })
+  await moreBtn.click()
+  await page.getByRole('menuitem', { name: 'Export', exact: true }).click()
   const dialog = page.getByRole('dialog', { name: /^Export / })
   const field = dialog.getByRole('textbox', { name: 'Save code' })
   await expect(field).toHaveValue(/^GQC2u?\./)
@@ -50,7 +51,7 @@ test('Export code dialog: copy and save work, Esc closes and returns focus', asy
 
   await page.keyboard.press('Escape')
   await expect(dialog).toHaveCount(0)
-  await expect(exportBtn).toBeFocused()
+  await expect(moreBtn).toBeFocused()
 })
 
 test('Import dialog: a code file, an old .json file, and a mistyped code', async ({ page, browser, baseURL }, testInfo) => {

@@ -86,6 +86,33 @@ describe('analytics client', () => {
   })
 })
 
+describe('analytics opt-out', () => {
+  it('stops track and trackVisit while opted out, and resumes when cleared', async () => {
+    let out = true
+    const { t, sent } = setup({ optedOut: () => out })
+    t.track({ event: 'signed_in' })
+    t.trackVisit()
+    await flush()
+    expect(sent).toEqual([])
+    out = false
+    t.trackVisit()
+    t.track({ event: 'signed_in' })
+    await flush()
+    expect(sent.map((s) => JSON.parse(s.body).event)).toEqual(['visit', 'signed_in'])
+  })
+
+  it('does not burn the day visit while opted out', async () => {
+    let out = true
+    const { t, sent, store } = setup({ optedOut: () => out })
+    t.trackVisit()
+    expect(store.size).toBe(0)
+    out = false
+    t.trackVisit()
+    await flush()
+    expect(sent).toHaveLength(1)
+  })
+})
+
 describe('progressEvents', () => {
   const run = (dayIndex: number, finished = false) => ({ campaignId: 'verdant', dayIndex, finished })
   it('counts nothing when no page turned', () => {

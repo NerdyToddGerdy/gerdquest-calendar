@@ -9,6 +9,33 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.43.0] — 2026-12-08
+
+Design fixes from the 0.36.1 review (#170–#181), an analytics opt-out, and sign-out clears the desk.
+
+### Added
+- Settings → Privacy: "Don't count my play" stores `gerdquest.analytics.optOut` in local storage; `track` and `trackVisit` check it at send time. Where counts are already off (dev, localhost, DNT, GPC, no endpoint) Settings says so instead. The privacy page mentions the switch.
+- Sign-out removes the account's campaigns, calendar notes and progress from the device (`src/cloud/forgetDesk.ts`) and reloads. It runs a full sync first; if that doesn't finish idle, `account.signOut` returns `'unsynced'` and the token menu asks before signing out with `force`. A marker key repeats the clearing as the next page starts, in case a save lands before the reload. Preferences stay. The privacy page says so.
+- `MoreMenu` (Export, Put it on the shelf, Delete) on the page-action row; Delete is styled as destructive (#176).
+
+### Changed
+- Toasts are held while a tutorial tip or a roll panel is on screen, and sit bottom-right over the hero sheet at 861 px and wider (#170, #171). `src/ui/overlayState.ts`.
+- The tutorial tip sits below the date bar's hint line and hides while Notes, the Journal, the token menu or a dialog is open (#172).
+- New campaign: choosing a campaign scrolls to and focuses its details; cards wrap 3 over 2 on desktop; the portrait is centred; one back control; `blurbOf` drops the trailing "Classic/Modern rules." sentence the footer already gives (#173, #175).
+- Hero confirm wording comes from the campaign's hero setup (`heroTenure`): prologue, weekly hand-offs, practice week or whole run (#174).
+- Ability uses read "Once per rest · 1 left", with the pips decorative (#177).
+- One stat vocabulary (`STAT_LABEL`, `TRAIT_ABBR` in `format.ts`): Health, Attack, Defense, Damage; traits as `<abbr>` (#178).
+- Compact date range on narrow screens (`formatCompactSpan`) (#179).
+- The landing card fills in today's date with a tiny inline script; the static text stays as the no-JS fallback (#180).
+- A global `prefers-reduced-motion` backstop in `src/index.css` and `public/landing.css` (#181).
+
+### Fixed
+- Sync failed with "Sync hit a problem" (`TypeError: b.looks is not iterable`) when the cloud's progress record was written before `looks` existed: `syncProgress` now runs the cloud record through `sanitizeProgress` before `mergeProgress`, and the merged record is written back in the current shape.
+
+### Tests
+- Unit: `cloud-sync` (an old cloud progress record merges), `forget-desk` (sign-out clearing), `analytics` opt-out, `toast-hold`, `newCampaignBlurb`, `confirmhero` (by campaign style), `format-compact-span`, `reduced-motion` (stylesheet coverage).
+- e2e: `reduced-motion.e2e.ts` (no long or endless animations with reduced motion), the landing date in `site.e2e.ts`; `backup` and `shelf` use the More menu.
+
 ## [0.42.0] — 2026-12-08
 
 ### Fixed

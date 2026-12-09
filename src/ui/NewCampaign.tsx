@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { daysBetween, formatLong, WEEKDAY_NAMES, type ISODate } from '@questender/engine/calendar'
 import { campaignTheme } from './campaignThemes'
 import { Scene } from './Scene'
@@ -14,6 +14,7 @@ import { Opening } from './Opening'
 import { Portrait } from './Portrait'
 import { ConfirmHero } from './ConfirmHero'
 import { HeroCard } from './HeroCard'
+import { blurbOf } from './blurbOf'
 
 interface Props {
   today: ISODate
@@ -55,6 +56,19 @@ export function NewCampaign({ today, slots, onShelve, onStart, onCancel }: Props
   // The hero awaiting an "are you sure?"; null for the fixed start hero is handled by `confirming`.
   const [confirming, setConfirming] = useState<{ heroId?: string } | null>(null)
   const ruleset = rulesFor(entry.rulesetId)
+  // Choosing a card moves the details (rules, start date, hero, Begin) into view, which on a phone are far below the grid.
+  const detailsRef = useRef<HTMLDivElement>(null)
+  const chooseCampaign = (id: string) => {
+    setCampaignId(id)
+    setPicked(null)
+    const el = detailsRef.current
+    if (!el) return
+    requestAnimationFrame(() => {
+      const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+      el.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' })
+      el.focus({ preventScroll: true })
+    })
+  }
 
   return (
     <main className="title-screen">
@@ -82,9 +96,9 @@ export function NewCampaign({ today, slots, onShelve, onStart, onCancel }: Props
             <div>
               <span className="event-kicker">{c.season!.label} · starts on the 1st every year</span>
               <h2>{c.title}</h2>
-              <p className="small">{c.blurb}</p>
+              <p className="small">{blurbOf(c.blurb)}</p>
               <div className="event-actions">
-                <button className="primary" aria-pressed={selected} onClick={() => { setCampaignId(c.id); setPicked(null) }}>
+                <button className="primary" aria-pressed={selected} onClick={() => chooseCampaign(c.id)}>
                   {selected ? 'Selected' : 'Play this event'}
                 </button>
                 <span className="muted small">
@@ -100,7 +114,7 @@ export function NewCampaign({ today, slots, onShelve, onStart, onCancel }: Props
         <section className={`tutorial-pick ${tutorial.id === campaignId ? 'selected' : ''}`} aria-label={`Tutorial: ${tutorial.title}`}>
           <div>
             <h2>New here? Try {tutorial.title}</h2>
-            <p className="small">{tutorial.blurb}</p>
+            <p className="small">{blurbOf(tutorial.blurb)}</p>
             <span className="muted small">{tutorial.pageCount} pages · all open at once · doesn’t use a campaign space</span>
           </div>
           <button aria-pressed={tutorial.id === campaignId} onClick={() => { setCampaignId(tutorial.id); setPicked(null) }}>
@@ -119,10 +133,7 @@ export function NewCampaign({ today, slots, onShelve, onStart, onCancel }: Props
               className={`campaign-pick ${theme?.className ?? ''} ${c.id === campaignId ? 'selected' : ''}`}
               style={theme?.style}
               aria-pressed={c.id === campaignId}
-              onClick={() => {
-                setCampaignId(c.id)
-                setPicked(null)
-              }}
+              onClick={() => chooseCampaign(c.id)}
             >
               {theme && (
                 <div className="campaign-banner" aria-hidden="true">
@@ -140,7 +151,7 @@ export function NewCampaign({ today, slots, onShelve, onStart, onCancel }: Props
                     ))}
                   </div>
                 )}
-                <p className="small">{c.blurb}</p>
+                <p className="small">{blurbOf(c.blurb)}</p>
                 <span className="muted small">
                   {c.pageCount} pages · <span title={rulesFor(c.rulesetId).summary}>{rulesFor(c.rulesetId).name} rules</span>
                   {c.chaptersPlanned && c.chaptersWritten && c.chaptersWritten < c.chaptersPlanned ? ` · chapters 1–${c.chaptersWritten} of ${c.chaptersPlanned} so far, more coming` : ''}
@@ -151,6 +162,7 @@ export function NewCampaign({ today, slots, onShelve, onStart, onCancel }: Props
         })}
       </div>
 
+      <div className="campaign-details" ref={detailsRef} tabIndex={-1} aria-label={`${entry.title}: details`}>
       <section className="rules-explainer" aria-label={`${ruleset.name} rules`}>
         <h2>
           What “{ruleset.name} rules” means for {entry.title}
@@ -282,13 +294,14 @@ export function NewCampaign({ today, slots, onShelve, onStart, onCancel }: Props
       {confirming && camp && (
         <ConfirmHero
           heroId={confirming.heroId ?? camp.startHero!}
+          campaign={confirming.heroId ? undefined : camp}
           // A fixed start hero is not a choice, so only a picked hero is counted.
           count={confirming.heroId ? { campaign: campaignId, how: 'start' } : undefined}
           onCancel={() => setConfirming(null)}
           onConfirm={() => onStart(campaignId, startDate, confirming.heroId)}
         />
       )}
-      <button onClick={onCancel}>Back to desk</button>
+      </div>
     </main>
   )
 }

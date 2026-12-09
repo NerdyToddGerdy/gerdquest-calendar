@@ -12,6 +12,7 @@ import { createCloudSync, emptyLedger, type CloudSync, type Ledger, type RemoteC
 import { setSignInWelcome, welcomeFor } from './welcome'
 import { deleteCommerceData, forgetPaidCampaigns, refreshLibrary } from '../paidCampaigns'
 import { readJSON, writeJSON } from '../storage'
+import { finishForgetDesk, forgetDesk } from './forgetDesk'
 
 const LEDGER_KEY = 'gerdquest.cloud.ledger'
 
@@ -62,6 +63,9 @@ function makeSync(): CloudSync | null {
   })
   return sync
 }
+
+// A sign-out's clearing, finished before the desk loads (see forgetDesk.ts).
+finishForgetDesk()
 
 export const cloud: CloudSync | null = makeSync()
 
@@ -145,12 +149,25 @@ export function useAccount(): AccountView {
 
 export const account = {
   signIn: () => (cloudConfig ? signIn(cloudConfig) : Promise.resolve()),
-  async signOut() {
-    if (!cloudConfig || !cloud) return
-    await cloud.flush().catch(() => {})
+  /**
+   * Sign out and take this account's campaigns, notes and progress off this
+   * device, then reload. First everything is synced; if that fails (offline,
+   * server error) nothing happens and 'unsynced' is returned, so the player
+   * can choose: try later, or `force` and lose what didn't reach the cloud.
+   */
+  async signOut({ force = false }: { force?: boolean } = {}): Promise<'signedOut' | 'unsynced'> {
+    if (!cloudConfig || !cloud) return 'signedOut'
+    if (!force) {
+      await cloud.flush().catch(() => {})
+      await cloud.syncAll().catch(() => {})
+      if (cloud.status().phase !== 'idle') return 'unsynced'
+    }
     cloud.reset()
     await forgetPaidCampaigns()
     await signOut(cloudConfig)
+    forgetDesk()
+    location.reload()
+    return 'signedOut'
   },
   /** Delete the cloud data, then the account. This device's copy stays. */
   async deleteAccount() {

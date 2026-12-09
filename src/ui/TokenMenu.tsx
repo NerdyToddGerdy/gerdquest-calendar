@@ -30,6 +30,18 @@ const icons: Record<'customize' | 'settings' | 'news' | 'signIn' | 'signOut', Re
   signOut: <path d="M10 4H5.5A1.5 1.5 0 0 0 4 5.5v13A1.5 1.5 0 0 0 5.5 20H10M9 12h11M16 8l4 4-4 4" />,
 }
 
+/**
+ * Sign out, which takes this account's campaigns off this device. If the
+ * last changes couldn't reach the cloud first, ask before losing them.
+ */
+async function signOutOfDesk() {
+  if ((await account.signOut()) === 'signedOut') return
+  const sure = window.confirm(
+    'Some of your latest play hasn’t reached the cloud yet (no connection, or the save server didn’t answer). Signing out now removes it from this device for good.\n\nSign out anyway? Choose Cancel to stay signed in and try again later.',
+  )
+  if (sure) await account.signOut({ force: true })
+}
+
 function Icon({ name }: { name: keyof typeof icons }) {
   return (
     <svg className="menu-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -160,11 +172,11 @@ export function TokenMenu({ token, news, onCustomize, onSettings, onNews }: Prop
                   </span>
                 </button>
               ) : (
-                <button role="menuitem" onClick={choose(() => void account.signOut())}>
+                <button role="menuitem" onClick={choose(() => void signOutOfDesk())}>
                   <Icon name="signOut" />
                   <span>
                     Sign out
-                    <small>Your campaigns stay on this device</small>
+                    <small>Your campaigns leave this device until you sign in</small>
                   </span>
                 </button>
               )}

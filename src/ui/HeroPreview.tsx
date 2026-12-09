@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ability, heroDef } from '@questender/engine/content'
 import { POOL_NAMES, costLabel } from '@questender/engine/pools'
 import { TRAITS, type HeroDef, type PoolId } from '@questender/engine/types'
-import { formatSigned as sign } from './format'
+import { formatSigned as sign, STAT_LABEL, TRAIT_ABBR } from './format'
 import { HeroCard } from './HeroCard'
 
 function Ability({ id }: { id: string }) {
@@ -69,11 +69,11 @@ export function HeroPreview({ hero }: { hero: HeroDef }) {
                 {levels.map((l) => {
                   const s = h.levels[l]
                   const gains = [
-                    `HP +${s.maxHp}`,
-                    s.atk ? `Atk ${sign(s.atk)}` : '',
-                    s.def ? `Def ${sign(s.def)}` : '',
+                    `${STAT_LABEL.hp} +${s.maxHp}`,
+                    s.atk ? `${STAT_LABEL.atk} ${sign(s.atk)}` : '',
+                    s.def ? `${STAT_LABEL.def} ${sign(s.def)}` : '',
                     s.dmgDie ? `Damage die d${s.dmgDie}` : '',
-                    ...TRAITS.filter((t) => s.traits?.[t]).map((t) => `${t.toUpperCase()} ${sign(s.traits![t]!)}`),
+                    ...TRAITS.filter((t) => s.traits?.[t]).map((t) => `${TRAIT_ABBR(t)} ${sign(s.traits![t]!)}`),
                     ...Object.entries(s.pools ?? {}).map(([p, n]) => `${POOL_NAMES[p as PoolId]} pool ${sign(n)}`),
                   ].filter(Boolean)
                   return (

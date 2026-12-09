@@ -13,7 +13,7 @@
 // them wins (so a deleted note stays deleted).
 import type { PutSlot } from '@gerdquest/api-types/saves'
 import type { Progress } from '@questender/engine/progress'
-import { mergeProgress } from '@questender/engine/progress'
+import { mergeProgress, sanitizeProgress } from '@questender/engine/progress'
 import { isStored, type StoredState } from '@questender/engine/saveFormat'
 import { mergeEntries, type CalendarEntry } from '../calendarNotes'
 import type { SlotMeta } from '../save'
@@ -85,7 +85,7 @@ export interface CloudSync {
   progressChanged(): void
   /** Send anything waiting now (e.g. the page is being hidden). */
   flush(): Promise<void>
-  /** Forget what was synced (sign-out). This device's copy stays. */
+  /** Forget what was synced (sign-out; the account clears its own copy from the device, see forgetDesk.ts). */
   reset(): void
   /** Delete everything the cloud keeps for this player. */
   deleteCloudData(): Promise<void>
@@ -209,7 +209,8 @@ export function createCloudSync({ api, local, ledger: store, signedIn, delay = 2
     for (let attempt = 0; attempt < 3; attempt++) {
       const mine = local.loadProgress()
       const theirs = await api.getProgress()
-      const merged = theirs ? mergeProgress(mine, theirs.progress) : mine
+      // The cloud's copy may come from an older version of the game (before looks, say): read it as the device reads its own.
+      const merged = theirs ? mergeProgress(mine, sanitizeProgress(theirs.progress)) : mine
       if (!same(merged, mine)) {
         local.saveProgress(merged)
         changes.progress = merged
