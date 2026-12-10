@@ -38,3 +38,26 @@ test('a look picked in Customize dresses every campaign, and Campaign’s own pu
   await page.keyboard.press('Escape')
   await expect(page.locator('.desk')).not.toHaveAttribute('data-edge')
 })
+
+test('a page paper picked in Customize repaints the day page', async ({ page }) => {
+  await page.addInitScript(() => {
+    if (localStorage.getItem('looks-seeded')) return
+    localStorage.setItem('looks-seeded', '1')
+    localStorage.setItem('questender.progress', JSON.stringify({ version: 1, looks: [{ id: 'desk-worn-map', date: '2026-03-01' }], lookChoice: {} }))
+  })
+  await openDesk(page)
+  await startCampaign(page, 'The Ember Road')
+  const day = page.locator('.day').first()
+  const paint = () => day.evaluate((e) => getComputedStyle(e).backgroundColor + ' ' + getComputedStyle(e).backgroundImage)
+  const plain = await paint()
+
+  const papers = (await openPanel(page, 'Customize')).getByRole('radiogroup', { name: 'Page paper' })
+  await papers.getByRole('radio').nth(1).click()
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.desk')).toHaveAttribute('data-paper', 'desk-worn-map')
+  await expect.poll(paint).not.toBe(plain)
+
+  await (await openPanel(page, 'Customize')).getByRole('radiogroup', { name: 'Page paper' }).getByRole('radio', { name: 'Campaign’s own' }).click()
+  await page.keyboard.press('Escape')
+  await expect.poll(paint).toBe(plain)
+})
