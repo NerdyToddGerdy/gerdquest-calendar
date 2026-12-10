@@ -60,4 +60,4 @@ The bot has no player JWT, so it can't use the client path. When #1 starts, save
 - **One table per service**, not one shared table (rule 2).
 - **Node 24** Lambdas instead of Node 22. Node 22 reaches end of life in April 2027, around when the backend would ship.
 - **Classic hosted UI** for sign-in. Cognito's newer managed login needs the Essentials plan. Switch both together only if Essentials stays inside the free MAU allowance.
-- **Google's client secret** comes from an SSM parameter resolved at deploy (free), not Secrets Manager ($0.40/month per secret). The value never appears in the template.
+- **Google's client secret** never touches CloudFormation or SSM (CloudFormation shows resolved parameters to stack viewers). The template carries a placeholder; the deploy workflow writes the real secret into Cognito from a GitHub environment secret, using a role that can only update that stage's user pool provider. Free, and no Secrets Manager ($0.40/month per secret).
