@@ -5,8 +5,8 @@ import type { GameState } from '@questender/engine/types'
 import { Token } from './Token'
 import { formatSigned as sign } from './format'
 
-/** Phones get the dock; wider screens keep the sheet beside (or under) the page. */
-const PHONE = '(max-width: 600px)'
+/** Phones and tablets get the dock; wide screens keep the sheet beside the page. */
+const PHONE = '(max-width: 860px)'
 
 function usePhone(): boolean {
   return useSyncExternalStore(
@@ -21,7 +21,7 @@ function usePhone(): boolean {
 }
 
 /**
- * The hero on a phone: a bar locked to the bottom of the screen with the
+ * The hero on a phone or tablet: a bar locked to the bottom of the screen with the
  * hero's token in the middle (its rim is the health gauge) and the numbers
  * that matter mid-page on either side. Tapping it slides the full hero sheet
  * (`children`) up beneath it. On wider screens the bar is hidden and the

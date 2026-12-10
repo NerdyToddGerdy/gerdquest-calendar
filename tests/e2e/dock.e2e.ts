@@ -1,6 +1,6 @@
 import { expect, openDesk, startCampaign, test } from './fixtures'
 
-// The phone hero dock: the hero's token and key numbers in a bar locked to
+// The hero dock on phones and tablets: the hero's token and key numbers in a bar locked to
 // the bottom of the screen; tapping it slides up the full sheet.
 const SHOTS = process.env.DOCK_SHOTS
 
@@ -42,7 +42,32 @@ test.describe('on a phone', () => {
   })
 })
 
-test('wider screens keep the sheet beside the page, with no dock', async ({ page }) => {
+test.describe('on a tablet', () => {
+  test.use({ viewport: { width: 820, height: 1180 }, hasTouch: true })
+
+  test('keeps the hero in a bottom bar, like a phone', async ({ page }) => {
+    await openDesk(page)
+    await startCampaign(page, 'The Lamp at Brightwatch')
+
+    const bar = page.locator('.dock-bar')
+    await expect(bar).toBeVisible()
+    await expect(bar).toContainText('Health')
+    const box = (await bar.boundingBox())!
+    expect(Math.round(box.y + box.height)).toBe(1180)
+    expect(Math.round(box.width)).toBe(820)
+    await expect(page.getByRole('heading', { name: 'Abilities' })).toBeHidden()
+    if (SHOTS) await page.screenshot({ path: `${SHOTS}/dock-tablet.png` })
+
+    await bar.click()
+    await expect(page.getByRole('heading', { name: 'Abilities' })).toBeVisible()
+    if (SHOTS) {
+      await page.waitForTimeout(400)
+      await page.screenshot({ path: `${SHOTS}/dock-tablet-open.png` })
+    }
+  })
+})
+
+test('wide screens keep the sheet beside the page, with no dock', async ({ page }) => {
   await openDesk(page)
   await startCampaign(page, 'The Lamp at Brightwatch')
   await expect(page.locator('.dock-bar')).toBeHidden()

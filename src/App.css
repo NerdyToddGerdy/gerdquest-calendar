@@ -1593,15 +1593,15 @@ fieldset.looks legend { font-family: var(--display); font-size: 1.1rem; padding:
 .narrative .page-opening { font-style: italic; }
 .months-notice { z-index: 209; }
 
-/* ---------- Hero dock (phones) ----------
-   On wider screens the dock is invisible scaffolding: the sheet sits in the
-   layout as before. On phones the hero lives in a bar locked to the bottom,
+/* ---------- Hero dock (phones and tablets) ----------
+   On wide screens the dock is invisible scaffolding: the sheet sits beside
+   the page. Below the two-column breakpoint the hero lives in a bar locked to the bottom,
    the token raised off its top edge with health drawn on its rim, and the
    full sheet slides up beneath it on a tap. */
 .hero-dock, .dock-drawer, .dock-drawer-inner { display: contents; }
 .dock-bar, .dock-scrim { display: none; }
 
-@media (max-width: 600px) {
+@media (max-width: 860px) {
   .hero-dock {
     --dock-h: 64px;
     position: fixed;
@@ -1727,8 +1727,13 @@ fieldset.looks legend { font-family: var(--display); font-size: 1.1rem; padding:
   .layout:has(.hero-dock) { padding-bottom: calc(var(--dock-pad, 104px) + env(safe-area-inset-bottom)); }
   body:has(.hero-dock) .toast-region { bottom: calc(96px + env(safe-area-inset-bottom)); }
 }
+/* Tablets: the bar spans the screen, but its numbers and the sheet keep a phone's reach. */
+@media (min-width: 601px) and (max-width: 860px) {
+  .dock-bar { padding-inline: max(10px, calc((100% - 560px) / 2)); }
+  .hero-dock .sheet { max-width: 640px; margin: 0 auto; }
+}
 
-@media (max-width: 600px) and (prefers-reduced-motion: reduce) {
+@media (max-width: 860px) and (prefers-reduced-motion: reduce) {
   .dock-drawer, .dock-drawer-inner, .dock-chevron, .dock-ring .fill { transition: none; }
 }
 

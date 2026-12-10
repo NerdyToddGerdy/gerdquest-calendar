@@ -14,6 +14,14 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.46.0',
+    date: '2026-12-09',
+    title: 'Your hero at the bottom on tablets',
+    changes: [
+      'On a tablet, your hero’s health, glint and combat numbers now sit in a bar at the bottom of the screen, like on a phone. Tap it to see the full hero sheet.',
+    ],
+  },
+  {
     version: '0.45.0',
     date: '2026-12-09',
     title: 'March: The Bottled Wind',
