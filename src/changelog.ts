@@ -14,6 +14,12 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.48.0',
+    date: '2026-12-10',
+    title: 'Behind the scenes: keeping costs in view',
+    changes: ['Nothing changes in the game. Behind the scenes, we can now see what running GerdQuest costs, so it stays nearly free.'],
+  },
+  {
     version: '0.47.1',
     date: '2026-12-10',
     title: 'Link Google on the live site',

@@ -9,6 +9,23 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.48.0] — 2026-12-10
+
+An AWS cost page for the owner.
+
+### Added
+- **`npm run costs`** (`infra/cdk/scripts/cost-report.ts`, tallied by the pure `cost-data.ts`) shows the account's AWS spend:
+  - this month so far, AWS's forecast for the month, and the `gerdquest-dev-monthly` budget;
+  - last month;
+  - spend by service, by day, and by `stage` tag.
+
+  It reads Cost Explorer (`GetCostAndUsage` grouped by service and the `stage` tag, and `GetCostForecast`) and Budgets, with the owner's own sign-in. Cost Explorer bills $0.01 a request and this makes two, so a result is cached for 6 hours in `~/.cache/gerdquest/costs.json` (`--fresh`, `--max-age-hours`). `--json` gives the same data as JSON.
+- **A Costs tab in the analytics viewer** (`npm run analytics:tui`). Press 5 for it: it loads the first time it's opened, from the cache when it can, and `f` fetches now.
+- Every stack is tagged `stage=<dev|prod>`, so Cost Explorer can split the shared account. To turn on the split, activate the `stage` tag once in Billing → Cost allocation tags (it applies from then on).
+
+### Tests
+- `test/costs.test.ts`: the month, service, day and stage tally, no stage split while the tag is inactive, month boundaries, and every tagged resource carrying its stage.
+
 ## [0.47.1] — 2026-12-10
 
 ### Changed

@@ -1,7 +1,7 @@
 {
   "name": "gerdquest-calendar",
   "private": true,
-  "version": "0.47.1",
+  "version": "0.48.0",
   "type": "module",
   "workspaces": [
     "packages/*"
@@ -23,7 +23,8 @@
     "speed": "node scripts/lighthouse.mjs",
     "pack:check": "node scripts/pack-check.mjs",
     "pack:upload": "npm --prefix infra/cdk run --silent pack:upload --",
-    "pack:grant": "npm --prefix infra/cdk run --silent pack:grant --"
+    "pack:grant": "npm --prefix infra/cdk run --silent pack:grant --",
+    "costs": "npm --prefix infra/cdk run --silent costs --"
   },
   "dependencies": {
     "@questender/engine": "*",

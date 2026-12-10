@@ -1,4 +1,4 @@
-import type { App, Environment, Stack } from 'aws-cdk-lib';
+import { Tags, type App, type Environment, type Stack } from 'aws-cdk-lib';
 import { loadConfig } from './shared/config.js';
 import { DeployStack } from './platform/deploy-stack.js';
 import { PlatformStack } from './platform/platform-stack.js';
@@ -30,5 +30,9 @@ export function buildStacks(app: App, env?: Environment): Stack[] {
   saves.addStackDependency(identity);
   analytics.addStackDependency(platform);
   commerce.addStackDependency(identity);
-  return [platform, identity, saves, analytics, commerce, deploy];
+  const stacks = [platform, identity, saves, analytics, commerce, deploy];
+  // Lets Cost Explorer split the shared account's spend into dev and prod (npm run costs),
+  // once the tag is activated in Billing → Cost allocation tags.
+  for (const s of stacks) Tags.of(s).add('stage', config.stage);
+  return stacks;
 }
