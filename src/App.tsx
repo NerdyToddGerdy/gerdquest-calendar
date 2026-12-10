@@ -21,7 +21,7 @@ import { ThankYou } from './ui/ThankYou'
 import { welcomeLines } from './cloud/welcome'
 import { registerPaidRun } from './paidCampaigns'
 import { Offline } from './cloud/net'
-import { cloud, cloudStartupNeeded, startCloud, syncedAtStartup, takeSignInError, takeSignInWelcome } from './cloud'
+import { cloud, cloudStartupNeeded, startCloud, syncedAtStartup, takeAccountNotice, takeSignInError, takeSignInWelcome } from './cloud'
 import { useCampaignPacks } from './useCampaignPacks'
 import { loadProgress, saveProgress } from './progressStore'
 import { Toasts, type ToastItem } from './ui/Toasts'
@@ -194,7 +194,11 @@ function Game({ initial }: { initial: DeskSlot[] }) {
   const [progress, setProgress] = useState(() => syncProgress(recordVisit(loadProgress(), today), slots.map((s) => s.state), today))
   const [toasts, setToasts] = useState<ToastItem[]>(() => {
     const e = takeSignInError()
-    return e ? [{ id: 'sign-in', title: 'Not signed in', text: e, label: 'Account' }] : []
+    const n = takeAccountNotice()
+    return [
+      ...(e ? [{ id: 'sign-in', title: 'Not signed in', text: e, label: 'Account' }] : []),
+      ...(n ? [{ id: 'account-link', title: n.title, text: n.text, label: 'Account' }] : []),
+    ]
   })
   // Just signed in on this device: confirm it once (#17).
   const [welcome, setWelcome] = useState(takeSignInWelcome)

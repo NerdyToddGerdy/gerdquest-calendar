@@ -168,6 +168,12 @@ describe('the desk limits: 5 year-round and 2 monthly, separate spaces', () => {
     expect(full.message).toBe('You already have 2 monthly campaigns going. Finish one or put it on the Bookshelf to start this one.')
   })
 
+  it('a desk over its limits (two accounts merged) keeps every run: the limits only stop new ones', () => {
+    const over = years(DESK_LIMITS.yearRound + 3)
+    expect(over.map((s) => shelfDue(s, '2026-12-10'))).toEqual(over.map(() => null))
+    expect(deskFull('brightwatch', over)!.message).toContain(`${DESK_LIMITS.yearRound + 3} of ${DESK_LIMITS.yearRound}`)
+  })
+
   it('the two spaces never borrow from each other', () => {
     expect(deskFull('santa', years(5))).toBeNull()
     expect(deskFull('brightwatch', [santa(2025), january()])).toBeNull()

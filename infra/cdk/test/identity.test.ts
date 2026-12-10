@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { GOOGLE_SECRET_PLACEHOLDER } from '../lib/services/identity/identity-stack.js';
 import { byType, synth } from './helpers.js';
 
 const identity = (ctx: Record<string, string>) => synth(ctx).find((s) => s.stack.endsWith('-identity'))!;
@@ -32,12 +33,37 @@ describe('identity service', () => {
     });
   });
 
-  it('adds Google only when a client id is given, with the secret kept out of the template', () => {
+  it('adds Google only when a client id is given, with a placeholder instead of the secret', () => {
+    expect(byType(identity({ stage: 'dev' }), 'AWS::Cognito::UserPoolIdentityProvider')).toEqual([]);
+    expect(byType(identity({ stage: 'dev' }), 'AWS::IAM::Role').filter(([id]) => id.startsWith('GoogleSecretSetter'))).toEqual([]);
     const s = identity({ stage: 'dev', googleClientId: 'example.apps.googleusercontent.com' });
     const [[, idp]] = byType(s, 'AWS::Cognito::UserPoolIdentityProvider');
     expect(idp.Properties!.ProviderName).toBe('Google');
-    expect(JSON.stringify(idp.Properties!.ProviderDetails.client_secret)).toContain('Ref');
+    // No SSM parameter or Ref feeds the secret: CloudFormation never sees it.
+    expect(idp.Properties!.ProviderDetails.client_secret).toBe(GOOGLE_SECRET_PLACEHOLDER);
+    expect(JSON.stringify(s.json)).not.toContain('google-client-secret');
+    // The only SSM value resolved into the stack is the (public) event bus name, for linking.
+    const resolved = Object.entries((s.json as { Parameters?: Record<string, { Default?: string }> }).Parameters ?? {}).filter(([k]) => k !== 'BootstrapVersion');
+    expect(resolved.map(([, p]) => p.Default)).toEqual(['/gerdquest/dev/platform/event-bus-name']);
     const [[, c]] = byType(s, 'AWS::Cognito::UserPoolClient');
     expect(c.Properties!.SupportedIdentityProviders).toEqual(['COGNITO', 'Google']);
+  });
+
+  it.each(['dev', 'prod'])('%s: the Google secret role updates only this pool, only from its own environment', (stage) => {
+    const s = identity({ stage, googleClientId: 'example.apps.googleusercontent.com' });
+    const [[, role]] = byType(s, 'AWS::IAM::Role').filter(([id]) => id.startsWith('GoogleSecretSetter'));
+    expect(role.Properties!.RoleName).toBe(`gerdquest-${stage}-google-secret`);
+    const trust = JSON.stringify(role.Properties!.AssumeRolePolicyDocument);
+    expect(trust).toContain(`:environment:${stage}"`);
+    expect(trust).toContain('sts.amazonaws.com');
+    const [[, policy]] = byType(s, 'AWS::IAM::Policy').filter(([id]) => id.startsWith('GoogleSecretSetter'));
+    const statements = policy.Properties!.PolicyDocument.Statement;
+    expect(statements).toHaveLength(1);
+    expect(statements[0].Action).toBe('cognito-idp:UpdateIdentityProvider');
+    expect(statements[0].Resource).toEqual({ 'Fn::GetAtt': [expect.stringMatching(/^Users/), 'Arn'] }); // this pool only, no wildcard
+  });
+
+  it('prints the pool id (public) for the workflow', () => {
+    expect(identity({ stage: 'dev' }).json.Outputs).toHaveProperty('UserPoolId');
   });
 });

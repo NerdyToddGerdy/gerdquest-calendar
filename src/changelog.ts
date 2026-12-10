@@ -14,6 +14,16 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.47.0',
+    date: '2026-12-10',
+    title: 'Google sign-in, and one account for both',
+    changes: [
+      'When Google sign-in arrives, it opens the account that already uses your email address, with the same campaigns, instead of making a second account.',
+      'Already have two accounts, one with Google and one with your email? Settings → Account → Link Google joins them. Every campaign from both is kept, and where both have the same run, the one you got further in stays. A joined desk can hold more campaigns than the usual limit.',
+      'Signing out now really signs you out: the next sign-in asks which account to use.',
+    ],
+  },
+  {
     version: '0.46.0',
     date: '2026-12-09',
     title: 'Your hero at the bottom on tablets',

@@ -34,6 +34,12 @@ export interface CommerceRepository {
   countRuns(sub: string, campaignId: string): Promise<number>;
   /** Removes every item keyed by this player (runs and entitlements). */
   deleteUser(sub: string): Promise<void>;
+  /**
+   * Two accounts became one (AccountsMerged): `to` gets every entitlement and
+   * registered run of `from` it lacks (a union; MAX_RUNS_PER_CAMPAIGN does not
+   * apply), then `from`'s items are deleted. Safe to run again.
+   */
+  mergeUser(from: string, to: string): Promise<{ moved: number }>;
 }
 
 const user = (sub: string) => `USER#${sub}`;
@@ -80,6 +86,20 @@ export function commerceRepository(db: DynamoDBDocumentClient, table: string): C
     },
     async countRuns(sub, campaignId) {
       return (await query(user(sub), `RUN#${campaignId}#`, 'COUNT')).count;
+    },
+    async mergeUser(from, to) {
+      if (from === to) return { moved: 0 };
+      const { items } = await query(user(from), '');
+      for (const it of items) {
+        const { pk: _pk, ...rest } = it;
+        try {
+          await db.send(new PutCommand({ TableName: table, Item: { ...rest, pk: user(to) }, ConditionExpression: 'attribute_not_exists(pk)' }));
+        } catch (e) {
+          if ((e as { name?: string }).name !== 'ConditionalCheckFailedException') throw e; // `to` has it already: keep theirs
+        }
+      }
+      for (const it of items) await db.send(new DeleteCommand({ TableName: table, Key: { pk: it.pk, sk: it.sk } }));
+      return { moved: items.length };
     },
     async deleteUser(sub) {
       const { items } = await query(user(sub), '');

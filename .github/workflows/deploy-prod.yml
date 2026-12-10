@@ -90,16 +90,36 @@ jobs:
       - run: npm ci --ignore-scripts
         working-directory: .
       - run: npm ci
-      - uses: aws-actions/configure-aws-credentials@v6
+      - id: deploy-creds
+        uses: aws-actions/configure-aws-credentials@v6
         with:
           role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
           aws-region: us-east-1
           role-duration-seconds: 3600
+      # Google sign-in turns on when the environment has its (public) client
+      # id. The client secret is never in the template or SSM: the steps after
+      # the deploy write it into Cognito from a GitHub environment secret.
       - run: >-
           npx cdk deploy --all -c stage=prod --require-approval never --ci --progress events
+          --outputs-file "$RUNNER_TEMP/cdk-outputs.json"
           ${GOOGLE_CLIENT_ID:+-c googleClientId=$GOOGLE_CLIENT_ID}
         env:
           GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
+      - if: ${{ vars.GOOGLE_CLIENT_ID != '' }}
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          # A narrow role made by the identity stack: it may only update this pool's Google provider.
+          role-to-assume: arn:aws:iam::${{ steps.deploy-creds.outputs.aws-account-id }}:role/gerdquest-prod-google-secret
+          aws-region: us-east-1
+          role-duration-seconds: 900
+          unset-current-credentials: true
+      - name: Set the Google client secret in Cognito
+        if: ${{ vars.GOOGLE_CLIENT_ID != '' }}
+        run: ../../.github/scripts/set-google-secret.sh
+        env:
+          STAGE_OUTPUTS: ${{ runner.temp }}/cdk-outputs.json
+          GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
       # The role can't read SSM (by design), so the public URL is written here, as in .env.production.
       - name: Health check
         run: curl -fsS https://26u8w5j74j.execute-api.us-east-1.amazonaws.com/v1/health

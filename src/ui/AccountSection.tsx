@@ -69,6 +69,21 @@ export function AccountSection() {
               Sync now
             </button>
           </div>
+          {a.canLink && a.google === 'linked' && <p className="muted small">You can also sign in to this account with Google.</p>}
+          {a.canLink && (a.google === 'none' || a.google === 'only') && (
+            <div className="link-account">
+              <p className="small">
+                {a.google === 'none'
+                  ? 'Also signed in with Google before? Link it, and both sign-ins open the same campaigns. Nothing from either account is lost.'
+                  : 'Also have an email account here? Link it, and both sign-ins open the same campaigns. Nothing from either account is lost.'}
+              </p>
+              <div className="row">
+                <button disabled={busy} onClick={run(account.link, 'linking')}>
+                  {a.google === 'none' ? 'Link Google' : 'Link email account'}
+                </button>
+              </div>
+            </div>
+          )}
           <details className="delete-account">
             <summary className="small">Delete account</summary>
             <p className="small">This deletes your account and every save, note and progress record kept in the cloud. It can’t be undone. The campaigns on this device stay.</p>

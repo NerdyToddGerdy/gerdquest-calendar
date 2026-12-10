@@ -46,7 +46,7 @@ fail if it imports another service.
 | Stack | Contains |
 |---|---|
 | `gerdquest-<stage>-platform` | Monthly cost budget alerting at $1, $5 and $10 (actual spend) to the contact address; EventBridge bus |
-| `gerdquest-<stage>-identity` | Cognito user pool (Lite plan, email sign-in, length-only password policy, email-only recovery), hosted sign-in domain, public PKCE web client, Google when configured |
+| `gerdquest-<stage>-identity` | Cognito user pool (Lite plan, email sign-in, length-only password policy, email-only recovery), hosted sign-in domain, public PKCE web client, Google when configured (and then the narrow `gerdquest-<stage>-google-secret` role, the pre sign-up linking trigger, and the account API `POST /v1/account/link`, URL in SSM `/gerdquest/<stage>/identity/api-url`) |
 | `gerdquest-<stage>-deploy` | GitHub OIDC provider and the `gerdquest-<stage>-github-deploy` role: only this repo's `<stage>` GitHub environment can assume it, and it can only assume the CDK bootstrap roles |
 | `gerdquest-<stage>-analytics` | Anonymous daily counters (#21): `gerdquest-<stage>-analytics` table (pk `DAY#<date>`, sk `<event>#<dimension>`, atomic count, 400-day ttl, no PITR; retained in prod), one 128 MB write-only Lambda, its own public HTTP API with `POST /v1/events` (throttled 5 rps, POST-only CORS for the site origins). Stores no IP, user agent or id; URL in SSM `/gerdquest/<stage>/analytics/api-url` |
 | `gerdquest-<stage>-saves` | `gerdquest-<stage>-saves` table (pk/sk, on-demand, ttl; PITR and deletion protection in prod), one Lambda, HTTP API with JWT-protected `/v1/…` routes and a public `/v1/health` |
@@ -70,7 +70,7 @@ Cost: free tier covers it (Lambda 1M requests, DynamoDB on-demand pennies). A fe
 | `stage` | `dev` | `dev` or `prod` |
 | `authDomainPrefix` | `gerdquest-<stage>` | Cognito hosted-login prefix (must be unique in the region) |
 | `budgetEmail` | the site's contact address | Who receives budget alerts |
-| `googleClientId` | none | Turns on "Continue with Google" |
+| `googleClientId` | none | Turns on "Continue with Google" (the secret is set separately by the workflow) |
 | `githubRepo` | `NerdyToddGerdy/gerdquest-calendar` | Repository whose `<stage>` environment may deploy |
 | `githubSubjectRepo` | `NerdyToddGerdy@20600559/gerdquest-calendar@1468843679` | That repository as GitHub's OIDC `sub` claim names it (immutable ids) |
 | `githubOidcProviderArn` | none | Use the account's existing GitHub OIDC provider instead of creating one |
@@ -103,7 +103,8 @@ credentials) and runs `cdk deploy --all`.
 The `dev` GitHub environment holds:
 - deployment branches: `main` only; no required reviewer;
 - variable `AWS_DEPLOY_ROLE_ARN`: the role's ARN (not a secret);
-- variable `GOOGLE_CLIENT_ID` (optional, public): turns on Google sign-in.
+- variable `GOOGLE_CLIENT_ID` (optional, public) and environment secret
+  `GOOGLE_CLIENT_SECRET`: turn on Google sign-in (see "Google sign-in").
 
 The role can only assume the CDK bootstrap roles, but those deploy with the
 bootstrap's CloudFormation execution role, which is an administrator by
@@ -130,13 +131,75 @@ First-time setup, for a new account:
    while (nearly) empty.
 3. `npx cdk deploy --all` deploys in order: platform, identity, then saves.
    Budget alerts email the address directly; there is nothing to confirm.
-4. Google sign-in (optional): create an OAuth client in Google Cloud. Store its
-   secret once with
-   `aws ssm put-parameter --name /gerdquest/dev/identity/google-client-secret --type String --value <secret>`,
-   then deploy with `-c googleClientId=<id>`. The secret stays out of the
-   template, but CloudFormation shows the resolved value to anyone in the
-   account who can view the stack's parameters. That's acceptable for a
-   one-person account; switch to Secrets Manager if others get access.
+4. Google sign-in (optional): see "Google sign-in" below.
+
+## Google sign-in
+
+Optional, and off until you do these steps once per stage. The player-facing
+side needs nothing: the game sends players to Cognito's hosted page, which
+shows "Continue with Google" by itself once Google is on the app client.
+
+**How the secret stays safe.** Google's client secret is never in the repo,
+a CloudFormation template, an SSM parameter or a `cdk` context value. The
+stack creates the Google provider with a placeholder secret
+(`set-by-workflow`), and the deploy workflow then writes the real secret
+straight into Cognito (`aws cognito-idp update-identity-provider`) from a
+GitHub *environment secret*. It does that with its own narrow role,
+`gerdquest-<stage>-google-secret` (made by the identity stack): only that
+stage's GitHub environment can assume it (OIDC), and it may only call
+`cognito-idp:UpdateIdentityProvider` on that stage's user pool. The deploy
+role itself gets no Cognito rights. Because the workflow runs the update after
+every `cdk deploy`, a deploy that touches the provider can never leave the
+placeholder in place.
+
+Steps (do dev first, then prod):
+
+1. **Google Cloud console** (console.cloud.google.com): create or pick a
+   project, then APIs & Services → OAuth consent screen (Google Auth
+   Platform → Branding).
+   - App name: GerdQuest Calendar; support email: the site's contact address.
+   - Application home page: `https://nerdytoddgerdy.github.io/gerdquest-calendar/`
+   - Privacy policy link: `https://nerdytoddgerdy.github.io/gerdquest-calendar/privacy.html`
+     (it already explains Google sign-in); terms: `.../terms.html`.
+   - Authorized domains: `nerdytoddgerdy.github.io` and `amazoncognito.com`.
+   - Scopes: only `openid`, `email` and `profile` (non-sensitive, so no
+     Google review). Audience: External. Publish the app ("In production");
+     in "Testing" only listed test users can sign in.
+2. Google Auth Platform → Clients → Create client → type **Web application**.
+   - Authorized JavaScript origins: leave empty (Cognito does the redirect).
+   - Authorized redirect URIs (exact, one per stage you use; use a separate
+     OAuth client per stage so a stage can be rotated alone):
+     - dev: `https://gerdquest-dev.auth.us-east-1.amazoncognito.com/oauth2/idpresponse`
+     - prod: `https://gerdquest-prod.auth.us-east-1.amazoncognito.com/oauth2/idpresponse`
+   - Copy the client ID (`...apps.googleusercontent.com`) and the client
+     secret (`GOCSPX-...`). The secret is shown in the console; keep it only in
+     the next step.
+3. **GitHub** → repository Settings → Environments → `dev` (and `prod`):
+   - Variables → add `GOOGLE_CLIENT_ID` = the client ID (public).
+   - Secrets → add **environment secret** `GOOGLE_CLIENT_SECRET` = the client
+     secret. Use an environment secret, not a repository secret, so only
+     jobs in that approved, `main`-only environment can read it.
+4. Deploy: dev runs on its next backend merge, or Actions → Deploy dev
+   backend → Run workflow; approve it. Check dev's sign-in page for the
+   "Continue with Google" button and try signing in. Then Actions → Deploy prod
+   backend → Run workflow and approve it.
+5. To rotate the secret: make a new secret in Google, replace the GitHub
+   environment secret, and re-run the deploy workflow. To turn Google off,
+   delete the `GOOGLE_CLIENT_ID` variable and redeploy (the provider is
+   removed; delete the GitHub secret too).
+
+**Linking Google and email accounts** (ADR 0004):
+- Google's first sign-in joins the email account with the same (Google-verified) address, automatically.
+- For accounts that already exist apart, Settings shows **Link Google** once the game has the account API's URL. After the first deploy with Google on:
+  1. Copy the identity stack's `ApiUrl` output (or SSM `/gerdquest/<stage>/identity/api-url`).
+  2. Put it in `.env.development` (dev) or `.env.production` (prod) as `VITE_IDENTITY_API_URL`. It's public, like the other URLs there.
+- The merge runs as an `AccountsMerged` event. What still fails after a day of retries waits in the saves and commerce `OnAccountsMerged` dead-letter queues, and nothing is lost: the data stays under the old account's key until a retry moves it.
+
+If `GOOGLE_CLIENT_ID` is set but the secret is missing, the workflow fails at
+the "Set the Google client secret" step with a clear message; Google sign-in
+then keeps the placeholder and rejects sign-ins until you fix it. Email
+sign-in is unaffected. (A local `cdk deploy -c googleClientId=...` leaves the
+placeholder in place, so Google sign-in only works after a workflow run.)
 
 ## Secrets: what may go where
 
@@ -144,12 +207,12 @@ Nothing that can be charged or misused may be visible: not in the repo, the
 built site, a template, a log or a PR. CI enforces it: gitleaks scans the
 repository and its history, `npm run scan:secrets` scans the built site, the
 build refuses any `VITE_*` variable named like a credential (those ship to
-every player), and a guardrail test scans every synthesized template.
+every player), and a guardrail test scans every synthesized template (also with Google on, where the secret is only a placeholder).
 
 | Value | Where it lives |
 |---|---|
 | Google client **ID**, user pool ID, web client ID, API URL | Public by design: config, SSM `String`, the game's code |
-| Google client **secret** | SSM parameter referenced by the template (step 4); never in `-c` context, code or a `VITE_*` variable |
+| Google client **secret** | GitHub *environment* secret `GOOGLE_CLIENT_SECRET`, written into Cognito by the deploy workflow's narrow role; never in a template, SSM, `-c` context, code or a `VITE_*` variable |
 | AWS credentials | Never stored: SSO locally; the GitHub OIDC role (`gerdquest-dev-deploy` stack) in Actions |
-| Deploy role ARN, Google client ID | `dev` GitHub environment *variables* (public values) |
+| Deploy role ARN, Google client ID | `dev` / `prod` GitHub environment *variables* (public values) |
 | Future Stripe / Discord secrets | GitHub environment secrets or SSM, read by the Lambda at run time; never in the bundle |

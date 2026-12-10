@@ -6,10 +6,11 @@ import { BlockPublicAccess, Bucket, BucketEncryption, ObjectOwnership } from 'aw
 import { StringParameter } from 'aws-cdk-lib/aws-ssm';
 import type { Construct } from 'constructs';
 import type { Config } from '../../shared/config.js';
-import { params } from '../../shared/contracts.js';
+import { params, sources } from '../../shared/contracts.js';
 import { ServiceApi } from '../../shared/service-api.js';
 import { ServiceFunction } from '../../shared/service-function.js';
 import { ServiceTable } from '../../shared/service-table.js';
+import { Subscription } from '../../shared/subscribe.js';
 
 export interface CommerceStackProps extends StackProps {
   config: Config;
@@ -53,6 +54,16 @@ export class CommerceStack extends Stack {
     });
     table.grantReadWriteData(fn);
     packs.grantRead(fn, 'packs/*');
+
+    // Two accounts became one (identity's "Link Google"): move entitlements and runs over.
+    const merge = new ServiceFunction(this, 'Merge', {
+      entry: fileURLToPath(new URL('./handlers/merge.ts', import.meta.url)),
+      description: 'Commerce: move a merged account onto the account it joined',
+      environment: { TABLE_NAME: table.tableName },
+      timeout: Duration.seconds(10),
+    });
+    table.grantReadWriteData(merge);
+    new Subscription(this, 'OnAccountsMerged', { config, source: sources.identity, detailType: 'AccountsMerged', handler: merge });
 
     const api = new ServiceApi(this, 'Http', { config, service: 'commerce' });
     const integration = new HttpLambdaIntegration('Lambda', fn);

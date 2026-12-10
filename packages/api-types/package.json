@@ -1,6 +1,6 @@
 {
   "name": "@gerdquest/api-types",
-  "version": "0.46.0",
+  "version": "0.47.0",
   "private": true,
   "type": "module",
   "description": "Request and response shapes for the GerdQuest backend APIs (zod), shared by the game and the Lambdas. No runtime dependencies besides zod.",
@@ -8,7 +8,9 @@
     "./saves": "./src/saves.ts",
     "./analytics": "./src/analytics.ts",
     "./commerce": "./src/commerce.ts",
-    "./common": "./src/common.ts"
+    "./common": "./src/common.ts",
+    "./account": "./src/account.ts",
+    "./link-marker": "./src/linkMarker.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json"

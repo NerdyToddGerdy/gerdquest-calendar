@@ -18,6 +18,11 @@ export interface ServiceApiProps {
    * the identity service, and CORS limited to POST with a content-type header.
    */
   publicOnly?: boolean;
+  /**
+   * The JWT issuer and audience, when this stack makes them itself (identity).
+   * Other services leave it out and find them through SSM.
+   */
+  jwt?: { issuer: string; audience: string };
 }
 
 /**
@@ -37,8 +42,8 @@ export class ServiceApi extends Construct {
     super(scope, id);
     const { config } = props;
     if (!props.publicOnly) {
-      const issuer = StringParameter.valueForStringParameter(this, params.identityIssuer(config.stage));
-      const audience = StringParameter.valueForStringParameter(this, params.identityWebClientId(config.stage));
+      const issuer = props.jwt?.issuer ?? StringParameter.valueForStringParameter(this, params.identityIssuer(config.stage));
+      const audience = props.jwt?.audience ?? StringParameter.valueForStringParameter(this, params.identityWebClientId(config.stage));
       this.authorizer = new HttpJwtAuthorizer('Jwt', issuer, { jwtAudience: [audience] });
     }
     this.api = new HttpApi(this, 'Api', {
