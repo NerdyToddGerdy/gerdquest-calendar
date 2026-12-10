@@ -63,6 +63,19 @@ so tearing dev down returns it to $0.
 
 Cost: free tier covers it (Lambda 1M requests, DynamoDB on-demand pennies). A few thousand events a day is well under $0.10 a month. The 5 rps throttle caps abuse and the $1/$5/$10 budget alarm watches the rest.
 
+### Watching costs
+
+`npm run costs` from the repo root (an SSO login for `gerdquest-dev`) prints the account's AWS spend:
+- this month so far, AWS's forecast, and the $10 budget;
+- last month;
+- spend by service, and by stage.
+
+The Costs tab of `npm run analytics:tui` shows the same thing (press 5, and f to fetch now).
+
+- **Cost of watching:** Cost Explorer bills $0.01 a request and a fetch makes two, so results are cached for 6 hours (`--fresh` skips the cache). AWS refreshes its own cost data only a few times a day.
+- **Dev and prod share the account.** Every stack carries a `stage` tag. To split spend by it, activate `stage` once in Billing → Cost allocation tags. It's free, and it covers costs from activation on, not before.
+- **Permissions:** the sign-in needs `ce:GetCostAndUsage`, `ce:GetCostForecast` and `budgets:ViewBudget`.
+
 ## Context options
 
 | Option | Default | Meaning |
