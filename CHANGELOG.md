@@ -9,6 +9,14 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.46.0] — 2026-12-09
+
+### Changed
+- Tablets now get the hero dock too. The dock's breakpoint (CSS in `App.css`, `PHONE` in `HeroDock.tsx`) moves from 600px to 860px, which is where the layout drops to one column. Between 601px and 860px the bar's stats keep a phone-width span (560px) in the middle, and the opened sheet is capped at 640px.
+
+### Tests
+- `dock.e2e.ts` adds a tablet case (820×1180): the bar sits on the bottom edge across the full width and opens to the sheet.
+
 ## [0.45.0] — 2026-12-09
 
 The March campaign, The Bottled Wind (#129).
