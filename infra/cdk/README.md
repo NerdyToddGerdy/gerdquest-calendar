@@ -46,7 +46,7 @@ fail if it imports another service.
 | Stack | Contains |
 |---|---|
 | `gerdquest-<stage>-platform` | Monthly cost budget alerting at $1, $5 and $10 (actual spend) to the contact address; EventBridge bus |
-| `gerdquest-<stage>-identity` | Cognito user pool (Lite plan, email sign-in, length-only password policy, email-only recovery), hosted sign-in domain, public PKCE web client, Google when configured (and then the narrow `gerdquest-<stage>-google-secret` role) |
+| `gerdquest-<stage>-identity` | Cognito user pool (Lite plan, email sign-in, length-only password policy, email-only recovery), hosted sign-in domain, public PKCE web client, Google when configured (and then the narrow `gerdquest-<stage>-google-secret` role, the pre sign-up linking trigger, and the account API `POST /v1/account/link`, URL in SSM `/gerdquest/<stage>/identity/api-url`) |
 | `gerdquest-<stage>-deploy` | GitHub OIDC provider and the `gerdquest-<stage>-github-deploy` role: only this repo's `<stage>` GitHub environment can assume it, and it can only assume the CDK bootstrap roles |
 | `gerdquest-<stage>-analytics` | Anonymous daily counters (#21): `gerdquest-<stage>-analytics` table (pk `DAY#<date>`, sk `<event>#<dimension>`, atomic count, 400-day ttl, no PITR; retained in prod), one 128 MB write-only Lambda, its own public HTTP API with `POST /v1/events` (throttled 5 rps, POST-only CORS for the site origins). Stores no IP, user agent or id; URL in SSM `/gerdquest/<stage>/analytics/api-url` |
 | `gerdquest-<stage>-saves` | `gerdquest-<stage>-saves` table (pk/sk, on-demand, ttl; PITR and deletion protection in prod), one Lambda, HTTP API with JWT-protected `/v1/…` routes and a public `/v1/health` |
@@ -187,6 +187,13 @@ Steps (do dev first, then prod):
    environment secret, and re-run the deploy workflow. To turn Google off,
    delete the `GOOGLE_CLIENT_ID` variable and redeploy (the provider is
    removed; delete the GitHub secret too).
+
+**Linking Google and email accounts** (ADR 0004):
+- Google's first sign-in joins the email account with the same (Google-verified) address, automatically.
+- For accounts that already exist apart, Settings shows **Link Google** once the game has the account API's URL. After the first deploy with Google on:
+  1. Copy the identity stack's `ApiUrl` output (or SSM `/gerdquest/<stage>/identity/api-url`).
+  2. Put it in `.env.development` (dev) or `.env.production` (prod) as `VITE_IDENTITY_API_URL`. It's public, like the other URLs there.
+- The merge runs as an `AccountsMerged` event. What still fails after a day of retries waits in the saves and commerce `OnAccountsMerged` dead-letter queues, and nothing is lost: the data stays under the old account's key until a retry moves it.
 
 If `GOOGLE_CLIENT_ID` is set but the secret is missing, the workflow fails at
 the "Set the Google client secret" step with a clear message; Google sign-in

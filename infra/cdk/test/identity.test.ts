@@ -42,8 +42,9 @@ describe('identity service', () => {
     // No SSM parameter or Ref feeds the secret: CloudFormation never sees it.
     expect(idp.Properties!.ProviderDetails.client_secret).toBe(GOOGLE_SECRET_PLACEHOLDER);
     expect(JSON.stringify(s.json)).not.toContain('google-client-secret');
-    // No SSM value is resolved into the stack (only CDK's own bootstrap check).
-    expect(Object.keys((s.json as { Parameters?: object }).Parameters ?? {})).toEqual(['BootstrapVersion']);
+    // The only SSM value resolved into the stack is the (public) event bus name, for linking.
+    const resolved = Object.entries((s.json as { Parameters?: Record<string, { Default?: string }> }).Parameters ?? {}).filter(([k]) => k !== 'BootstrapVersion');
+    expect(resolved.map(([, p]) => p.Default)).toEqual(['/gerdquest/dev/platform/event-bus-name']);
     const [[, c]] = byType(s, 'AWS::Cognito::UserPoolClient');
     expect(c.Properties!.SupportedIdentityProviders).toEqual(['COGNITO', 'Google']);
   });

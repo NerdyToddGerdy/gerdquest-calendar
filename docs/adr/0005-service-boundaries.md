@@ -31,10 +31,10 @@ On this stack the usual cost of microservices mostly disappears. An idle HTTP AP
 | Service | Status | Owns | API | Publishes | Consumes |
 |---|---|---|---|---|---|
 | **platform** | built | budget alarm ($1/$5/$10), event bus | none | none | none |
-| **identity** | built (pool, client, hosted sign-in) | Cognito user pool, web client | later: `/v1/account` (delete, link Google) | `UserDeleted` | none |
-| **saves** (#2) | built as a stub (routes return 501) | `saves` table: slots, page records, log, calendar, settings, progress | `/v1/slots…`, `/v1/calendar`, `/v1/settings`, `/v1/progress` | later: none needed | `UserDeleted` |
+| **identity** | built (pool, client, hosted sign-in; with Google: pre sign-up linking and the account API) | Cognito user pool, web client | `POST /v1/account/link` (with Google on) | `AccountsMerged`; later `UserDeleted` | none |
+| **saves** (#2) | built as a stub (routes return 501) | `saves` table: slots, page records, log, calendar, settings, progress | `/v1/slots…`, `/v1/calendar`, `/v1/settings`, `/v1/progress` | later: none needed | `AccountsMerged`; later `UserDeleted` |
 | **analytics** (#21) | built | `analytics` table: anonymous daily counters, no identifiers, 400-day ttl | public `POST /v1/events` (no JWT; its own throttle) | none | none |
-| **commerce** (#3) | date release built (step 2); checkout planned | `commerce` table: catalog, entitlements, registered runs (later Stripe idempotency); private pack bucket | built: `/v1/library`, `POST /v1/packs/{id}/runs`, `GET /v1/packs/{id}/pages` (date release), `DELETE /v1/me`; planned: `/v1/checkout`, webhook | `EntitlementGranted` | `UserDeleted` (move purchases to the ledger) |
+| **commerce** (#3) | date release built (step 2); checkout planned | `commerce` table: catalog, entitlements, registered runs (later Stripe idempotency); private pack bucket | built: `/v1/library`, `POST /v1/packs/{id}/runs`, `GET /v1/packs/{id}/pages` (date release), `DELETE /v1/me`; planned: `/v1/checkout`, webhook | `EntitlementGranted` | `AccountsMerged`; later `UserDeleted` (move purchases to the ledger) |
 | **discord** (#1) | planned | `discord` table: links (`DISCORD#<id>` → `sub`) | interactions endpoint, OAuth link callback | `DiscordLinked` | `UserDeleted` |
 | **reminders** | planned | EventBridge Scheduler schedules | none | none | settings changes, if ever needed |
 

@@ -4,9 +4,10 @@ import { useSyncExternalStore } from 'react'
 import { CALENDAR_EVENT, loadEntries, saveEntries } from '../calendarNotes'
 import { loadProgress, saveProgress } from '../progressStore'
 import { deleteSlot, listSlots, readStoredSlot, writeStoredSlot } from '../save'
-import { completeSignIn, deleteUser, takeSignInError, isSignedIn, signedInEmail, signIn, signOut, subscribeAuth } from './auth'
+import { completeSignIn, deleteUser, logoutUrl, takeLinkTokens, takeSignInError, isSignedIn, signedInEmail, signedInGoogle, signIn, signOut, subscribeAuth } from './auth'
+import { finishLink, startLink } from './link'
 import { track } from '../analytics'
-import { cloudConfig } from './config'
+import { cloudConfig, identityApiUrl } from './config'
 import { savesApi } from './savesClient'
 import { createCloudSync, emptyLedger, type CloudSync, type Ledger, type RemoteChanges, type SyncStatus } from './sync'
 import { setSignInWelcome, welcomeFor } from './welcome'
@@ -92,6 +93,8 @@ async function start(waitMs: number): Promise<void> {
   try {
     fresh = await completeSignIn(cloudConfig)
     if (fresh) track({ event: 'signed_in' })
+    const other = takeLinkTokens()
+    if (other && identityApiUrl) await finishLink(cloudConfig, identityApiUrl, other, () => void cloud?.syncAll().catch(() => {}))
   } catch (e) {
     console.warn("Couldn't finish signing in:", e)
   }
@@ -119,18 +122,29 @@ export const syncedAtStartup = () => startupSynced
 
 export { takeSignInError }
 export { takeSignInWelcome, type SignInWelcome } from './welcome'
+export { takeAccountNotice, type AccountNotice } from './link'
 
 export interface AccountView {
   available: boolean
   email: string | null
   sync: SyncStatus
+  /** How Google relates to the signed-in account (null when signed out). */
+  google: 'none' | 'only' | 'linked' | null
+  /** Whether "Link Google" is offered (the account API is configured). */
+  canLink: boolean
 }
 
 const NO_SYNC: SyncStatus = { phase: 'idle', lastSync: null }
 let last: AccountView | null = null
 function snapshot(): AccountView {
-  const next: AccountView = { available: !!cloud, email: cloud ? signedInEmail() : null, sync: cloud?.status() ?? NO_SYNC }
-  if (last && last.available === next.available && last.email === next.email && last.sync === next.sync) return last
+  const next: AccountView = {
+    available: !!cloud,
+    email: cloud ? signedInEmail() : null,
+    sync: cloud?.status() ?? NO_SYNC,
+    google: cloud ? signedInGoogle() : null,
+    canLink: !!cloud && !!identityApiUrl,
+  }
+  if (last && last.available === next.available && last.email === next.email && last.sync === next.sync && last.google === next.google && last.canLink === next.canLink) return last
   return (last = next)
 }
 function subscribe(fn: () => void) {
@@ -166,7 +180,8 @@ export const account = {
     await forgetPaidCampaigns()
     await signOut(cloudConfig)
     forgetDesk()
-    location.reload()
+    // Through Cognito's logout (it comes straight back), so the next sign-in shows the sign-in page.
+    location.assign(logoutUrl(cloudConfig))
     return 'signedOut'
   },
   /** Delete the cloud data, then the account. This device's copy stays. */
@@ -179,4 +194,6 @@ export const account = {
     await forgetPaidCampaigns()
   },
   syncNow: () => cloud?.syncAll(),
+  /** Sign in to the other kind of account (Google or email) to join the two. */
+  link: () => (cloudConfig && identityApiUrl ? startLink(cloudConfig) : Promise.resolve()),
 }

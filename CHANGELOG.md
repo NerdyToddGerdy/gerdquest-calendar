@@ -9,18 +9,32 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
-## [0.46.1] — 2026-12-09
+## [0.47.0] — 2026-12-10
+
+Google sign-in (#120, part of #2), with account linking and a real sign-out.
+
+### Added
+- **Joining Google and email accounts, without losing a campaign** (ADR 0004 "Account linking", which replaces "no silent linking").
+  - The identity stack, with Google on, adds a pre sign-up trigger (`identity/linking.ts`, `handlers/pre-sign-up.ts`).
+    - When Google gives a verified address that exactly one confirmed email account already uses, the trigger runs `AdminLinkProviderForUser` before a second user exists. It then stops that sign-in with `ACCOUNT_LINKED_MARKER`, and the game signs in once more.
+    - It refuses an email sign-up for an address that already signs in with Google.
+    - Google's `email_verified` is now mapped.
+  - The account API, `POST /v1/account/link` (`@gerdquest/api-types/account`), proves the other account with its access token (Cognito `GetUser`). Only a Google-only user and a confirmed email account can be joined. It publishes `AccountsMerged {from, to}`, then deletes the Google user and links Google to the email account. If publishing fails, neither account is touched.
+  - Saves and commerce each subscribe to `AccountsMerged`, through the new `shared/subscribe.ts` (their own rule, a day of retries, a dead-letter queue). Both merges can safely run again.
+    - `savesRepository.mergeUser`: runs are a union. Where both accounts hold the same run, the one further along stays (finished, then `dayIndex`, then the newer save). It gets a new rev so devices pull it. Progress goes through the engine's `mergeProgress`, calendar notes are a union by id, and settings stay with the account that remains.
+    - `commerceRepository.mergeUser`: entitlements and runs are a union, past `MAX_RUNS_PER_CAMPAIGN`.
+  - Client:
+    - `src/cloud/link.ts` and Settings → Account → **Link Google** / **Link email account**. It needs `VITE_IDENTITY_API_URL` (README, "Google sign-in").
+    - `signIn` takes `provider` and `purpose: 'link'` (a link sign-in keeps the session).
+    - It retries after the trigger's link, and shows the result as a toast.
+  - A desk over its limits after a merge keeps every run; the limits only stop new ones.
 
 ### Changed
-- **The Google sign-in secret never passes through CloudFormation or SSM** (#120, part of #2).
-  - The identity stack creates the Google provider with a placeholder secret (`GOOGLE_SECRET_PLACEHOLDER`), and no SSM parameter is resolved into the stack.
-  - After the deploy, `deploy-dev.yml` and `deploy-prod.yml` run `.github/scripts/set-google-secret.sh` under the new `gerdquest-<stage>-google-secret` role.
-    - The role trusts GitHub OIDC from that stage's environment only, and can only call `cognito-idp:UpdateIdentityProvider` on that stage's pool.
-    - The script reads the GitHub environment secret `GOOGLE_CLIENT_SECRET` and the pool id from `cdk --outputs-file` (a new public `UserPoolId` output).
-  - The deploy role is unchanged.
-  - The owner's Google console and GitHub setup is in the README, and ADR 0005 is updated.
-  - Nothing changes in the game client: Cognito's hosted page shows "Continue with Google" once the provider is on the app client.
-- Rebased onto 0.46.0. It was first written as 0.18.2 and later released as 0.22.1, but never merged.
+- **The Google sign-in secret never passes through CloudFormation or SSM.**
+  - The identity stack creates the Google provider with a placeholder secret (`GOOGLE_SECRET_PLACEHOLDER`).
+  - After `cdk deploy`, `deploy-dev.yml` and `deploy-prod.yml` run `.github/scripts/set-google-secret.sh` under the new `gerdquest-<stage>-google-secret` role (OIDC from that stage's environment only, `cognito-idp:UpdateIdentityProvider` on that stage's pool only). The script reads the GitHub environment secret `GOOGLE_CLIENT_SECRET` and the pool id from the new `UserPoolId` output.
+  - The README has the owner's Google console and GitHub steps.
+- **Signing out goes through Cognito's `/logout`** and comes back to the game, so the next sign-in shows the sign-in page. Before, Cognito's own session signed the player straight back in to the same account.
 
 ## [0.46.0] — 2026-12-09
 

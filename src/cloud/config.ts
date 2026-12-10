@@ -37,3 +37,11 @@ export function redirectUri(loc: Pick<Location, 'origin' | 'pathname'> = locatio
  * campaigns, and nothing here touches the network.
  */
 export const commerceApiUrl: string | null = (cloudConfig && (import.meta.env.VITE_COMMERCE_API_URL as string | undefined)?.replace(/\/+$/, '')) || null
+
+/**
+ * The identity service's account API (#2): "Link Google" joins a Google
+ * sign-in and an email account. Public, like the values above. Without it the
+ * Link button is hidden (Google may still be on: matching addresses link by
+ * themselves at Google's first sign-in).
+ */
+export const identityApiUrl: string | null = (cloudConfig && (import.meta.env.VITE_IDENTITY_API_URL as string | undefined)?.replace(/\/+$/, '')) || null

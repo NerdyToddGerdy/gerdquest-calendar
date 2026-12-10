@@ -1,4 +1,8 @@
+import { fileURLToPath } from 'node:url';
 import { CfnOutput, Duration, SecretValue, Stack, type StackProps } from 'aws-cdk-lib';
+import { HttpMethod } from 'aws-cdk-lib/aws-apigatewayv2';
+import { HttpLambdaIntegration } from 'aws-cdk-lib/aws-apigatewayv2-integrations';
+import { EventBus } from 'aws-cdk-lib/aws-events';
 import {
   AccountRecovery,
   FeaturePlan,
@@ -8,13 +12,16 @@ import {
   UserPool,
   UserPoolClientIdentityProvider,
   UserPoolIdentityProviderGoogle,
+  UserPoolOperation,
 } from 'aws-cdk-lib/aws-cognito';
-import { Effect, PolicyStatement, Role, WebIdentityPrincipal } from 'aws-cdk-lib/aws-iam';
+import { Effect, Policy, PolicyStatement, Role, WebIdentityPrincipal } from 'aws-cdk-lib/aws-iam';
 import { StringParameter } from 'aws-cdk-lib/aws-ssm';
 import type { Construct } from 'constructs';
 import type { Config } from '../../shared/config.js';
 import { params } from '../../shared/contracts.js';
 import { dataRemovalPolicy } from '../../shared/naming.js';
+import { ServiceApi } from '../../shared/service-api.js';
+import { ServiceFunction } from '../../shared/service-function.js';
 
 /** Stands in for the Google client secret in the template; the workflow replaces it in Cognito. */
 export const GOOGLE_SECRET_PLACEHOLDER = 'set-by-workflow';
@@ -33,7 +40,11 @@ export interface IdentityStackProps extends StackProps {
  * Account deletion: the game first calls each service's `DELETE /v1/me`
  * (their data), then deletes the user with Cognito's DeleteUser and the
  * player's own access token, so no service calls another.
- * Later (not built yet): "Link Google" and the `UserDeleted` event.
+ * With Google on, it also joins Google to email accounts (linking.ts): a
+ * pre sign-up trigger links matching addresses at Google's first sign-in,
+ * and `POST /v1/account/link` merges accounts that already exist apart
+ * (publishing `AccountsMerged` so saves and commerce move the data).
+ * Later (not built yet): the `UserDeleted` event.
  */
 export class IdentityStack extends Stack {
   constructor(scope: Construct, id: string, props: IdentityStackProps) {
@@ -76,7 +87,8 @@ export class IdentityStack extends Stack {
         clientId: config.googleClientId,
         clientSecretValue: SecretValue.unsafePlainText(GOOGLE_SECRET_PLACEHOLDER),
         scopes: ['openid', 'email', 'profile'],
-        attributeMapping: { email: ProviderAttribute.GOOGLE_EMAIL },
+        // email_verified: only an address Google has checked may join an email account.
+        attributeMapping: { email: ProviderAttribute.GOOGLE_EMAIL, custom: { email_verified: ProviderAttribute.other('email_verified') } },
       });
       providers.push(UserPoolClientIdentityProvider.GOOGLE);
 
@@ -129,6 +141,8 @@ export class IdentityStack extends Stack {
       managedLoginVersion: ManagedLoginVersion.CLASSIC_HOSTED_UI,
     });
 
+    if (google) this.addLinking(config, pool, web.userPoolClientId);
+
     new CfnOutput(this, 'UserPoolId', { value: pool.userPoolId, description: 'Public id; the workflow reads it to set the Google secret' });
 
     const publish = (id: string, parameterName: string, stringValue: string) =>
@@ -136,5 +150,42 @@ export class IdentityStack extends Stack {
     publish('IssuerParam', params.identityIssuer(config.stage), pool.userPoolProviderUrl);
     publish('WebClientParam', params.identityWebClientId(config.stage), web.userPoolClientId);
     publish('LoginUrlParam', params.identityLoginUrl(config.stage), domain.baseUrl());
+  }
+
+  /** Google ↔ email account linking: the pre sign-up trigger and the account API. */
+  private addLinking(config: Config, pool: UserPool, webClientId: string) {
+    const trigger = new ServiceFunction(this, 'PreSignUp', {
+      entry: fileURLToPath(new URL('./handlers/pre-sign-up.ts', import.meta.url)),
+      description: 'Links Google to the email account with the same verified address',
+    });
+    pool.addTrigger(UserPoolOperation.PRE_SIGN_UP, trigger);
+    // A separate policy, not the function's own: the pool needs the function
+    // first, so the function's role can't wait for the pool (a cycle).
+    new Policy(this, 'PreSignUpAccess', {
+      roles: [trigger.role!],
+      statements: [new PolicyStatement({ actions: ['cognito-idp:ListUsers', 'cognito-idp:AdminLinkProviderForUser'], resources: [pool.userPoolArn] })],
+    });
+
+    const bus = EventBus.fromEventBusName(this, 'Bus', StringParameter.valueForStringParameter(this, params.eventBusName(config.stage)));
+    const fn = new ServiceFunction(this, 'Api', {
+      entry: fileURLToPath(new URL('./handlers/api.ts', import.meta.url)),
+      description: 'Account API: link Google to an email account',
+      environment: { POOL_ID: pool.userPoolId, BUS_NAME: bus.eventBusName },
+    });
+    fn.addToRolePolicy(
+      new PolicyStatement({
+        actions: ['cognito-idp:AdminGetUser', 'cognito-idp:AdminDeleteUser', 'cognito-idp:AdminLinkProviderForUser'],
+        resources: [pool.userPoolArn],
+      }),
+    );
+    bus.grantPutEventsTo(fn);
+
+    // Linking happens about once per player: a low rate is plenty.
+    const api = new ServiceApi(this, 'Http', { config, service: 'identity', rateLimit: 2, burstLimit: 5, jwt: { issuer: pool.userPoolProviderUrl, audience: webClientId } });
+    const integration = new HttpLambdaIntegration('Lambda', fn);
+    api.publicRoute('/v1/health', [HttpMethod.GET], integration);
+    api.route('/v1/account/link', [HttpMethod.POST], integration);
+    new StringParameter(this, 'ApiUrlParam', { parameterName: params.identityApiUrl(config.stage), stringValue: api.url });
+    new CfnOutput(this, 'ApiUrl', { value: api.url, description: 'Account API (public); the game reads it as VITE_IDENTITY_API_URL' });
   }
 }

@@ -11,6 +11,7 @@ import type { Campaign } from '@questender/engine/types';
 import { makeHandler, todayIn } from '../lib/services/commerce/handlers/api.js';
 import { commerceRepository, type CatalogRow, type CommerceRepository } from '../lib/services/commerce/repository.js';
 import type { PackStore } from '../lib/services/commerce/packStore.js';
+import { MAX_RUNS_PER_CAMPAIGN } from '@gerdquest/api-types/commerce';
 
 // Commerce date release (#3, step 2): who gets which pages, and when.
 // The handler runs against an in-memory repository; the repository itself
@@ -47,6 +48,7 @@ function memoryRepo(): CommerceRepository & { rows: Map<string, unknown> } {
     deleteUser: async (sub) => {
       for (const k of [...rows.keys()]) if (k.startsWith(`${sub}|`)) rows.delete(k);
     },
+    mergeUser: async () => ({ moved: 0 }),
   };
 }
 
@@ -236,5 +238,20 @@ describe.skipIf(!endpoint)('commerce repository on DynamoDB Local', () => {
     await repo.deleteUser('u1');
     expect([await repo.owns('u1', 'c1'), await repo.countRuns('u1', 'c1'), await repo.countRuns('u1', 'c10')]).toEqual([false, 0, 0]);
     expect(await repo.getCatalog('c1')).not.toBeNull();
+  });
+
+  it('merges two accounts: every campaign and run of both, past the run cap, and the old account emptied', async () => {
+    await repo.grant('g', 'paid-a', 'stripe');
+    await repo.grant('g', 'paid-b', 'gift');
+    await repo.grant('e', 'paid-a', 'promo');
+    for (let i = 0; i < MAX_RUNS_PER_CAMPAIGN; i++) await repo.addRun('e', 'paid-a', `2027-01-${String((i % 28) + 1).padStart(2, '0')}-${i}`);
+    await repo.addRun('g', 'paid-a', '2028-01-01');
+    await repo.addRun('g', 'paid-b', '2028-02-01');
+    await repo.mergeUser('g', 'e');
+    expect([await repo.owns('e', 'paid-a'), await repo.owns('e', 'paid-b')]).toEqual([true, true]);
+    expect(await repo.countRuns('e', 'paid-a')).toBe(MAX_RUNS_PER_CAMPAIGN + 1);
+    expect(await repo.hasRun('e', 'paid-b', '2028-02-01')).toBe(true);
+    expect([await repo.owns('g', 'paid-a'), await repo.countRuns('g', 'paid-a')]).toEqual([false, 0]);
+    expect(await repo.mergeUser('g', 'e')).toEqual({ moved: 0 });
   });
 });

@@ -2,12 +2,15 @@
 // code flow and PKCE. The browser client has no secret, so nothing here can
 // be charged or reused elsewhere. Tokens stay in this browser's storage; the
 // refresh token (30 days) keeps the player signed in between visits.
+import { ACCOUNT_LINKED_MARKER } from '@gerdquest/api-types/link-marker'
 import { redirectUri, type CloudConfig } from './config'
 import { netFetch } from './net'
 import { readJSON, removeKey, writeJSON } from '../storage'
 
 const SESSION_KEY = 'gerdquest.auth'
 const PENDING_KEY = 'gerdquest.auth.pending'
+/** Set while signing in again after Google was linked to an email account, so that happens once. */
+const RELINK_KEY = 'gerdquest.auth.relinked'
 const SCOPES = 'openid email profile aws.cognito.signin.user.admin'
 
 export interface Session {
@@ -72,12 +75,41 @@ export function signedInEmail(): string | null {
 
 export const isSignedIn = () => readSession() !== null
 
+/**
+ * How Google relates to the signed-in account: 'only' for a Google account,
+ * 'linked' for an email account Google also signs in to, 'none' for an email
+ * account alone; null when signed out.
+ */
+export function signedInGoogle(): 'none' | 'only' | 'linked' | null {
+  const s = readSession()
+  if (!s) return null
+  const c = claims(s.idToken)
+  const viaGoogle = Array.isArray(c.identities) && c.identities.some((i) => (i as { providerName?: string })?.providerName === 'Google')
+  if (!viaGoogle) return 'none'
+  return String(c['cognito:username'] ?? '').toLowerCase().startsWith('google_') ? 'only' : 'linked'
+}
+
+export interface SignInOptions {
+  /** Skip Cognito's page and go straight to one way of signing in. */
+  provider?: 'Google' | 'COGNITO'
+  /** 'link': sign in to a second account to join it to this one; the session stays as it is. */
+  purpose?: 'link'
+}
+
+interface Pending {
+  verifier: string
+  state: string
+  purpose?: 'link'
+}
+
 /** Go to Cognito's sign-in page; it comes back to this page with a code. */
-export async function signIn(cfg: CloudConfig, go: (url: string) => void = (u) => location.assign(u)) {
+export async function signIn(cfg: CloudConfig, go: (url: string) => void = (u) => location.assign(u), opts: SignInOptions = {}) {
   const verifier = randomString(48)
   const state = randomString(16)
-  sessionStorage.setItem(PENDING_KEY, JSON.stringify({ verifier, state }))
+  const pending: Pending = { verifier, state, ...(opts.purpose ? { purpose: opts.purpose } : {}) }
+  sessionStorage.setItem(PENDING_KEY, JSON.stringify(pending))
   const q = new URLSearchParams({
+    ...(opts.provider ? { identity_provider: opts.provider } : {}),
     response_type: 'code',
     client_id: cfg.clientId,
     redirect_uri: redirectUri(),
@@ -124,30 +156,53 @@ export function takeSignInError(): string | null {
   return e
 }
 
+let linkTokens: Session | null = null
+/** The second account's tokens from a 'link' sign-in that just finished, once (then forgotten). */
+export function takeLinkTokens(): Session | null {
+  const t = linkTokens
+  linkTokens = null
+  return t
+}
+
+/** Make `s` this browser's sign-in (after linking from the Google side, the email account is the one that stays). */
+export function adoptSession(s: Session) {
+  writeSession(s)
+}
+
+const toSession = (t: TokenResponse): Session => ({ accessToken: t.access_token, idToken: t.id_token, refreshToken: t.refresh_token!, expiresAt: Date.now() + t.expires_in * 1000 })
+
 /**
  * If this page was opened by Cognito's redirect (`?code=…&state=…`), finish
  * signing in and take the code out of the address bar. Returns true when that
- * happened. A code with the wrong state is ignored.
+ * happened. A code with the wrong state is ignored. A 'link' sign-in keeps
+ * the current session and leaves its tokens for `takeLinkTokens`.
  */
-export async function completeSignIn(cfg: CloudConfig): Promise<boolean> {
+export async function completeSignIn(cfg: CloudConfig, go?: (url: string) => void): Promise<boolean> {
   const url = new URL(location.href)
   const code = url.searchParams.get('code')
   const state = url.searchParams.get('state')
   const error = url.searchParams.get('error')
   if (!code && !error) return false
-  if (error) {
-    const detail = url.searchParams.get('error_description')
+  const detail = url.searchParams.get('error_description')
+  // Google was just linked to the email account with this address: sign in once more (see ACCOUNT_LINKED_MARKER).
+  const relink = !!error && !!detail?.includes(ACCOUNT_LINKED_MARKER) && !sessionStorage.getItem(RELINK_KEY)
+  if (error && !relink) {
     signInError = `Sign-in didn’t work (${detail && detail !== error ? `${error}: ${detail}` : error}). Try again later.`
     console.warn(signInError)
   }
   for (const k of ['code', 'state', 'error', 'error_description']) url.searchParams.delete(k)
   history.replaceState(history.state, '', url.pathname + url.search + url.hash)
-  let pending: { verifier: string; state: string } | null = null
+  let pending: Pending | null = null
   try {
     pending = JSON.parse(sessionStorage.getItem(PENDING_KEY) ?? 'null')
     sessionStorage.removeItem(PENDING_KEY)
   } catch {
     /* ignore */
+  }
+  if (relink) {
+    sessionStorage.setItem(RELINK_KEY, '1')
+    await signIn(cfg, go, { provider: 'Google', purpose: pending?.purpose })
+    return false
   }
   if (!code || !pending || pending.state !== state) {
     if (code && !signInError) signInError = 'Sign-in didn’t finish. Try signing in again.'
@@ -160,7 +215,12 @@ export async function completeSignIn(cfg: CloudConfig): Promise<boolean> {
     signInError = 'Sign-in didn’t finish. Try signing in again.'
     throw e
   }
-  writeSession({ accessToken: t.access_token, idToken: t.id_token, refreshToken: t.refresh_token!, expiresAt: Date.now() + t.expires_in * 1000 })
+  sessionStorage.removeItem(RELINK_KEY)
+  if (pending.purpose === 'link') {
+    linkTokens = toSession(t)
+    return false
+  }
+  writeSession(toSession(t))
   return true
 }
 
@@ -191,6 +251,15 @@ export async function signOut(cfg: CloudConfig) {
     headers: { 'content-type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({ token: s.refreshToken, client_id: cfg.clientId }),
   }).catch(() => {})
+}
+
+/**
+ * Cognito's logout page: it clears the sign-in session its own page keeps, then
+ * comes back here. Without it, the next "Sign in" would pass straight through
+ * as the same account instead of showing the sign-in page.
+ */
+export function logoutUrl(cfg: CloudConfig): string {
+  return `${cfg.authUrl}/logout?${new URLSearchParams({ client_id: cfg.clientId, logout_uri: redirectUri() })}`
 }
 
 /** Delete the Cognito user with their own access token. The services' data goes first (see sync.ts). */

@@ -15,6 +15,8 @@ export const params = {
   identityIssuer: (s: Stage) => `/gerdquest/${s}/identity/issuer`,
   /** Identity: id of the public (PKCE) web client; the JWT audience. */
   identityWebClientId: (s: Stage) => `/gerdquest/${s}/identity/web-client-id`,
+  /** Identity: base URL of the account API (linking Google to an email account). */
+  identityApiUrl: (s: Stage) => `/gerdquest/${s}/identity/api-url`,
   /** Identity: managed-login base URL for the web client. */
   identityLoginUrl: (s: Stage) => `/gerdquest/${s}/identity/login-url`,
   /** Saves: base URL of the saves API. */
@@ -39,9 +41,16 @@ export const sources = {
 /**
  * Events published on the shared bus. `detail-type` → `detail`. Consumers
  * subscribe with their own rules; a publisher never knows who listens.
- * Planned, not yet emitted: no service publishes these until its Lambdas exist.
+ * AccountsMerged is emitted; the others are planned, not yet emitted.
  */
 export interface Events {
+  /**
+   * Identity → saves, commerce: two accounts became one. Move everything keyed
+   * by `from` onto `to` without losing anything (union; where both hold the same
+   * item, keep the one further along), then delete `from`'s copies. Idempotent:
+   * a redelivered event finds nothing left under `from`.
+   */
+  AccountsMerged: { from: string; to: string; mergedAt: string };
   /** Identity → saves, commerce, discord: delete everything keyed by this user. */
   UserDeleted: { sub: string; deletedAt: string };
   /** Commerce → release: a campaign was bought, gifted or granted. */

@@ -1,14 +1,15 @@
 import { fileURLToPath } from 'node:url';
-import { Stack, type StackProps } from 'aws-cdk-lib';
+import { Duration, Stack, type StackProps } from 'aws-cdk-lib';
 import { HttpMethod } from 'aws-cdk-lib/aws-apigatewayv2';
 import { HttpLambdaIntegration } from 'aws-cdk-lib/aws-apigatewayv2-integrations';
 import { StringParameter } from 'aws-cdk-lib/aws-ssm';
 import type { Construct } from 'constructs';
 import type { Config } from '../../shared/config.js';
-import { params } from '../../shared/contracts.js';
+import { params, sources } from '../../shared/contracts.js';
 import { ServiceApi } from '../../shared/service-api.js';
 import { ServiceFunction } from '../../shared/service-function.js';
 import { ServiceTable } from '../../shared/service-table.js';
+import { Subscription } from '../../shared/subscribe.js';
 
 export interface SavesStackProps extends StackProps {
   config: Config;
@@ -48,6 +49,16 @@ export class SavesStack extends Stack {
     api.route('/v1/settings', [HttpMethod.GET, HttpMethod.PUT], integration);
     api.route('/v1/progress', [HttpMethod.GET, HttpMethod.PUT], integration);
     api.route('/v1/me', [HttpMethod.DELETE], integration);
+
+    // Two accounts became one (identity's "Link Google"): move the saves over.
+    const merge = new ServiceFunction(this, 'Merge', {
+      entry: fileURLToPath(new URL('./handlers/merge.ts', import.meta.url)),
+      description: 'Saves: move a merged account onto the account it joined',
+      environment: { TABLE_NAME: table.tableName },
+      timeout: Duration.seconds(10),
+    });
+    table.grantReadWriteData(merge);
+    new Subscription(this, 'OnAccountsMerged', { config, source: sources.identity, detailType: 'AccountsMerged', handler: merge });
 
     new StringParameter(this, 'ApiUrlParam', { parameterName: params.savesApiUrl(config.stage), stringValue: api.url });
   }

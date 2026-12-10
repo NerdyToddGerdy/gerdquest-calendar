@@ -2,7 +2,9 @@ import { CreateTableCommand, DeleteTableCommand, DynamoDBClient } from '@aws-sdk
 import { DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb';
 import type { APIGatewayProxyEventV2WithJWTAuthorizer, APIGatewayProxyStructuredResultV2 } from 'aws-lambda';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { emptyProgress } from '@questender/engine/progress';
 import { makeHandler } from '../lib/services/saves/handlers/api.js';
+import { makeHandler as makeMerge } from '../lib/services/saves/handlers/merge.js';
 import { savesRepository } from '../lib/services/saves/repository.js';
 
 // The saves API against DynamoDB Local (ADR 0004 "Isolation tests"). CI runs
@@ -13,7 +15,10 @@ const endpoint = process.env.DYNAMODB_ENDPOINT;
 const table = `saves-test-${process.pid}`;
 
 const client = new DynamoDBClient({ endpoint, region: 'us-east-1', credentials: { accessKeyId: 'local', secretAccessKey: 'local' } });
-const handler = makeHandler(savesRepository(DynamoDBDocumentClient.from(client), table));
+const repo = savesRepository(DynamoDBDocumentClient.from(client), table);
+const handler = makeHandler(repo);
+const merge = makeMerge(repo);
+const merged = (from: string, to: string) => merge({ detail: { from, to, mergedAt: '2026-12-10T00:00:00Z' } } as Parameters<typeof merge>[0]);
 
 type Call = { sub?: string; body?: unknown; ifMatch?: string; slotId?: string };
 async function call(routeKey: string, { sub = 'user-a', body, ifMatch, slotId }: Call = {}) {
@@ -139,13 +144,61 @@ describe.skipIf(!endpoint)('saves API on DynamoDB Local', () => {
     expect((await call('GET /v1/calendar', { sub: 'user-c' })).body.entries).toHaveLength(1);
     expect((await call('DELETE /v1/me', { sub: '' })).status).toBe(401);
   });
+
+  describe('merging two accounts (AccountsMerged)', () => {
+    const THAW = 'thaw-2027-02-01';
+    const thaw = { version: 2, campaignId: 'thaw', startDate: '2027-02-01', jrnl: { v: 'x', t: [], n: [], e: [] }, dayIndex: 1 };
+    const slotIn = (sub: string, s: Record<string, unknown>, slotId = SLOT) =>
+      call('PUT /v1/slots/{slotId}', { sub, slotId, ifMatch: '"0"', body: { heroName: 'Wren', updated: 5, state: s } });
+    const days = async (sub: string) => ((await repo.getProgress(sub))!.progress as { days: string[] }).days;
+
+    it('keeps every run from both, the further one where they share a run, and unions progress and notes', async () => {
+      await slotIn('m-email', state({ dayIndex: 3 }));
+      await slotIn('m-google', state({ dayIndex: 9 }));
+      await slotIn('m-google', thaw, THAW);
+      await repo.putCalendar('m-email', { entries: [{ id: 'n1', date: '2026-12-01', text: 'Mine' }] });
+      await repo.putCalendar('m-google', { entries: [{ id: 'n1', date: '2026-12-01', text: 'Mine' }, { id: 'n2', date: '2026-12-02', text: 'Theirs' }] });
+      await repo.putProgress('m-email', { ...emptyProgress(), days: ['2026-12-01'] }, 0);
+      await repo.putProgress('m-google', { ...emptyProgress(), days: ['2026-12-02'] }, 0);
+
+      await merged('m-google', 'm-email');
+
+      const slots = (await call('GET /v1/slots', { sub: 'm-email' })).body.slots as { slotId: string; rev: number }[];
+      expect(slots.map((x) => x.slotId).sort()).toEqual([THAW, SLOT]);
+      expect(slots.find((x) => x.slotId === SLOT)!.rev).toBe(2); // a new rev, so devices pull the merged copy
+      expect(((await repo.getSlot('m-email', SLOT))!.state as { dayIndex: number }).dayIndex).toBe(9);
+      expect((await repo.getCalendar('m-email')).entries.map((e) => e.id)).toEqual(['n1', 'n2']);
+      expect(await days('m-email')).toEqual(['2026-12-01', '2026-12-02']);
+      // Nothing is left under the merged account, and a redelivered event changes nothing.
+      expect((await call('GET /v1/slots', { sub: 'm-google' })).body.slots).toEqual([]);
+      expect(await repo.getProgress('m-google')).toBeNull();
+      await merged('m-google', 'm-email');
+      expect((await call('GET /v1/slots', { sub: 'm-email' })).body.slots).toHaveLength(2);
+    });
+
+    it('keeps the account’s own run when it is further along', async () => {
+      await slotIn('k-email', state({ dayIndex: 7 }));
+      await slotIn('k-google', state({ dayIndex: 2 }));
+      await merged('k-google', 'k-email');
+      expect(((await repo.getSlot('k-email', SLOT))!.state as { dayIndex: number }).dayIndex).toBe(7);
+      expect((await call('GET /v1/slots', { sub: 'k-google' })).body.slots).toEqual([]);
+    });
+
+    it('a finished run beats one further along that is not', async () => {
+      await slotIn('f-email', state({ dayIndex: 4, finished: true }));
+      await slotIn('f-google', state({ dayIndex: 8 }));
+      await merged('f-google', 'f-email');
+      expect(((await repo.getSlot('f-email', SLOT))!.state as { finished?: boolean }).finished).toBe(true);
+    });
+  });
 });
 
 // Static isolation check (ADR 0004): no key may come from request input.
 describe('saves repository source', () => {
+  // mergeUser's `to` comes from identity's AccountsMerged event, never from a request.
   it('builds every partition key from the sub argument only', async () => {
     const { readFileSync } = await import('node:fs');
     const src = readFileSync(new URL('../lib/services/saves/repository.ts', import.meta.url), 'utf8');
-    for (const m of src.matchAll(/pk: ([^,}]+)/g)) expect(m[1].trim(), m[0]).toMatch(/^(pk\(sub\)|item\.pk)$/);
+    for (const m of src.matchAll(/pk: ([^,}]+)/g)) expect(m[1].trim(), m[0]).toMatch(/^(pk\(sub\)|pk\(to\)|item\.pk)$/);
   });
 });
