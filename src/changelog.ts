@@ -14,6 +14,12 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.47.1',
+    date: '2026-12-10',
+    title: 'Link Google on the live site',
+    changes: ['Settings → Account → Link Google is now on the live site too: join a Google sign-in and an email account, and keep every campaign from both.'],
+  },
+  {
     version: '0.47.0',
     date: '2026-12-10',
     title: 'Google sign-in, and one account for both',

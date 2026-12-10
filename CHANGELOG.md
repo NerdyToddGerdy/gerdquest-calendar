@@ -9,6 +9,11 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.47.1] — 2026-12-10
+
+### Changed
+- `.env.production` gets `VITE_IDENTITY_API_URL` (the prod identity stack's `ApiUrl`), so the live site offers Settings → Account → **Link Google**. Google sign-in and linking by matching email were already live on prod from 0.47.0's deploy.
+
 ## [0.47.0] — 2026-12-10
 
 Google sign-in (#120, part of #2), with account linking and a real sign-out.
