@@ -16,8 +16,11 @@ export const CHANGELOG: Release[] = [
   {
     version: '0.48.1',
     date: '2026-12-10',
-    title: 'Page paper shows again',
-    changes: ['Choosing a page paper in Customize now changes the day page. Before, the choice was saved but the page kept its plain ruled sheet.'],
+    title: 'Page paper and “Last time” fixed',
+    changes: [
+      'Choosing a page paper in Customize now changes the day page. Before, the choice was saved but the page kept its plain ruled sheet.',
+      'The “Last time” recap at the top of each page now shows in every campaign. Before, it only appeared after a fight or a choice with no roll.',
+    ],
   },
   {
     version: '0.48.0',

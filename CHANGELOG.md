@@ -13,6 +13,7 @@ Versions before 0.5.0 were reconstructed after the fact from the code.
 
 ### Fixed
 - The page paper chosen in Customize never showed on the day page: the tear-off sheet rule (`.day:not(.notice)`) set its own ruled background over `--paper` / `--paper-art`. It now uses the chosen paper and keeps the ruled sheet as the fallback. New e2e case in `tests/e2e/looks.e2e.ts`.
+- The “Last time” recap was missing after most pages in every campaign: `recapFor` only matched journal lines that equal an authored outcome, but check results are logged as `<option>: You rolled N. <text>` (or a natural 1). It now strips that prefix, and when the hero fell mid-fight (no win/lose line is logged) it uses the page's `won:`/`lost:` flag. New style rule in `tests/campaigns/every-campaign.test.ts` checks every campaign.
 
 ## [0.48.0] — 2026-12-10
 

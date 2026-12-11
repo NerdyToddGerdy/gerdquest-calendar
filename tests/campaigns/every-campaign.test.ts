@@ -3,12 +3,13 @@
 // covered the moment it is in the catalog.
 import { beforeAll, describe, expect, it } from 'vitest'
 import { pageTotal } from '@questender/engine/campaign'
+import { canAdvance, recapFor, reduce } from '@questender/engine/state'
 import { ability, heroDef } from '@questender/engine/content'
 import type { Campaign } from '@questender/engine/types'
 import { campaignTheme } from '../../src/ui/campaignThemes'
 import { campaignScenes, loadAllCampaignArt, loadedScene, sceneCampaign } from '../../src/ui/sceneArt'
 import { campaignsWhere, heroFirstName, levelUpsForChosenHero, textsOf, WEEKDAY_WORDS } from '../helpers/content'
-import { playRun } from '../helpers/play'
+import { finishPage, newRun, playRun } from '../helpers/play'
 
 const ALL = campaignsWhere(() => true)
 const named = (cs: Campaign[]) => cs.map((c) => [c.id, c] as const)
@@ -78,5 +79,23 @@ describe.each(named(ALL.filter((c) => c.heroIds?.length)))('%s: heroes', (_id, c
     expect(s.hero!.level).toBe(top)
     expect(s.journal).toHaveLength(pageTotal(c, s.startDate))
     expect(JSON.parse(JSON.stringify(s))).toEqual(s)
+  }, 60_000)
+})
+
+describe.each(named(ALL))('%s: recap', (_id, c) => {
+  it('recaps how the last page ended, without the option label or roll, whenever that page left any story', () => {
+    let s = newRun(c.id)
+    for (let guard = 0; guard < 400 && !s.finished; guard++) {
+      s = finishPage(s)
+      if (!canAdvance(s)) break
+      const page = c.pages[s.dayIndex]
+      s = reduce(s, { type: 'NEXT_DAY', today: '2099-12-31' })
+      if (s.journal.at(-1)?.page !== s.dayIndex - 1) break
+      const told = page.steps.length > 0 || page.combat || page.dogfight
+      if (!told || s.journal.at(-1)!.lines.length === 0) continue
+      const recap = recapFor(s)
+      expect(recap, page.id).toBeTruthy()
+      expect(recap, page.id).not.toMatch(/You rolled|automatic failure/)
+    }
   }, 60_000)
 })
