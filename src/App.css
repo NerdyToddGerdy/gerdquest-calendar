@@ -1052,9 +1052,10 @@ button:disabled { opacity: 1; color: var(--muted); background: transparent; bord
 /* The day as a tear-off calendar sheet */
 .day:not(.notice) {
   position: relative;
+  /* A chosen page paper (data-paper on the desk) replaces the plain ruled sheet. */
   background:
-    repeating-linear-gradient(0deg, transparent 0 27px, color-mix(in srgb, var(--line) 18%, transparent) 27px 28px),
-    var(--panel);
+    var(--paper-art, repeating-linear-gradient(0deg, transparent 0 27px, color-mix(in srgb, var(--line) 18%, transparent) 27px 28px)),
+    var(--paper, var(--panel));
   border-radius: 4px 4px var(--radius) var(--radius);
   box-shadow: 0 1px 0 var(--line), 0 10px 24px -14px var(--shadow);
   overflow: hidden;

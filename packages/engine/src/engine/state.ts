@@ -222,21 +222,34 @@ function outcomeTexts(day: Day): Set<string> {
     for (const b of o.bands ?? []) out.add(b.text)
   }
   for (const f of [day.dogfight, day.combat]) if (f) [f.winText, f.loseText].forEach((t) => out.add(t))
+  out.delete('')
   return out
 }
 
+/** A check's journal line is `<option>: You rolled N. <text>` (or a natural 1); this is the roll and everything before it. */
+const CHECK_PREFIX = /^.*?(?:You rolled -?\d+\.|Natural 1 — automatic failure\.) /s
+
 /**
  * "Last time…": how the previous page ended for this run, i.e. the last
- * story line (not a dice or bookkeeping line) in its journal entry. Null on
- * the first page, or when that page left no story line.
+ * story line (not a dice or bookkeeping line) in its journal entry, without
+ * a check's option label and roll. Null on the first page, or when that page
+ * left no story line.
  */
-export function recapFor(s: Pick<GameState, 'campaignId' | 'dayIndex' | 'journal'>): string | null {
+export function recapFor(s: Pick<GameState, 'campaignId' | 'dayIndex' | 'journal'> & Partial<Pick<GameState, 'flags'>>): string | null {
   const prev = s.journal?.at(-1)
   if (!prev || prev.page !== s.dayIndex - 1) return null
   const day = campaignPages(s.campaignId)[prev.page]
   if (!day) return null
   const texts = outcomeTexts(day)
-  return [...prev.lines].reverse().find((l) => texts.has(l)) ?? null
+  for (const line of [...prev.lines].reverse()) {
+    const story = line.replace(CHECK_PREFIX, '')
+    if (texts.has(story)) return story
+  }
+  // A hero who fell mid-fight logs neither ending; the fight's flag still says how it went.
+  const fight = day.combat ?? day.dogfight
+  if (fight && s.flags?.includes(fightFlag(day.id, true))) return fight.winText
+  if (fight && s.flags?.includes(fightFlag(day.id, false))) return fight.loseText
+  return null
 }
 
 /** The opening line for the page in play, chosen from what happened earlier in this run (or null). */
