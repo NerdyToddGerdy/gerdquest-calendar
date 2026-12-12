@@ -4,6 +4,8 @@
 import { MAX_IMAGE_BYTES } from '@gerdquest/api-types/studio'
 
 export const MAX_SIDE = 1600
+/** Hero and foe pictures show small (cards, scenes): a smaller long side keeps them quick to load. */
+export const PORTRAIT_SIDE = 800
 
 /** The size to draw at: the long side at most `max`, never upscaled. */
 export function fitWithin(w: number, h: number, max = MAX_SIDE): { w: number; h: number } {
@@ -22,12 +24,12 @@ export function toBase64(bytes: Uint8Array): string {
   return btoa(s)
 }
 
-/** A picked file as WebP bytes, small enough to upload. Throws with a message a creator can act on. */
-export async function toWebp(file: Blob): Promise<Uint8Array<ArrayBuffer>> {
+/** A picked file as WebP bytes (long side at most `maxSide`), small enough to upload. Throws with a message a creator can act on. */
+export async function toWebp(file: Blob, maxSide = MAX_SIDE): Promise<Uint8Array<ArrayBuffer>> {
   const bitmap = await createImageBitmap(file).catch(() => {
     throw new Error('That file isn’t a picture this browser can open.')
   })
-  const { w, h } = fitWithin(bitmap.width, bitmap.height)
+  const { w, h } = fitWithin(bitmap.width, bitmap.height, maxSide)
   const canvas = document.createElement('canvas')
   canvas.width = w
   canvas.height = h

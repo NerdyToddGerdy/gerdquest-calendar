@@ -9,6 +9,14 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.52.0] — 2026-12-12
+
+### Added
+- **Hero and foe pictures** (pack format 3): `HeroDef.image` and `EnemyDef.image`, the same `{ key, alt }` shape as `Day.image`. The studio uploads them from the hero and foe editors (WebP, at most 800 px on the long side); the game's `Portrait` and `SceneActor` show them ahead of imported and drawn art, and fall back to those when the picture can't load or there is no image host. The studio API counts a hero or foe picture that wasn't uploaded as a problem, like a page image.
+
+### Changed
+- The studio's upload code is shared (`src/create/useUpload.ts`) between page pictures and portraits.
+
 ## [0.51.0] — 2026-12-12
 
 ### Added

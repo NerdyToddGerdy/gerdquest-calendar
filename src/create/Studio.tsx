@@ -296,8 +296,8 @@ function Editor({ client, id, readOnly, onClose }: { client: StudioClient; id: s
         </nav>
         <div className="st-main">
           {section === 'campaign' && <CampaignSection pack={pack} onChange={change} />}
-          {section === 'characters' && <CharactersSection pack={pack} onChange={change} baseHeroes={HEROES.map((h) => ({ id: h.id, name: h.name }))} />}
-          {section === 'bestiary' && <BestiarySection pack={pack} onChange={change} />}
+          {section === 'characters' && <CharactersSection pack={pack} onChange={change} baseHeroes={HEROES.map((h) => ({ id: h.id, name: h.name }))} client={client} />}
+          {section === 'bestiary' && <BestiarySection pack={pack} onChange={change} client={client} />}
           {section === 'days' && <DaysSection pack={pack} onChange={change} choices={choices} client={client} />}
           {section === 'achievements' && <AchievementsSection pack={pack} onChange={change} />}
           {section === 'check' && (

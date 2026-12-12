@@ -52,6 +52,8 @@
 .st-upload input { display: block; margin-top: 6px; }
 .st-preview { position: relative; display: block; width: 100%; padding: 0; border: 0;  max-width: 640px; aspect-ratio: 2 / 1; overflow: hidden; border-radius: var(--radius); background: var(--inset); margin: 8px 0; }
 .st-preview img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.st-preview.st-portrait { max-width: 180px; aspect-ratio: 6 / 7; }
+.st-preview.st-portrait img { object-fit: contain; }
 .st-placing { cursor: crosshair; }
 .st-pin { position: absolute; transform: translate(-50%, -50%); color: var(--accent); font-size: 1.4rem; text-shadow: 0 0 4px #000; pointer-events: none; }
 .st-problems li { margin: 4px 0; color: var(--bad); }

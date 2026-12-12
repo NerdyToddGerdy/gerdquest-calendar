@@ -230,6 +230,28 @@ describe('studio API: images', () => {
     await call('PUT /v1/images/{hash}', { hash: img.hash, body: { data: img.data } });
     expect((await call('GET /v1/drafts/{id}', { id })).body.problemList).toEqual([]);
   });
+  it('counts a hero or foe picture that was never uploaded as a problem', async () => {
+    const { call, draftWith } = memory();
+    const img = webp();
+    const key = `img/${img.hash}.webp`;
+    const pack = { ...goodPack(), packFormat: 3 };
+    const heroes = [...(pack.content?.heroes ?? [])];
+    const enemies = [...(pack.content?.enemies ?? [])];
+    heroes.push({
+      id: 'studio-hero', name: 'Wren', title: 'Keeper', blurb: 'Keeps the light.', color: '#336699',
+      traits: { str: 1, dex: 1, con: 1, int: 1, wis: 1, cha: 1 }, maxHp: 10, atk: 1, def: 10, dmgDie: 6, weapon: 'Stick', glint: 5, abilities: [], levels: {},
+      image: { key, alt: 'Wren with a lantern' },
+    });
+    enemies.push({ id: 'studio-foe', name: 'Gnasher', text: 'All teeth.', ac: 10, toughness: 1, hits: 12, dmg: 2, image: { key, alt: 'A gnasher' } });
+    pack.content = { ...pack.content, heroes, enemies };
+    const id = await draftWith(pack);
+    expect((await call('GET /v1/drafts/{id}', { id })).body.problemList).toEqual([
+      `content.heroes.${heroes.length - 1}.image: ${key} hasn't been uploaded`,
+      `content.enemies.${enemies.length - 1}.image: ${key} hasn't been uploaded`,
+    ]);
+    await call('PUT /v1/images/{hash}', { hash: img.hash, body: { data: img.data } });
+    expect((await call('GET /v1/drafts/{id}', { id })).body.problemList).toEqual([]);
+  });
 });
 
 describe('studio: merged accounts', () => {

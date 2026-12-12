@@ -14,6 +14,12 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.52.0',
+    date: '2026-12-12',
+    title: 'Faces for new heroes and foes',
+    changes: ['Campaign writers can give their own heroes and foes a picture, shown on cards and in fights in place of the drawn figure.'],
+  },
+  {
     version: '0.51.0',
     date: '2026-12-12',
     title: 'A workshop for new campaigns',

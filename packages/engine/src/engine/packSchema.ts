@@ -61,6 +61,10 @@ const levelSpec = z.strictObject({
   pools: partial(poolId).optional(),
 })
 
+// An uploaded picture (pages, heroes, foes): only a content-hashed key on the
+// app's own assets host, so a pack never points at an outside URL.
+const image = z.strictObject({ key: z.string().regex(IMAGE_KEY, 'an uploaded image key like img/<sha256>.webp'), alt: text.min(1) })
+
 const hero = z.strictObject({
   id,
   name: text,
@@ -77,6 +81,7 @@ const hero = z.strictObject({
   abilities: z.array(z.string()),
   levels: z.record(z.string().regex(/^\d+$/), levelSpec),
   pools: partial(poolId).optional(),
+  image: image.optional(),
 })
 
 const memberEffect = z.discriminatedUnion('type', [
@@ -94,7 +99,7 @@ const member = z.strictObject({
   follower: z.strictObject({ upkeep: int, grants: z.array(z.string()) }).optional(),
 })
 
-const enemy = z.strictObject({ id, name: text, text, ac: int, toughness: int, health: int.optional(), hits: int, dmg: int })
+const enemy = z.strictObject({ id, name: text, text, ac: int, toughness: int, health: int.optional(), hits: int, dmg: int, image: image.optional() })
 
 const shipStats = z.strictObject({ aim: int.optional(), evasion: int.optional(), shield: int.optional(), integrity: int.optional() })
 const ship = z.strictObject({ id, name: text, text, aim: int, evasion: int, shield: int, integrity: int })
@@ -168,8 +173,7 @@ const day = z.strictObject({
   day: int.min(1).max(31).optional(),
   span: int.min(1).optional(),
   opening: z.array(z.strictObject({ text: text.min(1), if: z.string().min(1).optional() })).min(1).optional(),
-  // Only a content-hashed key on the app's own assets host: a pack never points at an outside URL.
-  image: z.strictObject({ key: z.string().regex(IMAGE_KEY, 'an uploaded image key like img/<sha256>.webp'), alt: text.min(1) }).optional(),
+  image: image.optional(),
 })
 
 const calendar = z.discriminatedUnion('kind', [
@@ -352,7 +356,8 @@ export function referenceProblems(c: Campaign, known: KnownIds): string[] {
 
 /** A pack using pack-format-3 features must say so, so an older app asks the player to update instead of rejecting a field. */
 function formatThreeProblems(c: Campaign): string[] {
-  const uses = [c.pages.some((p) => p.image) && 'page images', c.achievements?.length && 'achievements'].filter(Boolean)
+  const portraits = [...(c.content?.heroes ?? []), ...(c.content?.enemies ?? [])].some((x) => x.image)
+  const uses = [c.pages.some((p) => p.image) && 'page images', portraits && 'hero and foe pictures', c.achievements?.length && 'achievements'].filter(Boolean)
   return uses.length && (c.packFormat ?? 1) < 3 ? [`packFormat: ${uses.join(' and ')} need packFormat 3`] : []
 }
 
