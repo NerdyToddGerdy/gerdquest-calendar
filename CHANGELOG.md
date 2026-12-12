@@ -9,6 +9,11 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.52.1] — 2026-12-12
+
+### Changed
+- `.env.production` sets the prod `VITE_FEEDBACK_URL`, `VITE_STUDIO_API_URL` and `VITE_ASSETS_URL` (from the 0.52.0 prod deploy), so the live feedback form sends, the creator page connects, and uploaded pictures load.
+
 ## [0.52.0] — 2026-12-12
 
 ### Added
