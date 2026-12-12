@@ -9,6 +9,13 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.53.1] — 2026-12-12
+
+### Added
+- **Admin viewer** (`npm run admin:tui`; `analytics:tui` still works): the analytics viewer is now the owner's admin tool, with a **Creators tab** (key 7) listing everyone with campaign-studio access on the stage, their roles, draft counts (in review, approved), last save, account state and draft titles. `a` invites an email as a creator; `c` / `o` switch the highlighted person's creator / owner role; `x` removes both. Prod changes need the same key pressed again within 10 seconds on the same person.
+- `npm run studio:users [-- --stage prod] [--json]`: the same list from the command line (Cognito `creators` and `owners` groups plus the studio table; read-only), built from the pure `scripts/studio-users-data.ts`.
+- `npm run studio:invite -- … --json` prints one JSON line, for the viewer.
+
 ## [0.53.0] — 2026-12-12
 
 ### Added
