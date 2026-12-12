@@ -131,4 +131,10 @@ describe('progressEvents', () => {
     ])
     expect(progressEvents(run(10, true), run(10, true))).toEqual([])
   })
+  it('counts a rating once, the first time a finished run gets stars', () => {
+    const done = run(10, true)
+    expect(progressEvents(done, { ...done, rating: 4 })).toEqual([{ event: 'campaign_rated', campaign: 'verdant', stars: 4 }])
+    expect(progressEvents({ ...done, rating: 4 }, { ...done, rating: 2 })).toEqual([])
+    expect(progressEvents({ ...done, rating: 4 }, { ...done, rating: 4 })).toEqual([])
+  })
 })

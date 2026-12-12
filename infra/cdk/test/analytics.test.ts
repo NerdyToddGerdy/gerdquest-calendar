@@ -65,6 +65,7 @@ describe('events handler', () => {
     [{ event: 'visit' }, 'visit#-'],
     [{ event: 'campaign_started', campaign: 'verdant' }, 'campaign_started#verdant'],
     [{ event: 'campaign_finished', campaign: 'verdant' }, 'campaign_finished#verdant'],
+    [{ event: 'campaign_rated', campaign: 'verdant', stars: 4 }, 'campaign_rated#verdant#4'],
     [{ event: 'page_completed', campaign: 'verdant', week: 3 }, 'page_completed#verdant#w03'],
     [{ event: 'days_played', days: 7 }, 'days_played#007'],
     [{ event: 'signed_in' }, 'signed_in#-'],
@@ -86,6 +87,10 @@ describe('events handler', () => {
     ['hero choice with a player name', { event: 'hero_chosen', campaign: 'verdant', hero: 'va_brannoc', how: 'start', name: 'Bo' }],
     ['unlisted milestone', { event: 'days_played', days: 8 }],
     ['finish with extra detail', { event: 'campaign_finished', campaign: 'verdant', hero: 'wren' }],
+    ['rating above 5', { event: 'campaign_rated', campaign: 'verdant', stars: 6 }],
+    ['rating of 0', { event: 'campaign_rated', campaign: 'verdant', stars: 0 }],
+    ['half a star', { event: 'campaign_rated', campaign: 'verdant', stars: 3.5 }],
+    ['rating with a written review', { event: 'campaign_rated', campaign: 'verdant', stars: 5, text: 'Loved it, my name is X' }],
     ['week out of range', { event: 'page_completed', campaign: 'verdant', week: 500 }],
     ['not JSON', 'nope'],
     ['empty', ''],
@@ -138,20 +143,23 @@ describe('campaign report', () => {
     ['campaign_finished#verdant', 1],
     ['campaign_started#brightwatch', 6],
     ['campaign_finished#old-one', 2],
+    ['campaign_rated#verdant#5', 2],
+    ['campaign_rated#verdant#2', 1],
+    ['campaign_rated#verdant#9', 7],
     ['page_completed#verdant#w01', 9],
     ['visit#-', 30],
   ]);
-  it('pairs starts with finishes per campaign, most started first', () => {
+  it('pairs starts with finishes and averages star ratings per campaign, most started first', () => {
     expect(campaignRows(total)).toEqual([
-      { campaign: 'brightwatch', started: 6, finished: 0 },
-      { campaign: 'verdant', started: 4, finished: 1 },
-      { campaign: 'old-one', started: 0, finished: 2 },
+      { campaign: 'brightwatch', started: 6, finished: 0, ratings: 0, stars: null },
+      { campaign: 'verdant', started: 4, finished: 1, ratings: 3, stars: 4 },
+      { campaign: 'old-one', started: 0, finished: 2, ratings: 0, stars: null },
     ]);
   });
-  it('shows a finish rate, and none when nothing started', () => {
+  it('shows a finish rate and rating, and none when nothing started or was rated', () => {
     const lines = formatCampaignRows(campaignRows(total));
-    expect(lines[2]).toMatch(/verdant\s+4\s+1\s+25%$/);
-    expect(lines[3]).toMatch(/old-one\s+0\s+2\s+—$/);
+    expect(lines[2]).toMatch(/verdant\s+4\s+1\s+25%\s+4\.0★ \(3\)$/);
+    expect(lines[3]).toMatch(/old-one\s+0\s+2\s+—\s+—$/);
     expect(formatCampaignRows([])).toEqual(['  (no campaigns started or finished yet)']);
   });
 });
@@ -174,7 +182,7 @@ describe('report data', () => {
   it('totals every counter and builds the campaign and hero rows from them', () => {
     expect(report.totals['visit#web']).toBe(8);
     expect(Object.keys(report.totals)).toEqual([...Object.keys(report.totals)].sort());
-    expect(report.campaigns).toEqual([{ campaign: 'santa', started: 2, finished: 1 }]);
+    expect(report.campaigns).toEqual([{ campaign: 'santa', started: 2, finished: 1, ratings: 0, stars: null }]);
     expect(report.heroes.map((h) => [h.hero, h.start, h.share])).toEqual([
       ['ss_holly', 2, 1],
       ['ss_birch', 0, 0],

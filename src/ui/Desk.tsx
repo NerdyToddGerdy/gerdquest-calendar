@@ -20,7 +20,7 @@ import { DEFAULT_BORDER } from '@questender/engine/tokens'
 import { Log } from './Log'
 import { revealTab } from './revealTab'
 import { TabStrip } from './TabStrip'
-import { CalendarView, ClosingCard, Customize, ExportDialog, Journal, Notes, Settings, Shelf, Tutorial, WhatsNew } from './lazyScreens'
+import { CalendarView, ClosingCard, Customize, ExportDialog, FeedbackPanel, Journal, Notes, Settings, Shelf, Tutorial, WhatsNew } from './lazyScreens'
 import { BackupNotice } from './BackupNotice'
 import type { Progress } from '@questender/engine/progress'
 import { styleAttrs } from './styleAttrs'
@@ -76,7 +76,7 @@ export function Desk(p: Props) {
   const [mode, setMode] = useState<'day' | 'calendar' | 'shelf'>('day')
   const [calView, setCalView] = useState<CalView>('month')
   // The pop-out panels the token menu opens.
-  const [panel, setPanel] = useState<'customize' | 'settings' | 'news' | null>(null)
+  const [panel, setPanel] = useState<'customize' | 'settings' | 'news' | 'feedback' | null>(null)
   // In an event's month (e.g. December), until this year's run is on the desk.
   const festive = eventsToStart(p.today, [...p.slots, ...p.books].map((s) => s.state))[0]
   const [news, setNews] = useState(() => !seenLatest())
@@ -184,6 +184,13 @@ export function Desk(p: Props) {
               )}
             </svg>
           </button>
+          {/* Temporary while the game is new: feedback is also in Settings. */}
+          <button className="icon-btn feedback-btn" aria-label="Feedback" title="Send feedback" onClick={() => setPanel('feedback')}>
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M4 5.5h16v10H9l-4.5 4v-4H4z" />
+              <path d="M8 9.5h8M8 12.5h5" />
+            </svg>
+          </button>
           <button
             // Dressed for whichever month's event is open: its own look when App.css has one, else its colours.
             className={festive ? `new-btn festive festive-${festive.id}` : 'new-btn'}
@@ -209,6 +216,8 @@ export function Desk(p: Props) {
       {exporting && <ExportDialog {...exporting} date={p.today} onExported={exported} onClose={() => setExporting(null)} />}
 
       {panel === 'news' && <WhatsNew onClose={() => setPanel(null)} />}
+
+      {panel === 'feedback' && <FeedbackPanel onClose={() => setPanel(null)} />}
 
       {panel === 'settings' && (
         <Settings

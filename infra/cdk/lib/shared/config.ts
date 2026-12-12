@@ -50,6 +50,8 @@ export interface Config {
 
 const SITE_ORIGIN = 'https://nerdytoddgerdy.github.io';
 const SITE_PLAY = `${SITE_ORIGIN}/gerdquest-calendar/play/`;
+/** The campaign studio's own page (ADR 0007): creators sign in there too. */
+const SITE_CREATE = `${SITE_ORIGIN}/gerdquest-calendar/create/`;
 const DEV_ORIGIN = 'http://localhost:5173';
 
 export function loadConfig(context: (key: string) => unknown): Config {
@@ -66,11 +68,11 @@ export function loadConfig(context: (key: string) => unknown): Config {
     stage,
     prefix,
     webOrigins: [SITE_ORIGIN, ...local],
-    callbackUrls: [SITE_PLAY, ...local.map((o) => `${o}/play/`)],
-    logoutUrls: [SITE_PLAY, ...local.map((o) => `${o}/play/`)],
+    callbackUrls: [SITE_PLAY, SITE_CREATE, ...local.flatMap((o) => [`${o}/play/`, `${o}/create/`])],
+    logoutUrls: [SITE_PLAY, SITE_CREATE, ...local.flatMap((o) => [`${o}/play/`, `${o}/create/`])],
     authDomainPrefix: str('authDomainPrefix') ?? prefix,
     budgetUsd: 10,
-    budgetEmail: str('budgetEmail') ?? 'toadimous+calendarquest@gmail.com',
+    budgetEmail: str('budgetEmail') ?? 'gerdquestcalendar@gmail.com',
     googleClientId: str('googleClientId'),
     githubRepo: str('githubRepo') ?? 'NerdyToddGerdy/gerdquest-calendar',
     githubSubjectRepo: str('githubSubjectRepo') ?? 'NerdyToddGerdy@20600559/gerdquest-calendar@1468843679',

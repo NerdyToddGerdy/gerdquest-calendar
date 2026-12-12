@@ -228,6 +228,12 @@ function BookCard({ book, desk, progress, today, onClose, onTakeDown, onShelve, 
             <li>
               {facts.achievements} {facts.achievements === 1 ? 'achievement' : 'achievements'} earned along the way
             </li>
+            {s.rating && (
+              <li>
+                Your rating: <span aria-hidden="true">{'★'.repeat(s.rating) + '☆'.repeat(5 - s.rating)}</span>
+                <span className="sr-only">{s.rating} of 5 stars</span>
+              </li>
+            )}
             {facts.ending && (
               <li>
                 Ending reached: {facts.ending.name}. {facts.ending.text}

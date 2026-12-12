@@ -49,6 +49,8 @@ fail if it imports another service.
 | `gerdquest-<stage>-identity` | Cognito user pool (Lite plan, email sign-in, length-only password policy, email-only recovery), hosted sign-in domain, public PKCE web client, Google when configured (and then the narrow `gerdquest-<stage>-google-secret` role, the pre sign-up linking trigger, and the account API `POST /v1/account/link`, URL in SSM `/gerdquest/<stage>/identity/api-url`) |
 | `gerdquest-<stage>-deploy` | GitHub OIDC provider and the `gerdquest-<stage>-github-deploy` role: only this repo's `<stage>` GitHub environment can assume it, and it can only assume the CDK bootstrap roles |
 | `gerdquest-<stage>-analytics` | Anonymous daily counters (#21): `gerdquest-<stage>-analytics` table (pk `DAY#<date>`, sk `<event>#<dimension>`, atomic count, 400-day ttl, no PITR; retained in prod), one 128 MB write-only Lambda, its own public HTTP API with `POST /v1/events` (throttled 5 rps, POST-only CORS for the site origins). Stores no IP, user agent or id; URL in SSM `/gerdquest/<stage>/analytics/api-url` |
+| `gerdquest-<stage>-feedback` | Settings → Feedback: `gerdquest-<stage>-feedback` table (pk `MSG#<date>`, sk `<time>#<nonce>`, plus a `CAP#<date>` daily counter; 90-day ttl, no PITR so no copy outlives it; retained in prod), one 128 MB write-only Lambda, its own public HTTP API with `POST /v1/feedback` (throttled 1 rps / burst 5, site origins only, 200 messages a day in total, honeypot and fill-time bot checks). Stores no IP, user agent or account id; an email only if the player included one. URL in SSM `/gerdquest/<stage>/feedback/api-url` |
+| `gerdquest-<stage>-studio` | Campaign studio (ADR 0007): `gerdquest-<stage>-studio` table (drafts' status and revision, uploaded image hashes; retained in prod), a private drafts bucket (`drafts/<id>.json`), a private assets bucket (`img/<sha256>.webp`) read only by a CloudFront distribution (origin access control, PriceClass_100), one 512 MB Lambda, HTTP API with JWT routes for `creators`/`owners` (`/v1/drafts…`, `/v1/images/{hash}`, `/v1/me`) and a public `/v1/health`, throttled 5 rps; an `AccountsMerged` subscriber. URLs in SSM `/gerdquest/<stage>/studio/api-url` and `/assets-url` |
 | `gerdquest-<stage>-saves` | `gerdquest-<stage>-saves` table (pk/sk, on-demand, ttl; PITR and deletion protection in prod), one Lambda, HTTP API with JWT-protected `/v1/…` routes and a public `/v1/health` |
 
 Prod keeps tables and the user pool if a stack is deleted. Dev deletes them,
@@ -56,12 +58,33 @@ so tearing dev down returns it to $0.
 
 ### Turning analytics on
 
-1. Deploy the stack: dev deploys on its own after merge, then *Deploy prod backend* starts and waits for the owner's approval.
+1. Deploy the stack: dev deploys on its own after the PR merges into `dev`; *Deploy prod backend* starts when the release PR merges `dev` into `main`, and waits for the owner's approval.
 2. Read the URL: `aws ssm get-parameter --name /gerdquest/prod/analytics/api-url --profile gerdquest-dev` (also in the deploy output of the stack's SSM parameter).
 3. Set `VITE_ANALYTICS_URL=<that URL>` in `.env.production` in a follow-up PR. Until then the game sends nothing. Dev builds never send, so there is nothing to set in `.env.development`.
 4. Read the counts: `npm run analytics -- --days 30 --stage prod` from the repo root (needs `npm ci` in `infra/cdk` and an SSO login for `gerdquest-dev`). It only reads; there is no public dashboard.
 
 Cost: free tier covers it (Lambda 1M requests, DynamoDB on-demand pennies). A few thousand events a day is well under $0.10 a month. The 5 rps throttle caps abuse and the $1/$5/$10 budget alarm watches the rest.
+
+### Turning the feedback form on
+
+1. Deploy as above (dev on merge into `dev`, prod after the release PR and approval).
+2. Read the URL from the deploy run's summary ("API URLs"), or `aws ssm get-parameter --name /gerdquest/<stage>/feedback/api-url --profile gerdquest-dev`.
+3. Set `VITE_FEEDBACK_URL=<that URL>` in `.env.development` (dev URL) and `.env.production` (prod URL) in a follow-up PR. Until then the form shows with sending turned off (feedback never falls back to email).
+4. Read messages: `npm run feedback -- --days 30 --stage prod` from the repo root (`--kind problem` for one kind, `--json` for JSON), or the Feedback tab of `npm run analytics:tui` (press 6; k cycles the kind, s switches dev/prod, arrow keys show each full message). It only reads. Each message says whether the player included an email and whether it is OK to reach out. Never share messages or emails outside the project: the privacy page promises it.
+
+Abuse: API Gateway throttles the whole API at 1 rps (burst 5); bodies over 4 KB or off-schema are refused; the hidden field and a 3-second minimum fill time drop bots silently; and after 200 messages in a UTC day the form answers 429 until midnight UTC, so a flood can block feedback for a day but can't run up a bill. The report flags days that hit the cap.
+
+### The campaign studio
+
+1. Deploy as above. The identity stack gains the `creators` and `owners` groups and the creator page's sign-in address (`/create/`).
+2. Read the URLs from the deploy run's summary or SSM: `/gerdquest/<stage>/studio/api-url` (the creator page's `VITE_STUDIO_API_URL`) and `/gerdquest/<stage>/studio/assets-url` (the game's `VITE_ASSETS_URL`, where page images come from). Set them in `.env.development` / `.env.production` in a follow-up PR.
+3. Invite: the person signs in to the game once, then `npm run studio:invite -- <email> [--stage prod]`. Add `--owner` for a reviewer (yourself first), `--remove` to take it away. It takes effect at their next sign-in.
+4. Review: a creator submits a draft with no problems; an owner approves it or sends it back with a note (creator page). Any save afterwards puts it back to draft.
+5. Publish: `npm run studio:publish -- <draftId> [--free] [--stage prod]` checks the approved draft exactly as the app would and publishes it like `pack:upload` (same "keeps every page in place" check for updates). Then `pack:grant` as usual for a paid one.
+
+Images are public once uploaded (anyone with the hash URL can load them), so creators should upload only what may be shown. They are never deleted by the API: a published campaign may show them.
+
+Cost: the table, buckets and Lambda are pennies at most; CloudFront is pay per request and inside its always-free allowance (1 TB, 10 M requests a month) for this use. No fixed monthly cost; the guardrail test allows CloudFront only for this image host.
 
 ### Watching costs
 
@@ -107,14 +130,16 @@ neither (`sharedAccount`, on by default). The live site's build reads prod's
 public values from `.env.production`.
 
 Deploys run from GitHub, never with stored keys:
-`.github/workflows/deploy-dev.yml` runs after a merge to `main` that touches
+feature PRs merge into the `dev` branch, and a release PR merges `dev` into
+`main` (ADR 0006). `.github/workflows/deploy-dev.yml` runs after a merge to `dev` that touches
 `infra/cdk/` or `packages/api-types/` (or by hand from the Actions tab). A version
 bump alone (`infra/cdk/package-lock.json`, `packages/api-types/package.json`) doesn't count. It
 tests, then (with no approval step: merging the PR is the approval) assumes `gerdquest-dev-github-deploy` through GitHub OIDC (one-hour
-credentials) and runs `cdk deploy --all`.
+credentials) and runs `cdk deploy --all`. The run's summary lists each
+stack's public `ApiUrl`, for `.env.development`.
 
 The `dev` GitHub environment holds:
-- deployment branches: `main` only; no required reviewer;
+- deployment branches: `dev` only; no required reviewer;
 - variable `AWS_DEPLOY_ROLE_ARN`: the role's ARN (not a secret);
 - variable `GOOGLE_CLIENT_ID` (optional, public) and environment secret
   `GOOGLE_CLIENT_SECRET`: turn on Google sign-in (see "Google sign-in").
@@ -122,12 +147,12 @@ The `dev` GitHub environment holds:
 The role can only assume the CDK bootstrap roles, but those deploy with the
 bootstrap's CloudFormation execution role, which is an administrator by
 default. So for dev, the PR merge is what stands between a change and the
-account: only the owner merges, only with green CI, and the `main`-only branch
-policy keeps any other branch out.
+account: only the owner merges into `dev`, only with green CI, and the
+`dev`-only branch policy keeps any other branch out.
 
-Prod: `.github/workflows/deploy-prod.yml` starts on its own when a merge's dev
-deploy succeeds (and deploys that same commit), or by hand (Actions → Deploy
-prod backend → Run workflow). It tests, waits in the `prod` environment for
+Prod: `.github/workflows/deploy-prod.yml` starts on its own when a release PR
+merges `dev` into `main` with a backend change (the same paths as dev), or by
+hand (Actions → Deploy prod backend → Run workflow, on `main`). It tests, waits in the `prod` environment for
 the owner's approval, then deploys every `gerdquest-prod-*` stack with the
 `gerdquest-prod-github-deploy` role. Check the change on dev before approving;
 reject the run to skip prod.
@@ -191,9 +216,9 @@ Steps (do dev first, then prod):
    - Variables → add `GOOGLE_CLIENT_ID` = the client ID (public).
    - Secrets → add **environment secret** `GOOGLE_CLIENT_SECRET` = the client
      secret. Use an environment secret, not a repository secret, so only
-     jobs in that approved, `main`-only environment can read it.
-4. Deploy: dev runs on its next backend merge, or Actions → Deploy dev
-   backend → Run workflow; approve it. Check dev's sign-in page for the
+     jobs in that environment (`dev`-only for dev, `main`-only and approved for prod) can read it.
+4. Deploy: dev runs on its next backend merge into `dev`, or Actions → Deploy
+   dev backend → Run workflow on `dev`. Check dev's sign-in page for the
    "Continue with Google" button and try signing in. Then Actions → Deploy prod
    backend → Run workflow and approve it.
 5. To rotate the secret: make a new secret in Google, replace the GitHub

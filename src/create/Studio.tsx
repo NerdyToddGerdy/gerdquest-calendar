@@ -1,0 +1,322 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import type { DraftListResponse, DraftSummary } from '@gerdquest/api-types/studio'
+import { localISO } from '@questender/engine/calendar'
+import { ENEMIES } from '@questender/engine/content/enemies'
+import { HEROES } from '@questender/engine/content/heroes'
+import { ITEMS } from '@questender/engine/content/items'
+import { completeSignIn, isSignedIn, signIn, signOut, signedInEmail, subscribeAuth, takeSignInError } from '../cloud/auth'
+import { cloudConfig, studioApiUrl } from '../cloud/config'
+import { ApiError, SignedOut } from '../cloud/request'
+import { AchievementsSection } from './AchievementsSection'
+import { BestiarySection } from './BestiarySection'
+import { CampaignSection } from './CampaignSection'
+import { CharactersSection } from './CharactersSection'
+import { CheckSection } from './CheckSection'
+import { DaysSection, type DayChoices } from './DaysSection'
+import { asDraftPack, toSaved, type DraftPack } from './model'
+import { Review } from './Review'
+import { studioClient, type StudioClient } from './studioClient'
+
+const SECTIONS = [
+  ['campaign', 'Campaign'],
+  ['characters', 'Characters'],
+  ['bestiary', 'Foes and goods'],
+  ['days', 'Days'],
+  ['achievements', 'Achievements'],
+  ['check', 'Check and send'],
+] as const
+type Section = (typeof SECTIONS)[number][0]
+
+const SAVE_DELAY_MS = 1500
+const backupKey = (id: string) => `gerdquest.studio.draft.${id}`
+
+/** The campaign studio: sign in, pick or start a draft, edit it (saved as you go), send it for review. */
+export function Studio() {
+  const client = useMemo(() => (cloudConfig && studioApiUrl ? studioClient(cloudConfig, studioApiUrl) : null), [])
+  const [signedIn, setSignedIn] = useState(isSignedIn())
+  const [ready, setReady] = useState(!cloudConfig)
+  const [error, setError] = useState<string | null>(null)
+  const [list, setList] = useState<DraftListResponse | null>(null)
+  const [denied, setDenied] = useState(false)
+  const [open, setOpen] = useState<{ id: string; readOnly: boolean } | null>(null)
+
+  useEffect(() => subscribeAuth(() => setSignedIn(isSignedIn())), [])
+  useEffect(() => {
+    if (!cloudConfig) return
+    void completeSignIn(cloudConfig)
+      .catch(() => false)
+      .finally(() => {
+        setError(takeSignInError())
+        setSignedIn(isSignedIn())
+        setReady(true)
+      })
+  }, [])
+
+  const refresh = useCallback(() => {
+    if (!client) return
+    client.list().then(
+      (r) => {
+        setList(r)
+        setDenied(false)
+      },
+      (e: unknown) => {
+        if (e instanceof ApiError && (e.code === 'not_creator' || e.status === 403)) setDenied(true)
+        else if (e instanceof SignedOut) setSignedIn(false)
+        else setError((e as Error).message)
+      },
+    )
+  }, [client])
+
+  useEffect(() => {
+    if (ready && signedIn) refresh()
+  }, [ready, signedIn, refresh])
+
+  const cfg = cloudConfig
+  if (!ready) return <main className="st-page"><output>Loading…</output></main>
+  if (!client || !cfg)
+    return (
+      <Shell>
+        <p>The campaign studio isn't switched on for this version of the site yet.</p>
+      </Shell>
+    )
+  if (!signedIn)
+    return (
+      <Shell>
+        <p>The campaign studio is where invited creators write campaigns for GerdQuest Calendar. Sign in with the account you were invited with. Writing here is covered by the <a href="../terms.html#creators">creator terms</a> and the <a href="../privacy.html#creators">privacy page</a>.</p>
+        {error && <p role="alert" className="st-error">{error}</p>}
+        <button type="button" className="st-primary" onClick={() => void signIn(cfg)}>Sign in</button>
+      </Shell>
+    )
+  if (denied)
+    return (
+      <Shell>
+        <p>Creator access is invite-only, and {signedInEmail() || 'this account'} isn't on the list yet.</p>
+        <p className="st-hint">If you were just invited, sign out and in again.</p>
+        <button type="button" onClick={() => void signOut(cfg)}>Sign out</button>
+      </Shell>
+    )
+  if (open)
+    return (
+      <Editor
+        client={client}
+        id={open.id}
+        readOnly={open.readOnly}
+        onClose={() => {
+          setOpen(null)
+          refresh()
+        }}
+      />
+    )
+  return (
+    <Shell>
+      {error && <p role="alert" className="st-error">{error}</p>}
+      <DraftList list={list} client={client} onOpen={(id, readOnly = false) => setOpen({ id, readOnly })} onChanged={() => refresh()} />
+      <p className="st-hint">
+        Signed in as {signedInEmail()}. <button type="button" className="st-link" onClick={() => void signOut(cfg)}>Sign out</button>
+      </p>
+    </Shell>
+  )
+}
+
+function Shell({ children }: { children: React.ReactNode }) {
+  return (
+    <main className="st-page">
+      <header className="st-top">
+        <h1>Campaign studio</h1>
+        <a href="../play/">Back to the game</a>
+      </header>
+      {children}
+    </main>
+  )
+}
+
+const STATUS: Record<DraftSummary['status'], string> = { draft: 'Draft', submitted: 'Sent for review', approved: 'Approved' }
+
+function DraftList({ list, client, onOpen, onChanged }: { list: DraftListResponse | null; client: StudioClient; onOpen: (id: string, readOnly?: boolean) => void; onChanged: () => void }) {
+  const [title, setTitle] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  if (!list) return <output>Loading your drafts…</output>
+  const mine = list.drafts.filter((d) => d.mine !== false)
+  const toReview = list.drafts.filter((d) => d.mine === false)
+
+  async function create() {
+    setBusy(true)
+    try {
+      const r = await client.create(title.trim())
+      onOpen(r.draft.id)
+    } catch (e) {
+      setError((e as Error).message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <>
+      <section>
+        <h2>Your campaigns</h2>
+        {mine.length === 0 && <p>No drafts yet.</p>}
+        <ul className="st-drafts">
+          {mine.map((d) => (
+            <li key={d.id}>
+              <button type="button" onClick={() => onOpen(d.id)}>{d.title}</button> <span className="st-badge">{STATUS[d.status]}</span>
+              {d.problems > 0 && <span className="st-hint"> · {d.problems} to fix</span>}
+              {d.note && <span className="st-hint"> · has a review note</span>}
+            </li>
+          ))}
+        </ul>
+        <form
+          className="st-row"
+          onSubmit={(e) => {
+            e.preventDefault()
+            if (title.trim()) void create()
+          }}
+        >
+          <label>
+            New campaign title <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} />
+          </label>
+          <button type="submit" disabled={busy || !title.trim()}>Start a campaign</button>
+        </form>
+        {error && <p role="alert" className="st-error">{error}</p>}
+      </section>
+      {list.reviewer && <Review drafts={toReview} client={client} onChanged={onChanged} onRead={(id) => onOpen(id, true)} />}
+    </>
+  )
+}
+
+function Editor({ client, id, readOnly, onClose }: { client: StudioClient; id: string; readOnly: boolean; onClose: () => void }) {
+  const [today] = useState(() => localISO(new Date()))
+  const [pack, setPack] = useState<DraftPack | null>(null)
+  const [draft, setDraft] = useState<DraftSummary | null>(null)
+  const [problems, setProblems] = useState<string[]>([])
+  const [section, setSection] = useState<Section>('campaign')
+  const [dirty, setDirty] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const revision = useRef(0)
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const latest = useRef<DraftPack | null>(null)
+
+  useEffect(() => {
+    void client.get(id).then(
+      (r) => {
+        revision.current = r.draft.revision
+        const p = asDraftPack(r.pack, today)
+        latest.current = p
+        setPack(p)
+        setDraft(r.draft)
+        setProblems(r.problemList)
+      },
+      (e: Error) => setError(e.message),
+    )
+  }, [client, id, today])
+
+  const save = useCallback(async () => {
+    const p = latest.current
+    if (!p) return
+    setSaving(true)
+    try {
+      const r = await client.save(id, revision.current, toSaved(p))
+      revision.current = r.draft.revision
+      setDraft(r.draft)
+      setProblems(r.problemList)
+      if (latest.current === p) setDirty(false)
+      localStorage.removeItem(backupKey(id))
+      setError(null)
+    } catch (e) {
+      setError(e instanceof ApiError && e.status === 409 ? 'This draft was saved somewhere else (another tab?). Reload to get that version; your changes here are kept in this browser.' : (e as Error).message)
+    } finally {
+      setSaving(false)
+    }
+  }, [client, id])
+
+  const change = (p: DraftPack) => {
+    // Reading someone else's draft (review): look and play-test, never save.
+    if (readOnly) return setPack(p)
+    latest.current = p
+    setPack(p)
+    setDirty(true)
+    try {
+      localStorage.setItem(backupKey(id), JSON.stringify(toSaved(p)))
+    } catch {
+      /* storage full or off: the server save still runs */
+    }
+    if (timer.current) clearTimeout(timer.current)
+    timer.current = setTimeout(() => void save(), SAVE_DELAY_MS)
+  }
+
+  useEffect(() => {
+    const warn = (e: BeforeUnloadEvent) => {
+      if (dirty) e.preventDefault()
+    }
+    addEventListener('beforeunload', warn)
+    return () => removeEventListener('beforeunload', warn)
+  }, [dirty])
+
+  const choices: DayChoices = useMemo(() => {
+    const c = pack?.content
+    return {
+      items: [...(c?.items ?? []), ...ITEMS].map((x) => [x.id, x.name] as const),
+      heroes: [...(c?.heroes ?? []), ...HEROES].map((x) => [x.id, x.name] as const),
+      enemies: [...(c?.enemies ?? []), ...ENEMIES].map((x) => [x.id, x.name] as const),
+      craft: (c?.craft ?? []).map((x) => [x.id, x.name] as const),
+    }
+  }, [pack?.content])
+
+  if (!pack)
+    return (
+      <Shell>
+        {error ? <p role="alert" className="st-error">{error}</p> : <output>Opening the draft…</output>}
+        <button type="button" onClick={onClose}>Back to your campaigns</button>
+      </Shell>
+    )
+
+  const status = readOnly ? 'Reading: changes here are not saved' : saving ? 'Saving…' : dirty ? 'Unsaved changes' : 'All changes saved'
+  return (
+    <main className="st-page st-editor">
+      <header className="st-top">
+        <h1>{pack.title}</h1>
+        <output className="st-saved">{status}</output>
+        <button type="button" onClick={() => (readOnly ? onClose() : void save().then(onClose))}>Back to your campaigns</button>
+      </header>
+      {error && <p role="alert" className="st-error">{error}</p>}
+      <div className="st-body">
+        <nav aria-label="Studio sections" className="st-nav">
+          <ul>
+            {SECTIONS.map(([k, label]) => (
+              <li key={k}>
+                <button type="button" aria-current={section === k ? 'page' : undefined} onClick={() => setSection(k)}>
+                  {label}
+                  {k === 'check' && problems.length > 0 && <span className="st-badge">{problems.length}</span>}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </nav>
+        <div className="st-main">
+          {section === 'campaign' && <CampaignSection pack={pack} onChange={change} />}
+          {section === 'characters' && <CharactersSection pack={pack} onChange={change} baseHeroes={HEROES.map((h) => ({ id: h.id, name: h.name }))} client={client} />}
+          {section === 'bestiary' && <BestiarySection pack={pack} onChange={change} client={client} />}
+          {section === 'days' && <DaysSection pack={pack} onChange={change} choices={choices} client={client} />}
+          {section === 'achievements' && <AchievementsSection pack={pack} onChange={change} />}
+          {section === 'check' && (
+            <CheckSection
+              problems={problems}
+              draft={draft}
+              saved={!dirty && !saving}
+              busy={saving}
+              savedPack={toSaved(pack)}
+              onSubmit={() =>
+                void client.submit(id).then(
+                  () => setDraft((d) => (d ? { ...d, status: 'submitted' } : d)),
+                  (e: Error) => setError(e.message),
+                )
+              }
+            />
+          )}
+        </div>
+      </div>
+    </main>
+  )
+}

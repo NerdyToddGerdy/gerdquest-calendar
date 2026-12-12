@@ -14,6 +14,62 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.52.0',
+    date: '2026-12-12',
+    title: 'Faces for new heroes and foes',
+    changes: ['Campaign writers can give their own heroes and foes a picture, shown on cards and in fights in place of the drawn figure.'],
+  },
+  {
+    version: '0.51.0',
+    date: '2026-12-12',
+    title: 'A workshop for new campaigns',
+    changes: [
+      'A few invited writers can now build campaigns of their own: days, pictures, heroes, fights and achievements, with a play-test before anything reaches you.',
+      'The privacy page and terms explain what this means, including the rules creators agree to.',
+      'Deleting your account also deletes any campaign drafts you wrote.',
+    ],
+  },
+  {
+    version: '0.50.1',
+    date: '2026-12-12',
+    title: 'Behind the scenes',
+    changes: ['Our test version of the game is connected to the new campaign workshop. Nothing changes in the game.'],
+  },
+  {
+    version: '0.50.0',
+    date: '2026-12-12',
+    title: 'Getting ready for new campaigns',
+    changes: ['Behind the scenes, campaigns can now bring their own pictures for each day and their own achievements, and we have started on a workshop for making new campaigns. Nothing changes in the campaigns you play today.'],
+  },
+  {
+    version: '0.49.3',
+    date: '2026-12-12',
+    title: 'Reading your feedback',
+    changes: ['Behind the scenes: we now have a simple way to read the feedback you send from the game. Nothing changes in the game.'],
+  },
+  {
+    version: '0.49.2',
+    date: '2026-12-12',
+    title: 'Feedback, ready for testing',
+    changes: ['The feedback form is connected on our test version of the game, so we can try it before it goes live.'],
+  },
+  {
+    version: '0.49.1',
+    date: '2026-12-12',
+    title: 'Behind the scenes',
+    changes: ['A fix to our server setup so the new feedback form can go live. Nothing changes in the game.'],
+  },
+  {
+    version: '0.49.0',
+    date: '2026-12-12',
+    title: 'Rate your campaigns, and tell us what you think',
+    changes: [
+      'When you finish a campaign, its closing card asks you to rate it from 1 to 5 stars. You can change your mind until it goes on the shelf, and the book on your Bookshelf shows your rating.',
+      'Settings has a new Feedback form, and for now a Feedback button in the top bar opens it too. Tell us about an idea, a problem or anything else, right from the game. You can include your email and say whether it’s OK to reach out; either way your feedback is never shared with anyone else.',
+      'The privacy page now explains feedback emails, star ratings and signing in with Google.',
+    ],
+  },
+  {
     version: '0.48.1',
     date: '2026-12-10',
     title: 'Page paper and “Last time” fixed',

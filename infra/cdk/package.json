@@ -9,8 +9,11 @@
     "synth": "cdk synth --quiet",
     "synth:prod": "cdk synth --quiet -c stage=prod",
     "analytics": "tsx scripts/analytics-report.ts",
+    "feedback": "tsx scripts/feedback-report.ts",
     "pack:upload": "tsx scripts/pack-upload.ts",
     "pack:grant": "tsx scripts/pack-grant.ts",
+    "studio:invite": "tsx scripts/studio-invite.ts",
+    "studio:publish": "tsx scripts/studio-publish.ts",
     "costs": "tsx scripts/cost-report.ts"
   },
   "devDependencies": {

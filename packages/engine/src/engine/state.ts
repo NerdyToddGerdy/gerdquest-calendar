@@ -83,6 +83,8 @@ export type Action =
   | { type: 'TAKE_DOWN'; date: string }
   /** The closing card of a finished run was shown; starts the week before it moves to the Bookshelf. */
   | { type: 'SEE_CLOSING'; date: string }
+  /** Rate the finished campaign, 1–5 stars (can be changed until the run is shelved). */
+  | { type: 'RATE'; stars: number }
   | { type: 'LOAD'; state: GameState }
   | { type: 'QUIT' }
   | { type: 'SET_NOTES'; text: string; date?: string }
@@ -210,6 +212,9 @@ export function meetsCondition(s: FlagSource, cond: string | undefined): boolean
   const has = hasFlag(s, negate ? cond.slice(1) : cond)
   return negate ? !has : has
 }
+
+/** A whole number of stars a campaign can be rated: 1 to 5. */
+export const isStars = (n: unknown): n is number => Number.isInteger(n) && (n as number) >= 1 && (n as number) <= 5
 
 /** The flag a fight page records when it is left: `won:<pageId>` or `lost:<pageId>`. */
 export const fightFlag = (pageId: string, won: boolean) => `${won ? 'won' : 'lost'}:${pageId}`
@@ -460,6 +465,7 @@ export function reduce(state: GameState, action: Action, injected?: Rng): GameSt
   }
   if (action.type === 'SHELVE') return action.why === 'finished' && !state.finished ? state : { ...state, shelved: { on: action.date, why: action.why } }
   if (action.type === 'SEE_CLOSING') return state.finished && !state.closingSeen ? { ...state, closingSeen: action.date } : state
+  if (action.type === 'RATE') return state.finished && isStars(action.stars) && state.rating !== action.stars ? { ...state, rating: action.stars } : state
   if (action.type === 'TAKE_DOWN') return state
   // Notes are the player's own and can be edited on any date, so skip the page rules.
   if (action.type === 'SET_NOTES') {

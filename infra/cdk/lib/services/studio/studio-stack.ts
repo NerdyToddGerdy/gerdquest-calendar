@@ -1,0 +1,112 @@
+import { fileURLToPath } from 'node:url';
+import { CfnOutput, Duration, RemovalPolicy, Stack, type StackProps } from 'aws-cdk-lib';
+import { HttpMethod } from 'aws-cdk-lib/aws-apigatewayv2';
+import { HttpLambdaIntegration } from 'aws-cdk-lib/aws-apigatewayv2-integrations';
+import { AllowedMethods, CachePolicy, Distribution, HttpVersion, PriceClass, ViewerProtocolPolicy } from 'aws-cdk-lib/aws-cloudfront';
+import { S3BucketOrigin } from 'aws-cdk-lib/aws-cloudfront-origins';
+import { BlockPublicAccess, Bucket, BucketEncryption, ObjectOwnership } from 'aws-cdk-lib/aws-s3';
+import { StringParameter } from 'aws-cdk-lib/aws-ssm';
+import type { Construct } from 'constructs';
+import type { Config } from '../../shared/config.js';
+import { params, sources } from '../../shared/contracts.js';
+import { ServiceApi } from '../../shared/service-api.js';
+import { ServiceFunction } from '../../shared/service-function.js';
+import { ServiceTable } from '../../shared/service-table.js';
+import { Subscription } from '../../shared/subscribe.js';
+
+export interface StudioStackProps extends StackProps {
+  config: Config;
+}
+
+/**
+ * Studio service (ADR 0007): the campaign creator's backend. Invited creators
+ * (the `creators` Cognito group) keep drafts of campaign packs here and upload
+ * page images; owners review them. Publishing stays with the owner's own AWS
+ * sign-in (`npm run studio:publish`), so this service never writes another
+ * service's data.
+ *
+ * - Drafts bucket: private, like commerce's pack bucket.
+ * - Assets bucket: private too, read only by CloudFront (origin access
+ *   control). Images are immutable, content-hashed WebP; the game shows them
+ *   from the distribution's URL (VITE_ASSETS_URL).
+ */
+export class StudioStack extends Stack {
+  constructor(scope: Construct, id: string, props: StudioStackProps) {
+    super(scope, id, props);
+    const { config } = props;
+
+    const table = new ServiceTable(this, 'Table', { config, service: 'studio' });
+
+    const privateBucket = (name: string) =>
+      new Bucket(this, name, {
+        blockPublicAccess: BlockPublicAccess.BLOCK_ALL,
+        objectOwnership: ObjectOwnership.BUCKET_OWNER_ENFORCED,
+        // S3-managed keys: free (a KMS key would cost $1/month, and CloudFront would need it too).
+        encryption: BucketEncryption.S3_MANAGED,
+        enforceSSL: true,
+        // Kept even in dev: deleting a non-empty bucket needs an extra custom-resource Lambda.
+        removalPolicy: RemovalPolicy.RETAIN,
+        lifecycleRules: [{ abortIncompleteMultipartUploadAfter: Duration.days(1) }],
+      });
+    const drafts = privateBucket('Drafts');
+    const assets = privateBucket('Assets');
+
+    const cdn = new Distribution(this, 'AssetsCdn', {
+      comment: `${config.prefix} campaign images`,
+      defaultBehavior: {
+        origin: S3BucketOrigin.withOriginAccessControl(assets),
+        viewerProtocolPolicy: ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
+        allowedMethods: AllowedMethods.ALLOW_GET_HEAD,
+        cachePolicy: CachePolicy.CACHING_OPTIMIZED,
+        compress: false, // WebP is already compressed
+      },
+      // North America and Europe edges only: the cheapest class.
+      priceClass: PriceClass.PRICE_CLASS_100,
+      httpVersion: HttpVersion.HTTP2_AND_3,
+    });
+    const assetsUrl = `https://${cdn.distributionDomainName}`;
+
+    const fn = new ServiceFunction(this, 'Api', {
+      entry: fileURLToPath(new URL('./handlers/api.ts', import.meta.url)),
+      description: 'Studio API: creators\' drafts, page images, review',
+      environment: { TABLE_NAME: table.tableName, DRAFTS_BUCKET: drafts.bucketName, ASSETS_BUCKET: assets.bucketName },
+      // Checks a whole pack on every save.
+      memorySize: 512,
+      timeout: Duration.seconds(10),
+    });
+    table.grantReadWriteData(fn);
+    drafts.grantReadWrite(fn, 'drafts/*');
+    drafts.grantDelete(fn, 'drafts/*');
+    // Images are only ever added: the function can't read back or delete one.
+    assets.grantPut(fn, 'img/*');
+
+    const merge = new ServiceFunction(this, 'Merge', {
+      entry: fileURLToPath(new URL('./handlers/merge.ts', import.meta.url)),
+      description: 'Studio: move a merged account\'s drafts onto the account it joined',
+      environment: { TABLE_NAME: table.tableName },
+      timeout: Duration.seconds(10),
+    });
+    table.grantReadWriteData(merge);
+    new Subscription(this, 'OnAccountsMerged', { config, source: sources.identity, detailType: 'AccountsMerged', handler: merge });
+
+    // A few creators editing: far below the default throttle.
+    const api = new ServiceApi(this, 'Http', { config, service: 'studio', rateLimit: 5, burstLimit: 20 });
+    const integration = new HttpLambdaIntegration('Lambda', fn);
+    api.publicRoute('/v1/health', [HttpMethod.GET], integration);
+    api.route('/v1/drafts', [HttpMethod.GET, HttpMethod.POST], integration);
+    api.route('/v1/drafts/{id}', [HttpMethod.GET, HttpMethod.PUT, HttpMethod.DELETE], integration);
+    api.route('/v1/drafts/{id}/submit', [HttpMethod.POST], integration);
+    api.route('/v1/drafts/{id}/approve', [HttpMethod.POST], integration);
+    api.route('/v1/drafts/{id}/return', [HttpMethod.POST], integration);
+    api.route('/v1/images/{hash}', [HttpMethod.PUT], integration);
+    api.route('/v1/me', [HttpMethod.DELETE], integration);
+
+    const publish = (pid: string, parameterName: string, stringValue: string) => new StringParameter(this, pid, { parameterName, stringValue });
+    publish('ApiUrlParam', params.studioApiUrl(config.stage), api.url);
+    publish('AssetsUrlParam', params.studioAssetsUrl(config.stage), assetsUrl);
+    publish('DraftsBucketParam', params.studioDraftsBucket(config.stage), drafts.bucketName);
+    publish('TableParam', params.studioTable(config.stage), table.tableName);
+    new CfnOutput(this, 'ApiUrl', { value: api.url, description: 'Studio API; the creator page reads it as VITE_STUDIO_API_URL' });
+    new CfnOutput(this, 'AssetsUrl', { value: assetsUrl, description: 'Campaign images; the game reads it as VITE_ASSETS_URL' });
+  }
+}

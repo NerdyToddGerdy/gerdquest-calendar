@@ -26,6 +26,8 @@ export const analyticsEventSchema = z.discriminatedUnion('event', [
   z.strictObject({ event: z.literal('campaign_started'), campaign: campaignIdSchema }),
   /** A run reached the end of its campaign's last page. */
   z.strictObject({ event: z.literal('campaign_finished'), campaign: campaignIdSchema }),
+  /** A finished run was given 1–5 stars on its closing card (sent once per run, the first time). */
+  z.strictObject({ event: z.literal('campaign_rated'), campaign: campaignIdSchema, stars: z.number().int().min(1).max(5) }),
   /** `week` is the page's week in its campaign (dayIndex / 7 + 1), not a date. */
   z.strictObject({ event: z.literal('page_completed'), campaign: campaignIdSchema, week: z.number().int().min(1).max(60) }),
   z.strictObject({
@@ -52,6 +54,8 @@ export function counterKey(e: AnalyticsEvent): string {
     case 'campaign_started':
     case 'campaign_finished':
       return `${e.event}#${e.campaign}`
+    case 'campaign_rated':
+      return `${e.event}#${e.campaign}#${e.stars}`
     case 'hero_chosen':
       return `${e.event}#${e.campaign}#${e.how}#${e.hero}`
     case 'page_completed':

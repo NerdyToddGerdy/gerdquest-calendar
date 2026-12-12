@@ -45,3 +45,9 @@ export const commerceApiUrl: string | null = (cloudConfig && (import.meta.env.VI
  * themselves at Google's first sign-in).
  */
 export const identityApiUrl: string | null = (cloudConfig && (import.meta.env.VITE_IDENTITY_API_URL as string | undefined)?.replace(/\/+$/, '')) || null
+
+/**
+ * The campaign studio's API (ADR 0007): drafts and page images for invited
+ * creators. Public, like the values above. Used only by the creator page.
+ */
+export const studioApiUrl: string | null = (cloudConfig && (import.meta.env.VITE_STUDIO_API_URL as string | undefined)?.replace(/\/+$/, '')) || null

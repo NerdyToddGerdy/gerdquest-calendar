@@ -14,6 +14,9 @@ requests. A backend (AWS) is likely later.
 
 ### 1. Branching: trunk-based
 
+> Superseded by [ADR 0006](0006-dev-branch.md): feature PRs now merge into a
+> long-lived `dev` branch, and release PRs merge `dev` into `main`.
+
 `main` is always deployable. Work happens on short-lived branches
 (`feat/...`, `fix/...`, `ci/...`, ideally merged within a few days) and lands
 through pull requests with squash merge. Rejected: long-lived `develop` or

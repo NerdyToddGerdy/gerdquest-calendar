@@ -14,18 +14,30 @@ describe('privacy page', () => {
     ['that accounts are optional', /Accounts are optional/],
     ['where data lives', /US East \(N\. Virginia\)/],
     ['who processes it', /Amazon Cognito.*Amazon DynamoDB/],
-    // Google sign-in is on hold (#120): the page says it isn't offered, and what it would share.
-    ['that Google sign-in is not offered, and what it would share', /Google is not offered yet.*Google would tell us your email address/],
+    // Google sign-in is live (#120): what Google shares and what is kept.
+    ['what Google sign-in shares and keeps', /If you sign in with Google, Google tells us your email address.*keeps Google's ID.*do not keep your Google name, photo or contacts/],
     ['sign-in cookies and tokens', /strictly necessary.*local storage/],
     ['deletion and backup expiry', /delete your account yourself.*within 35 days/],
     ['that hero choices are counted anonymously', /A hero chosen.*which campaign, which hero.*never the notes/],
+    ['that ratings are counted anonymously, with no written review', /A campaign rated.*how many stars \(1 to 5\).*no written review/],
+    ['what the feedback form stores, the email only if included', /Feedback and star ratings.*your message.*only if you tick.*Include my email.*OK to reach out/],
+    ['that feedback is never shared and is deleted after 90 days', /Your feedback and email are never shared with anyone else.*deleted automatically 90 days after.*not kept in any backup/],
+    ['that anonymous feedback stores no IP', /Without an email, feedback is anonymous.*does not store your IP address/],
     ['only service emails', /No newsletters and no marketing/],
+    // The campaign studio (ADR 0007): what is kept for creators, and that pictures are public by address.
+    ['what the studio keeps for invited creators', /Making campaigns \(invited creators\).*creators group by hand.*the campaign itself.*which account it belongs to/],
+    ['that uploaded pictures are public by address and not deleted with drafts', /can be seen by anyone who has its web address as soon as it is uploaded.*not deleted when a draft is/],
+    ['that drafts go with the account', /any campaign drafts you wrote in the studio/],
     ['a minimum age for accounts', /at least 13/],
     ['how to ask about your data', /see, export or delete your data/],
   ])('covers %s', (_, re) => expect(p).toMatch(re))
 
   it('makes no promise that no longer holds once accounts exist', () => {
     expect(p).not.toMatch(/has no accounts|no server of its own/)
+  })
+
+  it('no longer says Google sign-in is coming, now that it is live', () => {
+    expect(p).not.toMatch(/Google is not offered yet|If it is added/)
   })
 
   it('no longer says accounts are coming, now that they are live', () => {
@@ -41,6 +53,10 @@ describe('terms page', () => {
   })
 
   it('no longer says accounts are coming', () => expect(t).not.toMatch(/not available yet/))
+
+  it('sets the creator terms: own work only, a licence to publish, payment only by agreement, nothing sold inside, public pictures', () => {
+    for (const re of [/open by invitation only/, /Only your own work/, /even with the names changed/, /non-exclusive, royalty-free licence/, /agreed with you in writing first/, /A campaign may not sell anything/, /Pictures are public once uploaded/]) expect(t).toMatch(re)
+  })
 
   it('carries the same date as the privacy page', () => {
     const date = (s: string) => /Version [\d.]+, ([^<]+?) </.exec(s)?.[1]

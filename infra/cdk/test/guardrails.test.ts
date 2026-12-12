@@ -15,9 +15,16 @@ const BANNED = [
   /^AWS::SecretsManager::Secret$/, // $0.40/month each; use SSM parameters
   /^AWS::ApiGateway::RestApi$/, // HTTP APIs only
   /^AWS::WAFv2::/,
-  /^AWS::CloudFront::/, // no CloudFront for the API
+  /^AWS::CloudFront::/, // no CloudFront for the APIs (the studio's image host is the one exception, below)
   /^AWS::KMS::Key$/, // $1/month each; AWS-owned keys are free
 ];
+
+/**
+ * Campaign images (ADR 0007): one CloudFront distribution in front of a
+ * private bucket. Pay per request, inside the always-free tier at this size:
+ * no fixed cost, and no WAF or other monthly add-on.
+ */
+const IMAGE_HOST = ['AWS::CloudFront::Distribution', 'AWS::CloudFront::OriginAccessControl'];
 
 describe.each(['dev', 'prod'])('%s stage', (stage) => {
   const stacks = synth({ stage });
@@ -37,6 +44,7 @@ describe.each(['dev', 'prod'])('%s stage', (stage) => {
   it('has no resources with a fixed monthly cost', () => {
     for (const s of stacks) {
       for (const [id, r] of Object.entries(s.json.Resources)) {
+        if (s.stack.endsWith('-studio') && IMAGE_HOST.includes(r.Type)) continue;
         expect(BANNED.filter((re) => re.test(r.Type)), `${s.stack}/${id}: ${r.Type}`).toEqual([]);
       }
     }
@@ -100,8 +108,20 @@ describe.each(['dev', 'prod'])('%s stage', (stage) => {
     expect(thresholds).toEqual([10, 50, 100]);
     for (const n of p.NotificationsWithSubscribers) {
       expect(n.Notification.NotificationType).toBe('ACTUAL');
-      expect(n.Subscribers).toEqual([{ SubscriptionType: 'EMAIL', Address: 'toadimous+calendarquest@gmail.com' }]);
+      expect(n.Subscribers).toEqual([{ SubscriptionType: 'EMAIL', Address: 'gerdquestcalendar@gmail.com' }]);
     }
+  });
+
+  // Changing subscribers makes CloudFormation replace the budget; a fixed name
+  // then fails with AlreadyExists (dev deploy, 2026-12-12). A new email must
+  // give a new name.
+  it('names the budget after its alert email, so changing the email can replace it', () => {
+    const name = (budgetEmail?: string) =>
+      synth({ stage, sharedAccount: 'false', ...(budgetEmail ? { budgetEmail } : {}) })
+        .flatMap((s) => byType(s, 'AWS::Budgets::Budget'))[0][1].Properties!.Budget.BudgetName as string;
+    expect(name()).toMatch(new RegExp(`^gerdquest-${stage}-monthly-[0-9a-f]{8}$`));
+    expect(name('someone@example.com')).not.toBe(name());
+    expect(name()).toBe(name());
   });
 });
 
@@ -114,9 +134,10 @@ describe('data retention by stage', () => {
     for (const [id, r] of tables(prod)) {
       expect(r.DeletionPolicy, id).toBe('Retain');
       expect(r.Properties!.Replicas[0].DeletionProtectionEnabled, id).toBe(true);
-      // Disposable analytics counters skip PITR in every stage; saves keeps it.
-      const counters = String(r.Properties!.TableName).endsWith('-analytics');
-      expect(r.Properties!.Replicas[0].PointInTimeRecoverySpecification.PointInTimeRecoveryEnabled, id).toBe(!counters);
+      // Disposable analytics counters skip PITR in every stage, and so does feedback
+      // (a backup would keep players' emails past the promised 90 days); saves keeps it.
+      const noBackup = /-(analytics|feedback)$/.test(String(r.Properties!.TableName));
+      expect(r.Properties!.Replicas[0].PointInTimeRecoverySpecification.PointInTimeRecoveryEnabled, id).toBe(!noBackup);
     }
     for (const [id, r] of pools(prod)) {
       expect(r.DeletionPolicy, id).toBe('Retain');

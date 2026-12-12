@@ -770,6 +770,8 @@ export interface GameState {
   shelved?: Shelved
   /** The real date the closing card of a finished run was first shown; the run moves to the Bookshelf a week later. */
   closingSeen?: string
+  /** The player's stars for the campaign (1–5), given on the closing card of a finished run. */
+  rating?: number
   /** Mon-Sun weeks (their Monday) whose chest was opened in this run. */
   chestWeeks?: string[]
   /** Sunday lotteries lost in this run. */
@@ -854,4 +856,62 @@ export interface CampaignTheme {
 export interface CampaignEntry {
   rewards?: CampaignRewards
   theme?: CampaignTheme
+}
+
+// ---------- Studio packs: pictures and achievements as data (pack format 3) ----------
+
+/**
+ * A picture for a page, hero or foe, uploaded in the campaign studio. `key` is a
+ * content-hashed path (`img/<sha256>.webp`) on the app's own assets host, never
+ * an outside URL; the drawn `scene` stays as the fallback (and offline) art.
+ */
+export interface DayImage {
+  key: string
+  /** Describes the picture for screen readers. */
+  alt: string
+}
+
+export interface Day {
+  image?: DayImage
+}
+
+/** A studio-uploaded portrait: shown instead of the drawn one, which stays as the fallback (and offline) art. */
+export interface HeroDef {
+  image?: DayImage
+}
+
+/** A studio-uploaded portrait, like HeroDef.image. */
+export interface EnemyDef {
+  image?: DayImage
+}
+
+/** When a campaign's own achievement unlocks (any run of the campaign counts). */
+export type AchievementUnlock =
+  /** The page with this id is completed. */
+  | { kind: 'page'; page: string }
+  /** A story flag is set (an effect, or `won:<pageId>` / `lost:<pageId>` from a fight page). */
+  | { kind: 'flag'; id: string }
+  /** A legacy mark is earned. */
+  | { kind: 'legacy'; id: string }
+  /** The campaign is finished. */
+  | { kind: 'finish' }
+  /** This many pages played. */
+  | { kind: 'daysPlayed'; n: number }
+  /** This many fight pages won. */
+  | { kind: 'fightsWon'; n: number }
+
+/** An achievement a campaign brings as data (shown with its campaign, like the finish achievement). */
+export interface PackAchievement {
+  /** Unique within the campaign; the shelf id is `<campaignId>:<id>`. */
+  id: string
+  name: string
+  /** Shown while unearned: never names a later page or spoils the story. */
+  hint: string
+  /** Shown once earned. */
+  text: string
+  when: AchievementUnlock
+}
+
+export interface CampaignEntry {
+  achievements?: PackAchievement[]
 }

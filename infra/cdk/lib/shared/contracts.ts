@@ -23,12 +23,22 @@ export const params = {
   savesApiUrl: (s: Stage) => `/gerdquest/${s}/saves/api-url`,
   /** Analytics: base URL of the public events endpoint (the game's VITE_ANALYTICS_URL). */
   analyticsApiUrl: (s: Stage) => `/gerdquest/${s}/analytics/api-url`,
+  /** Feedback: base URL of the public feedback endpoint (the game's VITE_FEEDBACK_URL). */
+  feedbackApiUrl: (s: Stage) => `/gerdquest/${s}/feedback/api-url`,
   /** Commerce: base URL of the commerce API (library, runs, released pages). */
   commerceApiUrl: (s: Stage) => `/gerdquest/${s}/commerce/api-url`,
   /** Commerce: the private pack bucket, for `npm run pack:upload` (not for clients). */
   commercePackBucket: (s: Stage) => `/gerdquest/${s}/commerce/pack-bucket`,
   /** Commerce: the table name, for the upload and grant tools (not for clients). */
   commerceTable: (s: Stage) => `/gerdquest/${s}/commerce/table`,
+  /** Studio: base URL of the studio API (creators' drafts and images). */
+  studioApiUrl: (s: Stage) => `/gerdquest/${s}/studio/api-url`,
+  /** Studio: base URL page images are served from (the game's VITE_ASSETS_URL). */
+  studioAssetsUrl: (s: Stage) => `/gerdquest/${s}/studio/assets-url`,
+  /** Studio: the private drafts bucket, for `npm run studio:publish` (not for clients). */
+  studioDraftsBucket: (s: Stage) => `/gerdquest/${s}/studio/drafts-bucket`,
+  /** Studio: the table name, for the owner's studio tools (not for clients). */
+  studioTable: (s: Stage) => `/gerdquest/${s}/studio/table`,
 } as const;
 
 /** EventBridge `source` per publishing service. */

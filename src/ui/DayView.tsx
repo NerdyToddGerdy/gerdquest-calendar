@@ -80,6 +80,7 @@ export function DayView({ state, day, dispatch, today, onNext, nextHint }: Props
     <article className="day">
       <Scene
         scene={day.scene}
+        image={day.image}
         icons={day.icons ?? []}
         found={p.icons}
         disabled={!!pend}

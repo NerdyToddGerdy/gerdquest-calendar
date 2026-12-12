@@ -9,6 +9,82 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.52.0] — 2026-12-12
+
+### Added
+- **Hero and foe pictures** (pack format 3): `HeroDef.image` and `EnemyDef.image`, the same `{ key, alt }` shape as `Day.image`. The studio uploads them from the hero and foe editors (WebP, at most 800 px on the long side); the game's `Portrait` and `SceneActor` show them ahead of imported and drawn art, and fall back to those when the picture can't load or there is no image host. The studio API counts a hero or foe picture that wasn't uploaded as a problem, like a page image.
+
+### Changed
+- The studio's upload code is shared (`src/create/useUpload.ts`) between page pictures and portraits.
+
+## [0.51.0] — 2026-12-12
+
+### Added
+- **Campaign studio page** (`create/`, ADR 0007), for invited creators only (Cognito `creators` group; owners also review). Sections: campaign (title, rules, start weekday, year, weekend pages, card look), characters (heroes and abilities), foes and goods, days (a calendar on real weekdays; per day: text, uploaded picture resized to WebP in the browser, fallback background, and the action: story/choice with trait checks, combat, dogfight, shop, rest, or explore with finds placed on the picture), achievements with their unlock point, and check and send. Drafts save as you type with revision checks and a copy in the browser.
+- **Play-test** in a Web Worker with the real engine, from day 1 with every day open; never saved to the desk.
+- **Owner review** on the same page: read and play-test a sent draft, approve, or send it back with a note.
+- Deleting an account also deletes its studio drafts (`DELETE /v1/me` on the studio API).
+- Load budget for `create/index.html`; e2e tests for the studio (`tests/e2e/studio.e2e.ts`) against a stand-in API.
+
+### Changed
+- **Privacy page 2.5**: a section on making campaigns (what is kept for creators; uploaded pictures are public by address and not deleted with drafts; drafts go with the account; CloudFront).
+- **Terms 1.5**: creator terms (own work only, a non-exclusive licence to publish, payment only by written agreement, no selling inside a campaign, pictures public once uploaded, review is up to us).
+
+## [0.50.1] — 2026-12-12
+
+### Changed
+- `.env.development` sets `VITE_STUDIO_API_URL` and `VITE_ASSETS_URL` to the dev studio service (`gerdquest-dev-studio`, SSM `/gerdquest/dev/studio/api-url` and `/assets-url`), so `npm run dev` reaches the studio API and shows uploaded page images. Production builds don't read this file; the prod values follow once the studio is deployed to prod.
+
+## [0.50.0] — 2026-12-12
+
+The campaign studio's engine support and backend (ADR 0007).
+
+### Added
+- Pack format 3 (`PACK_FORMAT = 3`), the engine side of the campaign studio:
+  - `Day.image` (`{ key, alt }`): a picture uploaded for a page. `key` must be a content-hashed `img/<sha256>.webp` (`IMAGE_KEY`, `engine/images.ts`), so a pack can never point at an outside URL, and `alt` text is required. The app joins the key to `VITE_ASSETS_URL` (`src/ui/imageUrl.ts`). `Scene` shows the picture under the actors, and falls back to the drawn `scene` when there is no assets host or the image fails to load (e.g. offline). No assets host is set yet, so every page still shows its drawn scene.
+  - `CampaignEntry.achievements` (`PackAchievement[]`): achievements as data, unlocked by a page completed, a story flag (including `won:<pageId>`), a legacy mark, finishing, N pages played or N fights won. `packAchievements()` (`engine/achievements.ts`) puts them on the shelf as `<campaignId>:<id>`, shown with their campaign like the finish achievement.
+  - The pack schema checks that every achievement can be unlocked (its page, flag or legacy mark exists in the pack; counts fit) and that a pack using images or achievements declares `packFormat: 3`, so an older app asks players to update instead of rejecting a field.
+- Tests: `tests/pack-achievements.test.ts` (a test-only pack built from the tutorial's pages), a scene fallback case, and a style rule in `tests/campaigns/every-campaign.test.ts`: each campaign's data achievements are earned in some greedy run.
+- Studio service (`gerdquest-<stage>-studio`, ADR 0007), the backend of the campaign creator: a table, a private drafts bucket, a private assets bucket behind CloudFront (origin access control, PriceClass_100) for page images, one Lambda and a JWT HTTP API for invited creators: `GET/POST /v1/drafts`, `GET/PUT/DELETE /v1/drafts/{id}`, `POST /v1/drafts/{id}/submit|approve|return`, `PUT /v1/images/{hash}`, `DELETE /v1/me`, public `/v1/health`. Saving stores the engine's pack problems instead of failing; submitting needs none; an owner approves or sends back with a note; any later save puts it back to draft. Saves from an older revision get 409. Images must be WebP, at most 1 MB, and match their SHA-256 name; the function can add images but never read or delete them. An `AccountsMerged` subscriber moves drafts. Shapes in `@gerdquest/api-types/studio`; URLs in SSM `/gerdquest/<stage>/studio/api-url` and `/assets-url`.
+- Identity: Cognito groups `creators` and `owners`, and the creator page (`/create/`) as a sign-in and sign-out address.
+- Owner tools: `npm run studio:invite -- <email> [--owner] [--remove]` and `npm run studio:publish -- <draftId> [--free]` (publishes an approved draft like `pack:upload`). `pack:upload` and `pack:grant` now share that code (`infra/cdk/scripts/publish-pack.ts`, `cognito-user.ts`).
+- ADR 0007 (campaign studio); infra README section "The campaign studio".
+
+### Changed
+- Cost guardrail: CloudFront is still banned everywhere except the studio's image host (a distribution and its origin access control): pay per request, no fixed monthly cost.
+
+## [0.49.3] — 2026-12-12
+
+### Added
+- Analytics viewer (`npm run analytics:tui`): a Feedback tab (key 6) listing feedback-form messages from `npm run feedback -- --json` for the current stage, newest first: when, kind, version, reply status (anonymous / email · OK to reach out / email · don't reach out) and the first line. The highlighted message shows in full below. k cycles all / idea / problem / other, s and d reload it for the other stage or day range (capped at the 90-day retention), and days that hit the daily cap are flagged. It loads only when opened. The three `npm` runners now share one `run_json` helper.
+
+### Changed
+- ADR 0006: PRs into `dev` merge as soon as CI is green, with no approval step. Release PRs into `main` still need the owner's approval.
+
+## [0.49.2] — 2026-12-12
+
+### Changed
+- `.env.development` sets `VITE_FEEDBACK_URL` to the dev feedback service (`gerdquest-dev-feedback`, SSM `/gerdquest/dev/feedback/api-url`), so `npm run dev` can send feedback to the dev DynamoDB table. Production builds don't read this file; the prod URL follows after the release to `main` and the prod deploy.
+
+## [0.49.1] — 2026-12-12
+
+### Fixed
+- Dev backend deploy failed on the platform stack: changing the budget alert email makes CloudFormation replace `AWS::Budgets::Budget`, and the replacement's fixed name `gerdquest-dev-monthly` hit `AlreadyExists`. The name now ends in an 8-character hash of `budgetEmail` (`gerdquest-dev-monthly-5ac82934`), so a new email gives a new budget before the old one is removed. `npm run costs` finds the budget by its `gerdquest-dev-monthly` prefix.
+
+## [0.49.0] — 2026-12-12
+
+### Added
+- Campaign ratings: a 1–5 star radio group (`StarRating`) on the closing card of a finished run. New `RATE` action and `GameState.rating`; only a finished run can be rated, and a shelved book keeps its stars (books are read-only). The Bookshelf book card shows the rating.
+- New anonymous analytics event `campaign_rated` (`campaign`, `stars` 1–5; counter `campaign_rated#<id>#<stars>`), sent from `progressEvents` the first time a run is rated. Changing the stars later sends nothing. The owner's campaign report and the analytics viewer show the mean stars and how many ratings each campaign has. The privacy page lists the new count (version 2.4; terms move to 1.4 to keep the same date).
+- Feedback service (`gerdquest-<stage>-feedback` stack, ADR 0005): public `POST /v1/feedback` (`packages/api-types/src/feedback.ts`) storing kind, message (≤1000 chars), app version and, only when the player ticks "Include my email", an email and an "OK to reach out" flag. No IP, user agent or account id. 90-day TTL, no PITR. Anti-flood: 1 rps / burst 5 throttle, site-origin check, 4 KB body limit, strict schema, a hidden honeypot field and a 3 s minimum fill time (dropped with a 204), and a 200-a-day cap for the whole form (429). Owner reads messages with `npm run feedback`.
+- Settings → Feedback form (`src/ui/FeedbackForm.tsx`): kind, message, "Include my email" (prefilled with the signed-in email) and then "OK to reach out to me about this", with the promise that nothing is shared before and after sending. Feedback stays in the game and never goes by email: no `mailto:` fallback, even when sending fails, and builds without `VITE_FEEDBACK_URL` show the form with sending turned off ("Sending opens soon"); the URL goes in `.env.*` in a follow-up PR once the stack is deployed (see `infra/cdk/README.md`).
+- Temporary top-bar Feedback button (speech-bubble icon, before New campaign) opens the same content in its own panel (`src/ui/Feedback.tsx`: `FeedbackBody`, shared with Settings, and `FeedbackPanel`, lazy-loaded). Remove it later by deleting the button and the `'feedback'` panel in `src/ui/Desk.tsx`.
+- The site's one contact address is now gerdquestcalendar@gmail.com everywhere: page footers, the privacy and terms Contact sections, Settings → Feedback, and the AWS budget alert subscriber (`budgetEmail` default in `infra/cdk/lib/shared/config.ts`, applied on the next backend deploy).
+
+### Changed
+- Branching (ADR 0006, supersedes ADR 0001 §1): feature PRs now target a long-lived `dev` branch, whose merges deploy the dev backend; a release PR merges `dev` into `main` (merge commit), which publishes the site and starts the prod deploy (owner approval). `deploy-prod.yml` now runs on a push to `main` with a backend change instead of chaining off dev. Both deploys write each stack's public `ApiUrl` to the run summary (`.github/scripts/api-urls-summary.sh`); the feedback stack gains an `ApiUrl` output.
+- Privacy page: a "Feedback and star ratings" section (what the form stores, email only if included, never shared, deleted after 90 days, the bot checks, and email as an alternative), Google added under Third parties, and the Google sign-in paragraph now describes the live sign-in (#120) instead of saying it is not offered.
+
 ## [0.48.1] — 2026-12-10
 
 ### Fixed

@@ -13,11 +13,17 @@ displays them. Read-only, with your own AWS sign-in.
     npm run analytics:tui -- --stage prod --days 30
     npm run analytics:tui -- --file report.json   # a saved `--json` report, no AWS
 
-Keys: r refresh · s dev/prod · d days (7/14/30/90) · 1-5 tabs · f fetch costs now · q quit.
+Keys: r refresh · s dev/prod · d days (7/14/30/90) · 1-6 tabs · f fetch costs now
+· k feedback kind · q quit.
 
 The Costs tab shows the AWS account's spend from `npm run costs -- --json`. It
 loads when first opened. Cost Explorer charges $0.01 per request (two per
 fetch), so a fetch is reused for 6 hours; f fetches now regardless.
+
+The Feedback tab shows messages sent from the game's feedback form, from
+`npm run feedback -- --json` (the stage's DynamoDB table, at most 90 days).
+It loads when first opened; k cycles the kind shown. Messages and emails are
+never to be shared outside the project (the privacy page promises it).
 """
 
 from __future__ import annotations
@@ -41,47 +47,58 @@ DAY_CHOICES = [7, 14, 30, 90]
 Report = dict[str, Any]
 
 
-async def fetch_report(stage: str, days: int, profile: str | None) -> Report:
-    """Run the TypeScript report with --json; raise RuntimeError with a readable message on failure."""
-    args = ["npm", "--prefix", str(REPO / "infra" / "cdk"), "run", "--silent", "analytics", "--", "--json", "--stage", stage, "--days", str(days)]
+async def run_json(script: str, args: list[str], profile: str | None, retry_key: str) -> Report:
+    """Run `npm run <script> -- --json <args>` in infra/cdk; RuntimeError with a readable message on failure."""
+    cmd = ["npm", "--prefix", str(REPO / "infra" / "cdk"), "run", "--silent", script, "--", "--json", *args]
     if profile:
-        args += ["--profile", profile]
-    proc = await asyncio.create_subprocess_exec(*args, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE)
+        cmd += ["--profile", profile]
+    proc = await asyncio.create_subprocess_exec(*cmd, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE)
     out, err = await proc.communicate()
     text = err.decode(errors="replace")
     if proc.returncode != 0:
         if "Token is expired" in text or ("sso" in text.lower() and "login" in text.lower()):
             who = profile or os.environ.get("AWS_PROFILE", "gerdquest-dev")
-            raise RuntimeError(f"Your AWS sign-in has expired.\n\nRun  aws sso login --profile {who}  then press r.")
+            raise RuntimeError(f"Your AWS sign-in has expired.\n\nRun  aws sso login --profile {who}  then press {retry_key}.")
         last = [line for line in text.strip().splitlines() if line.strip()][-3:]
-        raise RuntimeError("The report script failed:\n\n" + "\n".join(last or ["(no output)"]))
+        raise RuntimeError(f"The {script} script failed:\n\n" + "\n".join(last or ["(no output)"]))
     # Only the JSON line matters; anything else on stdout (npm notices) is skipped.
     for line in reversed(out.decode(errors="replace").splitlines()):
         if line.startswith("{"):
             return json.loads(line)
-    raise RuntimeError("The report script printed no JSON.")
+    raise RuntimeError(f"The {script} script printed no JSON.")
+
+
+async def fetch_report(stage: str, days: int, profile: str | None) -> Report:
+    """The analytics report (infra/cdk/scripts/report-data.ts)."""
+    return await run_json("analytics", ["--stage", stage, "--days", str(days)], profile, "r")
 
 
 async def fetch_costs(profile: str | None, fresh: bool) -> Report:
-    """Run `npm run costs -- --json` (cached for 6 hours unless fresh); RuntimeError with a readable message on failure."""
-    args = ["npm", "--prefix", str(REPO / "infra" / "cdk"), "run", "--silent", "costs", "--", "--json"]
-    if fresh:
-        args.append("--fresh")
-    if profile:
-        args += ["--profile", profile]
-    proc = await asyncio.create_subprocess_exec(*args, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE)
-    out, err = await proc.communicate()
-    text = err.decode(errors="replace")
-    if proc.returncode != 0:
-        if "Token is expired" in text or ("sso" in text.lower() and "login" in text.lower()):
-            who = profile or os.environ.get("AWS_PROFILE", "gerdquest-dev")
-            raise RuntimeError(f"Your AWS sign-in has expired. Run  aws sso login --profile {who}  then press f.")
-        last = [line for line in text.strip().splitlines() if line.strip()][-3:]
-        raise RuntimeError("\n".join(last or ["The cost script failed (no output)."]))
-    for line in reversed(out.decode(errors="replace").splitlines()):
-        if line.startswith("{"):
-            return json.loads(line)
-    raise RuntimeError("The cost script printed no JSON.")
+    """The account's AWS spend (cached for 6 hours unless fresh)."""
+    return await run_json("costs", ["--fresh"] if fresh else [], profile, "f")
+
+
+FEEDBACK_MAX_DAYS = 90  # messages expire after 90 days
+FEEDBACK_KINDS = ["all", "idea", "problem", "other"]
+KIND_LABEL = {"idea": "Idea", "problem": "Problem", "other": "Other"}
+
+
+async def fetch_feedback(stage: str, days: int, profile: str | None) -> Report:
+    """Feedback-form messages for one stage (infra/cdk/scripts/feedback-report.ts)."""
+    return await run_json("feedback", ["--stage", stage, "--days", str(min(days, FEEDBACK_MAX_DAYS))], profile, "r")
+
+
+def reply_label(m: dict[str, Any]) -> str:
+    """Whether (and how) a message may be answered, as the player chose."""
+    if not m.get("email"):
+        return "anonymous"
+    return f"{m['email']} · OK to reach out" if m.get("contactOk") else f"{m['email']} · don't reach out"
+
+
+def feedback_rows(messages: list[dict[str, Any]], kind: str) -> list[dict[str, Any]]:
+    """Newest first, only the chosen kind ("all" for every kind)."""
+    shown = [m for m in messages if kind == "all" or m.get("kind") == kind]
+    return sorted(shown, key=lambda m: m.get("at", ""), reverse=True)
 
 
 def money(n: float | None) -> str:
@@ -136,6 +153,9 @@ class AnalyticsApp(App[None]):
     #cost-note { color: $text-muted; margin: 0 1 1 1; }
     #t-services { height: 1fr; }
     #t-stages { height: auto; max-height: 6; }
+    #feedback-summary { height: auto; margin: 1 1 0 1; }
+    #t-feedback { height: 1fr; }
+    #feedback-detail { height: auto; max-height: 12; margin: 0 1 1 1; padding: 0 1; border: round $primary 40%; }
     """
     BINDINGS = [
         Binding("r", "refresh", "Refresh"),
@@ -146,7 +166,9 @@ class AnalyticsApp(App[None]):
         Binding("3", "tab('heroes')", "Heroes", show=False),
         Binding("4", "tab('counters')", "Counters", show=False),
         Binding("5", "tab('costs')", "Costs", show=False),
+        Binding("6", "tab('feedback')", "Feedback", show=False),
         Binding("f", "fetch_costs", "Fetch costs"),
+        Binding("k", "cycle_kind", "Feedback kind"),
         Binding("q", "quit", "Quit"),
     ]
 
@@ -158,6 +180,8 @@ class AnalyticsApp(App[None]):
         self.file = file
         self.report: Report | None = report
         self.costs: Report | None = None
+        self.feedback: Report | None = None
+        self.kind = "all"
 
     def compose(self) -> ComposeResult:
         yield Header()
@@ -189,15 +213,20 @@ class AnalyticsApp(App[None]):
                 yield DataTable(id="t-stages", zebra_stripes=True)
                 yield DataTable(id="t-services", zebra_stripes=True)
                 yield Static("", id="cost-note")
+            with TabPane("Feedback", id="feedback"):
+                yield Static("Open this tab to load feedback-form messages.", id="feedback-summary")
+                yield DataTable(id="t-feedback", zebra_stripes=True, cursor_type="row")
+                yield Static("", id="feedback-detail")
         yield Footer()
 
     def on_mount(self) -> None:
         self.query_one("#t-daily", DataTable).add_columns("Date", "Active", "Started", "Finished", "Pages", "Signed in")
-        self.query_one("#t-campaigns", DataTable).add_columns("Campaign", "Started", "Finished", "Finish rate")
+        self.query_one("#t-campaigns", DataTable).add_columns("Campaign", "Started", "Finished", "Finish rate", "Rating")
         self.query_one("#t-heroes", DataTable).add_columns("Campaign", "Hero", "Start", "Carry on", "Share", "")
         self.query_one("#t-counters", DataTable).add_columns("Counter", "Count")
         self.query_one("#t-services", DataTable).add_columns("Service", "This month", "Last month")
         self.query_one("#t-stages", DataTable).add_columns("Stage", "This month")
+        self.query_one("#t-feedback", DataTable).add_columns("When (UTC)", "Kind", "Version", "Reply", "Message")
         if self.report is not None:
             self.render_report()
         else:
@@ -214,6 +243,8 @@ class AnalyticsApp(App[None]):
                 self.show_message(f"Couldn’t read {self.file}: {e}")
             return
         self.load()
+        if self.feedback is not None:
+            self.load_feedback()
 
     @work(exclusive=True)
     async def load(self) -> None:
@@ -233,7 +264,10 @@ class AnalyticsApp(App[None]):
         if self.file:
             return
         self.stage = "prod" if self.stage == "dev" else "dev"
+        self.feedback = None
         self.load()
+        if self.query_one("#tabs", TabbedContent).active == "feedback":
+            self.load_feedback()
 
     def action_cycle_days(self) -> None:
         if self.file:
@@ -241,6 +275,8 @@ class AnalyticsApp(App[None]):
         later = [d for d in DAY_CHOICES if d > self.days]
         self.days = later[0] if later else DAY_CHOICES[0]
         self.load()
+        if self.feedback is not None:
+            self.load_feedback()
 
     def action_tab(self, tab: str) -> None:
         self.query_one("#tabs", TabbedContent).active = tab
@@ -251,6 +287,8 @@ class AnalyticsApp(App[None]):
         # Costs load only when looked at: each fresh fetch is billed by AWS.
         if event.pane.id == "costs" and self.costs is None:
             self.load_costs(fresh=False)
+        if event.pane.id == "feedback" and self.feedback is None and not self.file:
+            self.load_feedback()
 
     def action_fetch_costs(self) -> None:
         self.query_one("#tabs", TabbedContent).active = "costs"
@@ -300,6 +338,68 @@ class AnalyticsApp(App[None]):
             "AWS updates costs a few times a day. f fetches now (Cost Explorer bills about $0.02 a fetch)."
         )
 
+    # ---------- feedback (per stage; reads the feedback table) ----------
+
+    @work(exclusive=True, group="feedback")
+    async def load_feedback(self) -> None:
+        pane = self.query_one("#feedback")
+        pane.loading = True
+        try:
+            self.feedback = await fetch_feedback(self.stage, self.days, self.profile)
+        except RuntimeError as e:
+            self.query_one("#feedback-summary", Static).update(f"[b]Couldn’t load feedback[/b]\n{e}")
+        else:
+            self.render_feedback()
+        finally:
+            pane.loading = False
+
+    def action_cycle_kind(self) -> None:
+        self.kind = FEEDBACK_KINDS[(FEEDBACK_KINDS.index(self.kind) + 1) % len(FEEDBACK_KINDS)]
+        self.query_one("#tabs", TabbedContent).active = "feedback"
+        if self.feedback is not None:
+            self.render_feedback()
+
+    def render_feedback(self) -> None:
+        f = self.feedback or {}
+        messages: list[dict[str, Any]] = f.get("messages", [])
+        shown = feedback_rows(messages, self.kind)
+        counts = {k: sum(1 for m in messages if m.get("kind") == k) for k in KIND_LABEL}
+        reach = sum(1 for m in messages if m.get("email") and m.get("contactOk"))
+        lines = [
+            f"[b]{len(messages)}[/b] message{'s' if len(messages) != 1 else ''} · {f.get('stage', self.stage)} · last {f.get('days', min(self.days, FEEDBACK_MAX_DAYS))} days · "
+            + " · ".join(f"{KIND_LABEL[k]} {n}" for k, n in counts.items())
+            + f" · {reach} OK to reach out",
+            f"[dim]Showing: {self.kind} (k to change) · never share messages or emails outside the project[/dim]",
+        ]
+        if f.get("capped"):
+            lines.append(f"[b]Daily limit reached[/b] on {', '.join(f['capped'])}: later messages those days were refused (possible flood).")
+        self.query_one("#feedback-summary", Static).update("\n".join(lines))
+
+        t = self.query_one("#t-feedback", DataTable)
+        t.clear()
+        self.feedback_shown = shown
+        for m in shown:
+            first = m.get("message", "").splitlines()[0] if m.get("message") else ""
+            t.add_row(m.get("at", "")[:16].replace("T", " "), KIND_LABEL.get(m.get("kind", ""), m.get("kind", "")), m.get("version", ""), reply_label(m), first[:80] + ("…" if len(first) > 80 or "\n" in m.get("message", "") else ""))
+        if not shown:
+            t.add_row("(no feedback in this window)", "", "", "", "")
+        self.show_feedback_detail(0)
+        if self.query_one("#tabs", TabbedContent).active == "feedback":
+            t.focus()  # arrow keys move through messages straight away
+
+    def show_feedback_detail(self, row: int) -> None:
+        shown = getattr(self, "feedback_shown", [])
+        detail = self.query_one("#feedback-detail", Static)
+        if not shown or row >= len(shown):
+            detail.update("")
+            return
+        m = shown[row]
+        detail.update(f"[b]{KIND_LABEL.get(m.get('kind', ''), m.get('kind', ''))}[/b] · {m.get('at', '')} · v{m.get('version', '')} · {reply_label(m)}\n\n{m.get('message', '')}")
+
+    def on_data_table_row_highlighted(self, event: DataTable.RowHighlighted) -> None:
+        if event.data_table.id == "t-feedback":
+            self.show_feedback_detail(event.cursor_row)
+
     # ---------- showing ----------
 
     def show_message(self, text: str) -> None:
@@ -330,9 +430,11 @@ class AnalyticsApp(App[None]):
         t = self.query_one("#t-campaigns", DataTable)
         t.clear()
         for c in r.get("campaigns", []):
-            t.add_row(c["campaign"], c["started"], c["finished"], pct(c["finished"], c["started"]))
+            stars = c.get("stars")
+            rating = "—" if stars is None else f"{stars:.1f}★ ({c.get('ratings', 0)})"
+            t.add_row(c["campaign"], c["started"], c["finished"], pct(c["finished"], c["started"]), rating)
         if not r.get("campaigns"):
-            t.add_row("(no campaigns started or finished yet)", "", "", "")
+            t.add_row("(no campaigns started or finished yet)", "", "", "", "")
 
         t = self.query_one("#t-heroes", DataTable)
         t.clear()

@@ -4,6 +4,7 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { pageTotal } from '@questender/engine/campaign'
 import { canAdvance, recapFor, reduce } from '@questender/engine/state'
+import { unlockMet } from '@questender/engine/achievements'
 import { ability, heroDef } from '@questender/engine/content'
 import type { Campaign } from '@questender/engine/types'
 import { campaignTheme } from '../../src/ui/campaignThemes'
@@ -32,6 +33,16 @@ describe.each(named(ALL))('%s: pages', (_id, c) => {
     if (c.startHero || !c.heroIds?.length) return
     const names = new RegExp(`\\b(${c.heroIds.map(heroFirstName).join('|')})\\b`)
     for (const p of c.pages) for (const t of textsOf(p)) expect(t, p.id).not.toMatch(names)
+  })
+})
+
+describe.each(named(ALL))('%s: achievements as data', (id, c) => {
+  it('earns each of its own achievements in some run', () => {
+    const own = c.achievements ?? []
+    if (!own.length) return
+    // Greedy runs chase flags and legacy marks; a few seeds and heroes cover what dice decide.
+    const runs = [1, 2, 3, 4, 5].flatMap((seed) => (c.heroIds ?? [undefined]).map((_, heroIndex) => playRun(id, { seed, heroIndex, policy: 'greedy' })))
+    for (const a of own) expect(runs.some((s) => unlockMet(s, a.when)), a.id).toBe(true)
   })
 })
 
