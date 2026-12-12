@@ -769,6 +769,17 @@ button.active { border-color: var(--accent); }
 .feedback-links { flex-wrap: wrap; gap: 8px; }
 .feedback-links a { display: inline-flex; align-items: center; min-height: 44px; color: var(--text); background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; text-decoration: none; transition: border-color 0.15s; }
 .feedback-links a:hover { border-color: var(--accent); }
+.feedback-form { display: flex; flex-direction: column; gap: 8px; }
+.feedback-kind { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.feedback-kind legend { padding: 0; margin-bottom: 4px; font-weight: 600; }
+.feedback-label { font-weight: 600; }
+.feedback-form textarea, .feedback-form input[type='email'] { font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 7px 9px; width: 100%; box-sizing: border-box; }
+.feedback-form textarea { resize: vertical; min-height: 6em; }
+.feedback-email { display: flex; flex-direction: column; gap: 6px; padding-left: 26px; }
+.feedback-form .toggle { color: var(--text); }
+.feedback-hp { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+.feedback-sent { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.feedback-sent output { display: flex; flex-direction: column; gap: 4px; }
 .account .delete-account { display: flex; flex-direction: column; gap: 8px; }
 .account .delete-account[open] { padding-top: 4px; }
 .account .delete-account label { display: flex; flex-direction: column; gap: 4px; max-width: 16rem; }

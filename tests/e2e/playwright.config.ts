@@ -32,7 +32,8 @@ export default defineConfig({
     command: `${process.env.E2E_SKIP_BUILD ? '' : 'npx vite build --outDir dist-e2e --emptyOutDir && '}node tests/e2e/serve.mjs dist-e2e ${PORT}`,
     url: `http://127.0.0.1:${PORT}/gerdquest-calendar/`,
     cwd: '../..',
-    env: { VITE_E2E: '1' },
+    // A feedback endpoint that never resolves on the network: specs answer it with page.route.
+    env: { VITE_E2E: '1', VITE_FEEDBACK_URL: 'https://feedback.e2e.invalid' },
     reuseExistingServer: !CI,
     timeout: 120_000,
   },

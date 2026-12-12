@@ -23,6 +23,8 @@ export const params = {
   savesApiUrl: (s: Stage) => `/gerdquest/${s}/saves/api-url`,
   /** Analytics: base URL of the public events endpoint (the game's VITE_ANALYTICS_URL). */
   analyticsApiUrl: (s: Stage) => `/gerdquest/${s}/analytics/api-url`,
+  /** Feedback: base URL of the public feedback endpoint (the game's VITE_FEEDBACK_URL). */
+  feedbackApiUrl: (s: Stage) => `/gerdquest/${s}/feedback/api-url`,
   /** Commerce: base URL of the commerce API (library, runs, released pages). */
   commerceApiUrl: (s: Stage) => `/gerdquest/${s}/commerce/api-url`,
   /** Commerce: the private pack bucket, for `npm run pack:upload` (not for clients). */

@@ -4,7 +4,9 @@ import { isPersisted, requestPersistence } from '../deviceStorage'
 import { APP_VERSION } from '../appVersion'
 import { analyticsAvailable, readAnalyticsOptOut, setAnalyticsOptOut } from '../analytics'
 import { AccountSection } from './AccountSection'
-import { FEEDBACK_EMAIL, FEEDBACK_KINDS, feedbackHref } from '../feedback'
+import { useAccount } from '../cloud'
+import { FEEDBACK_EMAIL, FEEDBACK_KINDS, feedbackHref, feedbackUrl } from '../feedback'
+import { FeedbackForm } from './FeedbackForm'
 import { Panel } from './Modal'
 import { TUTORIAL_DAYS, readTutorial, restartTutorial, skipTutorial, subscribeTutorial } from './tutorialPrefs'
 
@@ -22,6 +24,7 @@ interface Props {
 
 /** Settings (from the token menu): sound, tips, account and your data. Looks live in Customize; release notes in What's new. */
 export function Settings({ sound, onToggleSound, campaigns, onImport, onExportAll, onClose }: Props) {
+  const account = useAccount()
   const tips = useSyncExternalStore(subscribeTutorial, readTutorial, readTutorial)
   const [persisted, setPersisted] = useState<boolean | null>(null)
   const [canPersist] = useState(() => typeof navigator !== 'undefined' && !!navigator.storage?.persist)
@@ -101,17 +104,26 @@ export function Settings({ sound, onToggleSound, campaigns, onImport, onExportAl
 
         <section className="settings-section" aria-label="Feedback">
           <h3>Feedback</h3>
-          <p className="muted small">Ideas, problems, kind words: they all help. Each link opens your email app with a message started for you; nothing is sent until you send it.</p>
-          <div className="row feedback-links">
-            {FEEDBACK_KINDS.map((f) => (
-              <a key={f.kind} href={feedbackHref(f.kind, APP_VERSION)}>
-                {f.label}
-              </a>
-            ))}
-          </div>
-          <p className="muted small">
-            No email app? Write to <a href={`mailto:${FEEDBACK_EMAIL}`}>{FEEDBACK_EMAIL}</a>.
-          </p>
+          {feedbackUrl ? (
+            <>
+              <p className="muted small">Ideas, problems, kind words: they all help.</p>
+              <FeedbackForm url={feedbackUrl} version={APP_VERSION} accountEmail={account.email} />
+            </>
+          ) : (
+            <>
+              <p className="muted small">Ideas, problems, kind words: they all help. Each link opens your email app with a message started for you; nothing is sent until you send it.</p>
+              <div className="row feedback-links">
+                {FEEDBACK_KINDS.map((f) => (
+                  <a key={f.kind} href={feedbackHref(f.kind, APP_VERSION)}>
+                    {f.label}
+                  </a>
+                ))}
+              </div>
+              <p className="muted small">
+                No email app? Write to <a href={`mailto:${FEEDBACK_EMAIL}`}>{FEEDBACK_EMAIL}</a>.
+              </p>
+            </>
+          )}
         </section>
 
         <p className="muted small center-text">GerdQuest Calendar v{APP_VERSION}</p>

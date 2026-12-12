@@ -49,6 +49,7 @@ fail if it imports another service.
 | `gerdquest-<stage>-identity` | Cognito user pool (Lite plan, email sign-in, length-only password policy, email-only recovery), hosted sign-in domain, public PKCE web client, Google when configured (and then the narrow `gerdquest-<stage>-google-secret` role, the pre sign-up linking trigger, and the account API `POST /v1/account/link`, URL in SSM `/gerdquest/<stage>/identity/api-url`) |
 | `gerdquest-<stage>-deploy` | GitHub OIDC provider and the `gerdquest-<stage>-github-deploy` role: only this repo's `<stage>` GitHub environment can assume it, and it can only assume the CDK bootstrap roles |
 | `gerdquest-<stage>-analytics` | Anonymous daily counters (#21): `gerdquest-<stage>-analytics` table (pk `DAY#<date>`, sk `<event>#<dimension>`, atomic count, 400-day ttl, no PITR; retained in prod), one 128 MB write-only Lambda, its own public HTTP API with `POST /v1/events` (throttled 5 rps, POST-only CORS for the site origins). Stores no IP, user agent or id; URL in SSM `/gerdquest/<stage>/analytics/api-url` |
+| `gerdquest-<stage>-feedback` | Settings → Feedback: `gerdquest-<stage>-feedback` table (pk `MSG#<date>`, sk `<time>#<nonce>`, plus a `CAP#<date>` daily counter; 90-day ttl, no PITR so no copy outlives it; retained in prod), one 128 MB write-only Lambda, its own public HTTP API with `POST /v1/feedback` (throttled 1 rps / burst 5, site origins only, 200 messages a day in total, honeypot and fill-time bot checks). Stores no IP, user agent or account id; an email only if the player included one. URL in SSM `/gerdquest/<stage>/feedback/api-url` |
 | `gerdquest-<stage>-saves` | `gerdquest-<stage>-saves` table (pk/sk, on-demand, ttl; PITR and deletion protection in prod), one Lambda, HTTP API with JWT-protected `/v1/…` routes and a public `/v1/health` |
 
 Prod keeps tables and the user pool if a stack is deleted. Dev deletes them,
@@ -62,6 +63,15 @@ so tearing dev down returns it to $0.
 4. Read the counts: `npm run analytics -- --days 30 --stage prod` from the repo root (needs `npm ci` in `infra/cdk` and an SSO login for `gerdquest-dev`). It only reads; there is no public dashboard.
 
 Cost: free tier covers it (Lambda 1M requests, DynamoDB on-demand pennies). A few thousand events a day is well under $0.10 a month. The 5 rps throttle caps abuse and the $1/$5/$10 budget alarm watches the rest.
+
+### Turning the feedback form on
+
+1. Deploy as above (dev on merge, prod after approval).
+2. Read the URL: `aws ssm get-parameter --name /gerdquest/<stage>/feedback/api-url --profile gerdquest-dev`.
+3. Set `VITE_FEEDBACK_URL=<that URL>` in `.env.development` (dev URL) and `.env.production` (prod URL) in a follow-up PR. Until then Settings → Feedback shows email links instead of the form.
+4. Read messages: `npm run feedback -- --days 30 --stage prod` from the repo root (`--kind problem` for one kind, `--json` for JSON). It only reads. Each message says whether the player included an email and whether it is OK to reach out. Never share messages or emails outside the project: the privacy page promises it.
+
+Abuse: API Gateway throttles the whole API at 1 rps (burst 5); bodies over 4 KB or off-schema are refused; the hidden field and a 3-second minimum fill time drop bots silently; and after 200 messages in a UTC day the form answers 429 until midnight UTC, so a flood can block feedback for a day but can't run up a bill. The report flags days that hit the cap.
 
 ### Watching costs
 

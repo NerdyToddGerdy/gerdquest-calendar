@@ -36,12 +36,49 @@ for (const width of [360, 390]) {
   })
 }
 
-test('Settings has a Feedback section whose links start an email to the feedback inbox', async ({ page }) => {
+test('Settings → Feedback sends a message, with an email only when ticked, and confirms it is not shared', async ({ page }) => {
+  const sent: unknown[] = []
+  await page.route('https://feedback.e2e.invalid/v1/feedback', async (route) => {
+    sent.push(JSON.parse(route.request().postData() ?? '{}'))
+    await route.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*' } })
+  })
   await openDesk(page)
   const settings = await openPanel(page, 'Settings')
   const feedback = settings.getByRole('region', { name: 'Feedback' })
-  await expect(feedback.getByRole('heading', { name: 'Feedback' })).toBeVisible()
-  for (const name of ['Share an idea', 'Report a problem', 'Anything else']) {
-    await expect(feedback.getByRole('link', { name })).toHaveAttribute('href', /^mailto:gerdquestcalendar@gmail\.com\?subject=GerdQuest%20Calendar%20/)
-  }
+
+  // Nothing typed: the message field says so, and nothing is sent.
+  await feedback.getByRole('button', { name: 'Send feedback' }).click()
+  await expect(feedback.getByRole('alert')).toHaveText(/Write a message first/)
+  await expect(feedback.getByRole('textbox', { name: 'Your message' })).toBeFocused()
+
+  // The email box and "OK to reach out" only appear once "Include my email" is ticked.
+  await expect(feedback.getByRole('textbox', { name: 'Your email' })).toHaveCount(0)
+  await expect(feedback.getByRole('checkbox', { name: 'OK to reach out to me about this' })).toHaveCount(0)
+  await expect(feedback).toContainText('never shared with anyone else')
+
+  await feedback.getByRole('radio', { name: 'A problem' }).check()
+  await feedback.getByRole('textbox', { name: 'Your message' }).fill('The dice sound plays twice.')
+  await feedback.getByRole('checkbox', { name: 'Include my email' }).check()
+  await feedback.getByRole('textbox', { name: 'Your email' }).fill('player@example.com')
+  await feedback.getByRole('checkbox', { name: 'OK to reach out to me about this' }).check()
+  await page.waitForTimeout(3100) // the server drops anything sent faster than a person could
+  await feedback.getByRole('button', { name: 'Send feedback' }).click()
+
+  await expect(feedback.getByRole('status')).toContainText('Thank you! Your feedback was sent.')
+  await expect(feedback.getByRole('status')).toContainText('never shared with anyone else')
+  expect(sent).toHaveLength(1)
+  expect(sent[0]).toMatchObject({ kind: 'problem', message: 'The dice sound plays twice.', email: 'player@example.com', contactOk: true })
+  expect(sent[0]).not.toHaveProperty('website')
+
+  // Sending again keeps the email choice; unticking it hides the email fields and leaves them out entirely.
+  await feedback.getByRole('button', { name: 'Send more feedback' }).click()
+  await expect(feedback.getByRole('checkbox', { name: 'Include my email' })).toBeChecked()
+  await feedback.getByRole('checkbox', { name: 'Include my email' }).uncheck()
+  await expect(feedback.getByRole('textbox', { name: 'Your email' })).toHaveCount(0)
+  await feedback.getByRole('textbox', { name: 'Your message' }).fill('Love the papers.')
+  await page.waitForTimeout(3100)
+  await feedback.getByRole('button', { name: 'Send feedback' }).click()
+  await expect(feedback.getByRole('status')).toContainText('sent without your email')
+  expect(sent[1]).not.toHaveProperty('email')
+  expect(sent[1]).not.toHaveProperty('contactOk')
 })
