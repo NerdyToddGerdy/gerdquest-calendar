@@ -68,7 +68,7 @@ Cost: free tier covers it (Lambda 1M requests, DynamoDB on-demand pennies). A fe
 
 1. Deploy as above (dev on merge, prod after approval).
 2. Read the URL: `aws ssm get-parameter --name /gerdquest/<stage>/feedback/api-url --profile gerdquest-dev`.
-3. Set `VITE_FEEDBACK_URL=<that URL>` in `.env.development` (dev URL) and `.env.production` (prod URL) in a follow-up PR. Until then the game shows no feedback form or top-bar button (feedback never falls back to email).
+3. Set `VITE_FEEDBACK_URL=<that URL>` in `.env.development` (dev URL) and `.env.production` (prod URL) in a follow-up PR. Until then the form shows with sending turned off (feedback never falls back to email).
 4. Read messages: `npm run feedback -- --days 30 --stage prod` from the repo root (`--kind problem` for one kind, `--json` for JSON). It only reads. Each message says whether the player included an email and whether it is OK to reach out. Never share messages or emails outside the project: the privacy page promises it.
 
 Abuse: API Gateway throttles the whole API at 1 rps (burst 5); bodies over 4 KB or off-schema are refused; the hidden field and a 3-second minimum fill time drop bots silently; and after 200 messages in a UTC day the form answers 429 until midnight UTC, so a flood can block feedback for a day but can't run up a bill. The report flags days that hit the cap.

@@ -72,10 +72,13 @@ describe('feedback stays in the game', () => {
     for (const f of ['src/feedback.ts', 'src/ui/Feedback.tsx', 'src/ui/FeedbackForm.tsx']) expect(readFileSync(f, 'utf8')).not.toMatch(/mailto:/)
   })
 
-  it('shows no form or top-bar button in a build without the feedback service', async () => {
+  it('still shows the form in a build without the feedback service, with sending turned off', async () => {
     const { FeedbackBody } = await import('../src/ui/Feedback')
     const { feedbackUrl } = await import('../src/feedback')
     expect(feedbackUrl).toBeNull()
-    expect(renderToStaticMarkup(<FeedbackBody />)).toBe('')
+    const html = renderToStaticMarkup(<FeedbackBody />)
+    expect(html).toContain('Your message')
+    expect(html).toContain('Sending opens soon')
+    expect(html).toMatch(/<button type="submit"[^>]*disabled=""/)
   })
 })

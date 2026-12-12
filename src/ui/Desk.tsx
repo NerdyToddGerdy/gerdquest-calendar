@@ -24,7 +24,6 @@ import { CalendarView, ClosingCard, Customize, ExportDialog, FeedbackPanel, Jour
 import { BackupNotice } from './BackupNotice'
 import type { Progress } from '@questender/engine/progress'
 import { styleAttrs } from './styleAttrs'
-import { feedbackUrl } from '../feedback'
 import { lookCampaign, useCampaignArt } from './sceneArt'
 import { TokenMenu } from './TokenMenu'
 import { recordExport } from '../deviceStorage'
@@ -185,15 +184,13 @@ export function Desk(p: Props) {
               )}
             </svg>
           </button>
-          {/* Temporary while the game is new: feedback is also in Settings. Hidden when this build has no feedback service. */}
-          {feedbackUrl && (
-            <button className="icon-btn feedback-btn" aria-label="Feedback" title="Send feedback" onClick={() => setPanel('feedback')}>
-              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M4 5.5h16v10H9l-4.5 4v-4H4z" />
-                <path d="M8 9.5h8M8 12.5h5" />
-              </svg>
-            </button>
-          )}
+          {/* Temporary while the game is new: feedback is also in Settings. */}
+          <button className="icon-btn feedback-btn" aria-label="Feedback" title="Send feedback" onClick={() => setPanel('feedback')}>
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M4 5.5h16v10H9l-4.5 4v-4H4z" />
+              <path d="M8 9.5h8M8 12.5h5" />
+            </svg>
+          </button>
           <button
             // Dressed for whichever month's event is open: its own look when App.css has one, else its colours.
             className={festive ? `new-btn festive festive-${festive.id}` : 'new-btn'}

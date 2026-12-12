@@ -10,7 +10,8 @@ export const PROMISE_ANONYMOUS = 'Without your email this is anonymous, so we ca
 const KEPT = 'Only the GerdQuest Calendar team reads it, and it is deleted after 90 days.'
 
 interface Props {
-  url: string
+  /** The feedback service; null while this build has none (the form shows, but can't send yet). */
+  url: string | null
   version: string
   /** The signed-in player's email, offered when they choose to include one. */
   accountEmail?: string | null
@@ -51,6 +52,7 @@ export function FeedbackForm({ url, version, accountEmail, now = Date.now, send 
       emailField.current?.focus()
       return
     }
+    if (!url) return
     setError(null)
     setBusy(true)
     const r = await send(url, {
@@ -184,8 +186,9 @@ export function FeedbackForm({ url, version, accountEmail, now = Date.now, send 
           Your feedback couldn’t be sent. Check your connection and try again in a little while.
         </p>
       )}
+      {!url && <p className="muted small">Sending opens soon: the feedback service is still being set up.</p>}
       <div className="row">
-        <button type="submit" className="primary" disabled={busy}>
+        <button type="submit" className="primary" disabled={busy || !url}>
           {busy ? 'Sending…' : 'Send feedback'}
         </button>
       </div>

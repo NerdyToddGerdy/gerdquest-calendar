@@ -4,10 +4,9 @@ import { feedbackUrl } from '../feedback'
 import { FeedbackForm } from './FeedbackForm'
 import { Panel } from './Modal'
 
-/** The in-game feedback form. Shared by Settings and the top-bar panel; neither shows without a feedback URL. */
+/** The in-game feedback form, shared by Settings and the top-bar panel. Messages go to our own feedback service (DynamoDB), never email. */
 export function FeedbackBody() {
   const account = useAccount()
-  if (!feedbackUrl) return null
   return (
     <>
       <p className="muted small">Ideas, problems, kind words: they all help.</p>
