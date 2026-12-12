@@ -42,5 +42,5 @@ credentials
 credentials.*
 .aws/
 
-# Python (tools/analytics-tui)
+# Python (tools/analytics-tui: the admin viewer)
 __pycache__/
