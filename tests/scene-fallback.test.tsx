@@ -18,3 +18,12 @@ describe('unknown scene art', () => {
     expect(html).toContain(`sky-${FALLBACK_SCENE}`)
   })
 })
+
+describe('uploaded page images', () => {
+  it('draw the page\'s scene when the app has no assets host', () => {
+    const image = { key: `img/${'b'.repeat(64)}.webp`, alt: 'A harbour at dusk' }
+    const html = renderToStaticMarkup(<Scene scene="harbor" image={image} icons={[]} found={[]} disabled onFind={() => {}} />)
+    expect(html).not.toContain('<img')
+    expect(html).toContain('sky-harbor')
+  })
+})

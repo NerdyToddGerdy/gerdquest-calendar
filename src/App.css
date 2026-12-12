@@ -111,6 +111,9 @@ a.brand:hover { text-decoration: underline; text-underline-offset: 4px; }
 .day.end { padding: 24px 0; }
 .scene { position: relative; aspect-ratio: 2 / 1; max-height: 340px; width: 100%; overflow: hidden; }
 .scene svg { width: 100%; height: 100%; display: block; }
+/* A studio page's uploaded picture, under the actors (the SVG on top draws only them). */
+.scene-image { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.scene-image + svg { position: relative; }
 .hidden-icon {
   position: absolute;
   width: 26px;

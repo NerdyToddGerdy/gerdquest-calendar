@@ -1,5 +1,6 @@
-import type { ReactNode } from 'react'
-import type { ClassicScene, HiddenIcon, Scene as SceneKind } from '@questender/engine/types'
+import { useState, type ReactNode } from 'react'
+import type { ClassicScene, DayImage, HiddenIcon, Scene as SceneKind } from '@questender/engine/types'
+import { imageUrl } from './imageUrl'
 import { drawableScene, FALLBACK_SCENE, SKIES } from './sceneSkies'
 import { loadedScene, sceneCampaign, useCampaignArt } from './sceneArt'
 import { SceneActor } from './Portrait'
@@ -15,6 +16,12 @@ interface Props {
    * foes on the right (the first in front; drawn large when it is a boss).
    */
   actors?: { hero?: string; foes?: string[]; boss?: boolean; craft?: boolean }
+  /**
+   * A picture uploaded for this page in the campaign studio. Shown in place of
+   * the drawn art; if it can't load (offline, no assets host) the drawn
+   * `scene` is shown instead.
+   */
+  image?: DayImage
 }
 
 
@@ -23,7 +30,10 @@ interface Props {
  * The art is decorative (aria-hidden): the day's text already describes the
  * place. Hidden finds are real buttons, so keyboard users can tab to them.
  */
-export function Scene({ scene: asked, icons, found, disabled, onFind, actors }: Props) {
+export function Scene({ scene: asked, icons, found, disabled, onFind, actors, image }: Props) {
+  const src = image ? imageUrl(image.key) : null
+  const [failed, setFailed] = useState<string | null>(null)
+  const picture = src && failed !== src ? src : null
   const wanted = drawableScene(asked)
   useCampaignArt([sceneCampaign(wanted)])
   // A campaign's art arrives in its own chunk; until then the generic scene stands in.
@@ -32,6 +42,7 @@ export function Scene({ scene: asked, icons, found, disabled, onFind, actors }: 
   const [top, bottom] = hit ? hit.sky : SKIES[scene as ClassicScene]
   return (
     <div className="scene">
+      {picture && <img className="scene-image" src={picture} alt={image!.alt} loading="lazy" decoding="async" onError={() => setFailed(picture)} />}
       <svg viewBox="0 0 400 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
         <defs>
           <linearGradient id={`sky-${scene}`} x1="0" y1="0" x2="0" y2="1">
@@ -43,8 +54,8 @@ export function Scene({ scene: asked, icons, found, disabled, onFind, actors }: 
             <stop offset="1" stopColor="#ffd88a" stopOpacity="0" />
           </radialGradient>
         </defs>
-        <rect width="400" height="200" fill={`url(#sky-${scene})`} />
-        {hit ? hit.art : CLASSIC_SCENES[scene as ClassicScene]}
+        {!picture && <rect width="400" height="200" fill={`url(#sky-${scene})`} />}
+        {!picture && (hit ? hit.art : CLASSIC_SCENES[scene as ClassicScene])}
         {(actors?.foes ?? [])
           .slice(0, 3)
           .map((id, i) => ({ id, i }))

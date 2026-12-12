@@ -9,6 +9,15 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.50.0] — 2026-12-12
+
+### Added
+- Pack format 3 (`PACK_FORMAT = 3`), the engine side of the campaign studio:
+  - `Day.image` (`{ key, alt }`): a picture uploaded for a page. `key` must be a content-hashed `img/<sha256>.webp` (`IMAGE_KEY`, `engine/images.ts`), so a pack can never point at an outside URL, and `alt` text is required. The app joins the key to `VITE_ASSETS_URL` (`src/ui/imageUrl.ts`). `Scene` shows the picture under the actors, and falls back to the drawn `scene` when there is no assets host or the image fails to load (e.g. offline). No assets host is set yet, so every page still shows its drawn scene.
+  - `CampaignEntry.achievements` (`PackAchievement[]`): achievements as data, unlocked by a page completed, a story flag (including `won:<pageId>`), a legacy mark, finishing, N pages played or N fights won. `packAchievements()` (`engine/achievements.ts`) puts them on the shelf as `<campaignId>:<id>`, shown with their campaign like the finish achievement.
+  - The pack schema checks that every achievement can be unlocked (its page, flag or legacy mark exists in the pack; counts fit) and that a pack using images or achievements declares `packFormat: 3`, so an older app asks players to update instead of rejecting a field.
+- Tests: `tests/pack-achievements.test.ts` (a test-only pack built from the tutorial's pages), a scene fallback case, and a style rule in `tests/campaigns/every-campaign.test.ts`: each campaign's data achievements are earned in some greedy run.
+
 ## [0.49.1] — 2026-12-12
 
 ### Fixed
