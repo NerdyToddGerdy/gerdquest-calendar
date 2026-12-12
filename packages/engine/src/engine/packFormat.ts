@@ -12,6 +12,8 @@
 // type, step option, content kind or ruleset.
 //
 // Format 2 (0.45.0): the `reroll` item kind (a carried luck token).
+// Format 3 (0.50.0): page images (`image`) and achievements as data
+// (`achievements`), written by the campaign studio.
 //
 // The second rule keeps saves safe across pack updates: a run stores page
 // indexes, so a new version of a pack must keep every existing page at the same
@@ -20,7 +22,7 @@
 import { RULESETS } from './ruleset'
 
 /** The newest pack format this engine can run. */
-export const PACK_FORMAT = 2
+export const PACK_FORMAT = 3
 
 /** Why this app can't run a pack (empty if it can). Looks only at `packFormat` and `rulesetId`. */
 export function tooNewProblems(data: unknown): string[] {

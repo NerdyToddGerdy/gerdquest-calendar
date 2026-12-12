@@ -7,6 +7,7 @@ import { AnalyticsStack } from './services/analytics/analytics-stack.js';
 import { FeedbackStack } from './services/feedback/feedback-stack.js';
 import { IdentityStack } from './services/identity/identity-stack.js';
 import { SavesStack } from './services/saves/saves-stack.js';
+import { StudioStack } from './services/studio/studio-stack.js';
 
 /**
  * One stack per service plus a small platform stack, all for one stage.
@@ -26,6 +27,8 @@ export function buildStacks(app: App, env?: Environment): Stack[] {
 
   const commerce = new CommerceStack(app, name('commerce'), { env, config, description: 'GerdQuest commerce service: private campaign packs released by date' });
 
+  const studio = new StudioStack(app, name('studio'), { env, config, description: 'GerdQuest studio service: creators\' campaign drafts, page images and review' });
+
   const deploy = new DeployStack(app, name('deploy'), { env, config, description: 'GerdQuest: role GitHub Actions deploys with (OIDC, no stored keys)' });
 
   identity.addStackDependency(platform);
@@ -34,7 +37,8 @@ export function buildStacks(app: App, env?: Environment): Stack[] {
   analytics.addStackDependency(platform);
   feedback.addStackDependency(platform);
   commerce.addStackDependency(identity);
-  const stacks = [platform, identity, saves, analytics, feedback, commerce, deploy];
+  studio.addStackDependency(identity);
+  const stacks = [platform, identity, saves, analytics, feedback, commerce, studio, deploy];
   // Lets Cost Explorer split the shared account's spend into dev and prod (npm run costs),
   // once the tag is activated in Billing → Cost allocation tags.
   for (const s of stacks) Tags.of(s).add('stage', config.stage);

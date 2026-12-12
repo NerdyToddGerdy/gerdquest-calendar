@@ -8,7 +8,8 @@
 // (a misspelt field) fails rather than being silently ignored.
 import { z } from 'zod'
 import { EMBLEM_ARTS, RIM_MOTIFS, type Campaign, type ContentPack } from './types'
-import { fromManifest, fromReleased, withMonth, type MonthChunk, type MonthRef, type PackManifest } from './packChunks'
+import { fromManifest, fromReleased, isStub, withMonth, type MonthChunk, type MonthRef, type PackManifest } from './packChunks'
+import { IMAGE_KEY } from './images'
 import { tooNewProblems } from './packFormat'
 import type { ReleasedPack } from './packRelease'
 import { RULESETS } from './ruleset'
@@ -167,6 +168,8 @@ const day = z.strictObject({
   day: int.min(1).max(31).optional(),
   span: int.min(1).optional(),
   opening: z.array(z.strictObject({ text: text.min(1), if: z.string().min(1).optional() })).min(1).optional(),
+  // Only a content-hashed key on the app's own assets host: a pack never points at an outside URL.
+  image: z.strictObject({ key: z.string().regex(IMAGE_KEY, 'an uploaded image key like img/<sha256>.webp'), alt: text.min(1) }).optional(),
 })
 
 const calendar = z.discriminatedUnion('kind', [
@@ -195,6 +198,17 @@ const rewards = z.strictObject({
   emblem: z.strictObject({ name, art: z.enum(EMBLEM_ARTS) }),
   finish: named,
 })
+
+const count = int.min(1)
+const unlock = z.discriminatedUnion('kind', [
+  z.strictObject({ kind: z.literal('page'), page: id }),
+  z.strictObject({ kind: z.literal('flag'), id }),
+  z.strictObject({ kind: z.literal('legacy'), id }),
+  z.strictObject({ kind: z.literal('finish') }),
+  z.strictObject({ kind: z.literal('daysPlayed'), n: count }),
+  z.strictObject({ kind: z.literal('fightsWon'), n: count }),
+])
+const achievement = z.strictObject({ id: z.string().regex(/^[a-z0-9-]+$/, 'lower-case letters, digits and dashes'), name, hint: name, text: name, when: unlock })
 
 const theme = z.strictObject({
   scene: z.string().min(1),
@@ -227,6 +241,7 @@ export const entryShape = {
   version: z.string().optional(),
   rewards: rewards.optional(),
   theme: theme.optional(),
+  achievements: z.array(achievement).optional(),
 }
 
 /** The schema for a catalog entry on its own (e.g. a catalog listing fetched from storage). */
@@ -328,9 +343,52 @@ export function referenceProblems(c: Campaign, known: KnownIds): string[] {
     for (const k of p.dock?.crew ?? []) need('crew', k, `${at} dock`)
     for (const u of p.dock?.upgrades ?? []) need('upgrades', u.id, `${at} dock`)
   })
+  out.push(...formatThreeProblems(c), ...achievementProblems(c))
   const expected = c.pageCount + (c.season?.leapDayPage ? 1 : 0)
   if (expected !== c.pages.length) out.push(`pageCount is ${c.pageCount}${c.season?.leapDayPage ? ' (+1 leap-day page)' : ''} but the pack has ${c.pages.length} pages`)
   if (c.season?.leapDayPage && c.season.month !== 2) out.push('season.leapDayPage needs season.month 2')
+  return out
+}
+
+/** A pack using pack-format-3 features must say so, so an older app asks the player to update instead of rejecting a field. */
+function formatThreeProblems(c: Campaign): string[] {
+  const uses = [c.pages.some((p) => p.image) && 'page images', c.achievements?.length && 'achievements'].filter(Boolean)
+  return uses.length && (c.packFormat ?? 1) < 3 ? [`packFormat: ${uses.join(' and ')} need packFormat 3`] : []
+}
+
+/**
+ * Every achievement must be reachable: its page, flag or legacy mark must be
+ * one the pack's pages can give, and its ids unique. A pack whose pages are
+ * stubs (a manifest, or a released pack before every page is out) skips the
+ * page-content checks; the full pack was checked when it was published.
+ */
+function achievementProblems(c: Campaign): string[] {
+  const list = c.achievements ?? []
+  if (!list.length) return []
+  const out: string[] = []
+  const ids = new Set<string>()
+  for (const a of list) {
+    if (ids.has(a.id)) out.push(`achievement ${a.id}: duplicate id`)
+    ids.add(a.id)
+  }
+  if (c.pages.some(isStub)) return out
+  const pages = new Set(c.pages.map((p) => p.id))
+  const fx = c.pages.flatMap((p) => [
+    ...p.steps.flatMap((s) => s.options.flatMap((o) => [...(o.effects ?? []), ...(o.bands ?? []).flatMap((b) => b.effects ?? [])])),
+    ...(p.combat?.win ?? []), ...(p.combat?.lose ?? []), ...(p.dogfight?.win ?? []), ...(p.dogfight?.lose ?? []),
+  ])
+  const fightPages = c.pages.filter((p) => p.combat || p.dogfight)
+  const flags = new Set([...fx.flatMap((e) => (e.type === 'flag' ? [e.id] : [])), ...fightPages.flatMap((p) => [`won:${p.id}`, `lost:${p.id}`])])
+  const marks = new Set(fx.flatMap((e) => (e.type === 'legacy' ? [e.id] : [])))
+  for (const a of list) {
+    const w = a.when
+    const at = `achievement ${a.id}`
+    if (w.kind === 'page' && !pages.has(w.page)) out.push(`${at}: no page "${w.page}"`)
+    if (w.kind === 'flag' && !flags.has(w.id)) out.push(`${at}: no page sets flag "${w.id}"`)
+    if (w.kind === 'legacy' && !marks.has(w.id)) out.push(`${at}: no page gives legacy mark "${w.id}"`)
+    if (w.kind === 'daysPlayed' && w.n > c.pages.length) out.push(`${at}: needs ${w.n} pages but the campaign has ${c.pages.length}`)
+    if (w.kind === 'fightsWon' && w.n > fightPages.length) out.push(`${at}: needs ${w.n} fights won but the campaign has ${fightPages.length} fight page${fightPages.length === 1 ? '' : 's'}`)
+  }
   return out
 }
 

@@ -10,7 +10,7 @@ describe('identity service', () => {
     const p = c.Properties!;
     expect(p.GenerateSecret).toBe(false);
     expect(p.AllowedOAuthFlows).toEqual(['code']);
-    expect(p.CallbackURLs).toEqual(['https://nerdytoddgerdy.github.io/gerdquest-calendar/play/']);
+    expect(p.CallbackURLs).toEqual(['https://nerdytoddgerdy.github.io/gerdquest-calendar/play/', 'https://nerdytoddgerdy.github.io/gerdquest-calendar/create/']);
     expect(p.SupportedIdentityProviders).toEqual(['COGNITO']);
     expect(p.PreventUserExistenceErrors).toBe('ENABLED');
     // Players delete their own account (privacy page): DeleteUser needs this scope.

@@ -9,7 +9,7 @@ import type { Progress } from './progress'
 import { cosmetics } from './tokens'
 import { keepsakesEarned, rewardTheme } from './rewards'
 import { playedDates } from './state'
-import type { GameState } from './types'
+import type { AchievementUnlock, GameState } from './types'
 import { addDays, type ISODate } from './calendar'
 
 export interface AchievementContext {
@@ -300,6 +300,44 @@ export function finishAchievements(): AchievementDef[] {
   })
 }
 
+/** Has this run met a data achievement's unlock point? */
+export function unlockMet(s: GameState, when: AchievementUnlock): boolean {
+  switch (when.kind) {
+    case 'finish':
+      return s.finished
+    case 'flag':
+      return (s.flags ?? []).includes(when.id)
+    case 'legacy':
+      return (s.legacy ?? []).includes(when.id)
+    case 'daysPlayed':
+      return completedPages(s).size >= when.n
+    case 'fightsWon':
+      return (s.flags ?? []).filter((f) => f.startsWith('won:')).length >= when.n
+    case 'page': {
+      const index = campaign(s.campaignId).pages.findIndex((p) => p.id === when.page)
+      return index >= 0 && completedPages(s).has(index)
+    }
+  }
+}
+
+/**
+ * The achievements campaigns bring as data (`achievements` on the catalog
+ * entry, pack format 3), in catalog order. Shelf ids are `<campaignId>:<id>`,
+ * so they can't collide with the hand-written ones or another campaign's.
+ */
+export function packAchievements(): AchievementDef[] {
+  return listCatalog().flatMap((e) =>
+    (e.achievements ?? []).map((a): AchievementDef => ({
+      id: `${e.id}:${a.id}`,
+      campaign: e.id,
+      name: a.name,
+      hint: a.hint,
+      text: a.text,
+      check: (c) => anyRun(c, (s) => s.campaignId === e.id && unlockMet(s, a.when)),
+    })),
+  )
+}
+
 const isTutorial = (id: string) => !!listCatalog().find((e) => e.id === id)?.tutorial
 
 /** The context without the tutorial (#149): its run and campaign id never count toward "real" campaign achievements. */
@@ -322,7 +360,7 @@ const TUTORIAL: AchievementDef[] = [
 
 /** Every achievement on the shelf, in shelf order. */
 export function allAchievements(): AchievementDef[] {
-  return [...TUTORIAL, ...[...SHARED, ...finishAchievements()].map((a) => ({ ...a, check: (c: AchievementContext) => a.check(withoutTutorial(c)) }))]
+  return [...TUTORIAL, ...[...SHARED, ...finishAchievements(), ...packAchievements()].map((a) => ({ ...a, check: (c: AchievementContext) => a.check(withoutTutorial(c)) }))]
 }
 
 /**
