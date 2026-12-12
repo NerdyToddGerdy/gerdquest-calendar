@@ -16,8 +16,10 @@ invited creators use it; players never see it.
 
 1. **The studio writes the existing pack format.** A draft is a campaign pack
    (engine `packSchema`), checked by the same code the app runs. Pack format 3
-   adds what the studio needs: `Day.image` and `CampaignEntry.achievements`.
-2. **Page images are content-hashed keys on our own host.** A pack may only
+   adds what the studio needs: `Day.image`, `HeroDef.image` and
+   `EnemyDef.image` (a campaign's own heroes and foes, shown in place of the
+   drawn portrait), and `CampaignEntry.achievements`.
+2. **Images are content-hashed keys on our own host.** A pack may only
    name `img/<sha256>.webp`; the app joins it to `VITE_ASSETS_URL`. A pack can
    never point the game at an outside URL. The browser resizes to WebP (at most
    1 MB) before upload; the server checks the hash, size and WebP header.
@@ -51,8 +53,9 @@ invited creators use it; players never see it.
 - Uploaded images are public by URL from the moment they are uploaded, even if
   the campaign is never published. Creators are told so.
 - Images are never deleted by the API (a published campaign may show them).
-- Page pictures are not in the offline cache (they come from another origin):
-  offline, a page shows its drawn background instead.
+- Pictures are not in the offline cache (they come from another origin):
+  offline, a page shows its drawn background and a hero or foe its drawn
+  portrait instead.
 - An invited creator's drafts are deleted with their account (`DELETE /v1/me`);
   their images stay, as they hold no personal data. AccountsMerged moves drafts
   to the joined account; group membership is not moved (re-invite if needed).

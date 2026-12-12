@@ -4,10 +4,12 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { AchievementsSection } from '../src/create/AchievementsSection'
+import { BestiarySection } from '../src/create/BestiarySection'
 import { CampaignSection } from '../src/create/CampaignSection'
+import { CharactersSection } from '../src/create/CharactersSection'
 import { CheckSection } from '../src/create/CheckSection'
 import { DaysSection } from '../src/create/DaysSection'
-import { datePages, emptyPack, newDay, setAction } from '../src/create/model'
+import { datePages, emptyPack, newDay, newEnemy, newHero, setAction } from '../src/create/model'
 import { Studio } from '../src/create/Studio'
 
 const noop = () => {}
@@ -37,6 +39,19 @@ describe('campaign studio page', () => {
     expect(html).toContain('Combat')
     expect(html).toContain('What the player does')
     expect(html).toContain('Uploading needs the studio server')
+  })
+
+  it('gives every hero and foe a picture, with its description', () => {
+    const key = `img/${'d'.repeat(64)}.webp`
+    const p = week()
+    p.content = { ...p.content, heroes: [{ ...newHero('h1', 'Wren'), image: { key, alt: 'Wren at the door' } }], enemies: [newEnemy('f1', 'Gnasher')] }
+    const heroes = renderToStaticMarkup(<CharactersSection pack={p} onChange={noop} baseHeroes={[]} client={null} />)
+    expect(heroes).toContain('Picture')
+    expect(heroes).toContain('value="Wren at the door"')
+    expect(heroes).toContain('Take the picture off')
+    const foes = renderToStaticMarkup(<BestiarySection pack={p} onChange={noop} client={null} />)
+    expect(foes).toContain('Picture')
+    expect(foes).toContain('Uploading needs the studio server')
   })
 
   it('offers every unlock point for achievements', () => {

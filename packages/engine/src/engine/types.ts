@@ -858,10 +858,10 @@ export interface CampaignEntry {
   theme?: CampaignTheme
 }
 
-// ---------- Studio packs: day images and achievements as data (pack format 3) ----------
+// ---------- Studio packs: pictures and achievements as data (pack format 3) ----------
 
 /**
- * A picture for a page, uploaded in the campaign studio. `key` is a
+ * A picture for a page, hero or foe, uploaded in the campaign studio. `key` is a
  * content-hashed path (`img/<sha256>.webp`) on the app's own assets host, never
  * an outside URL; the drawn `scene` stays as the fallback (and offline) art.
  */
@@ -872,6 +872,16 @@ export interface DayImage {
 }
 
 export interface Day {
+  image?: DayImage
+}
+
+/** A studio-uploaded portrait: shown instead of the drawn one, which stays as the fallback (and offline) art. */
+export interface HeroDef {
+  image?: DayImage
+}
+
+/** A studio-uploaded portrait, like HeroDef.image. */
+export interface EnemyDef {
   image?: DayImage
 }
 

@@ -1,9 +1,8 @@
-import { useState } from 'react'
 import type { Day, HiddenIcon } from '@questender/engine/types'
 import { imageUrl } from '../ui/imageUrl'
 import { Text } from './fields'
-import { sha256Hex, toBase64, toWebp } from './images'
 import type { StudioClient } from './studioClient'
+import { useUpload } from './useUpload'
 
 /**
  * A page's picture: pick a file, it is shrunk to WebP and uploaded, and the
@@ -11,27 +10,13 @@ import type { StudioClient } from './studioClient'
  * hidden find there.
  */
 export function DayImage({ day, onChange, client, explore }: { day: Day; onChange: (d: Day) => void; client: StudioClient | null; explore: boolean }) {
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const [local, setLocal] = useState<{ key: string; url: string } | null>(null)
+  const { busy, error, upload, preview } = useUpload(client)
   const image = day.image
-  const src = image ? (local?.key === image.key ? local.url : imageUrl(image.key)) : null
+  const src = image ? (preview(image.key) ?? imageUrl(image.key)) : null
 
   async function pick(file: File | undefined) {
-    if (!file || !client) return
-    setBusy(true)
-    setError(null)
-    try {
-      const bytes = await toWebp(file)
-      const hash = await sha256Hex(bytes)
-      const { key } = await client.uploadImage(hash, toBase64(bytes))
-      setLocal({ key, url: URL.createObjectURL(new Blob([bytes as BlobPart], { type: 'image/webp' })) })
-      onChange({ ...day, image: { key, alt: image?.alt ?? '' } })
-    } catch (e) {
-      setError((e as Error).message)
-    } finally {
-      setBusy(false)
-    }
+    const key = await upload(file)
+    if (key) onChange({ ...day, image: { key, alt: image?.alt ?? '' } })
   }
 
   const place = (e: React.MouseEvent<HTMLButtonElement>) => {

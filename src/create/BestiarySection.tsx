@@ -2,9 +2,11 @@ import type { CraftDef, EnemyDef, GearSlot, ItemDef, StatKey } from '@questender
 import { Area, Item, ListBox, Num, Pick, Text } from './fields'
 import { removeAt, replaceAt } from './lists'
 import { newCraft, newEnemy, newItem, uniqueId, type DraftPack } from './model'
+import { PortraitImage } from './PortraitImage'
+import type { StudioClient } from './studioClient'
 
 /** Foes, enemy craft and items: what combat, dogfight and shop pages pick from. */
-export function BestiarySection({ pack, onChange }: { pack: DraftPack; onChange: (p: DraftPack) => void }) {
+export function BestiarySection({ pack, onChange, client }: { pack: DraftPack; onChange: (p: DraftPack) => void; client: StudioClient | null }) {
   const enemies = pack.content.enemies ?? []
   const craft = pack.content.craft ?? []
   const items = pack.content.items ?? []
@@ -27,6 +29,7 @@ export function BestiarySection({ pack, onChange }: { pack: DraftPack; onChange:
                 <Num label="Hits (defense to halve damage)" value={e.hits} min={1} onChange={(hits) => put({ hits })} />
                 <Num label="Damage" value={e.dmg} min={0} onChange={(dmg) => put({ dmg })} />
               </div>
+              <PortraitImage image={e.image} name={e.name} client={client} onChange={(image) => put({ image })} />
             </Item>
           )
         })}

@@ -2,11 +2,13 @@ import { TRAIT_NAMES, TRAITS, type AbilityDef, type HeroDef } from '@questender/
 import { Area, Check, Field, Item, ListBox, Num, Pick, Text } from './fields'
 import { removeAt, replaceAt } from './lists'
 import { newHero, uniqueId, type DraftPack } from './model'
+import { PortraitImage } from './PortraitImage'
+import type { StudioClient } from './studioClient'
 
 const DICE = [4, 6, 8, 10, 12].map((d) => [String(d), `d${d}`] as const)
 
 /** Heroes the campaign brings, which heroes a player may pick, and their abilities. */
-export function CharactersSection({ pack, onChange, baseHeroes }: { pack: DraftPack; onChange: (p: DraftPack) => void; baseHeroes: { id: string; name: string }[] }) {
+export function CharactersSection({ pack, onChange, baseHeroes, client }: { pack: DraftPack; onChange: (p: DraftPack) => void; baseHeroes: { id: string; name: string }[]; client: StudioClient | null }) {
   const heroes = pack.content.heroes ?? []
   const abilities = pack.content.abilities ?? []
   const setHeroes = (hs: HeroDef[]) => {
@@ -61,6 +63,7 @@ export function CharactersSection({ pack, onChange, baseHeroes }: { pack: DraftP
                 <Num label="Starting coin" value={h.glint} min={0} onChange={(glint) => set({ glint })} />
               </div>
               <Text label="Weapon" value={h.weapon} onChange={(weapon) => set({ weapon })} />
+              <PortraitImage image={h.image} name={h.name} client={client} onChange={(image) => set({ image })} />
               <fieldset>
                 <legend>Abilities</legend>
                 {abilities.length === 0 && <p className="st-hint">Add abilities below, then tick them here.</p>}
