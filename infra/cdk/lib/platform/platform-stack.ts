@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { Stack, type StackProps } from 'aws-cdk-lib';
 import { CfnBudget } from 'aws-cdk-lib/aws-budgets';
 import { EventBus } from 'aws-cdk-lib/aws-events';
@@ -23,9 +24,15 @@ export class PlatformStack extends Stack {
     // One monthly cost budget, alerting on actual spend at $1, $5 and $10.
     // In a shared account dev's budget covers everything (config.ownsBudget).
     const limit = config.budgetUsd;
+    // CloudFormation replaces a budget whose subscribers change (it can't edit
+    // them in place), and a replacement with the same name fails with
+    // AlreadyExists. So the name carries a short hash of the alert email: a
+    // new email gives a new name, the new budget is made, then the old one
+    // removed. scripts/cost-report.ts finds it by the `-monthly` prefix.
+    const emailTag = createHash('sha256').update(config.budgetEmail).digest('hex').slice(0, 8);
     if (config.ownsBudget) new CfnBudget(this, 'MonthlyBudget', {
       budget: {
-        budgetName: `${config.prefix}-monthly`,
+        budgetName: `${config.prefix}-monthly-${emailTag}`,
         budgetType: 'COST',
         timeUnit: 'MONTHLY',
         budgetLimit: { amount: limit, unit: 'USD' },

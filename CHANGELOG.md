@@ -9,6 +9,11 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.49.1] — 2026-12-12
+
+### Fixed
+- Dev backend deploy failed on the platform stack: changing the budget alert email makes CloudFormation replace `AWS::Budgets::Budget`, and the replacement's fixed name `gerdquest-dev-monthly` hit `AlreadyExists`. The name now ends in an 8-character hash of `budgetEmail` (`gerdquest-dev-monthly-5ac82934`), so a new email gives a new budget before the old one is removed. `npm run costs` finds the budget by its `gerdquest-dev-monthly` prefix.
+
 ## [0.49.0] — 2026-12-12
 
 ### Added
