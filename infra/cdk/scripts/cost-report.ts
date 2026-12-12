@@ -12,7 +12,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import { BudgetsClient, DescribeBudgetCommand } from '@aws-sdk/client-budgets';
+import { BudgetsClient, DescribeBudgetsCommand } from '@aws-sdk/client-budgets';
 import { CostExplorerClient, GetCostAndUsageCommand, GetCostForecastCommand, type ResultByTime } from '@aws-sdk/client-cost-explorer';
 import { STSClient, GetCallerIdentityCommand } from '@aws-sdk/client-sts';
 import { cli, die } from './cli.js';
@@ -25,7 +25,8 @@ const maxAgeHours = Math.max(0, Number(opt('max-age-hours', '6')) || 0);
 const profile = opt('profile', process.env.AWS_PROFILE ?? 'gerdquest-dev');
 const CACHE = join(homedir(), '.cache', 'gerdquest', 'costs.json');
 // Dev's stack owns the account's one budget (platform-stack.ts, config.ownsBudget).
-const BUDGET = 'gerdquest-dev-monthly';
+// Its name ends in a hash of the alert email, so it is found by this prefix.
+const BUDGET_PREFIX = 'gerdquest-dev-monthly';
 
 function cached(): CostReport | null {
   if (fresh) return null;
@@ -84,8 +85,9 @@ async function fetchReport(): Promise<CostReport> {
   let budget: CostReport['budget'] = null;
   try {
     const account = (await new STSClient({ region: 'us-east-1', profile }).send(new GetCallerIdentityCommand({}))).Account!;
-    const b = await new BudgetsClient({ region: 'us-east-1', profile }).send(new DescribeBudgetCommand({ AccountId: account, BudgetName: BUDGET }));
-    budget = { name: BUDGET, limit: Number(b.Budget?.BudgetLimit?.Amount ?? 0) };
+    const all = await new BudgetsClient({ region: 'us-east-1', profile }).send(new DescribeBudgetsCommand({ AccountId: account }));
+    const b = all.Budgets?.find((x) => x.BudgetName?.startsWith(BUDGET_PREFIX));
+    budget = b ? { name: b.BudgetName!, limit: Number(b.BudgetLimit?.Amount ?? 0) } : null;
   } catch {
     budget = null;
   }

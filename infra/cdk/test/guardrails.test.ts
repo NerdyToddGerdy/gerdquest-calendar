@@ -103,6 +103,18 @@ describe.each(['dev', 'prod'])('%s stage', (stage) => {
       expect(n.Subscribers).toEqual([{ SubscriptionType: 'EMAIL', Address: 'gerdquestcalendar@gmail.com' }]);
     }
   });
+
+  // Changing subscribers makes CloudFormation replace the budget; a fixed name
+  // then fails with AlreadyExists (dev deploy, 2026-12-12). A new email must
+  // give a new name.
+  it('names the budget after its alert email, so changing the email can replace it', () => {
+    const name = (budgetEmail?: string) =>
+      synth({ stage, sharedAccount: 'false', ...(budgetEmail ? { budgetEmail } : {}) })
+        .flatMap((s) => byType(s, 'AWS::Budgets::Budget'))[0][1].Properties!.Budget.BudgetName as string;
+    expect(name()).toMatch(new RegExp(`^gerdquest-${stage}-monthly-[0-9a-f]{8}$`));
+    expect(name('someone@example.com')).not.toBe(name());
+    expect(name()).toBe(name());
+  });
 });
 
 describe('data retention by stage', () => {
