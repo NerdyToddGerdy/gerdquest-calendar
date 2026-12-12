@@ -4,7 +4,7 @@
 // nothing to run and needs no server. The only detail added is the app
 // version, which the player can see (and delete) before sending.
 
-export const CONTACT_EMAIL = 'toadimous+calendarquest@gmail.com'
+export const FEEDBACK_EMAIL = 'gerdquestcalendar@gmail.com'
 
 export type FeedbackKind = 'idea' | 'problem' | 'other'
 
@@ -19,5 +19,5 @@ export function feedbackHref(kind: FeedbackKind, version: string): string {
   const k = FEEDBACK_KINDS.find((f) => f.kind === kind)!
   const subject = `GerdQuest Calendar ${k.subject} (v${version})`
   const body = `${k.prompt}\n\n\n\n—\nGerdQuest Calendar v${version}`
-  return `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
+  return `mailto:${FEEDBACK_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
 }

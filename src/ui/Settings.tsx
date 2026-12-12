@@ -4,7 +4,7 @@ import { isPersisted, requestPersistence } from '../deviceStorage'
 import { APP_VERSION } from '../appVersion'
 import { analyticsAvailable, readAnalyticsOptOut, setAnalyticsOptOut } from '../analytics'
 import { AccountSection } from './AccountSection'
-import { CONTACT_EMAIL, FEEDBACK_KINDS, feedbackHref } from '../feedback'
+import { FEEDBACK_EMAIL, FEEDBACK_KINDS, feedbackHref } from '../feedback'
 import { Panel } from './Modal'
 import { TUTORIAL_DAYS, readTutorial, restartTutorial, skipTutorial, subscribeTutorial } from './tutorialPrefs'
 
@@ -110,7 +110,7 @@ export function Settings({ sound, onToggleSound, campaigns, onImport, onExportAl
             ))}
           </div>
           <p className="muted small">
-            No email app? Write to <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
+            No email app? Write to <a href={`mailto:${FEEDBACK_EMAIL}`}>{FEEDBACK_EMAIL}</a>.
           </p>
         </section>
 

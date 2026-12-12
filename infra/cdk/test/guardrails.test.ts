@@ -100,7 +100,7 @@ describe.each(['dev', 'prod'])('%s stage', (stage) => {
     expect(thresholds).toEqual([10, 50, 100]);
     for (const n of p.NotificationsWithSubscribers) {
       expect(n.Notification.NotificationType).toBe('ACTUAL');
-      expect(n.Subscribers).toEqual([{ SubscriptionType: 'EMAIL', Address: 'toadimous+calendarquest@gmail.com' }]);
+      expect(n.Subscribers).toEqual([{ SubscriptionType: 'EMAIL', Address: 'gerdquestcalendar@gmail.com' }]);
     }
   });
 });

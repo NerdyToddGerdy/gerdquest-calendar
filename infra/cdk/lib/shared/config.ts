@@ -70,7 +70,7 @@ export function loadConfig(context: (key: string) => unknown): Config {
     logoutUrls: [SITE_PLAY, ...local.map((o) => `${o}/play/`)],
     authDomainPrefix: str('authDomainPrefix') ?? prefix,
     budgetUsd: 10,
-    budgetEmail: str('budgetEmail') ?? 'toadimous+calendarquest@gmail.com',
+    budgetEmail: str('budgetEmail') ?? 'gerdquestcalendar@gmail.com',
     googleClientId: str('googleClientId'),
     githubRepo: str('githubRepo') ?? 'NerdyToddGerdy/gerdquest-calendar',
     githubSubjectRepo: str('githubSubjectRepo') ?? 'NerdyToddGerdy@20600559/gerdquest-calendar@1468843679',

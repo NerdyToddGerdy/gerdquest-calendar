@@ -14,12 +14,13 @@ describe('privacy page', () => {
     ['that accounts are optional', /Accounts are optional/],
     ['where data lives', /US East \(N\. Virginia\)/],
     ['who processes it', /Amazon Cognito.*Amazon DynamoDB/],
-    // Google sign-in is on hold (#120): the page says it isn't offered, and what it would share.
-    ['that Google sign-in is not offered, and what it would share', /Google is not offered yet.*Google would tell us your email address/],
+    // Google sign-in is live (#120): what Google shares and what is kept.
+    ['what Google sign-in shares and keeps', /If you sign in with Google, Google tells us your email address.*keeps Google's ID.*do not keep your Google name, photo or contacts/],
     ['sign-in cookies and tokens', /strictly necessary.*local storage/],
     ['deletion and backup expiry', /delete your account yourself.*within 35 days/],
     ['that hero choices are counted anonymously', /A hero chosen.*which campaign, which hero.*never the notes/],
     ['that ratings are counted anonymously, with no written review', /A campaign rated.*how many stars \(1 to 5\).*no written review/],
+    ['where feedback emails go and how they are used', /Feedback and star ratings.*gerdquestcalendar@gmail\.com.*Nothing is sent until you send it yourself.*delete it if you ask/],
     ['only service emails', /No newsletters and no marketing/],
     ['a minimum age for accounts', /at least 13/],
     ['how to ask about your data', /see, export or delete your data/],
@@ -27,6 +28,10 @@ describe('privacy page', () => {
 
   it('makes no promise that no longer holds once accounts exist', () => {
     expect(p).not.toMatch(/has no accounts|no server of its own/)
+  })
+
+  it('no longer says Google sign-in is coming, now that it is live', () => {
+    expect(p).not.toMatch(/Google is not offered yet|If it is added/)
   })
 
   it('no longer says accounts are coming, now that they are live', () => {

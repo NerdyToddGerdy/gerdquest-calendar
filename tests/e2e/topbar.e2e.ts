@@ -36,12 +36,12 @@ for (const width of [360, 390]) {
   })
 }
 
-test('Settings has a Feedback section whose links start an email to the contact address', async ({ page }) => {
+test('Settings has a Feedback section whose links start an email to the feedback inbox', async ({ page }) => {
   await openDesk(page)
   const settings = await openPanel(page, 'Settings')
   const feedback = settings.getByRole('region', { name: 'Feedback' })
   await expect(feedback.getByRole('heading', { name: 'Feedback' })).toBeVisible()
   for (const name of ['Share an idea', 'Report a problem', 'Anything else']) {
-    await expect(feedback.getByRole('link', { name })).toHaveAttribute('href', /^mailto:toadimous\+calendarquest@gmail\.com\?subject=GerdQuest%20Calendar%20/)
+    await expect(feedback.getByRole('link', { name })).toHaveAttribute('href', /^mailto:gerdquestcalendar@gmail\.com\?subject=GerdQuest%20Calendar%20/)
   }
 })

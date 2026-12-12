@@ -7,7 +7,7 @@ import { campaign } from '@questender/engine/campaign'
 import { fromStored, toStored } from '@questender/engine/saveFormat'
 import { initialState, reduce } from '@questender/engine/state'
 import type { GameState } from '@questender/engine/types'
-import { CONTACT_EMAIL, FEEDBACK_KINDS, feedbackHref } from '../src/feedback'
+import { FEEDBACK_EMAIL, FEEDBACK_KINDS, feedbackHref } from '../src/feedback'
 import { StarRating } from '../src/ui/ClosingCard'
 
 const run = (): GameState => reduce(initialState(), { type: 'NEW_GAME', seed: 1, campaignId: 'santa', heroId: 'ss_juniper', startDate: '2026-12-01' })
@@ -46,10 +46,10 @@ describe('rating a campaign', () => {
 })
 
 describe('feedback links', () => {
-  it('open an email to the site contact address, with the kind and version in the subject', () => {
+  it('open an email to the feedback inbox, with the kind and version in the subject', () => {
     for (const f of FEEDBACK_KINDS) {
       const href = feedbackHref(f.kind, '1.2.3')
-      expect(href.startsWith(`mailto:${CONTACT_EMAIL}?`)).toBe(true)
+      expect(href.startsWith(`mailto:${FEEDBACK_EMAIL}?`)).toBe(true)
       const q = new URLSearchParams(href.split('?')[1])
       expect(q.get('subject')).toBe(`GerdQuest Calendar ${f.subject} (v1.2.3)`)
       expect(q.get('body')).toContain(f.prompt)
@@ -57,8 +57,9 @@ describe('feedback links', () => {
     }
   })
 
-  it('use the same public address as the site pages', async () => {
+  it('go to the address the privacy page names for feedback', async () => {
     const { readFileSync } = await import('node:fs')
-    expect(readFileSync('privacy.html', 'utf8')).toContain(`mailto:${CONTACT_EMAIL}`)
+    const html = readFileSync('privacy.html', 'utf8')
+    expect(html.slice(html.indexOf('id="feedback"'))).toContain(`mailto:${FEEDBACK_EMAIL}`)
   })
 })

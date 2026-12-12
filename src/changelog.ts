@@ -15,11 +15,12 @@ export interface Release {
 export const CHANGELOG: Release[] = [
   {
     version: '0.49.0',
-    date: '2026-12-11',
+    date: '2026-12-12',
     title: 'Rate your campaigns, and tell us what you think',
     changes: [
       'When you finish a campaign, its closing card asks you to rate it from 1 to 5 stars. You can change your mind until it goes on the shelf, and the book on your Bookshelf shows your rating.',
       'Settings has a new Feedback section. Pick “Share an idea”, “Report a problem” or “Anything else” and your email app opens with a message already started.',
+      'The privacy page now explains feedback emails, star ratings and signing in with Google.',
     ],
   },
   {
