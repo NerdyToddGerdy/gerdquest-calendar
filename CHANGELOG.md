@@ -9,6 +9,19 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.51.0] — 2026-12-12
+
+### Added
+- **Campaign studio page** (`create/`, ADR 0007), for invited creators only (Cognito `creators` group; owners also review). Sections: campaign (title, rules, start weekday, year, weekend pages, card look), characters (heroes and abilities), foes and goods, days (a calendar on real weekdays; per day: text, uploaded picture resized to WebP in the browser, fallback background, and the action: story/choice with trait checks, combat, dogfight, shop, rest, or explore with finds placed on the picture), achievements with their unlock point, and check and send. Drafts save as you type with revision checks and a copy in the browser.
+- **Play-test** in a Web Worker with the real engine, from day 1 with every day open; never saved to the desk.
+- **Owner review** on the same page: read and play-test a sent draft, approve, or send it back with a note.
+- Deleting an account also deletes its studio drafts (`DELETE /v1/me` on the studio API).
+- Load budget for `create/index.html`; e2e tests for the studio (`tests/e2e/studio.e2e.ts`) against a stand-in API.
+
+### Changed
+- **Privacy page 2.5**: a section on making campaigns (what is kept for creators; uploaded pictures are public by address and not deleted with drafts; drafts go with the account; CloudFront).
+- **Terms 1.5**: creator terms (own work only, a non-exclusive licence to publish, payment only by written agreement, no selling inside a campaign, pictures public once uploaded, review is up to us).
+
 ## [0.50.1] — 2026-12-12
 
 ### Changed

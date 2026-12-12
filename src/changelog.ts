@@ -14,6 +14,16 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.51.0',
+    date: '2026-12-12',
+    title: 'A workshop for new campaigns',
+    changes: [
+      'A few invited writers can now build campaigns of their own: days, pictures, heroes, fights and achievements, with a play-test before anything reaches you.',
+      'The privacy page and terms explain what this means, including the rules creators agree to.',
+      'Deleting your account also deletes any campaign drafts you wrote.',
+    ],
+  },
+  {
     version: '0.50.1',
     date: '2026-12-12',
     title: 'Behind the scenes',

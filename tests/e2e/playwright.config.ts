@@ -33,7 +33,8 @@ export default defineConfig({
     url: `http://127.0.0.1:${PORT}/gerdquest-calendar/`,
     cwd: '../..',
     // A feedback endpoint that never resolves on the network: specs answer it with page.route.
-    env: { VITE_E2E: '1', VITE_FEEDBACK_URL: 'https://feedback.e2e.invalid' },
+    // The campaign studio's API, answered by studio.e2e.ts with page.route.
+    env: { VITE_E2E: '1', VITE_FEEDBACK_URL: 'https://feedback.e2e.invalid', VITE_STUDIO_API_URL: 'https://studio.e2e.invalid' },
     reuseExistingServer: !CI,
     timeout: 120_000,
   },

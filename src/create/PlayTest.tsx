@@ -6,7 +6,9 @@ import type { FromWorker, PlayView, ToWorker } from './playtestMessages'
  * Play the draft from day 1, every day open at once, with the real rules.
  * Runs in a worker (a fresh engine each time) and is never saved.
  */
-export function PlayTest({ pack, onClose }: { pack: Record<string, unknown>; onClose: () => void }) {
+export function PlayTest({ pack: live, onClose }: { pack: Record<string, unknown>; onClose: () => void }) {
+  // The draft as it was when the play-test opened: later edits don't restart it (Start over does).
+  const [pack, setPack] = useState(live)
   const worker = useRef<Worker | null>(null)
   const [view, setView] = useState<PlayView | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -32,7 +34,15 @@ export function PlayTest({ pack, onClose }: { pack: Record<string, unknown>; onC
     <section className="st-playtest" aria-label="Play-test">
       <div className="st-list-head">
         <h3>Play-test</h3>
-        <button type="button" onClick={() => setSeed((n) => n + 1)}>Start over (new dice)</button>
+        <button
+          type="button"
+          onClick={() => {
+            setPack(live)
+            setSeed((n) => n + 1)
+          }}
+        >
+          Start over (latest draft, new dice)
+        </button>
         <button type="button" onClick={onClose}>Close the play-test</button>
       </div>
       {error && <p role="alert" className="st-error">{error}</p>}
@@ -83,7 +93,9 @@ export function PlayTest({ pack, onClose }: { pack: Record<string, unknown>; onC
           {view.fight && (
             <div className="st-pt-fight">
               <p>{view.fight.foes.join(', ')}</p>
-              {!view.fight.done && view.pending.length === 0 && <button type="button" onClick={() => send({ type: 'roll' })}>Roll the next round</button>}
+              {!view.fight.done && view.pending.length === 0 && view.steps.every((st) => st.chosen !== null) && (
+                <button type="button" onClick={() => send({ type: 'roll' })}>{view.fight.started === false ? 'Start the fight' : 'Roll the next round'}</button>
+              )}
               {view.fight.done && <p>{view.fight.won ? 'Won.' : 'Lost.'}</p>}
             </div>
           )}

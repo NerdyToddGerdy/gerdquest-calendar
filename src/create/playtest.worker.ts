@@ -4,7 +4,7 @@
 import '@questender/engine/content/catalog'
 import { unlockMet } from '@questender/engine/achievements'
 import { campaign, registerCampaign } from '@questender/engine/campaign'
-import { enemy as enemyDef, craftDef, heroDef, KNOWN_IDS } from '@questender/engine/content'
+import { campaignHeroes, enemy as enemyDef, craftDef, KNOWN_IDS } from '@questender/engine/content'
 import { parsePack } from '@questender/engine/packSchema'
 import { canAdvance, initialState, meetsRequirement, optionShown, pendingSlots, reduce, type Action } from '@questender/engine/state'
 import type { GameState } from '@questender/engine/types'
@@ -16,10 +16,11 @@ let s: GameState | null = null
 function view(): PlayView {
   const c = campaign(ID)
   const st = s!
-  const page = c.pages[st.dayIndex]!
+  // Once finished, dayIndex is past the end: keep showing the last page.
+  const page = c.pages[Math.min(st.dayIndex, c.pages.length - 1)]!
   const p = st.progress
   return {
-    index: st.dayIndex,
+    index: Math.min(st.dayIndex, c.pages.length - 1),
     total: c.pages.length,
     title: page.title,
     text: page.text,
@@ -36,13 +37,18 @@ function view(): PlayView {
       ? { won: p.combat.won, done: p.combat.done, foes: p.combat.enemies.map((e) => `${enemyDef(e.defId).name}${e.defeated ? ' (down)' : e.hp !== undefined ? ` ${e.hp}/${e.max}` : ''}`) }
       : p.dogfight
         ? { won: p.dogfight.won, done: p.dogfight.done, foes: p.dogfight.craft.map((x) => `${craftDef(x.defId).name}${x.downed ? ' (down)' : ''}`) }
-        : null,
+        : // Not begun yet: the first roll starts it, once the page's steps are done.
+          page.combat
+          ? { won: false, done: false, started: false, foes: page.combat.enemies.map((e) => enemyDef(e).name) }
+          : page.dogfight
+            ? { won: false, done: false, started: false, foes: page.dogfight.craft.map((x) => craftDef(x).name) }
+            : null,
     needsRest: !!page.rest && !p.rested,
     canAdvance: canAdvance(st),
     finished: st.finished,
     log: st.log.slice(0, 8).map((l) => l.text),
     earned: (c.achievements ?? []).filter((a) => unlockMet(st, a.when)).map((a) => a.name),
-    heroes: (c.heroIds ?? []).map((h) => ({ id: h, name: heroDef(h).name })),
+    heroes: c.startHero ? [] : campaignHeroes(c).map((h) => ({ id: h.id, name: h.name })),
   }
 }
 
@@ -57,7 +63,8 @@ self.onmessage = (e: MessageEvent<ToWorker>) => {
     if (m.type === 'start') {
       const c = parsePack({ ...m.pack, id: ID, tutorial: undefined, season: undefined }, KNOWN_IDS)
       if (!s) registerCampaign(c)
-      const heroId = c.startHero ? undefined : (m.heroId ?? c.heroIds?.[0])
+      // Like the game: the campaign's heroes, or the shared ones when it names none.
+      const heroId = c.startHero ? undefined : (m.heroId ?? campaignHeroes(c)[0]?.id)
       s = reduce(initialState(), { type: 'NEW_GAME', seed: m.seed, campaignId: ID, heroId, startDate: '2000-01-03' })
     } else if (s) {
       if (m.type === 'act') act(m.action)

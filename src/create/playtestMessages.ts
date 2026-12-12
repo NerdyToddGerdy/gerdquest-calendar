@@ -18,7 +18,7 @@ export interface PlayView {
   steps: { title?: string; chosen: number | null; result: string | null; options: { index: number; label: string; check?: Trait; shown: boolean; open: boolean }[] }[]
   /** The rolls waiting to be confirmed, described. */
   pending: string[]
-  fight: { won: boolean; done: boolean; foes: string[] } | null
+  fight: { won: boolean; done: boolean; started?: false; foes: string[] } | null
   needsRest: boolean
   canAdvance: boolean
   finished: boolean
