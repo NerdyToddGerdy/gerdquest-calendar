@@ -9,9 +9,16 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
-## [0.51.0] — 2026-12-12
+## [0.50.0] — 2026-12-12
+
+The campaign studio's engine support and backend (ADR 0007).
 
 ### Added
+- Pack format 3 (`PACK_FORMAT = 3`), the engine side of the campaign studio:
+  - `Day.image` (`{ key, alt }`): a picture uploaded for a page. `key` must be a content-hashed `img/<sha256>.webp` (`IMAGE_KEY`, `engine/images.ts`), so a pack can never point at an outside URL, and `alt` text is required. The app joins the key to `VITE_ASSETS_URL` (`src/ui/imageUrl.ts`). `Scene` shows the picture under the actors, and falls back to the drawn `scene` when there is no assets host or the image fails to load (e.g. offline). No assets host is set yet, so every page still shows its drawn scene.
+  - `CampaignEntry.achievements` (`PackAchievement[]`): achievements as data, unlocked by a page completed, a story flag (including `won:<pageId>`), a legacy mark, finishing, N pages played or N fights won. `packAchievements()` (`engine/achievements.ts`) puts them on the shelf as `<campaignId>:<id>`, shown with their campaign like the finish achievement.
+  - The pack schema checks that every achievement can be unlocked (its page, flag or legacy mark exists in the pack; counts fit) and that a pack using images or achievements declares `packFormat: 3`, so an older app asks players to update instead of rejecting a field.
+- Tests: `tests/pack-achievements.test.ts` (a test-only pack built from the tutorial's pages), a scene fallback case, and a style rule in `tests/campaigns/every-campaign.test.ts`: each campaign's data achievements are earned in some greedy run.
 - Studio service (`gerdquest-<stage>-studio`, ADR 0007), the backend of the campaign creator: a table, a private drafts bucket, a private assets bucket behind CloudFront (origin access control, PriceClass_100) for page images, one Lambda and a JWT HTTP API for invited creators: `GET/POST /v1/drafts`, `GET/PUT/DELETE /v1/drafts/{id}`, `POST /v1/drafts/{id}/submit|approve|return`, `PUT /v1/images/{hash}`, `DELETE /v1/me`, public `/v1/health`. Saving stores the engine's pack problems instead of failing; submitting needs none; an owner approves or sends back with a note; any later save puts it back to draft. Saves from an older revision get 409. Images must be WebP, at most 1 MB, and match their SHA-256 name; the function can add images but never read or delete them. An `AccountsMerged` subscriber moves drafts. Shapes in `@gerdquest/api-types/studio`; URLs in SSM `/gerdquest/<stage>/studio/api-url` and `/assets-url`.
 - Identity: Cognito groups `creators` and `owners`, and the creator page (`/create/`) as a sign-in and sign-out address.
 - Owner tools: `npm run studio:invite -- <email> [--owner] [--remove]` and `npm run studio:publish -- <draftId> [--free]` (publishes an approved draft like `pack:upload`). `pack:upload` and `pack:grant` now share that code (`infra/cdk/scripts/publish-pack.ts`, `cognito-user.ts`).
@@ -20,14 +27,6 @@ Versions before 0.5.0 were reconstructed after the fact from the code.
 ### Changed
 - Cost guardrail: CloudFront is still banned everywhere except the studio's image host (a distribution and its origin access control): pay per request, no fixed monthly cost.
 
-## [0.50.0] — 2026-12-12
-
-### Added
-- Pack format 3 (`PACK_FORMAT = 3`), the engine side of the campaign studio:
-  - `Day.image` (`{ key, alt }`): a picture uploaded for a page. `key` must be a content-hashed `img/<sha256>.webp` (`IMAGE_KEY`, `engine/images.ts`), so a pack can never point at an outside URL, and `alt` text is required. The app joins the key to `VITE_ASSETS_URL` (`src/ui/imageUrl.ts`). `Scene` shows the picture under the actors, and falls back to the drawn `scene` when there is no assets host or the image fails to load (e.g. offline). No assets host is set yet, so every page still shows its drawn scene.
-  - `CampaignEntry.achievements` (`PackAchievement[]`): achievements as data, unlocked by a page completed, a story flag (including `won:<pageId>`), a legacy mark, finishing, N pages played or N fights won. `packAchievements()` (`engine/achievements.ts`) puts them on the shelf as `<campaignId>:<id>`, shown with their campaign like the finish achievement.
-  - The pack schema checks that every achievement can be unlocked (its page, flag or legacy mark exists in the pack; counts fit) and that a pack using images or achievements declares `packFormat: 3`, so an older app asks players to update instead of rejecting a field.
-- Tests: `tests/pack-achievements.test.ts` (a test-only pack built from the tutorial's pages), a scene fallback case, and a style rule in `tests/campaigns/every-campaign.test.ts`: each campaign's data achievements are earned in some greedy run.
 ## [0.49.3] — 2026-12-12
 
 ### Added
