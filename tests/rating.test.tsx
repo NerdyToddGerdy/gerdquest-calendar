@@ -1,5 +1,4 @@
-// Rating a finished campaign (1–5 stars on the closing card), and the
-// Settings feedback links.
+// Rating a finished campaign (1–5 stars on the closing card).
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { analyticsEventSchema } from '@gerdquest/api-types/analytics'
@@ -7,7 +6,6 @@ import { campaign } from '@questender/engine/campaign'
 import { fromStored, toStored } from '@questender/engine/saveFormat'
 import { initialState, reduce } from '@questender/engine/state'
 import type { GameState } from '@questender/engine/types'
-import { FEEDBACK_EMAIL, FEEDBACK_KINDS, feedbackHref } from '../src/feedback'
 import { StarRating } from '../src/ui/ClosingCard'
 
 const run = (): GameState => reduce(initialState(), { type: 'NEW_GAME', seed: 1, campaignId: 'santa', heroId: 'ss_juniper', startDate: '2026-12-01' })
@@ -42,24 +40,5 @@ describe('rating a campaign', () => {
   it('sends only the campaign and the stars; anything more is refused', () => {
     expect(analyticsEventSchema.safeParse({ event: 'campaign_rated', campaign: 'santa', stars: 5 }).success).toBe(true)
     expect(analyticsEventSchema.safeParse({ event: 'campaign_rated', campaign: 'santa', stars: 5, review: 'hi' }).success).toBe(false)
-  })
-})
-
-describe('feedback links', () => {
-  it('open an email to the feedback inbox, with the kind and version in the subject', () => {
-    for (const f of FEEDBACK_KINDS) {
-      const href = feedbackHref(f.kind, '1.2.3')
-      expect(href.startsWith(`mailto:${FEEDBACK_EMAIL}?`)).toBe(true)
-      const q = new URLSearchParams(href.split('?')[1])
-      expect(q.get('subject')).toBe(`GerdQuest Calendar ${f.subject} (v1.2.3)`)
-      expect(q.get('body')).toContain(f.prompt)
-      expect(q.get('body')).toContain('v1.2.3')
-    }
-  })
-
-  it('go to the address the privacy page names for feedback', async () => {
-    const { readFileSync } = await import('node:fs')
-    const html = readFileSync('privacy.html', 'utf8')
-    expect(html.slice(html.indexOf('id="feedback"'))).toContain(`mailto:${FEEDBACK_EMAIL}`)
   })
 })

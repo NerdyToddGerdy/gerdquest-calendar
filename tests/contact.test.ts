@@ -26,8 +26,3 @@ describe('contact address', () => {
     }
   });
 });
-
-it('Settings feedback goes to the same address', async () => {
-  const { FEEDBACK_EMAIL } = await import('../src/feedback');
-  expect(FEEDBACK_EMAIL).toBe(CONTACT);
-});

@@ -1,29 +1,18 @@
-// Feedback from Settings. With the feedback service configured
-// (VITE_FEEDBACK_URL), an in-game form sends the message to our own AWS
-// endpoint (see api-types/feedback). Without it, plain email links to the
-// site's one public contact address (#22) are shown instead.
+// In-game feedback: the form sends the message to our own AWS feedback
+// service (VITE_FEEDBACK_URL, see api-types/feedback); nothing goes by email.
+// A build without the URL shows no feedback form or button at all.
 import type { FeedbackKind, FeedbackRequest } from '@gerdquest/api-types/feedback'
 
 export type { FeedbackKind }
 
-export const FEEDBACK_EMAIL = 'gerdquestcalendar@gmail.com'
-
-/** The feedback endpoint's base URL, or null when this build has none (the email links show instead). */
+/** The feedback endpoint's base URL, or null when this build has none (no feedback UI is shown). */
 export const feedbackUrl: string | null = (import.meta.env.VITE_FEEDBACK_URL as string | undefined)?.replace(/\/+$/, '') || null
 
-export const FEEDBACK_KINDS: { kind: FeedbackKind; label: string; short: string; subject: string; prompt: string }[] = [
-  { kind: 'idea', label: 'Share an idea', short: 'An idea', subject: 'Idea', prompt: 'What would you like to see in the Calendar?' },
-  { kind: 'problem', label: 'Report a problem', short: 'A problem', subject: 'Problem', prompt: 'What happened, and what did you expect? Which campaign and page, if it was in a story?' },
-  { kind: 'other', label: 'Anything else', short: 'Something else', subject: 'Feedback', prompt: 'What’s on your mind?' },
+export const FEEDBACK_KINDS: { kind: FeedbackKind; label: string; short: string; prompt: string }[] = [
+  { kind: 'idea', label: 'Share an idea', short: 'An idea', prompt: 'What would you like to see in the Calendar?' },
+  { kind: 'problem', label: 'Report a problem', short: 'A problem', prompt: 'What happened, and what did you expect? Which campaign and page, if it was in a story?' },
+  { kind: 'other', label: 'Anything else', short: 'Something else', prompt: 'What’s on your mind?' },
 ]
-
-/** A mailto: link for one kind of feedback, with the subject and a prompt filled in. */
-export function feedbackHref(kind: FeedbackKind, version: string): string {
-  const k = FEEDBACK_KINDS.find((f) => f.kind === kind)!
-  const subject = `GerdQuest Calendar ${k.subject} (v${version})`
-  const body = `${k.prompt}\n\n\n\n—\nGerdQuest Calendar v${version}`
-  return `mailto:${FEEDBACK_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
-}
 
 export type SendResult = 'sent' | 'full' | 'error'
 

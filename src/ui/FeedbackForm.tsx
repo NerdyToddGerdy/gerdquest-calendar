@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { FEEDBACK_MESSAGE_MAX } from '@gerdquest/api-types/feedback'
-import { FEEDBACK_EMAIL, FEEDBACK_KINDS, sendFeedback, type FeedbackKind, type SendResult } from '../feedback'
+import { FEEDBACK_KINDS, sendFeedback, type FeedbackKind, type SendResult } from '../feedback'
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
@@ -176,12 +176,12 @@ export function FeedbackForm({ url, version, accountEmail, now = Date.now, send 
       )}
       {result === 'full' && (
         <p className="field-error" role="alert">
-          The feedback box is full for today. Please try again tomorrow, or email <a href={`mailto:${FEEDBACK_EMAIL}`}>{FEEDBACK_EMAIL}</a>.
+          The feedback box is full for today. Please try again tomorrow.
         </p>
       )}
       {result === 'error' && (
         <p className="field-error" role="alert">
-          Your feedback couldn’t be sent. Check your connection and try again, or email <a href={`mailto:${FEEDBACK_EMAIL}`}>{FEEDBACK_EMAIL}</a>.
+          Your feedback couldn’t be sent. Check your connection and try again in a little while.
         </p>
       )}
       <div className="row">

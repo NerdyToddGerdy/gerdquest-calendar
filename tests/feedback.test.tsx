@@ -65,3 +65,17 @@ describe('FeedbackForm', () => {
     expect(feedbackSchema.safeParse({ ...body, email: 'me@example.com', contactOk: false }).success).toBe(true)
   })
 })
+
+describe('feedback stays in the game', () => {
+  it('never falls back to email: no mailto link in the form, even when sending fails', async () => {
+    const { readFileSync } = await import('node:fs')
+    for (const f of ['src/feedback.ts', 'src/ui/Feedback.tsx', 'src/ui/FeedbackForm.tsx']) expect(readFileSync(f, 'utf8')).not.toMatch(/mailto:/)
+  })
+
+  it('shows no form or top-bar button in a build without the feedback service', async () => {
+    const { FeedbackBody } = await import('../src/ui/Feedback')
+    const { feedbackUrl } = await import('../src/feedback')
+    expect(feedbackUrl).toBeNull()
+    expect(renderToStaticMarkup(<FeedbackBody />)).toBe('')
+  })
+})

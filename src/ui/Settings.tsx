@@ -4,6 +4,7 @@ import { isPersisted, requestPersistence } from '../deviceStorage'
 import { APP_VERSION } from '../appVersion'
 import { analyticsAvailable, readAnalyticsOptOut, setAnalyticsOptOut } from '../analytics'
 import { AccountSection } from './AccountSection'
+import { feedbackUrl } from '../feedback'
 import { FeedbackBody } from './Feedback'
 import { Panel } from './Modal'
 import { TUTORIAL_DAYS, readTutorial, restartTutorial, skipTutorial, subscribeTutorial } from './tutorialPrefs'
@@ -99,10 +100,12 @@ export function Settings({ sound, onToggleSound, campaigns, onImport, onExportAl
           <p className="muted small">To export just one campaign, use Export on that campaign’s tab.</p>
         </section>
 
-        <section className="settings-section" aria-label="Feedback">
-          <h3>Feedback</h3>
-          <FeedbackBody />
-        </section>
+        {feedbackUrl && (
+          <section className="settings-section" aria-label="Feedback">
+            <h3>Feedback</h3>
+            <FeedbackBody />
+          </section>
+        )}
 
         <p className="muted small center-text">GerdQuest Calendar v{APP_VERSION}</p>
         <nav className="settings-legal small center-text" aria-label="Legal">
