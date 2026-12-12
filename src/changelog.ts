@@ -20,6 +20,18 @@ export const CHANGELOG: Release[] = [
     changes: ['Behind the scenes, campaigns can now bring their own pictures for each day and their own achievements. Nothing changes in the campaigns you play today.'],
   },
   {
+    version: '0.49.3',
+    date: '2026-12-12',
+    title: 'Reading your feedback',
+    changes: ['Behind the scenes: we now have a simple way to read the feedback you send from the game. Nothing changes in the game.'],
+  },
+  {
+    version: '0.49.2',
+    date: '2026-12-12',
+    title: 'Feedback, ready for testing',
+    changes: ['The feedback form is connected on our test version of the game, so we can try it before it goes live.'],
+  },
+  {
     version: '0.49.1',
     date: '2026-12-12',
     title: 'Behind the scenes',

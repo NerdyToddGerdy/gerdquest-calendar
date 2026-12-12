@@ -17,6 +17,18 @@ Versions before 0.5.0 were reconstructed after the fact from the code.
   - `CampaignEntry.achievements` (`PackAchievement[]`): achievements as data, unlocked by a page completed, a story flag (including `won:<pageId>`), a legacy mark, finishing, N pages played or N fights won. `packAchievements()` (`engine/achievements.ts`) puts them on the shelf as `<campaignId>:<id>`, shown with their campaign like the finish achievement.
   - The pack schema checks that every achievement can be unlocked (its page, flag or legacy mark exists in the pack; counts fit) and that a pack using images or achievements declares `packFormat: 3`, so an older app asks players to update instead of rejecting a field.
 - Tests: `tests/pack-achievements.test.ts` (a test-only pack built from the tutorial's pages), a scene fallback case, and a style rule in `tests/campaigns/every-campaign.test.ts`: each campaign's data achievements are earned in some greedy run.
+## [0.49.3] — 2026-12-12
+
+### Added
+- Analytics viewer (`npm run analytics:tui`): a Feedback tab (key 6) listing feedback-form messages from `npm run feedback -- --json` for the current stage, newest first: when, kind, version, reply status (anonymous / email · OK to reach out / email · don't reach out) and the first line. The highlighted message shows in full below. k cycles all / idea / problem / other, s and d reload it for the other stage or day range (capped at the 90-day retention), and days that hit the daily cap are flagged. It loads only when opened. The three `npm` runners now share one `run_json` helper.
+
+### Changed
+- ADR 0006: PRs into `dev` merge as soon as CI is green, with no approval step. Release PRs into `main` still need the owner's approval.
+
+## [0.49.2] — 2026-12-12
+
+### Changed
+- `.env.development` sets `VITE_FEEDBACK_URL` to the dev feedback service (`gerdquest-dev-feedback`, SSM `/gerdquest/dev/feedback/api-url`), so `npm run dev` can send feedback to the dev DynamoDB table. Production builds don't read this file; the prod URL follows after the release to `main` and the prod deploy.
 
 ## [0.49.1] — 2026-12-12
 

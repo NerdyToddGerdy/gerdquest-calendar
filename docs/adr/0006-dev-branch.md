@@ -25,8 +25,13 @@ Two long-lived branches:
   the site (`pages.yml`) and, for a backend change, starts the prod deploy,
   which waits for the owner's approval (`deploy-prod.yml`).
 
-Every PR, into `dev` or `main`, runs the full CI and is merged only by the
-owner. Feature PRs still bump the version and changelog; a release PR adds
+Every PR, into `dev` or `main`, runs the full CI. A PR into `dev` merges as
+soon as its CI is green, with no approval step (the owner asked for this on
+2026-12-12): GitHub auto-merge once the `dev` ruleset requires the checks,
+and until then Claude merges it after watching CI pass. Merging as a person
+(not with the workflow token) keeps every push workflow, including the dev
+deploy, running. A release PR into `main` is merged only with the owner's
+explicit approval. Feature PRs still bump the version and changelog; a release PR adds
 nothing of its own.
 
 Repository settings:
