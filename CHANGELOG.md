@@ -9,6 +9,17 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.51.0] — 2026-12-12
+
+### Added
+- Studio service (`gerdquest-<stage>-studio`, ADR 0007), the backend of the campaign creator: a table, a private drafts bucket, a private assets bucket behind CloudFront (origin access control, PriceClass_100) for page images, one Lambda and a JWT HTTP API for invited creators: `GET/POST /v1/drafts`, `GET/PUT/DELETE /v1/drafts/{id}`, `POST /v1/drafts/{id}/submit|approve|return`, `PUT /v1/images/{hash}`, `DELETE /v1/me`, public `/v1/health`. Saving stores the engine's pack problems instead of failing; submitting needs none; an owner approves or sends back with a note; any later save puts it back to draft. Saves from an older revision get 409. Images must be WebP, at most 1 MB, and match their SHA-256 name; the function can add images but never read or delete them. An `AccountsMerged` subscriber moves drafts. Shapes in `@gerdquest/api-types/studio`; URLs in SSM `/gerdquest/<stage>/studio/api-url` and `/assets-url`.
+- Identity: Cognito groups `creators` and `owners`, and the creator page (`/create/`) as a sign-in and sign-out address.
+- Owner tools: `npm run studio:invite -- <email> [--owner] [--remove]` and `npm run studio:publish -- <draftId> [--free]` (publishes an approved draft like `pack:upload`). `pack:upload` and `pack:grant` now share that code (`infra/cdk/scripts/publish-pack.ts`, `cognito-user.ts`).
+- ADR 0007 (campaign studio); infra README section "The campaign studio".
+
+### Changed
+- Cost guardrail: CloudFront is still banned everywhere except the studio's image host (a distribution and its origin access control): pay per request, no fixed monthly cost.
+
 ## [0.50.0] — 2026-12-12
 
 ### Added

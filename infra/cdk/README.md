@@ -50,6 +50,7 @@ fail if it imports another service.
 | `gerdquest-<stage>-deploy` | GitHub OIDC provider and the `gerdquest-<stage>-github-deploy` role: only this repo's `<stage>` GitHub environment can assume it, and it can only assume the CDK bootstrap roles |
 | `gerdquest-<stage>-analytics` | Anonymous daily counters (#21): `gerdquest-<stage>-analytics` table (pk `DAY#<date>`, sk `<event>#<dimension>`, atomic count, 400-day ttl, no PITR; retained in prod), one 128 MB write-only Lambda, its own public HTTP API with `POST /v1/events` (throttled 5 rps, POST-only CORS for the site origins). Stores no IP, user agent or id; URL in SSM `/gerdquest/<stage>/analytics/api-url` |
 | `gerdquest-<stage>-feedback` | Settings → Feedback: `gerdquest-<stage>-feedback` table (pk `MSG#<date>`, sk `<time>#<nonce>`, plus a `CAP#<date>` daily counter; 90-day ttl, no PITR so no copy outlives it; retained in prod), one 128 MB write-only Lambda, its own public HTTP API with `POST /v1/feedback` (throttled 1 rps / burst 5, site origins only, 200 messages a day in total, honeypot and fill-time bot checks). Stores no IP, user agent or account id; an email only if the player included one. URL in SSM `/gerdquest/<stage>/feedback/api-url` |
+| `gerdquest-<stage>-studio` | Campaign studio (ADR 0007): `gerdquest-<stage>-studio` table (drafts' status and revision, uploaded image hashes; retained in prod), a private drafts bucket (`drafts/<id>.json`), a private assets bucket (`img/<sha256>.webp`) read only by a CloudFront distribution (origin access control, PriceClass_100), one 512 MB Lambda, HTTP API with JWT routes for `creators`/`owners` (`/v1/drafts…`, `/v1/images/{hash}`, `/v1/me`) and a public `/v1/health`, throttled 5 rps; an `AccountsMerged` subscriber. URLs in SSM `/gerdquest/<stage>/studio/api-url` and `/assets-url` |
 | `gerdquest-<stage>-saves` | `gerdquest-<stage>-saves` table (pk/sk, on-demand, ttl; PITR and deletion protection in prod), one Lambda, HTTP API with JWT-protected `/v1/…` routes and a public `/v1/health` |
 
 Prod keeps tables and the user pool if a stack is deleted. Dev deletes them,
@@ -72,6 +73,18 @@ Cost: free tier covers it (Lambda 1M requests, DynamoDB on-demand pennies). A fe
 4. Read messages: `npm run feedback -- --days 30 --stage prod` from the repo root (`--kind problem` for one kind, `--json` for JSON), or the Feedback tab of `npm run analytics:tui` (press 6; k cycles the kind, s switches dev/prod, arrow keys show each full message). It only reads. Each message says whether the player included an email and whether it is OK to reach out. Never share messages or emails outside the project: the privacy page promises it.
 
 Abuse: API Gateway throttles the whole API at 1 rps (burst 5); bodies over 4 KB or off-schema are refused; the hidden field and a 3-second minimum fill time drop bots silently; and after 200 messages in a UTC day the form answers 429 until midnight UTC, so a flood can block feedback for a day but can't run up a bill. The report flags days that hit the cap.
+
+### The campaign studio
+
+1. Deploy as above. The identity stack gains the `creators` and `owners` groups and the creator page's sign-in address (`/create/`).
+2. Read the URLs from the deploy run's summary or SSM: `/gerdquest/<stage>/studio/api-url` (the creator page's `VITE_STUDIO_API_URL`) and `/gerdquest/<stage>/studio/assets-url` (the game's `VITE_ASSETS_URL`, where page images come from). Set them in `.env.development` / `.env.production` in a follow-up PR.
+3. Invite: the person signs in to the game once, then `npm run studio:invite -- <email> [--stage prod]`. Add `--owner` for a reviewer (yourself first), `--remove` to take it away. It takes effect at their next sign-in.
+4. Review: a creator submits a draft with no problems; an owner approves it or sends it back with a note (creator page). Any save afterwards puts it back to draft.
+5. Publish: `npm run studio:publish -- <draftId> [--free] [--stage prod]` checks the approved draft exactly as the app would and publishes it like `pack:upload` (same "keeps every page in place" check for updates). Then `pack:grant` as usual for a paid one.
+
+Images are public once uploaded (anyone with the hash URL can load them), so creators should upload only what may be shown. They are never deleted by the API: a published campaign may show them.
+
+Cost: the table, buckets and Lambda are pennies at most; CloudFront is pay per request and inside its always-free allowance (1 TB, 10 M requests a month) for this use. No fixed monthly cost; the guardrail test allows CloudFront only for this image host.
 
 ### Watching costs
 

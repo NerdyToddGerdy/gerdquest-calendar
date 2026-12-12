@@ -1,0 +1,220 @@
+import { createHash, randomBytes } from 'node:crypto';
+import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
+import { S3Client } from '@aws-sdk/client-s3';
+import { DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb';
+import type { APIGatewayProxyEventV2WithJWTAuthorizer } from 'aws-lambda';
+import {
+  createDraftSchema,
+  CREATORS_GROUP,
+  draftIdSchema,
+  imageHashSchema,
+  imageKey,
+  MAX_DRAFT_BYTES,
+  MAX_DRAFTS_PER_CREATOR,
+  MAX_IMAGE_BYTES,
+  OWNERS_GROUP,
+  returnDraftSchema,
+  saveDraftSchema,
+  uploadImageSchema,
+  type DraftListResponse,
+  type DraftResponse,
+  type DraftSummary,
+  type ErrorResponse,
+  type ImageResponse,
+} from '@gerdquest/api-types/studio';
+import { responses, subOf, type Result } from '../../../shared/http.js';
+import { isWebp, packProblems } from '../checks.js';
+import { groupsOf } from '../groups.js';
+import { studioRepository, type DraftRow, type StudioRepository } from '../repository.js';
+import { s3StudioStore, type StudioStore } from '../store.js';
+
+// Studio API (ADR 0007): drafts of campaign packs and their page images, for
+// invited creators. The rules:
+//
+// - Only accounts in the `creators` or `owners` group get past the door; the
+//   creator is the token's `sub`.
+// - A creator sees and changes only their own drafts. Owners also see every
+//   submitted or approved draft, and approve it or send it back; they never
+//   edit someone else's.
+// - Saving never fails on pack problems; it stores them. Submitting needs none.
+//   Any save after a submit or approval puts the draft back to `draft`, so an
+//   approved pack is always exactly what was reviewed.
+// - Publishing is not here: the owner runs `npm run studio:publish`.
+
+type Event = APIGatewayProxyEventV2WithJWTAuthorizer;
+
+const { json, fail, readBody } = responses<ErrorResponse['error']>({ 'cache-control': 'private, no-store' });
+
+export interface Deps {
+  repo: StudioRepository;
+  store: StudioStore;
+  now?: () => Date;
+  newId?: () => string;
+}
+
+const summary = (d: DraftRow, sub?: string): DraftSummary => ({
+  id: d.id,
+  title: d.title,
+  status: d.status,
+  revision: d.revision,
+  problems: d.problems,
+  updated: d.updated,
+  ...(d.note ? { note: d.note } : {}),
+  ...(sub !== undefined ? { mine: d.owner === sub } : {}),
+});
+
+export function makeHandler({ repo, store, now = () => new Date(), newId = () => randomBytes(16).toString('base64url') }: Deps) {
+  const at = () => now().toISOString();
+
+  async function route(event: Event, sub: string, owner: boolean): Promise<Result> {
+    let id = '';
+    if (event.pathParameters?.id !== undefined) {
+      const p = draftIdSchema.safeParse(event.pathParameters.id);
+      if (!p.success) return fail(400, 'bad_request', 'bad draft id');
+      id = p.data;
+    }
+    /** The draft, if the caller may see it (their own; for owners, also anything sent for review). */
+    const visible = async (): Promise<DraftRow | Result> => {
+      const d = await repo.get(id);
+      if (!d || (d.owner !== sub && !(owner && d.status !== 'draft'))) return fail(404, 'not_found');
+      return d;
+    };
+    const own = async (): Promise<DraftRow | Result> => {
+      const d = await repo.get(id);
+      return d && d.owner === sub ? d : fail(404, 'not_found');
+    };
+    const isRow = (x: DraftRow | Result): x is DraftRow => typeof x === 'object' && x !== null && 'owner' in x;
+
+    switch (event.routeKey) {
+      case 'GET /v1/drafts': {
+        const all = await repo.list();
+        const shown = all.filter((d) => d.owner === sub || (owner && d.status !== 'draft'));
+        shown.sort((a, b) => b.updated.localeCompare(a.updated));
+        return json(200, { drafts: shown.map((d) => summary(d, owner ? sub : undefined)), reviewer: owner } satisfies DraftListResponse);
+      }
+
+      case 'POST /v1/drafts': {
+        const body = readBody(event, createDraftSchema, 4096);
+        if (!body.ok) return body.result;
+        const mine = (await repo.list()).filter((d) => d.owner === sub).length;
+        if (mine >= MAX_DRAFTS_PER_CREATOR) return fail(429, 'too_many_drafts', `at most ${MAX_DRAFTS_PER_CREATOR}`);
+        const pack = { title: body.value.title };
+        const problems = await packProblems(pack, (h) => repo.hasImage(h));
+        const row: DraftRow = { id: newId(), owner: sub, title: body.value.title, status: 'draft', revision: 0, problems: problems.length, updated: at() };
+        await store.putPack(row.id, pack);
+        await repo.create(row);
+        return json(201, { draft: summary(row), pack, problemList: problems } satisfies DraftResponse);
+      }
+
+      case 'GET /v1/drafts/{id}': {
+        const d = await visible();
+        if (!isRow(d)) return d;
+        const pack = (await store.getPack(id)) ?? {};
+        const problems = await packProblems(pack, (h) => repo.hasImage(h));
+        return json(200, { draft: summary(d), pack, problemList: problems } satisfies DraftResponse);
+      }
+
+      case 'PUT /v1/drafts/{id}': {
+        const body = readBody(event, saveDraftSchema, MAX_DRAFT_BYTES);
+        if (!body.ok) return body.result;
+        const d = await own();
+        if (!isRow(d)) return d;
+        if (d.revision !== body.value.revision) return fail(409, 'conflict', `the draft is at revision ${d.revision}`);
+        const { pack } = body.value;
+        const problems = await packProblems(pack, (h) => repo.hasImage(h));
+        const title = typeof pack.title === 'string' && pack.title.trim() ? pack.title.trim().slice(0, 120) : d.title;
+        // The pack goes first: if the row update then loses a race, the next read still has a valid pack.
+        await store.putPack(id, pack);
+        const saved = await repo.save(id, d.revision, { title, problems: problems.length, updated: at(), status: 'draft' });
+        if (!saved) return fail(409, 'conflict', 'saved from another tab; reload it');
+        return json(200, { draft: summary(saved), pack, problemList: problems } satisfies DraftResponse);
+      }
+
+      case 'DELETE /v1/drafts/{id}': {
+        const d = await own();
+        if (!isRow(d)) return d;
+        await repo.remove(id);
+        await store.deletePack(id);
+        return { statusCode: 204 };
+      }
+
+      case 'POST /v1/drafts/{id}/submit': {
+        const d = await own();
+        if (!isRow(d)) return d;
+        const problems = await packProblems((await store.getPack(id)) ?? {}, (h) => repo.hasImage(h));
+        if (problems.length) return fail(422, 'has_problems', `${problems.length} problem${problems.length === 1 ? '' : 's'} to fix first`);
+        if (!(await repo.setStatus(id, ['draft'], 'submitted', at()))) return fail(409, 'wrong_status', `it is ${d.status}`);
+        return json(200, { draft: summary({ ...d, status: 'submitted', updated: at() }) });
+      }
+
+      case 'POST /v1/drafts/{id}/approve':
+      case 'POST /v1/drafts/{id}/return': {
+        if (!owner) return fail(403, 'not_owner');
+        const approve = event.routeKey.endsWith('/approve');
+        let note: string | undefined;
+        if (!approve) {
+          const body = readBody(event, returnDraftSchema, 8192);
+          if (!body.ok) return body.result;
+          note = body.value.note;
+        }
+        const d = await visible();
+        if (!isRow(d)) return d;
+        const ok = approve ? await repo.setStatus(id, ['submitted'], 'approved', at(), '') : await repo.setStatus(id, ['submitted', 'approved'], 'draft', at(), note);
+        if (!ok) return fail(409, 'wrong_status', `it is ${d.status}`);
+        return { statusCode: 204 };
+      }
+
+      case 'PUT /v1/images/{hash}': {
+        const hash = imageHashSchema.safeParse(event.pathParameters?.hash);
+        if (!hash.success) return fail(400, 'bad_request', 'bad image hash');
+        // Room for the base64 of a slightly-too-big file, so it gets a clear 413 below.
+        const body = readBody(event, uploadImageSchema, Math.ceil((MAX_IMAGE_BYTES * 4) / 3) + 4096);
+        if (!body.ok) return body.result;
+        const bytes = new Uint8Array(Buffer.from(body.value.data, 'base64'));
+        if (bytes.length > MAX_IMAGE_BYTES) return fail(413, 'too_large', `limit ${MAX_IMAGE_BYTES} bytes`);
+        if (!isWebp(bytes)) return fail(422, 'bad_image', 'not a WebP image');
+        if (createHash('sha256').update(bytes).digest('hex') !== hash.data) return fail(422, 'bad_image', "the bytes don't match the hash");
+        const key = imageKey(hash.data);
+        if (await repo.hasImage(hash.data)) return json(200, { key, created: false } satisfies ImageResponse);
+        await store.putImage(key, bytes);
+        const created = await repo.addImage(hash.data, sub, at());
+        return json(created ? 201 : 200, { key, created } satisfies ImageResponse);
+      }
+
+      case 'DELETE /v1/me': {
+        // Account deletion: the creator's drafts go. Uploaded images stay (a
+        // published campaign may show them); they hold no personal data.
+        for (const d of (await repo.list()).filter((x) => x.owner === sub)) {
+          await repo.remove(d.id);
+          await store.deletePack(d.id);
+        }
+        return { statusCode: 204 };
+      }
+
+      default:
+        return fail(404, 'not_found');
+    }
+  }
+
+  return async function handler(event: Event): Promise<Result> {
+    if (event.routeKey === 'GET /v1/health') return json(200, { ok: true });
+    const sub = subOf(event);
+    if (!sub) return fail(401, 'unauthorized');
+    // Anyone may delete what they have here, invited or not (an ex-creator too).
+    const groups = groupsOf(event);
+    const owner = groups.includes(OWNERS_GROUP);
+    if (event.routeKey !== 'DELETE /v1/me' && !owner && !groups.includes(CREATORS_GROUP)) return fail(403, 'not_creator');
+    return route(event, sub, owner);
+  };
+}
+
+let live: ReturnType<typeof makeHandler> | undefined;
+
+/** Lambda entry point: real DynamoDB and S3, created once per container. */
+export const handler = (event: Event): Promise<Result> => {
+  live ??= makeHandler({
+    repo: studioRepository(DynamoDBDocumentClient.from(new DynamoDBClient({})), process.env.TABLE_NAME!),
+    store: s3StudioStore(new S3Client({}), process.env.DRAFTS_BUCKET!, process.env.ASSETS_BUCKET!),
+  });
+  return live(event);
+};

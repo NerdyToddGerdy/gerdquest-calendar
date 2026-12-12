@@ -1,0 +1,101 @@
+// Campaign studio API (ADR 0007): shapes shared by the creator page and the
+// studio Lambda. Every route needs a Cognito access token from an account in
+// the `creators` group (or `owners`, who also review). The creator is the
+// token's `sub`, never anything sent here.
+//
+// A draft is a whole campaign pack (engine packSchema) that may still have
+// problems: saving never fails on them, the server lists them instead. A
+// draft can be submitted for review only with none. An owner approves it,
+// then publishes it with `npm run studio:publish` (their own AWS sign-in).
+import { z } from 'zod'
+
+export const CREATORS_GROUP = 'creators'
+export const OWNERS_GROUP = 'owners'
+
+/** Largest draft (the pack JSON) the server stores. */
+export const MAX_DRAFT_BYTES = 2 * 1024 * 1024
+/** Largest uploaded image, after the browser has resized it to WebP. */
+export const MAX_IMAGE_BYTES = 1024 * 1024
+/** Most drafts one creator may keep (a storage bound, not a creative one). */
+export const MAX_DRAFTS_PER_CREATOR = 25
+/** Longest review note an owner can leave when sending a draft back. */
+export const REVIEW_NOTE_MAX = 2000
+
+export const DRAFT_STATUSES = ['draft', 'submitted', 'approved'] as const
+export type DraftStatus = (typeof DRAFT_STATUSES)[number]
+
+/** Draft ids are made by the server: 22 url-safe characters. */
+export const draftIdSchema = z.string().regex(/^[A-Za-z0-9_-]{22}$/)
+
+/** An uploaded image's name: the SHA-256 of its bytes, hex. */
+export const imageHashSchema = z.string().regex(/^[0-9a-f]{64}$/)
+
+/** POST /v1/drafts: start a draft. */
+export const createDraftSchema = z.strictObject({ title: z.string().trim().min(1).max(120) })
+
+/**
+ * PUT /v1/drafts/{id}: save the whole pack. `revision` is the one the editor
+ * last read; a save from an older revision (another tab) is refused with 409.
+ */
+export const saveDraftSchema = z.strictObject({ revision: z.int().min(0), pack: z.record(z.string(), z.unknown()) })
+
+/** POST /v1/drafts/{id}/return: an owner sends a submitted draft back with a note. */
+export const returnDraftSchema = z.strictObject({ note: z.string().trim().min(1).max(REVIEW_NOTE_MAX) })
+
+export interface DraftSummary {
+  id: string
+  title: string
+  status: DraftStatus
+  /** Increases on every save. */
+  revision: number
+  /** Problems the pack had when last saved (engine pack checks). */
+  problems: number
+  /** ISO time of the last change. */
+  updated: string
+  /** The owner's note from the last time it was sent back, if any. */
+  note?: string
+  /** Only in an owner's list: whether this draft is someone else's. */
+  mine?: boolean
+}
+
+export interface DraftListResponse {
+  drafts: DraftSummary[]
+  /** The caller may review (approve or send back) submitted drafts. */
+  reviewer: boolean
+}
+
+export interface DraftResponse {
+  draft: DraftSummary
+  pack: Record<string, unknown>
+  /** Every problem the engine finds, as "path: message" lines. */
+  problemList: string[]
+}
+
+export interface ImageResponse {
+  /** The key to put in Day.image.key. */
+  key: string
+  /** False when the same picture was already uploaded. */
+  created: boolean
+}
+
+export type StudioError =
+  | 'unauthorized'
+  | 'not_creator'
+  | 'not_owner'
+  | 'not_found'
+  | 'conflict'
+  | 'has_problems'
+  | 'wrong_status'
+  | 'too_many_drafts'
+  | 'bad_image'
+
+export interface ErrorResponse {
+  error: StudioError | 'bad_request' | 'too_large'
+  detail?: string
+}
+
+/** The S3 key of an uploaded image; also the value of Day.image.key. */
+export const imageKey = (hash: string) => `img/${hash}.webp`
+
+/** PUT /v1/images/{hash}: the WebP bytes, base64. The server checks the hash, the size and that it is WebP. */
+export const uploadImageSchema = z.strictObject({ data: z.base64() })
