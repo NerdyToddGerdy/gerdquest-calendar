@@ -9,6 +9,11 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.50.1] — 2026-12-12
+
+### Changed
+- `.env.development` sets `VITE_STUDIO_API_URL` and `VITE_ASSETS_URL` to the dev studio service (`gerdquest-dev-studio`, SSM `/gerdquest/dev/studio/api-url` and `/assets-url`), so `npm run dev` reaches the studio API and shows uploaded page images. Production builds don't read this file; the prod values follow once the studio is deployed to prod.
+
 ## [0.50.0] — 2026-12-12
 
 The campaign studio's engine support and backend (ADR 0007).
