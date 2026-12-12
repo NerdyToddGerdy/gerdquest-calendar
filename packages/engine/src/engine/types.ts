@@ -213,6 +213,18 @@ export interface Option {
   /** For options without a check. */
   result?: string
   effects?: Effect[]
+  /**
+   * A place on the page's picture (percent from the left and top). Options with
+   * one show as pins on the picture as well as buttons, so a page can be a map
+   * to pick a destination from (pack format 4).
+   */
+  at?: MapSpot
+}
+
+/** Where a map choice sits on the page's picture, in percent. */
+export interface MapSpot {
+  x: number
+  y: number
 }
 
 export interface Step {

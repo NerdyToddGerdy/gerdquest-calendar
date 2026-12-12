@@ -10,12 +10,13 @@ import { nextPageLockedUntil } from '@questender/engine/status'
 import { canAdvance, maxRounds, meetsRequirement, openingFor, optionShown, recapFor, stepAvailable, stepLocked, stepsDone, type Action } from '@questender/engine/state'
 import { TRAIT_NAMES } from '@questender/engine/types'
 import { checkFormula } from '@questender/engine/checks'
-import type { Day, GameState } from '@questender/engine/types'
+import type { Day, GameState, Option } from '@questender/engine/types'
 import { HeroPreviewButton } from './HeroPreview'
 import { ConfirmHero } from './ConfirmHero'
 import { BandScale } from './BandScale'
 import { RollPanel } from './RollPanel'
 import { Scene } from './Scene'
+import { mapPlaces } from './mapPlaces'
 import { hasPortrait } from './portraits/art'
 import { Shop } from './Shop'
 import { DockView } from './DockView'
@@ -76,6 +77,14 @@ export function DayView({ state, day, dispatch, today, onNext, nextHint }: Props
       : []
   const sceneFoes = [...standing].sort((a, b) => Number(hasPortrait(b)) - Number(hasPortrait(a)))
 
+  // Picking an option, from its button or its pin on the map: a hero handoff asks first.
+  const choose = (si: number, oi: number, opt: Option) => {
+    const hand = opt.effects?.find((e) => e.type === 'setHero')
+    if (hand?.type === 'setHero') setHandoff({ step: si, option: oi, heroId: hand.heroId })
+    else dispatch({ type: 'CHOOSE', step: si, option: oi })
+  }
+  const places = mapPlaces(state, day, letters, choose)
+
   return (
     <article className="day">
       <Scene
@@ -83,6 +92,7 @@ export function DayView({ state, day, dispatch, today, onNext, nextHint }: Props
         image={day.image}
         icons={day.icons ?? []}
         found={p.icons}
+        places={places}
         disabled={!!pend}
         onFind={(index) => dispatch({ type: 'ICON', index })}
         actors={{
@@ -159,12 +169,9 @@ export function DayView({ state, day, dispatch, today, onNext, nextHint }: Props
                     <button
                       className="option-btn"
                       disabled={!available || locked}
-                      onClick={() => {
-                        const hand = opt.effects?.find((e) => e.type === 'setHero')
-                        if (hand?.type === 'setHero') setHandoff({ step: si, option: oi, heroId: hand.heroId })
-                        else dispatch({ type: 'CHOOSE', step: si, option: oi })
-                      }}
+                      onClick={() => choose(si, oi, opt)}
                     >
+                      {opt.at && !pickOne && <span className="map-mark" aria-hidden="true">{si + 1}</span>}
                       <span>{pickOne && !/^[A-Z]\)/.test(opt.label) ? `${letters[shownIdx.indexOf(oi)]}) ` : ''}{opt.label}</span>
                       {opt.check && (
                         <span className="check">

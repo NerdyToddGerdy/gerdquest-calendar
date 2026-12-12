@@ -1,6 +1,6 @@
 // Editors for what happens on a page: steps, their options, skill checks with
 // result bands, and the effects each outcome has.
-import { TRAIT_NAMES, TRAITS, type Band, type Effect, type Option, type Step, type Trait } from '@questender/engine/types'
+import { TRAIT_NAMES, TRAITS, type Band, type Effect, type MapSpot, type Option, type Step, type Trait } from '@questender/engine/types'
 import { Area, Check, Num, Pick, Text } from './fields'
 import { removeAt, replaceAt } from './lists'
 import { newStep } from './model'
@@ -143,6 +143,7 @@ function OptionEditor({ option: o, onChange, choices }: { option: Option; onChan
       )}
       <h5>Effects whatever the result</h5>
       <EffectsEditor effects={o.effects} onChange={(effects) => onChange({ ...o, effects })} choices={choices} />
+      <MapSpotEditor at={o.at} onChange={(at) => onChange({ ...o, at })} />
       <Text
         label="Only with (optional)"
         value={o.requires ?? ''}
@@ -150,6 +151,32 @@ function OptionEditor({ option: o, onChange, choices }: { option: Option; onChan
         hint='A flag or legacy mark from an earlier page; start with "!" for "only without".'
       />
     </>
+  )
+}
+
+/** An option's place on the page's picture: shown there as a pin the player can pick (a map choice). */
+function MapSpotEditor({ at, onChange }: { at: MapSpot | undefined; onChange: (at: MapSpot | undefined) => void }) {
+  if (!at)
+    return (
+      <p className="st-hint">
+        <button type="button" className="st-small" onClick={() => onChange({ x: 50, y: 50 })}>
+          Put it on the map
+        </button>{' '}
+        Shows this choice as a pin on the page's picture, too.
+      </p>
+    )
+  return (
+    <fieldset className="st-map-spot">
+      <legend>On the map</legend>
+      <div className="st-grid">
+        <Num label="From the left (%)" value={at.x} min={0} max={100} onChange={(x) => onChange({ ...at, x })} />
+        <Num label="From the top (%)" value={at.y} min={0} max={100} onChange={(y) => onChange({ ...at, y })} />
+      </div>
+      <p className="st-hint">Or pick it under the page's picture and click where it goes.</p>
+      <button type="button" className="st-small" onClick={() => onChange(undefined)}>
+        Take it off the map
+      </button>
+    </fieldset>
   )
 }
 

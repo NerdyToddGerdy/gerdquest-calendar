@@ -1,6 +1,7 @@
 // @vitest-environment node
 // The campaign studio's draft model (src/create/model.ts): what it builds must
 // be a pack the game loads, dated on the weekday the creator picked.
+import { PACK_FORMAT } from '@questender/engine/packFormat'
 import { describe, expect, it } from 'vitest'
 import '@questender/engine/content/catalog'
 import { weekday } from '@questender/engine/calendar'
@@ -28,11 +29,19 @@ import {
 const TODAY = '2026-12-12'
 
 describe('studio drafts', () => {
-  it('start as a pack the game loads, with pack format 3', () => {
+  it('start as a pack the game loads, in the newest pack format', () => {
     const p = emptyPack('The Lantern Road!', TODAY)
     expect(p.id).toBe('the-lantern-road')
-    expect(p.packFormat).toBe(3)
+    expect(p.packFormat).toBe(PACK_FORMAT)
     expect(() => parsePack(toSaved(p), KNOWN_IDS)).not.toThrow()
+  })
+
+  it('save in the newest pack format, so an older draft can use map choices', () => {
+    const p = { ...emptyPack('Old draft', TODAY), packFormat: 3 }
+    p.pages[0] = { ...p.pages[0]!, steps: [{ options: [{ label: 'North', result: 'Cold.', at: { x: 20, y: 30 } }, { label: 'South', result: 'Warm.', at: { x: 70, y: 80 } }] }] }
+    const saved = toSaved(p)
+    expect(saved.packFormat).toBe(PACK_FORMAT)
+    expect(() => parsePack(saved, KNOWN_IDS)).not.toThrow()
   })
 
   it('date every page from the first chosen weekday of the year', () => {

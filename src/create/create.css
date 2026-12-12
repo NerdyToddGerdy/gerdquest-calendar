@@ -56,6 +56,7 @@
 .st-preview.st-portrait img { object-fit: contain; }
 .st-placing { cursor: crosshair; }
 .st-pin { position: absolute; transform: translate(-50%, -50%); color: var(--accent); font-size: 1.4rem; text-shadow: 0 0 4px #000; pointer-events: none; }
+.st-spot { display: grid; place-items: center; width: 1.6em; height: 1.6em; border-radius: 50%; background: var(--accent); color: var(--bg); font-size: 0.9rem; font-weight: 700; text-shadow: none; border: 2px solid var(--text); }
 .st-problems li { margin: 4px 0; color: var(--bad); }
 .st-note { border-left: 3px solid var(--accent); padding: 8px 12px; background: var(--panel); margin: 8px 0; }
 .st-playtest { border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 16px; background: var(--panel); }
