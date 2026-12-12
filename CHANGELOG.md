@@ -20,6 +20,7 @@ Versions before 0.5.0 were reconstructed after the fact from the code.
 - The site's one contact address is now gerdquestcalendar@gmail.com everywhere: page footers, the privacy and terms Contact sections, Settings → Feedback, and the AWS budget alert subscriber (`budgetEmail` default in `infra/cdk/lib/shared/config.ts`, applied on the next backend deploy).
 
 ### Changed
+- Branching (ADR 0006, supersedes ADR 0001 §1): feature PRs now target a long-lived `dev` branch, whose merges deploy the dev backend; a release PR merges `dev` into `main` (merge commit), which publishes the site and starts the prod deploy (owner approval). `deploy-prod.yml` now runs on a push to `main` with a backend change instead of chaining off dev. Both deploys write each stack's public `ApiUrl` to the run summary (`.github/scripts/api-urls-summary.sh`); the feedback stack gains an `ApiUrl` output.
 - Privacy page: a "Feedback and star ratings" section (what the form stores, email only if included, never shared, deleted after 90 days, the bot checks, and email as an alternative), Google added under Third parties, and the Google sign-in paragraph now describes the live sign-in (#120) instead of saying it is not offered.
 
 ## [0.48.1] — 2026-12-10

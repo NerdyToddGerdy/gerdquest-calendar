@@ -1,5 +1,5 @@
 import { fileURLToPath } from 'node:url';
-import { Stack, type StackProps } from 'aws-cdk-lib';
+import { CfnOutput, Stack, type StackProps } from 'aws-cdk-lib';
 import { HttpMethod } from 'aws-cdk-lib/aws-apigatewayv2';
 import { HttpLambdaIntegration } from 'aws-cdk-lib/aws-apigatewayv2-integrations';
 import { StringParameter } from 'aws-cdk-lib/aws-ssm';
@@ -42,5 +42,6 @@ export class FeedbackStack extends Stack {
     api.publicRoute('/v1/feedback', [HttpMethod.POST], new HttpLambdaIntegration('Lambda', fn));
 
     new StringParameter(this, 'ApiUrlParam', { parameterName: params.feedbackApiUrl(config.stage), stringValue: api.url });
+    new CfnOutput(this, 'ApiUrl', { value: api.url, description: 'Feedback API (public); the game reads it as VITE_FEEDBACK_URL' });
   }
 }

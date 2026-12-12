@@ -1,9 +1,10 @@
 name: Deploy prod backend
 
-# Deploys the CDK stacks to the prod stage. Starts on its own when a merge's
-# dev deploy (deploy-dev.yml, from a push to main) succeeds, deploying that
-# same commit; or by hand (Actions → Deploy prod backend → Run workflow).
-# Either way it waits for the owner's approval, so check dev first.
+# Deploys the CDK stacks to the prod stage. Starts on its own when a release
+# PR from `dev` merges into `main` with a backend change (dev already ran that
+# code: deploy-dev.yml deploys every merge into `dev`), or by hand (Actions →
+# Deploy prod backend → Run workflow). Either way it waits for the owner's
+# approval. See ADR 0006.
 #
 # Same keyless setup as deploy-dev.yml: a short-lived GitHub OIDC token is
 # traded for the gerdquest-prod-github-deploy role, which trusts only jobs in
@@ -11,10 +12,16 @@ name: Deploy prod backend
 # deploy, after the owner approves.
 
 on:
-  workflow_run:
-    workflows: [Deploy dev backend]
-    types: [completed]
+  push:
     branches: [main]
+    # The same backend paths as deploy-dev.yml.
+    paths:
+      - infra/cdk/**
+      - '!infra/cdk/package-lock.json'
+      - packages/api-types/**
+      - '!packages/api-types/package.json'
+      - .github/workflows/deploy-prod.yml
+      - .github/scripts/set-google-secret.sh
   workflow_dispatch:
 
 permissions:
@@ -24,17 +31,8 @@ concurrency:
   group: deploy-prod
   cancel-in-progress: false
 
-env:
-  # The commit dev just deployed, so prod gets exactly what was tried there.
-  DEPLOY_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
-
 jobs:
   check:
-    # Chained only after a successful dev deploy of a merge, not after a failed
-    # one or a hand-run dev deploy (run prod by hand for those).
-    if: >-
-      github.event_name == 'workflow_dispatch' ||
-      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
     services:
       dynamodb:
@@ -48,8 +46,6 @@ jobs:
         working-directory: infra/cdk
     steps:
       - uses: actions/checkout@v7
-        with:
-          ref: ${{ env.DEPLOY_SHA }}
       - uses: actions/setup-node@v7
         with:
           node-version: 22
@@ -78,8 +74,6 @@ jobs:
         working-directory: infra/cdk
     steps:
       - uses: actions/checkout@v7
-        with:
-          ref: ${{ env.DEPLOY_SHA }}
       - uses: actions/setup-node@v7
         with:
           node-version: 22
@@ -120,6 +114,11 @@ jobs:
           STAGE_OUTPUTS: ${{ runner.temp }}/cdk-outputs.json
           GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+      # Public API URLs for .env.production (the deploy role can't read SSM).
+      - name: List the API URLs
+        run: ../../.github/scripts/api-urls-summary.sh
+        env:
+          STAGE_OUTPUTS: ${{ runner.temp }}/cdk-outputs.json
       # The role can't read SSM (by design), so the public URL is written here, as in .env.production.
       - name: Health check
         run: curl -fsS https://26u8w5j74j.execute-api.us-east-1.amazonaws.com/v1/health

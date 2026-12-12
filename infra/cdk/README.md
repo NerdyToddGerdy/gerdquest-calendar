@@ -57,7 +57,7 @@ so tearing dev down returns it to $0.
 
 ### Turning analytics on
 
-1. Deploy the stack: dev deploys on its own after merge, then *Deploy prod backend* starts and waits for the owner's approval.
+1. Deploy the stack: dev deploys on its own after the PR merges into `dev`; *Deploy prod backend* starts when the release PR merges `dev` into `main`, and waits for the owner's approval.
 2. Read the URL: `aws ssm get-parameter --name /gerdquest/prod/analytics/api-url --profile gerdquest-dev` (also in the deploy output of the stack's SSM parameter).
 3. Set `VITE_ANALYTICS_URL=<that URL>` in `.env.production` in a follow-up PR. Until then the game sends nothing. Dev builds never send, so there is nothing to set in `.env.development`.
 4. Read the counts: `npm run analytics -- --days 30 --stage prod` from the repo root (needs `npm ci` in `infra/cdk` and an SSO login for `gerdquest-dev`). It only reads; there is no public dashboard.
@@ -66,8 +66,8 @@ Cost: free tier covers it (Lambda 1M requests, DynamoDB on-demand pennies). A fe
 
 ### Turning the feedback form on
 
-1. Deploy as above (dev on merge, prod after approval).
-2. Read the URL: `aws ssm get-parameter --name /gerdquest/<stage>/feedback/api-url --profile gerdquest-dev`.
+1. Deploy as above (dev on merge into `dev`, prod after the release PR and approval).
+2. Read the URL from the deploy run's summary ("API URLs"), or `aws ssm get-parameter --name /gerdquest/<stage>/feedback/api-url --profile gerdquest-dev`.
 3. Set `VITE_FEEDBACK_URL=<that URL>` in `.env.development` (dev URL) and `.env.production` (prod URL) in a follow-up PR. Until then the form shows with sending turned off (feedback never falls back to email).
 4. Read messages: `npm run feedback -- --days 30 --stage prod` from the repo root (`--kind problem` for one kind, `--json` for JSON). It only reads. Each message says whether the player included an email and whether it is OK to reach out. Never share messages or emails outside the project: the privacy page promises it.
 
@@ -117,14 +117,16 @@ neither (`sharedAccount`, on by default). The live site's build reads prod's
 public values from `.env.production`.
 
 Deploys run from GitHub, never with stored keys:
-`.github/workflows/deploy-dev.yml` runs after a merge to `main` that touches
+feature PRs merge into the `dev` branch, and a release PR merges `dev` into
+`main` (ADR 0006). `.github/workflows/deploy-dev.yml` runs after a merge to `dev` that touches
 `infra/cdk/` or `packages/api-types/` (or by hand from the Actions tab). A version
 bump alone (`infra/cdk/package-lock.json`, `packages/api-types/package.json`) doesn't count. It
 tests, then (with no approval step: merging the PR is the approval) assumes `gerdquest-dev-github-deploy` through GitHub OIDC (one-hour
-credentials) and runs `cdk deploy --all`.
+credentials) and runs `cdk deploy --all`. The run's summary lists each
+stack's public `ApiUrl`, for `.env.development`.
 
 The `dev` GitHub environment holds:
-- deployment branches: `main` only; no required reviewer;
+- deployment branches: `dev` only; no required reviewer;
 - variable `AWS_DEPLOY_ROLE_ARN`: the role's ARN (not a secret);
 - variable `GOOGLE_CLIENT_ID` (optional, public) and environment secret
   `GOOGLE_CLIENT_SECRET`: turn on Google sign-in (see "Google sign-in").
@@ -132,12 +134,12 @@ The `dev` GitHub environment holds:
 The role can only assume the CDK bootstrap roles, but those deploy with the
 bootstrap's CloudFormation execution role, which is an administrator by
 default. So for dev, the PR merge is what stands between a change and the
-account: only the owner merges, only with green CI, and the `main`-only branch
-policy keeps any other branch out.
+account: only the owner merges into `dev`, only with green CI, and the
+`dev`-only branch policy keeps any other branch out.
 
-Prod: `.github/workflows/deploy-prod.yml` starts on its own when a merge's dev
-deploy succeeds (and deploys that same commit), or by hand (Actions → Deploy
-prod backend → Run workflow). It tests, waits in the `prod` environment for
+Prod: `.github/workflows/deploy-prod.yml` starts on its own when a release PR
+merges `dev` into `main` with a backend change (the same paths as dev), or by
+hand (Actions → Deploy prod backend → Run workflow, on `main`). It tests, waits in the `prod` environment for
 the owner's approval, then deploys every `gerdquest-prod-*` stack with the
 `gerdquest-prod-github-deploy` role. Check the change on dev before approving;
 reject the run to skip prod.
@@ -201,9 +203,9 @@ Steps (do dev first, then prod):
    - Variables → add `GOOGLE_CLIENT_ID` = the client ID (public).
    - Secrets → add **environment secret** `GOOGLE_CLIENT_SECRET` = the client
      secret. Use an environment secret, not a repository secret, so only
-     jobs in that approved, `main`-only environment can read it.
-4. Deploy: dev runs on its next backend merge, or Actions → Deploy dev
-   backend → Run workflow; approve it. Check dev's sign-in page for the
+     jobs in that environment (`dev`-only for dev, `main`-only and approved for prod) can read it.
+4. Deploy: dev runs on its next backend merge into `dev`, or Actions → Deploy
+   dev backend → Run workflow on `dev`. Check dev's sign-in page for the
    "Continue with Google" button and try signing in. Then Actions → Deploy prod
    backend → Run workflow and approve it.
 5. To rotate the secret: make a new secret in Google, replace the GitHub
