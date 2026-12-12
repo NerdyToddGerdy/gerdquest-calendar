@@ -193,7 +193,7 @@ class AnalyticsApp(App[None]):
 
     def on_mount(self) -> None:
         self.query_one("#t-daily", DataTable).add_columns("Date", "Active", "Started", "Finished", "Pages", "Signed in")
-        self.query_one("#t-campaigns", DataTable).add_columns("Campaign", "Started", "Finished", "Finish rate")
+        self.query_one("#t-campaigns", DataTable).add_columns("Campaign", "Started", "Finished", "Finish rate", "Rating")
         self.query_one("#t-heroes", DataTable).add_columns("Campaign", "Hero", "Start", "Carry on", "Share", "")
         self.query_one("#t-counters", DataTable).add_columns("Counter", "Count")
         self.query_one("#t-services", DataTable).add_columns("Service", "This month", "Last month")
@@ -330,9 +330,11 @@ class AnalyticsApp(App[None]):
         t = self.query_one("#t-campaigns", DataTable)
         t.clear()
         for c in r.get("campaigns", []):
-            t.add_row(c["campaign"], c["started"], c["finished"], pct(c["finished"], c["started"]))
+            stars = c.get("stars")
+            rating = "—" if stars is None else f"{stars:.1f}★ ({c.get('ratings', 0)})"
+            t.add_row(c["campaign"], c["started"], c["finished"], pct(c["finished"], c["started"]), rating)
         if not r.get("campaigns"):
-            t.add_row("(no campaigns started or finished yet)", "", "", "")
+            t.add_row("(no campaigns started or finished yet)", "", "", "", "")
 
         t = self.query_one("#t-heroes", DataTable)
         t.clear()

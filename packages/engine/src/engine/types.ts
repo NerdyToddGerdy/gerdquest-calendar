@@ -770,6 +770,8 @@ export interface GameState {
   shelved?: Shelved
   /** The real date the closing card of a finished run was first shown; the run moves to the Bookshelf a week later. */
   closingSeen?: string
+  /** The player's stars for the campaign (1–5), given on the closing card of a finished run. */
+  rating?: number
   /** Mon-Sun weeks (their Monday) whose chest was opened in this run. */
   chestWeeks?: string[]
   /** Sunday lotteries lost in this run. */

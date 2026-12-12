@@ -1,20 +1,20 @@
 name: Deploy dev backend
 
-# Deploys the CDK stacks to the dev stage on its own after a merge to main that
-# touches the backend, or by hand (Actions → Deploy dev backend → Run
-# workflow). A successful merge deploy then starts Deploy prod backend, which
-# waits for the owner's approval.
+# Deploys the CDK stacks to the dev stage on its own after a merge to the
+# `dev` branch that touches the backend, or by hand (Actions → Deploy dev
+# backend → Run workflow, on `dev`). Feature PRs merge into `dev`; a release
+# PR from `dev` to `main` then deploys prod (deploy-prod.yml). See ADR 0006.
 #
 # No AWS key is stored anywhere. The deploy job asks GitHub for a short-lived
 # OIDC token and trades it for the gerdquest-dev-github-deploy role (one hour),
 # which can only drive the CDK bootstrap roles. That role trusts only jobs in
-# this repository's `dev` environment, and the environment only lets `main`
-# deploy. Merging the PR is the approval: only the owner merges, and only with
-# green CI. See infra/cdk/README.md.
+# this repository's `dev` environment, and the environment only lets the
+# `dev` branch deploy. Merging the PR is the approval: only the owner merges,
+# and only with green CI. See infra/cdk/README.md.
 
 on:
   push:
-    branches: [main]
+    branches: [dev]
     # Every PR bumps the version, which touches the two files excluded here;
     # on their own they are not a backend change. A real dependency change
     # also edits infra/cdk/package.json, so it still deploys. (A lockfile-only
@@ -117,4 +117,9 @@ jobs:
           STAGE_OUTPUTS: ${{ runner.temp }}/cdk-outputs.json
           GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+      # Public API URLs for .env.development (the deploy role can't read SSM).
+      - name: List the API URLs
+        run: ../../.github/scripts/api-urls-summary.sh
+        env:
+          STAGE_OUTPUTS: ${{ runner.temp }}/cdk-outputs.json
       - run: curl -fsS https://xw91vkhzlh.execute-api.us-east-1.amazonaws.com/v1/health

@@ -30,7 +30,7 @@
     </header>
     <main class="page prose legal">
       <h1>Privacy</h1>
-      <p class="meta">Version 2.3, 1 December 2026</p>
+      <p class="meta">Version 2.4, 12 December 2026</p>
       <p>Short version: you can play GerdQuest Calendar without an account, and then your progress stays on your device and we cannot see it. Accounts are optional. An account keeps your saves in the cloud so they follow you between devices, and for that we store your email address and your game data. There are no ads and no tracking. The game does count a few things anonymously, with nothing that identifies you, as described under <a href="#counts">Anonymous counts</a>; you can switch that off.</p>
 
       <h2>Playing without an account</h2>
@@ -46,8 +46,8 @@
         <li>your game data, so it follows you between devices: the same campaigns, notes, calendar entries, progress record and settings described above, including the time zone your device reports;</li>
         <li>if you play a campaign the server releases page by page: which of those campaigns you may play, and the start date of each run you begin. Each time you open such a campaign, the game sends your device's time zone so the server knows which pages have reached their day. Those pages are kept on your device so you can re-read them offline, until you sign out.</li>
       </ul>
-      <p>You sign in with your email address and a password. Your password is handled by the sign-in service and never seen by us.</p>
-      <p>Signing in with Google is not offered yet. If it is added, Google would tell us your email address and confirm it is yours. We would not keep your Google name, photo or contacts, or post anything to your Google account. This page will be updated before it is offered.</p>
+      <p>You sign in with your email address and a password, or with Google. Your password is handled by the sign-in service and never seen by us.</p>
+      <p id="google">If you sign in with Google, Google tells us your email address and confirms it is yours, and the sign-in service keeps Google's ID for your account so it can recognise you next time. We do not keep your Google name, photo or contacts, and we never post anything to your Google account. If you link a Google sign-in and an email sign-in, both open the same account and the same campaigns.</p>
       <p>Your device keeps its own copy, so you can keep playing offline; changes sync when you are back online.</p>
 
       <h2>Where account data is kept</h2>
@@ -55,6 +55,19 @@
 
       <h2>Emails</h2>
       <p>With an account you receive only the emails needed to use it: a code to confirm your address, and a code when you reset your password. They are sent by Amazon Cognito. No newsletters and no marketing, and your address is never sold or shared for advertising.</p>
+
+      <h2 id="feedback">Feedback and star ratings</h2>
+      <p>Settings has a Feedback form. When you send it, our own AWS server (US East, N. Virginia) stores:</p>
+      <ul>
+        <li>what it is about (an idea, a problem or something else) and your message;</li>
+        <li>the game's version number and the time it was sent;</li>
+        <li>only if you tick &ldquo;Include my email&rdquo;: the email address you enter, and whether you ticked &ldquo;OK to reach out to me about this&rdquo;.</li>
+      </ul>
+      <p>Without an email, feedback is anonymous: it is not linked to your account, and the server does not store your IP address or browser details, so we cannot tell who sent it or reply. With an email, we use it only to read your message and, if you said it is OK, to reply about it. We never add you to a mailing list.</p>
+      <p><strong>Your feedback and email are never shared with anyone else.</strong> Only the GerdQuest Calendar team reads them. Each message is deleted automatically 90 days after it was sent, and is not kept in any backup. To have one deleted sooner, email us with roughly when you sent it.</p>
+      <p>To stop floods of messages, the form also sends how long it was open before you pressed Send, and has a hidden field people never see. These are only used to drop automated messages and are not stored. The form accepts a limited number of messages a day in total.</p>
+      <p>You can also email <a href="mailto:gerdquestcalendar@gmail.com">gerdquestcalendar@gmail.com</a> instead. That email is kept in a Gmail inbox (a Google service) and handled in the same way: used only to answer you and improve the game, never shared, and deleted if you ask.</p>
+      <p>When you finish a campaign you can give it 1 to 5 stars. Your stars are kept with that campaign on your device (and in your account, if you have one). The game also counts the rating anonymously, as described under <a href="#counts">Anonymous counts</a>. There is no written review.</p>
 
       <h2>Deleting your account</h2>
       <p>You can delete your account yourself: tap your token at the top right, open Settings, then Account, then Delete account. That removes your account and all the game data stored with it straight away, including the campaigns you may play and the start dates of your runs, and clears the campaign pages kept on your device. Backups the database keeps for recovery are overwritten within 35 days, after which nothing remains. The copy on your device is yours: deleting the account does not touch it, and clearing site data removes it. Signing out is different: it first makes sure your campaigns, notes and progress are in the cloud, then removes them from this device, so the next person to use it starts with an empty desk. Sign in again and they come back. You can also ask us by email to delete your account or to send you a copy of your data; in the game, Export already gives you a copy of everything on your device.</p>
@@ -65,6 +78,7 @@
         <li><strong>A visit</strong>: once per day per browser when you open the game, so a day's visits are its daily players;</li>
         <li><strong>A campaign started</strong>: which campaign (its public name, such as "verdant");</li>
         <li><strong>A campaign finished</strong>: which campaign, when a run reaches the end of its last page;</li>
+        <li><strong>A campaign rated</strong>: which campaign and how many stars (1 to 5) you gave it on its closing card, sent once per run the first time you rate it. There is no written review, and changing your stars later sends nothing;</li>
         <li><strong>A page completed</strong>: which campaign and which week of it (for example "week 3"), never the date or what you did or wrote;</li>
         <li><strong>A hero chosen</strong>: which campaign, which hero (its public content ID, such as "wren"), and whether it was the hero you started with or the one who carried on, never the notes you wrote or any name you gave;</li>
         <li><strong>A days-played milestone</strong>: reaching 3, 7, 14, 30, 60 or 100 days played;</li>
@@ -82,13 +96,14 @@
       <h2>Third parties</h2>
       <p>The site is hosted on GitHub Pages. When you load a page, GitHub receives your request and may log your IP address, as described in <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub's privacy statement</a>. We do not receive those logs.</p>
       <p>With an account, AWS stores and processes your account and game data for us as described above, under the <a href="https://aws.amazon.com/privacy/">AWS privacy notice</a>.</p>
+      <p>Google handles a sign-in with Google, and the Gmail inbox that receives emails you send us, under <a href="https://policies.google.com/privacy">Google's privacy policy</a>. Feedback sent from the in-game form stays on our AWS server and does not go to Google.</p>
       <p>Pages use two fonts, Cormorant Garamond and Inter, which are served from this site, so no font request leaves it.</p>
 
       <h2>Children</h2>
       <p>Anyone can play without an account, and then we collect nothing. To create an account you must be at least 13, or older if your country sets a higher age for agreeing to this yourself. If we learn that an account belongs to someone younger, we delete it. A parent or guardian can ask us to by email.</p>
 
       <h2>Contact</h2>
-      <p>Questions or requests, including requests to see, export or delete your data: email <a href="mailto:toadimous+calendarquest@gmail.com">toadimous+calendarquest@gmail.com</a>. Bug reports and ideas are also welcome as <a href="https://github.com/NerdyToddGerdy/gerdquest-calendar/issues">GitHub issues</a>.</p>
+      <p>Questions or requests, including requests to see, export or delete your data: email <a href="mailto:gerdquestcalendar@gmail.com">gerdquestcalendar@gmail.com</a>. Bug reports and ideas are also welcome as <a href="https://github.com/NerdyToddGerdy/gerdquest-calendar/issues">GitHub issues</a>.</p>
 
       <h2>Changes to this page</h2>
       <p>This policy describes GerdQuest Calendar as it works today. It will be updated before purchases or a Discord bot are added, and the date and version above change whenever it is.</p>
@@ -96,7 +111,7 @@
     <footer class="site-footer">
       <div class="wrap">
         <span>GerdQuest Calendar. Original stories, played one page at a time.</span>
-        <nav aria-label="Footer"><a href="__SITE_BASE__privacy.html">Privacy</a><a href="__SITE_BASE__terms.html">Terms</a><a href="mailto:toadimous+calendarquest@gmail.com">Contact</a></nav>
+        <nav aria-label="Footer"><a href="__SITE_BASE__privacy.html">Privacy</a><a href="__SITE_BASE__terms.html">Terms</a><a href="mailto:gerdquestcalendar@gmail.com">Contact</a></nav>
       </div>
     </footer>
   </body>

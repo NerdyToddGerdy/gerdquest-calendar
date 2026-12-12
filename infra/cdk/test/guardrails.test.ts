@@ -100,7 +100,7 @@ describe.each(['dev', 'prod'])('%s stage', (stage) => {
     expect(thresholds).toEqual([10, 50, 100]);
     for (const n of p.NotificationsWithSubscribers) {
       expect(n.Notification.NotificationType).toBe('ACTUAL');
-      expect(n.Subscribers).toEqual([{ SubscriptionType: 'EMAIL', Address: 'toadimous+calendarquest@gmail.com' }]);
+      expect(n.Subscribers).toEqual([{ SubscriptionType: 'EMAIL', Address: 'gerdquestcalendar@gmail.com' }]);
     }
   });
 });
@@ -114,9 +114,10 @@ describe('data retention by stage', () => {
     for (const [id, r] of tables(prod)) {
       expect(r.DeletionPolicy, id).toBe('Retain');
       expect(r.Properties!.Replicas[0].DeletionProtectionEnabled, id).toBe(true);
-      // Disposable analytics counters skip PITR in every stage; saves keeps it.
-      const counters = String(r.Properties!.TableName).endsWith('-analytics');
-      expect(r.Properties!.Replicas[0].PointInTimeRecoverySpecification.PointInTimeRecoveryEnabled, id).toBe(!counters);
+      // Disposable analytics counters skip PITR in every stage, and so does feedback
+      // (a backup would keep players' emails past the promised 90 days); saves keeps it.
+      const noBackup = /-(analytics|feedback)$/.test(String(r.Properties!.TableName));
+      expect(r.Properties!.Replicas[0].PointInTimeRecoverySpecification.PointInTimeRecoveryEnabled, id).toBe(!noBackup);
     }
     for (const [id, r] of pools(prod)) {
       expect(r.DeletionPolicy, id).toBe('Retain');

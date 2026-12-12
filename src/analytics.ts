@@ -14,14 +14,17 @@ export type { AnalyticsEvent }
 
 /**
  * The anonymous counts a change to one run earns: a page_completed for each
- * page it moved past (campaign id and the page's week only), and a
- * campaign_finished when it just reached the end of its last page.
+ * page it moved past (campaign id and the page's week only), a
+ * campaign_finished when it just reached the end of its last page, and a
+ * campaign_rated the first time the finished run is given stars (changing
+ * them later counts nothing more).
  */
-export function progressEvents(before: { campaignId: string; dayIndex: number; finished: boolean }, after: typeof before): AnalyticsEvent[] {
+export function progressEvents(before: { campaignId: string; dayIndex: number; finished: boolean; rating?: number }, after: typeof before): AnalyticsEvent[] {
   if (before.campaignId !== after.campaignId) return []
   const out: AnalyticsEvent[] = []
   for (let i = before.dayIndex; i < after.dayIndex; i++) out.push({ event: 'page_completed', campaign: after.campaignId, week: Math.min(60, Math.floor(i / 7) + 1) })
   if (after.finished && !before.finished) out.push({ event: 'campaign_finished', campaign: after.campaignId })
+  if (after.rating && !before.rating) out.push({ event: 'campaign_rated', campaign: after.campaignId, stars: after.rating })
   return out
 }
 

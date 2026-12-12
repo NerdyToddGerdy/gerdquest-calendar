@@ -9,6 +9,20 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.49.0] — 2026-12-12
+
+### Added
+- Campaign ratings: a 1–5 star radio group (`StarRating`) on the closing card of a finished run. New `RATE` action and `GameState.rating`; only a finished run can be rated, and a shelved book keeps its stars (books are read-only). The Bookshelf book card shows the rating.
+- New anonymous analytics event `campaign_rated` (`campaign`, `stars` 1–5; counter `campaign_rated#<id>#<stars>`), sent from `progressEvents` the first time a run is rated. Changing the stars later sends nothing. The owner's campaign report and the analytics viewer show the mean stars and how many ratings each campaign has. The privacy page lists the new count (version 2.4; terms move to 1.4 to keep the same date).
+- Feedback service (`gerdquest-<stage>-feedback` stack, ADR 0005): public `POST /v1/feedback` (`packages/api-types/src/feedback.ts`) storing kind, message (≤1000 chars), app version and, only when the player ticks "Include my email", an email and an "OK to reach out" flag. No IP, user agent or account id. 90-day TTL, no PITR. Anti-flood: 1 rps / burst 5 throttle, site-origin check, 4 KB body limit, strict schema, a hidden honeypot field and a 3 s minimum fill time (dropped with a 204), and a 200-a-day cap for the whole form (429). Owner reads messages with `npm run feedback`.
+- Settings → Feedback form (`src/ui/FeedbackForm.tsx`): kind, message, "Include my email" (prefilled with the signed-in email) and then "OK to reach out to me about this", with the promise that nothing is shared before and after sending. Feedback stays in the game and never goes by email: no `mailto:` fallback, even when sending fails, and builds without `VITE_FEEDBACK_URL` show the form with sending turned off ("Sending opens soon"); the URL goes in `.env.*` in a follow-up PR once the stack is deployed (see `infra/cdk/README.md`).
+- Temporary top-bar Feedback button (speech-bubble icon, before New campaign) opens the same content in its own panel (`src/ui/Feedback.tsx`: `FeedbackBody`, shared with Settings, and `FeedbackPanel`, lazy-loaded). Remove it later by deleting the button and the `'feedback'` panel in `src/ui/Desk.tsx`.
+- The site's one contact address is now gerdquestcalendar@gmail.com everywhere: page footers, the privacy and terms Contact sections, Settings → Feedback, and the AWS budget alert subscriber (`budgetEmail` default in `infra/cdk/lib/shared/config.ts`, applied on the next backend deploy).
+
+### Changed
+- Branching (ADR 0006, supersedes ADR 0001 §1): feature PRs now target a long-lived `dev` branch, whose merges deploy the dev backend; a release PR merges `dev` into `main` (merge commit), which publishes the site and starts the prod deploy (owner approval). `deploy-prod.yml` now runs on a push to `main` with a backend change instead of chaining off dev. Both deploys write each stack's public `ApiUrl` to the run summary (`.github/scripts/api-urls-summary.sh`); the feedback stack gains an `ApiUrl` output.
+- Privacy page: a "Feedback and star ratings" section (what the form stores, email only if included, never shared, deleted after 90 days, the bot checks, and email as an alternative), Google added under Third parties, and the Google sign-in paragraph now describes the live sign-in (#120) instead of saying it is not offered.
+
 ## [0.48.1] — 2026-12-10
 
 ### Fixed

@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 
 // Issue #22: one public contact address, used by every site page's footer and
 // by the Contact sections of the privacy policy and terms.
-const CONTACT = 'toadimous+calendarquest@gmail.com';
+// Also the in-app feedback inbox (Settings → Feedback, src/feedback.ts).
+const CONTACT = 'gerdquestcalendar@gmail.com';
 const PAGES = ['index.html', '404.html', 'privacy.html', 'terms.html'];
 
 describe('contact address', () => {

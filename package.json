@@ -1,7 +1,7 @@
 {
   "name": "gerdquest-calendar",
   "private": true,
-  "version": "0.48.1",
+  "version": "0.49.0",
   "type": "module",
   "workspaces": [
     "packages/*"
@@ -9,6 +9,7 @@
   "scripts": {
     "analytics": "npm --prefix infra/cdk run --silent analytics --",
     "analytics:tui": "pipx run tools/analytics-tui/analytics_tui.py",
+    "feedback": "npm --prefix infra/cdk run --silent feedback --",
     "typecheck:engine": "tsc -p packages/engine/tsconfig.json",
     "dev": "vite",
     "build": "tsc -b && vite build",

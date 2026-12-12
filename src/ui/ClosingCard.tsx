@@ -34,6 +34,7 @@ export function ClosingCard({ state, title, tutorial, today, dispatch, onShelve,
       <p className="narrative">
         {state.hero!.name}’s story in {title} is complete. Look back through the Journal whenever you like.
       </p>
+      <StarRating rating={state.rating} onRate={(stars) => dispatch({ type: 'RATE', stars })} />
       {onShelve && (
         <button className="primary" onClick={() => onShelve('finished')}>
           Put it on the shelf
@@ -41,5 +42,30 @@ export function ClosingCard({ state, title, tutorial, today, dispatch, onShelve,
       )}
       <p className="muted small">If you leave it, it moves to your Bookshelf by itself on {formatLong(moves)}. Nothing is lost, and you can read it there.</p>
     </article>
+  )
+}
+
+const STARS = [1, 2, 3, 4, 5] as const
+
+/** Five stars for the finished campaign: a radio group, so it works by keyboard (arrows) and screen reader. */
+export function StarRating({ rating, onRate }: { rating?: number; onRate: (stars: number) => void }) {
+  return (
+    <fieldset className="star-rating">
+      <legend>How did you like this campaign?</legend>
+      <div className="stars">
+        {STARS.map((n) => (
+          <label key={n} className={rating && n <= rating ? 'lit' : undefined}>
+            <input type="radio" name="campaign-rating" value={n} checked={rating === n} onChange={() => onRate(n)} />
+            <span aria-hidden="true">★</span>
+            <span className="sr-only">
+              {n} {n === 1 ? 'star' : 'stars'}
+            </span>
+          </label>
+        ))}
+      </div>
+      <p className="muted small" aria-live="polite">
+        {rating ? `You gave it ${rating} of 5 stars. You can change it until it goes on the shelf.` : 'Pick 1 to 5 stars.'}
+      </p>
+    </fieldset>
   )
 }
