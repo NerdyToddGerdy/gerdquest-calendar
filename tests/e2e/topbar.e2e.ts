@@ -23,6 +23,18 @@ for (const width of [360, 390]) {
       expect(fit).toEqual({ clipped: [], overlaps: false, scrolls: false })
     })
 
+    test('opens Feedback from the top bar, which stays on one line', async ({ page }) => {
+      await openDesk(page)
+      await startCampaign(page, 'The Lamp at Brightwatch')
+      const bar = page.locator('.topbar')
+      expect(await bar.evaluate((b) => b.scrollWidth <= b.clientWidth)).toBe(true)
+      await bar.getByRole('button', { name: 'Feedback' }).click()
+      const panel = page.getByRole('dialog', { name: 'Feedback' })
+      await expect(panel.getByRole('textbox', { name: 'Your message' })).toBeVisible()
+      await panel.getByRole('button', { name: 'Close feedback' }).click()
+      await expect(panel).toHaveCount(0)
+    })
+
     test('turns dice sounds on and off from Settings', async ({ page }) => {
       await openDesk(page)
       await startCampaign(page, 'The Lamp at Brightwatch')

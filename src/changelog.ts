@@ -19,7 +19,7 @@ export const CHANGELOG: Release[] = [
     title: 'Rate your campaigns, and tell us what you think',
     changes: [
       'When you finish a campaign, its closing card asks you to rate it from 1 to 5 stars. You can change your mind until it goes on the shelf, and the book on your Bookshelf shows your rating.',
-      'Settings has a new Feedback form. Tell us about an idea, a problem or anything else, right from the game. You can include your email and say whether it’s OK to reach out; either way your feedback is never shared with anyone else.',
+      'Settings has a new Feedback form, and for now a Feedback button in the top bar opens it too. Tell us about an idea, a problem or anything else, right from the game. You can include your email and say whether it’s OK to reach out; either way your feedback is never shared with anyone else.',
       'The privacy page now explains feedback emails, star ratings and signing in with Google.',
     ],
   },
