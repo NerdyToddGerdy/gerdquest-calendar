@@ -1,5 +1,6 @@
 import type { Page, Route } from '@playwright/test'
 import { expect, test } from './fixtures'
+import { PACK_FORMAT } from '@questender/engine/packFormat'
 
 // The campaign studio (create/, ADR 0007) against a stand-in studio API: the
 // door for signed-out and uninvited people, then a creator who builds a week
@@ -93,7 +94,7 @@ test('a creator builds a week from a Wednesday, adds a fight and an achievement,
   expect(saved.pages).toHaveLength(7)
   expect(saved.pages[2]!.combat).toBeTruthy()
   expect(saved.achievements).toHaveLength(1)
-  expect(saved.packFormat).toBe(3)
+  expect(saved.packFormat).toBe(PACK_FORMAT)
 
   // Play-test: every day, to the end, with the real rules.
   await page.getByRole('button', { name: /Check and send/ }).click()
