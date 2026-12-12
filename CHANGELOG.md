@@ -9,6 +9,11 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.49.2] — 2026-12-12
+
+### Changed
+- `.env.development` sets `VITE_FEEDBACK_URL` to the dev feedback service (`gerdquest-dev-feedback`, SSM `/gerdquest/dev/feedback/api-url`), so `npm run dev` can send feedback to the dev DynamoDB table. Production builds don't read this file; the prod URL follows after the release to `main` and the prod deploy.
+
 ## [0.49.1] — 2026-12-12
 
 ### Fixed
