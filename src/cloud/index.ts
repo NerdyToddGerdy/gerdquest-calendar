@@ -12,6 +12,7 @@ import { savesApi } from './savesClient'
 import { createCloudSync, emptyLedger, type CloudSync, type Ledger, type RemoteChanges, type SyncStatus } from './sync'
 import { setSignInWelcome, welcomeFor } from './welcome'
 import { deleteCommerceData, forgetPaidCampaigns, refreshLibrary } from '../paidCampaigns'
+import { deleteStudioData } from './studioData'
 import { readJSON, writeJSON } from '../storage'
 import { finishForgetDesk, forgetDesk } from './forgetDesk'
 
@@ -189,6 +190,7 @@ export const account = {
     if (!cloudConfig || !cloud) return
     await cloud.deleteCloudData()
     await deleteCommerceData()
+    await deleteStudioData()
     await deleteUser(cloudConfig)
     cloud.reset()
     await forgetPaidCampaigns()
