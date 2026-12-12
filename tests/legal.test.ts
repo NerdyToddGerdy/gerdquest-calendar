@@ -24,6 +24,10 @@ describe('privacy page', () => {
     ['that feedback is never shared and is deleted after 90 days', /Your feedback and email are never shared with anyone else.*deleted automatically 90 days after.*not kept in any backup/],
     ['that anonymous feedback stores no IP', /Without an email, feedback is anonymous.*does not store your IP address/],
     ['only service emails', /No newsletters and no marketing/],
+    // The campaign studio (ADR 0007): what is kept for creators, and that pictures are public by address.
+    ['what the studio keeps for invited creators', /Making campaigns \(invited creators\).*creators group by hand.*the campaign itself.*which account it belongs to/],
+    ['that uploaded pictures are public by address and not deleted with drafts', /can be seen by anyone who has its web address as soon as it is uploaded.*not deleted when a draft is/],
+    ['that drafts go with the account', /any campaign drafts you wrote in the studio/],
     ['a minimum age for accounts', /at least 13/],
     ['how to ask about your data', /see, export or delete your data/],
   ])('covers %s', (_, re) => expect(p).toMatch(re))
@@ -49,6 +53,10 @@ describe('terms page', () => {
   })
 
   it('no longer says accounts are coming', () => expect(t).not.toMatch(/not available yet/))
+
+  it('sets the creator terms: own work only, a licence to publish, payment only by agreement, nothing sold inside, public pictures', () => {
+    for (const re of [/open by invitation only/, /Only your own work/, /even with the names changed/, /non-exclusive, royalty-free licence/, /agreed with you in writing first/, /A campaign may not sell anything/, /Pictures are public once uploaded/]) expect(t).toMatch(re)
+  })
 
   it('carries the same date as the privacy page', () => {
     const date = (s: string) => /Version [\d.]+, ([^<]+?) </.exec(s)?.[1]

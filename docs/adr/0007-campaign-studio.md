@@ -35,13 +35,24 @@ invited creators use it; players never see it.
    what was approved. `npm run studio:publish` then does what `pack:upload`
    does. The studio service never writes commerce's bucket or table.
 6. **The creator page is its own entry** (`create/index.html`, ADR 0003), never
-   loaded by the game.
+   loaded by the game. Its sections: campaign (title, rules, start weekday,
+   year, weekend pages, card look), characters, foes and goods, days (a
+   calendar on real weekdays; per day text, picture, background and the
+   action: story, combat, dogfight, shop, rest or explore with hidden finds
+   placed on the picture), achievements, and check and send. Drafts save as
+   you type (1.5 s after the last change, with a copy in this browser).
+7. **Play-test in a worker.** The engine's content registry keeps an id once
+   it has it, so a draft can't be registered twice in one page. The play-test
+   runs the real reducer in a Web Worker, a fresh engine for every run, from
+   day 1 with every day open. Nothing is saved to the player's desk.
 
 ## Consequences
 
 - Uploaded images are public by URL from the moment they are uploaded, even if
   the campaign is never published. Creators are told so.
 - Images are never deleted by the API (a published campaign may show them).
+- Page pictures are not in the offline cache (they come from another origin):
+  offline, a page shows its drawn background instead.
 - An invited creator's drafts are deleted with their account (`DELETE /v1/me`);
   their images stay, as they hold no personal data. AccountsMerged moves drafts
   to the joined account; group membership is not moved (re-invite if needed).
