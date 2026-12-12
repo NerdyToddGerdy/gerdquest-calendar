@@ -19,6 +19,7 @@ describe('privacy page', () => {
     ['sign-in cookies and tokens', /strictly necessary.*local storage/],
     ['deletion and backup expiry', /delete your account yourself.*within 35 days/],
     ['that hero choices are counted anonymously', /A hero chosen.*which campaign, which hero.*never the notes/],
+    ['that ratings are counted anonymously, with no written review', /A campaign rated.*how many stars \(1 to 5\).*no written review/],
     ['only service emails', /No newsletters and no marketing/],
     ['a minimum age for accounts', /at least 13/],
     ['how to ask about your data', /see, export or delete your data/],

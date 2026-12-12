@@ -9,6 +9,13 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.49.0] — 2026-12-11
+
+### Added
+- Campaign ratings: a 1–5 star radio group (`StarRating`) on the closing card of a finished run. New `RATE` action and `GameState.rating`; only a finished run can be rated, and a shelved book keeps its stars (books are read-only). The Bookshelf book card shows the rating.
+- New anonymous analytics event `campaign_rated` (`campaign`, `stars` 1–5; counter `campaign_rated#<id>#<stars>`), sent from `progressEvents` the first time a run is rated. Changing the stars later sends nothing. The owner's campaign report and the analytics viewer show the mean stars and how many ratings each campaign has. The privacy page lists the new count (version 2.4; terms move to 1.4 to keep the same date).
+- Settings → Feedback: `mailto:` links to the site contact address (`src/feedback.ts`) for an idea, a problem or anything else, with the subject and app version filled in. No server, no stored text.
+
 ## [0.48.1] — 2026-12-10
 
 ### Fixed

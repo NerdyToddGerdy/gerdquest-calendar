@@ -766,6 +766,9 @@ button.active { border-color: var(--accent); }
 .settings-section h3 { font-size: 1.25rem; color: var(--accent); }
 .settings-section p { margin: 0; }
 .settings-section .segmented { align-self: flex-start; }
+.feedback-links { flex-wrap: wrap; gap: 8px; }
+.feedback-links a { display: inline-flex; align-items: center; min-height: 44px; color: var(--text); background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; text-decoration: none; transition: border-color 0.15s; }
+.feedback-links a:hover { border-color: var(--accent); }
 .account .delete-account { display: flex; flex-direction: column; gap: 8px; }
 .account .delete-account[open] { padding-top: 4px; }
 .account .delete-account label { display: flex; flex-direction: column; gap: 4px; max-width: 16rem; }
@@ -1826,6 +1829,17 @@ fieldset.looks legend { font-family: var(--display); font-size: 1.1rem; padding:
 .book-hero .portrait { width: 64px; }
 .book-facts { margin: 0; padding-left: 18px; }
 .closing-card { border: 2px solid var(--accent); }
+.star-rating { border: 0; margin: 12px 0; padding: 0; }
+.star-rating legend { font-weight: 600; padding: 0; }
+.star-rating .stars { display: flex; gap: 4px; margin: 6px 0 2px; }
+.star-rating label { position: relative; cursor: pointer; font-size: 2rem; line-height: 1; color: var(--muted); min-width: 44px; min-height: 44px; display: grid; place-items: center; border-radius: 8px; }
+.star-rating label.lit { color: var(--accent); }
+.star-rating input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.star-rating label:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (hover: hover) {
+  .star-rating .stars:hover label { color: var(--muted); }
+  .star-rating .stars label:hover, .star-rating .stars label:has(~ label:hover) { color: var(--accent); }
+}
 
 /* The Bookshelf, redesigned (#148): one book facing out in the centre, spines either side. */
 .shelf-stage { display: flex; align-items: flex-end; justify-content: center; gap: 6px; padding: 14px 8px 0; border-bottom: 10px solid color-mix(in srgb, var(--line) 70%, var(--muted)); margin-bottom: 12px; perspective: 900px; }
