@@ -4,6 +4,7 @@ import { imageUrl } from './imageUrl'
 import { drawableScene, FALLBACK_SCENE, SKIES } from './sceneSkies'
 import { loadedScene, sceneCampaign, useCampaignArt } from './sceneArt'
 import { SceneActor } from './Portrait'
+import type { MapPlace } from './mapPlaces'
 
 interface Props {
   scene: SceneKind
@@ -22,6 +23,8 @@ interface Props {
    * `scene` is shown instead.
    */
   image?: DayImage
+  /** Map choices: pins for options that have a spot on the picture. */
+  places?: MapPlace[]
 }
 
 
@@ -30,7 +33,7 @@ interface Props {
  * The art is decorative (aria-hidden): the day's text already describes the
  * place. Hidden finds are real buttons, so keyboard users can tab to them.
  */
-export function Scene({ scene: asked, icons, found, disabled, onFind, actors, image }: Props) {
+export function Scene({ scene: asked, icons, found, disabled, onFind, actors, image, places = [] }: Props) {
   const src = image ? imageUrl(image.key) : null
   const [failed, setFailed] = useState<string | null>(null)
   const picture = src && failed !== src ? src : null
@@ -86,6 +89,23 @@ export function Scene({ scene: asked, icons, found, disabled, onFind, actors, im
           </button>
         ),
       )}
+      {/* A pin is a shortcut to its option's button below, which is the way in for
+          keyboards and screen readers; so pins are skipped by both. */}
+      {places.map((pl, i) => (
+        <button
+          key={`place-${i}`}
+          type="button"
+          className={`map-pin ${pl.visited ? 'visited' : ''}`}
+          style={{ left: `${pl.x}%`, top: `${pl.y}%` }}
+          disabled={disabled || pl.disabled}
+          onClick={pl.onPick}
+          title={pl.label}
+          tabIndex={-1}
+          aria-hidden="true"
+        >
+          {pl.visited ? '✓' : pl.mark}
+        </button>
+      ))}
     </div>
   )
 }

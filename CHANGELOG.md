@@ -9,6 +9,15 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.53.0] — 2026-12-12
+
+### Added
+- **Map choices** (pack format 4): an option can have a spot on the page's picture (`Option.at`, percent from the left and top). The game draws a pin for each shown option with a spot (`src/ui/mapPlaces.ts`): its letter in a pick-one step, otherwise the step's number. A pin follows the option's button exactly, for shown, locked and chosen; once a step is picked only the chosen place stays, marked visited. Pins are a mouse shortcut, skipped by keyboards and screen readers, which use the buttons.
+- Studio: "Put it on the map" on every option (left and top in percent), and the page picture's "Clicking the picture places" picker, to place a map choice (or a hidden find on explore days) by clicking.
+
+### Changed
+- `PACK_FORMAT` is 4. Studio drafts are saved in the newest format, so a draft started earlier can use map choices.
+
 ## [0.52.1] — 2026-12-12
 
 ### Changed

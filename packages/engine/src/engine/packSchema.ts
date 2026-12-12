@@ -148,6 +148,7 @@ const option = z.strictObject({
   effects,
   requires: z.string().optional(),
   hideLocked: z.boolean().optional(),
+  at: z.strictObject({ x: z.number().min(0).max(100), y: z.number().min(0).max(100) }).optional(),
 })
 const step = z.strictObject({ title: text.optional(), options: z.array(option).min(1) })
 const fight = { rounds: int, intro: text, winText: text, loseText: text, win: effects, lose: effects }
@@ -347,7 +348,7 @@ export function referenceProblems(c: Campaign, known: KnownIds): string[] {
     for (const k of p.dock?.crew ?? []) need('crew', k, `${at} dock`)
     for (const u of p.dock?.upgrades ?? []) need('upgrades', u.id, `${at} dock`)
   })
-  out.push(...formatThreeProblems(c), ...achievementProblems(c))
+  out.push(...formatThreeProblems(c), ...formatFourProblems(c), ...achievementProblems(c))
   const expected = c.pageCount + (c.season?.leapDayPage ? 1 : 0)
   if (expected !== c.pages.length) out.push(`pageCount is ${c.pageCount}${c.season?.leapDayPage ? ' (+1 leap-day page)' : ''} but the pack has ${c.pages.length} pages`)
   if (c.season?.leapDayPage && c.season.month !== 2) out.push('season.leapDayPage needs season.month 2')
@@ -359,6 +360,12 @@ function formatThreeProblems(c: Campaign): string[] {
   const portraits = [...(c.content?.heroes ?? []), ...(c.content?.enemies ?? [])].some((x) => x.image)
   const uses = [c.pages.some((p) => p.image) && 'page images', portraits && 'hero and foe pictures', c.achievements?.length && 'achievements'].filter(Boolean)
   return uses.length && (c.packFormat ?? 1) < 3 ? [`packFormat: ${uses.join(' and ')} need packFormat 3`] : []
+}
+
+/** Map choices (an option's `at`) need pack format 4. */
+function formatFourProblems(c: Campaign): string[] {
+  const maps = c.pages.some((p) => p.steps?.some((s) => s.options.some((o) => o.at)))
+  return maps && (c.packFormat ?? 1) < 4 ? ['packFormat: map choices need packFormat 4'] : []
 }
 
 /**

@@ -1,16 +1,21 @@
-import type { Day, HiddenIcon } from '@questender/engine/types'
+import { useState } from 'react'
+import type { Day, HiddenIcon, MapSpot } from '@questender/engine/types'
 import { imageUrl } from '../ui/imageUrl'
 import { Text } from './fields'
 import type { StudioClient } from './studioClient'
 import { useUpload } from './useUpload'
+import { markOf, placeables, withSpot } from './mapSpots'
 
 /**
  * A page's picture: pick a file, it is shrunk to WebP and uploaded, and the
- * page names it by hash. On an explore page, clicking the picture places a
- * hidden find there.
+ * page names it by hash. Clicking the picture places a hidden find there (on
+ * an explore page) or a step's option as a map choice.
  */
 export function DayImage({ day, onChange, client, explore }: { day: Day; onChange: (d: Day) => void; client: StudioClient | null; explore: boolean }) {
   const { busy, error, upload, preview } = useUpload(client)
+  const targets = placeables(day, explore)
+  const [targetKey, setTargetKey] = useState(targets[0]?.key ?? '')
+  const target = targets.find((t) => t.key === targetKey) ?? targets[0]
   const image = day.image
   const src = image ? (preview(image.key) ?? imageUrl(image.key)) : null
 
@@ -25,9 +30,11 @@ export function DayImage({ day, onChange, client, explore }: { day: Day; onChang
     const pointer = e.detail > 0
     const x = pointer ? Math.round(((e.clientX - r.left) / r.width) * 100) : 50
     const y = pointer ? Math.round(((e.clientY - r.top) / r.height) * 100) : 50
+    if (target?.step !== undefined && target.option !== undefined) return onChange(withSpot(day, target.step, target.option, { x, y }))
     const icon: HiddenIcon = { kind: 'loot', x, y }
     onChange({ ...day, icons: [...(day.icons ?? []), icon] })
   }
+  const spots = day.steps.flatMap((st, i) => st.options.flatMap((o, j) => (o.at ? [{ ...o.at, mark: markOf(day, i, j) }] : [])))
 
   return (
     <fieldset className="st-image">
@@ -45,13 +52,25 @@ export function DayImage({ day, onChange, client, explore }: { day: Day; onChang
       {error && <p role="alert" className="st-error">{error}</p>}
       {image && (
         <>
-          {explore ? (
-            <button type="button" className="st-preview st-placing" onClick={place} aria-label="Hide a find on the picture (click where it goes)">
-              <Preview src={src} image={image} icons={day.icons ?? []} />
-            </button>
+          {target ? (
+            <>
+              <label className="st-field">
+                Clicking the picture places{' '}
+                <select value={target.key} onChange={(e) => setTargetKey(e.target.value)}>
+                  {targets.map((t) => (
+                    <option key={t.key} value={t.key}>
+                      {t.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <button type="button" className="st-preview st-placing" onClick={place} aria-label={`Place ${target.label} on the picture (click where it goes)`}>
+                <Preview src={src} image={image} icons={explore ? (day.icons ?? []) : []} spots={spots} />
+              </button>
+            </>
           ) : (
             <div className="st-preview">
-              <Preview src={src} image={image} icons={[]} />
+              <Preview src={src} image={image} icons={[]} spots={[]} />
             </div>
           )}
           <Text label="Describe the picture" value={image.alt} onChange={(alt) => onChange({ ...day, image: { ...image, alt } })} hint="Read aloud to players who use a screen reader. Required." />
@@ -92,13 +111,18 @@ export function DayImage({ day, onChange, client, explore }: { day: Day; onChang
   )
 }
 
-function Preview({ src, image, icons }: { src: string | null; image: { key: string; alt: string }; icons: HiddenIcon[] }) {
+function Preview({ src, image, icons, spots }: { src: string | null; image: { key: string; alt: string }; icons: HiddenIcon[]; spots: (MapSpot & { mark: string })[] }) {
   return (
     <>
       {src ? <img src={src} alt={image.alt} /> : <span className="st-hint">Uploaded ({image.key}); the preview shows once the image host is set up.</span>}
       {icons.map((ic, i) => (
         <span key={i} className="st-pin" style={{ left: `${ic.x}%`, top: `${ic.y}%` }} aria-hidden="true">
           {ic.kind === 'pickpocket' ? '¤' : '✦'}
+        </span>
+      ))}
+      {spots.map((sp, i) => (
+        <span key={`spot-${i}`} className="st-pin st-spot" style={{ left: `${sp.x}%`, top: `${sp.y}%` }} aria-hidden="true">
+          {sp.mark}
         </span>
       ))}
     </>

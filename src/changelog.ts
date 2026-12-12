@@ -14,6 +14,12 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.53.0',
+    date: '2026-12-12',
+    title: 'Pick a place on the map',
+    changes: ['A page can now be a map: choices show as pins on its picture, and you can pick where to go by clicking one. The buttons below still work as before.'],
+  },
+  {
     version: '0.52.1',
     date: '2026-12-12',
     title: 'Feedback switched on',

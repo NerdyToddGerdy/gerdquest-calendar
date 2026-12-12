@@ -1,7 +1,7 @@
 // The campaign studio's view of a draft: a campaign pack (engine types) that
 // may still be unfinished. Everything here is pure, so it can be tested
 // without the page. The studio never invents a format of its own: what it
-// edits is exactly what the game loads (pack format 3).
+// edits is exactly what the game loads (the newest pack format).
 import { addDays, parseISO, toISO, weekday } from '@questender/engine/calendar'
 import { PACK_FORMAT } from '@questender/engine/packFormat'
 import type { AchievementUnlock, Campaign, Day, EnemyDef, CraftDef, HeroDef, ItemDef, PackAchievement, Step } from '@questender/engine/types'
@@ -150,7 +150,7 @@ export const newCraft = (id: string, name = 'New craft'): CraftDef => ({ id, nam
 export const newItem = (id: string, name = 'New item'): ItemDef => ({ id, name, text: '', price: 5, kind: 'heal', die: 4, bonus: 1 })
 export const newAchievement = (id: string): PackAchievement => ({ id, name: 'New achievement', hint: 'Keep going.', text: 'Well done.', when: { kind: 'finish' } })
 
-/** A fresh draft: one page, the base heroes, pack format 3. */
+/** A fresh draft: one page, the base heroes, the newest pack format. */
 export function emptyPack(title: string, today: string): DraftPack {
   const id = slug(title)
   const year = parseISO(today).year + 1
@@ -179,11 +179,16 @@ export function asDraftPack(raw: Record<string, unknown>, today: string): DraftP
   return { ...p, content: { heroes: [], abilities: [], items: [], enemies: [], craft: [], ...(p.content ?? {}) }, achievements: p.achievements ?? [] }
 }
 
-/** The pack as it is saved: empty content lists and an empty achievement list are left out. */
+/**
+ * The pack as it is saved: empty content lists and an empty achievement list
+ * are left out, and the format is the newest, so a draft started before a new
+ * feature (like map choices) can use it.
+ */
 export function toSaved(p: DraftPack): Record<string, unknown> {
   const content = Object.fromEntries(Object.entries(p.content).filter(([, v]) => Array.isArray(v) && v.length))
   const { content: _c, achievements, ...rest } = p
-  return { ...rest, ...(Object.keys(content).length ? { content } : {}), ...(achievements?.length ? { achievements } : {}) }
+  const packFormat = Math.max(p.packFormat ?? 1, PACK_FORMAT)
+  return { ...rest, packFormat, ...(Object.keys(content).length ? { content } : {}), ...(achievements?.length ? { achievements } : {}) }
 }
 
 // ---------- what achievements can wait for ----------
