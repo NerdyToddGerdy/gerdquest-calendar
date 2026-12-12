@@ -14,6 +14,12 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.49.3',
+    date: '2026-12-12',
+    title: 'Reading your feedback',
+    changes: ['Behind the scenes: we now have a simple way to read the feedback you send from the game. Nothing changes in the game.'],
+  },
+  {
     version: '0.49.2',
     date: '2026-12-12',
     title: 'Feedback, ready for testing',

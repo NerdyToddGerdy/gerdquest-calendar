@@ -9,6 +9,14 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.49.3] — 2026-12-12
+
+### Added
+- Analytics viewer (`npm run analytics:tui`): a Feedback tab (key 6) listing feedback-form messages from `npm run feedback -- --json` for the current stage, newest first: when, kind, version, reply status (anonymous / email · OK to reach out / email · don't reach out) and the first line. The highlighted message shows in full below. k cycles all / idea / problem / other, s and d reload it for the other stage or day range (capped at the 90-day retention), and days that hit the daily cap are flagged. It loads only when opened. The three `npm` runners now share one `run_json` helper.
+
+### Changed
+- ADR 0006: PRs into `dev` merge as soon as CI is green, with no approval step. Release PRs into `main` still need the owner's approval.
+
 ## [0.49.2] — 2026-12-12
 
 ### Changed
