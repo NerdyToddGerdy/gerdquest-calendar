@@ -14,7 +14,7 @@ interface Props {
   onNews: () => void
 }
 
-const icons: Record<'customize' | 'settings' | 'news' | 'signIn' | 'signOut', ReactNode> = {
+const icons: Record<'customize' | 'settings' | 'news' | 'create' | 'signIn' | 'signOut', ReactNode> = {
   // A brush: everything about how the desk looks.
   customize: <path d="M14.5 4.5l5 5L11 18H6v-5zM12.5 6.5l5 5M6 18c-.5 1.5-1.5 2.3-3 2.5 1-1 1-2 1-3" />,
   settings: (
@@ -26,6 +26,8 @@ const icons: Record<'customize' | 'settings' | 'news' | 'signIn' | 'signOut', Re
   ),
   // A scroll: the release notes.
   news: <path d="M7 4h10a2 2 0 0 1 2 2v1h-3M7 4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V7M7 4a2 2 0 0 1 2 2v13M12 10h3M12 14h3" />,
+  // A quill: writing campaigns.
+  create: <path d="M20 4c-6 1-10 5-12 11l-2 5M8 15c3 0 6-1 8-4M20 4c0 5-2 9-6 11" />,
   signIn: <path d="M14 4h4.5A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5H14M4 12h11M11 8l4 4-4 4" />,
   signOut: <path d="M10 4H5.5A1.5 1.5 0 0 0 4 5.5v13A1.5 1.5 0 0 0 5.5 20H10M9 12h11M16 8l4 4-4 4" />,
 }
@@ -172,13 +174,24 @@ export function TokenMenu({ token, news, onCustomize, onSettings, onNews }: Prop
                   </span>
                 </button>
               ) : (
-                <button role="menuitem" onClick={choose(() => void signOutOfDesk())}>
-                  <Icon name="signOut" />
-                  <span>
-                    Sign out
-                    <small>Your campaigns leave this device until you sign in</small>
-                  </span>
-                </button>
+                <>
+                  {acct.creator && (
+                    <a role="menuitem" href="../create/" onClick={() => close(false)}>
+                      <Icon name="create" />
+                      <span>
+                        Creator page
+                        <small>Write and edit campaigns</small>
+                      </span>
+                    </a>
+                  )}
+                  <button role="menuitem" onClick={choose(() => void signOutOfDesk())}>
+                    <Icon name="signOut" />
+                    <span>
+                      Sign out
+                      <small>Your campaigns leave this device until you sign in</small>
+                    </span>
+                  </button>
+                </>
               )}
             </>
           )}
