@@ -43,10 +43,23 @@ invited creators use it; players never see it.
    action: story, combat, dogfight, shop, rest or explore with hidden finds
    placed on the picture), achievements, and check and send. Drafts save as
    you type (1.5 s after the last change, with a copy in this browser).
-7. **Play-test in a worker.** The engine's content registry keeps an id once
-   it has it, so a draft can't be registered twice in one page. The play-test
-   runs the real reducer in a Web Worker, a fresh engine for every run, from
-   day 1 with every day open. Nothing is saved to the player's desk.
+7. **Play-test in the real game, in a frame.** The engine's content registry
+   keeps an id once it has it, so a draft can't be registered twice in one
+   page: the play-test frames the game page itself (`play/?playtest`; no
+   second entry, so players download nothing more), reloaded for every run, with the draft
+   registered as `studio-playtest`. Before any game code runs, the game page,
+   seeing it is framed with `?playtest`, swaps its `localStorage`/`sessionStorage` for in-memory ones and sets a
+   play-test flag that turns off the account, counts and feedback, so
+   nothing reaches the player's desk. Every day is open at first; the creator
+   picks which day "today" is, and the frame's size (phone, tablet, desktop).
+   (Until 0.55.0 it was a simplified view over the reducer in a Web Worker.)
+8. **Testers by email.** A draft's creator, or an owner, shares it with up to
+   20 email addresses. Anyone signed in may list and read the drafts shared
+   with their own verified address, and nothing else; the studio learns that
+   address with Cognito `GetUser` on the caller's own token, so it needs no
+   access to identity's user pool (ADR 0005). Testers see the latest saved
+   draft, read-only, without the review note or the other testers. Sharing
+   doesn't change the revision, so it never undoes a review.
 
 ## Consequences
 
@@ -59,5 +72,8 @@ invited creators use it; players never see it.
 - An invited creator's drafts are deleted with their account (`DELETE /v1/me`);
   their images stay, as they hold no personal data. AccountsMerged moves drafts
   to the joined account; group membership is not moved (re-invite if needed).
+- Tester addresses are personal data kept with the draft: they go when the
+  creator removes them, when the draft is deleted, or when the tester deletes
+  their account (`DELETE /v1/me`). The privacy page says so.
 - Creator-made campaigns follow PRINCIPLES: original content only, and nothing
   sold inside a campaign. The terms say so before the creator page opens.

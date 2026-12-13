@@ -2,6 +2,8 @@
 // API URL, the Cognito sign-in domain and the browser client id (a public
 // PKCE client, with no secret). When any is missing, as on the live site
 // until the backend leaves dev, the game has no account features at all.
+import { inPlaytest } from '../playtestMode'
+
 export interface CloudConfig {
   /** Saves API base, e.g. https://abc.execute-api.us-east-1.amazonaws.com */
   apiUrl: string
@@ -24,7 +26,8 @@ export function readCloudConfig(env: Record<string, string | undefined>): CloudC
   return { apiUrl: trim(apiUrl), authUrl: trim(authUrl), clientId, region }
 }
 
-export const cloudConfig: CloudConfig | null = readCloudConfig(import.meta.env as Record<string, string | undefined>)
+// The play-test frame plays without an account (src/playtestMode.ts).
+export const cloudConfig: CloudConfig | null = inPlaytest() ? null : readCloudConfig(import.meta.env as Record<string, string | undefined>)
 
 /** Where Cognito sends the player back: this page, without `index.html` or a query. */
 export function redirectUri(loc: Pick<Location, 'origin' | 'pathname'> = location): string {

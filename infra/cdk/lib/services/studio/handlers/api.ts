@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
+import { CognitoIdentityProviderClient } from '@aws-sdk/client-cognito-identity-provider';
 import { S3Client } from '@aws-sdk/client-s3';
 import { DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb';
 import type { APIGatewayProxyEventV2WithJWTAuthorizer } from 'aws-lambda';
@@ -15,15 +16,19 @@ import {
   OWNERS_GROUP,
   returnDraftSchema,
   saveDraftSchema,
+  setTestersSchema,
+  testerKey,
   uploadImageSchema,
   type DraftListResponse,
   type DraftResponse,
   type DraftSummary,
   type ErrorResponse,
   type ImageResponse,
+  type TestersResponse,
 } from '@gerdquest/api-types/studio';
 import { responses, subOf, type Result } from '../../../shared/http.js';
 import { isWebp, packProblems } from '../checks.js';
+import { cognitoEmailOf, type EmailOf } from '../emails.js';
 import { groupsOf } from '../groups.js';
 import { studioRepository, type DraftRow, type StudioRepository } from '../repository.js';
 import { s3StudioStore, type StudioStore } from '../store.js';
@@ -39,6 +44,10 @@ import { s3StudioStore, type StudioStore } from '../store.js';
 // - Saving never fails on pack problems; it stores them. Submitting needs none.
 //   Any save after a submit or approval puts the draft back to `draft`, so an
 //   approved pack is always exactly what was reviewed.
+// - A creator (or an owner) may share a draft with testers by email address.
+//   Anyone signed in whose verified address is on that list may list and
+//   read it, and so play-test it, but never change it or see who else it is
+//   shared with. Nothing else is open to someone outside the two groups.
 // - Publishing is not here: the owner runs `npm run studio:publish`.
 
 type Event = APIGatewayProxyEventV2WithJWTAuthorizer;
@@ -50,7 +59,19 @@ export interface Deps {
   store: StudioStore;
   now?: () => Date;
   newId?: () => string;
+  emailOf: EmailOf;
 }
+
+/** How long a caller's email address is remembered by a warm Lambda (ms). */
+const EMAIL_TTL_MS = 5 * 60_000;
+
+const bearer = (event: Event): string | null => {
+  const h = event.headers?.authorization ?? event.headers?.Authorization;
+  return h?.replace(/^Bearer\s+/i, '') || null;
+};
+
+/** What a tester may know about a draft: no review note, nor who else has it. */
+const sharedSummary = (d: DraftRow): DraftSummary => ({ id: d.id, title: d.title, status: d.status, revision: d.revision, problems: d.problems, updated: d.updated, shared: true });
 
 const summary = (d: DraftRow, sub?: string): DraftSummary => ({
   id: d.id,
@@ -61,12 +82,24 @@ const summary = (d: DraftRow, sub?: string): DraftSummary => ({
   updated: d.updated,
   ...(d.note ? { note: d.note } : {}),
   ...(sub !== undefined ? { mine: d.owner === sub } : {}),
+  testers: d.testers ?? [],
 });
 
-export function makeHandler({ repo, store, now = () => new Date(), newId = () => randomBytes(16).toString('base64url') }: Deps) {
+export function makeHandler({ repo, store, emailOf, now = () => new Date(), newId = () => randomBytes(16).toString('base64url') }: Deps) {
   const at = () => now().toISOString();
+  const emails = new Map<string, { email: string | null; until: number }>();
 
-  async function route(event: Event, sub: string, owner: boolean): Promise<Result> {
+  async function route(event: Event, sub: string, owner: boolean, creator: boolean): Promise<Result> {
+    /** The caller's verified email address, asked of Cognito at most every few minutes. */
+    const myEmail = async (): Promise<string | null> => {
+      const known = emails.get(sub);
+      if (known && known.until > now().getTime()) return known.email;
+      const token = bearer(event);
+      const email = token ? await emailOf(token) : null;
+      emails.set(sub, { email, until: now().getTime() + EMAIL_TTL_MS });
+      return email;
+    };
+    const sharedWithMe = async (d: DraftRow) => !!d.testers?.length && d.owner !== sub && d.testers.includes((await myEmail()) ?? '');
     let id = '';
     if (event.pathParameters?.id !== undefined) {
       const p = draftIdSchema.safeParse(event.pathParameters.id);
@@ -88,9 +121,12 @@ export function makeHandler({ repo, store, now = () => new Date(), newId = () =>
     switch (event.routeKey) {
       case 'GET /v1/drafts': {
         const all = await repo.list();
-        const shown = all.filter((d) => d.owner === sub || (owner && d.status !== 'draft'));
-        shown.sort((a, b) => b.updated.localeCompare(a.updated));
-        return json(200, { drafts: shown.map((d) => summary(d, owner ? sub : undefined)), reviewer: owner } satisfies DraftListResponse);
+        const shown = creator ? all.filter((d) => d.owner === sub || (owner && d.status !== 'draft')) : [];
+        const email = all.some((d) => d.testers?.length) ? await myEmail() : null;
+        const shared = email ? all.filter((d) => d.owner !== sub && !shown.includes(d) && d.testers?.includes(email)) : [];
+        const byNewest = (a: DraftRow, b: DraftRow) => b.updated.localeCompare(a.updated);
+        const drafts = [...shown.sort(byNewest).map((d) => summary(d, owner ? sub : undefined)), ...shared.sort(byNewest).map(sharedSummary)];
+        return json(200, { drafts, reviewer: owner, creator } satisfies DraftListResponse);
       }
 
       case 'POST /v1/drafts': {
@@ -107,11 +143,24 @@ export function makeHandler({ repo, store, now = () => new Date(), newId = () =>
       }
 
       case 'GET /v1/drafts/{id}': {
-        const d = await visible();
-        if (!isRow(d)) return d;
+        const row = await repo.get(id);
+        const mayRead = row && creator && (row.owner === sub || (owner && row.status !== 'draft'));
+        const tester = row && !mayRead && (await sharedWithMe(row));
+        if (!row || !(mayRead || tester)) return fail(404, 'not_found');
         const pack = (await store.getPack(id)) ?? {};
         const problems = await packProblems(pack, (h) => repo.hasImage(h));
-        return json(200, { draft: summary(d), pack, problemList: problems } satisfies DraftResponse);
+        return json(200, { draft: tester ? sharedSummary(row) : summary(row), pack, problemList: problems } satisfies DraftResponse);
+      }
+
+      case 'PUT /v1/drafts/{id}/testers': {
+        const body = readBody(event, setTestersSchema, 16_384);
+        if (!body.ok) return body.result;
+        // Its creator, or an owner (any draft): sharing never changes the pack, so it needn't be reviewed.
+        const d = await repo.get(id);
+        if (!d || !(d.owner === sub || owner)) return fail(404, 'not_found');
+        const testers = [...new Set(body.value.testers.map(testerKey))].sort();
+        if (!(await repo.setTesters(id, testers))) return fail(404, 'not_found');
+        return json(200, { testers } satisfies TestersResponse);
       }
 
       case 'PUT /v1/drafts/{id}': {
@@ -182,11 +231,17 @@ export function makeHandler({ repo, store, now = () => new Date(), newId = () =>
       }
 
       case 'DELETE /v1/me': {
-        // Account deletion: the creator's drafts go. Uploaded images stay (a
-        // published campaign may show them); they hold no personal data.
-        for (const d of (await repo.list()).filter((x) => x.owner === sub)) {
+        // Account deletion: the creator's drafts go, and their address comes
+        // off every draft shared with them. Uploaded images stay (a published
+        // campaign may show them); they hold no personal data.
+        const all = await repo.list();
+        for (const d of all.filter((x) => x.owner === sub)) {
           await repo.remove(d.id);
           await store.deletePack(d.id);
+        }
+        const email = all.some((d) => d.owner !== sub && d.testers?.length) ? await myEmail() : null;
+        for (const d of all.filter((x) => x.owner !== sub && email && x.testers?.includes(email))) {
+          await repo.setTesters(d.id, d.testers!.filter((t) => t !== email));
         }
         return { statusCode: 204 };
       }
@@ -200,13 +255,18 @@ export function makeHandler({ repo, store, now = () => new Date(), newId = () =>
     if (event.routeKey === 'GET /v1/health') return json(200, { ok: true });
     const sub = subOf(event);
     if (!sub) return fail(401, 'unauthorized');
-    // Anyone may delete what they have here, invited or not (an ex-creator too).
     const groups = groupsOf(event);
     const owner = groups.includes(OWNERS_GROUP);
-    if (event.routeKey !== 'DELETE /v1/me' && !owner && !groups.includes(CREATORS_GROUP)) return fail(403, 'not_creator');
-    return route(event, sub, owner);
+    const creator = owner || groups.includes(CREATORS_GROUP);
+    // Anyone may delete what they have here, invited or not (an ex-creator too),
+    // and read what was shared with them; everything else is for creators.
+    if (!creator && !OPEN_TO_ANYONE.has(event.routeKey)) return fail(403, 'not_creator');
+    return route(event, sub, owner, creator);
   };
 }
+
+/** Routes a signed-in account outside the creators and owners groups may call. */
+const OPEN_TO_ANYONE = new Set(['DELETE /v1/me', 'GET /v1/drafts', 'GET /v1/drafts/{id}']);
 
 let live: ReturnType<typeof makeHandler> | undefined;
 
@@ -215,6 +275,7 @@ export const handler = (event: Event): Promise<Result> => {
   live ??= makeHandler({
     repo: studioRepository(DynamoDBDocumentClient.from(new DynamoDBClient({})), process.env.TABLE_NAME!),
     store: s3StudioStore(new S3Client({}), process.env.DRAFTS_BUCKET!, process.env.ASSETS_BUCKET!),
+    emailOf: cognitoEmailOf(new CognitoIdentityProviderClient({})),
   });
   return live(event);
 };

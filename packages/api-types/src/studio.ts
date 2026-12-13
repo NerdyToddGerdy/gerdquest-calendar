@@ -1,7 +1,9 @@
 // Campaign studio API (ADR 0007): shapes shared by the creator page and the
 // studio Lambda. Every route needs a Cognito access token from an account in
 // the `creators` group (or `owners`, who also review). The creator is the
-// token's `sub`, never anything sent here.
+// token's `sub`, never anything sent here. The exception is testers: anyone
+// signed in may list and read the drafts shared with their verified email
+// address (read from Cognito with their own token), and nothing else.
 //
 // A draft is a whole campaign pack (engine packSchema) that may still have
 // problems: saving never fails on them, the server lists them instead. A
@@ -18,6 +20,8 @@ export const MAX_DRAFT_BYTES = 2 * 1024 * 1024
 export const MAX_IMAGE_BYTES = 1024 * 1024
 /** Most drafts one creator may keep (a storage bound, not a creative one). */
 export const MAX_DRAFTS_PER_CREATOR = 25
+/** Most testers one draft may be shared with. */
+export const MAX_TESTERS_PER_DRAFT = 20
 /** Longest review note an owner can leave when sending a draft back. */
 export const REVIEW_NOTE_MAX = 2000
 
@@ -42,6 +46,19 @@ export const saveDraftSchema = z.strictObject({ revision: z.int().min(0), pack: 
 /** POST /v1/drafts/{id}/return: an owner sends a submitted draft back with a note. */
 export const returnDraftSchema = z.strictObject({ note: z.string().trim().min(1).max(REVIEW_NOTE_MAX) })
 
+/**
+ * PUT /v1/drafts/{id}/testers: the whole list of email addresses the draft is
+ * shared with (read and play-test only). Its creator, or an owner, sets it.
+ */
+export const setTestersSchema = z.strictObject({ testers: z.array(z.email().max(254)).max(MAX_TESTERS_PER_DRAFT) })
+
+/** An email address as testers are stored and matched: trimmed, lower case. */
+export const testerKey = (email: string) => email.trim().toLowerCase()
+
+export interface TestersResponse {
+  testers: string[]
+}
+
 export interface DraftSummary {
   id: string
   title: string
@@ -56,12 +73,18 @@ export interface DraftSummary {
   note?: string
   /** Only in an owner's list: whether this draft is someone else's. */
   mine?: boolean
+  /** Someone shared this draft with the caller to read and play-test; they can't change it. */
+  shared?: boolean
+  /** Who it is shared with: only for its creator and for owners. */
+  testers?: string[]
 }
 
 export interface DraftListResponse {
   drafts: DraftSummary[]
   /** The caller may review (approve or send back) submitted drafts. */
   reviewer: boolean
+  /** The caller may write drafts of their own (creators and owners); testers may only read what is shared with them. */
+  creator: boolean
 }
 
 export interface DraftResponse {

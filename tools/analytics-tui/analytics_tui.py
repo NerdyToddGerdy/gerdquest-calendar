@@ -14,7 +14,7 @@ this only displays them. Everything runs with your own AWS sign-in.
     npm run admin:tui -- --stage prod --days 30
     npm run admin:tui -- --file report.json       # a saved `--json` report, no AWS
 
-Keys: r refresh · s dev/prod · d days (7/14/30/90) · 1-7 tabs · f fetch costs now
+Keys: r refresh · s next stage · d days (7/14/30/90) · 1-7 tabs · f fetch costs now
 · k feedback kind · q quit. Creators tab: a add · c creator on/off · o owner
 on/off · x remove all access.
 
@@ -34,6 +34,11 @@ invites an email as a creator (they must have signed in to the game once), c
 and o switch the highlighted person's creator and owner roles, x removes both.
 Each runs `npm run studio:invite`; on prod, press the key twice to confirm.
 Changes take effect at the person's next sign-in.
+
+Each stage has its own colour, so prod is never mistaken for dev: the header,
+a frame around the whole screen and the stage's name in the title all take
+it (dev green, prod red). A new stage needs one entry in STAGES and one in
+STAGE_LOOKS; a staging stage already has its colour (amber).
 """
 
 from __future__ import annotations
@@ -90,6 +95,49 @@ async def fetch_costs(profile: str | None, fresh: bool) -> Report:
 
 
 CONFIRM_SECONDS = 10  # how long a prod change waits for its second press
+
+# The stages to offer, in the order `s` steps through them (infra/cdk/lib/shared/config.ts).
+STAGES = ["dev", "prod"]
+
+
+class StageLook:
+    """How a stage looks: a colour for the header and the frame, and a title badge."""
+
+    def __init__(self, color: str, badge: str) -> None:
+        self.color = color
+        self.badge = badge
+
+
+# Every stage gets a colour of its own, from safe (green) to live (red). Stages
+# not in STAGES yet are kept here so their colour is settled before they exist.
+STAGE_LOOKS: dict[str, StageLook] = {
+    "dev": StageLook("#2e7d32", "DEV"),
+    "staging": StageLook("#b26a00", "STAGING"),
+    "prod": StageLook("#c62828", "PROD · live players"),
+}
+# Any stage without a look of its own: grey, and its name in capitals.
+UNKNOWN_LOOK = StageLook("#5f6368", "")
+
+
+def stage_look(stage: str) -> StageLook:
+    look = STAGE_LOOKS.get(stage, UNKNOWN_LOOK)
+    return look if look.badge else StageLook(look.color, stage.upper())
+
+
+def stage_css() -> str:
+    """A screen class per stage (and one for any other): the header, its parts and the screen's frame in its colour."""
+    rules = []
+    for name, look in [*STAGE_LOOKS.items(), ("other", UNKNOWN_LOOK)]:
+        rules.append(
+            f"Screen.stage-{name} {{ border: heavy {look.color}; }}\n"
+            f"Screen.stage-{name} Header, Screen.stage-{name} Header > * {{ background: {look.color}; color: white; }}"
+        )
+    return "\n".join(rules)
+
+
+def next_stage(stage: str) -> str:
+    """The stage after `stage` in STAGES, wrapping round."""
+    return STAGES[(STAGES.index(stage) + 1) % len(STAGES)] if stage in STAGES else STAGES[0]
 FEEDBACK_MAX_DAYS = 90  # messages expire after 90 days
 FEEDBACK_KINDS = ["all", "idea", "problem", "other"]
 KIND_LABEL = {"idea": "Idea", "problem": "Problem", "other": "Other"}
@@ -200,10 +248,10 @@ class AnalyticsApp(App[None]):
     #creator-add.shown { display: block; }
     #t-creators { height: 1fr; }
     #creator-detail { height: auto; max-height: 10; margin: 0 1 1 1; padding: 0 1; border: round $primary 40%; }
-    """
+    """ + stage_css()
     BINDINGS = [
         Binding("r", "refresh", "Refresh"),
-        Binding("s", "toggle_stage", "Dev/prod"),
+        Binding("s", "toggle_stage", "Next stage"),
         Binding("d", "cycle_days", "Days"),
         Binding("1", "tab('daily')", "Daily", show=False),
         Binding("2", "tab('campaigns')", "Campaigns", show=False),
@@ -286,10 +334,18 @@ class AnalyticsApp(App[None]):
         self.query_one("#t-stages", DataTable).add_columns("Stage", "This month")
         self.query_one("#t-feedback", DataTable).add_columns("When (UTC)", "Kind", "Version", "Reply", "Message")
         self.query_one("#t-creators", DataTable).add_columns("Email", "Roles", "Drafts", "In review", "Approved", "Last saved (UTC)", "Account")
+        self.apply_stage_look()
         if self.report is not None:
             self.render_report()
         else:
             self.action_refresh()
+
+    def apply_stage_look(self) -> None:
+        """Colours the header and frames the screen in the stage's colour, with its name in the title."""
+        self.title = f"GerdQuest admin · {stage_look(self.stage).badge}"
+        for name in [*STAGE_LOOKS, "other"]:
+            self.screen.remove_class(f"stage-{name}")
+        self.screen.add_class(f"stage-{self.stage if self.stage in STAGE_LOOKS else 'other'}")
 
     # ---------- loading ----------
 
@@ -324,7 +380,8 @@ class AnalyticsApp(App[None]):
     def action_toggle_stage(self) -> None:
         if self.file:
             return
-        self.stage = "prod" if self.stage == "dev" else "dev"
+        self.stage = next_stage(self.stage)
+        self.apply_stage_look()
         self.feedback = None
         self.creators = None
         self.confirm = None
@@ -649,7 +706,7 @@ class AnalyticsApp(App[None]):
 
 def main() -> None:
     p = argparse.ArgumentParser(description="GerdQuest admin in the terminal: analytics, costs, feedback and studio access.")
-    p.add_argument("--stage", choices=["dev", "prod"], default="dev")
+    p.add_argument("--stage", choices=STAGES, default=STAGES[0])
     p.add_argument("--days", type=int, default=14, help="days to show, 1-400 (default 14)")
     p.add_argument("--profile", help="AWS profile (default $AWS_PROFILE or gerdquest-dev)")
     p.add_argument("--file", type=Path, help="show a saved `npm run analytics -- --json` report instead of fetching")

@@ -4,10 +4,10 @@ import { useSyncExternalStore } from 'react'
 import { CALENDAR_EVENT, loadEntries, saveEntries } from '../calendarNotes'
 import { loadProgress, saveProgress } from '../progressStore'
 import { deleteSlot, listSlots, readStoredSlot, writeStoredSlot } from '../save'
-import { completeSignIn, deleteUser, logoutUrl, takeLinkTokens, takeSignInError, isSignedIn, signedInEmail, signedInGoogle, signIn, signOut, subscribeAuth } from './auth'
+import { completeSignIn, deleteUser, logoutUrl, takeLinkTokens, takeSignInError, isSignedIn, signedInCreator, signedInEmail, signedInGoogle, signIn, signOut, subscribeAuth } from './auth'
 import { finishLink, startLink } from './link'
 import { track } from '../analytics'
-import { cloudConfig, identityApiUrl } from './config'
+import { cloudConfig, identityApiUrl, studioApiUrl } from './config'
 import { savesApi } from './savesClient'
 import { createCloudSync, emptyLedger, type CloudSync, type Ledger, type RemoteChanges, type SyncStatus } from './sync'
 import { setSignInWelcome, welcomeFor } from './welcome'
@@ -133,6 +133,8 @@ export interface AccountView {
   google: 'none' | 'only' | 'linked' | null
   /** Whether "Link Google" is offered (the account API is configured). */
   canLink: boolean
+  /** The account has creator access and this build has the studio: Settings links the creator page. */
+  creator: boolean
 }
 
 const NO_SYNC: SyncStatus = { phase: 'idle', lastSync: null }
@@ -144,8 +146,9 @@ function snapshot(): AccountView {
     sync: cloud?.status() ?? NO_SYNC,
     google: cloud ? signedInGoogle() : null,
     canLink: !!cloud && !!identityApiUrl,
+    creator: !!cloud && !!studioApiUrl && signedInCreator(),
   }
-  if (last && last.available === next.available && last.email === next.email && last.sync === next.sync && last.google === next.google && last.canLink === next.canLink) return last
+  if (last && (Object.keys(next) as (keyof AccountView)[]).every((k) => last![k] === next[k])) return last
   return (last = next)
 }
 function subscribe(fn: () => void) {
