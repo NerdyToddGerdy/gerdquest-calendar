@@ -263,6 +263,7 @@ function Editor({ client, id, readOnly, onClose }: { client: StudioClient; id: s
       heroes: [...(c?.heroes ?? []), ...HEROES].map((x) => [x.id, x.name] as const),
       enemies: [...(c?.enemies ?? []), ...ENEMIES].map((x) => [x.id, x.name] as const),
       craft: (c?.craft ?? []).map((x) => [x.id, x.name] as const),
+      abilityTags: [...new Set((c?.abilities ?? []).flatMap((a) => (a.kind === 'passive' ? a.tags : [])))],
     }
   }, [pack?.content])
 

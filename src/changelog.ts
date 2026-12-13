@@ -14,6 +14,15 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.54.1',
+    date: '2026-12-12',
+    title: 'Roll tags in the workshop',
+    changes: [
+      'Workshop rolls can have tags, like "lockpick", so a hero ability with the same tag adds its bonus to them.',
+      'Tag boxes in the workshop no longer swallow the comma between tags.',
+    ],
+  },
+  {
     version: '0.54.0',
     date: '2026-12-12',
     title: 'Write a campaign as a file',

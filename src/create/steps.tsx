@@ -1,14 +1,17 @@
 // Editors for what happens on a page: steps, their options, skill checks with
 // result bands, and the effects each outcome has.
 import { TRAIT_NAMES, TRAITS, type Band, type Effect, type MapSpot, type Option, type Step, type Trait } from '@questender/engine/types'
-import { Area, Check, Num, Pick, Text } from './fields'
+import { Area, Check, Num, Pick, Tags, Text } from './fields'
 import { removeAt, replaceAt } from './lists'
 import { newStep } from './model'
+import { rollTagsHint } from './tags'
 
 export interface Choices {
   /** Items a page can give or sell: [id, name]. */
   items: (readonly [string, string])[]
   heroes: (readonly [string, string])[]
+  /** Tags the campaign's always-on abilities give a bonus to, for the roll tags hint. */
+  abilityTags?: string[]
 }
 
 const EFFECTS = [
@@ -135,6 +138,15 @@ function OptionEditor({ option: o, onChange, choices }: { option: Option; onChan
             options={TRAITS.map((t) => [t, TRAIT_NAMES[t]] as const)}
             onChange={(trait: Trait) => onChange({ ...o, check: { ...o.check!, trait } })}
             hint="A d20 plus the hero's skill. Each result below covers a range of totals."
+          />
+          <Tags
+            label="Roll tags (optional)"
+            tags={o.check.tags ?? []}
+            onChange={(tags) => {
+              const { tags: _t, ...check } = o.check!
+              onChange({ ...o, check: tags.length ? { ...check, tags } : check })
+            }}
+            hint={rollTagsHint(choices.abilityTags)}
           />
           <BandsEditor bands={o.bands ?? []} onChange={(bands) => onChange({ ...o, bands })} choices={choices} />
         </>

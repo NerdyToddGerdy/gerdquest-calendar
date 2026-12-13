@@ -116,3 +116,32 @@ test('a creator builds a week from a Wednesday, adds a fight and an achievement,
   await page.getByRole('button', { name: 'Send for review' }).click()
   await expect(page.getByText('Sent for review.')).toBeVisible()
 })
+
+test('a creator gives an ability and a roll the same tags, typed with commas', async ({ page, baseURL }) => {
+  await signedIn(page)
+  const api = await studioApi(page)
+  await page.goto(`${baseURL}create/`)
+  await page.getByLabel('New campaign title').fill('Seven Doors')
+  await page.getByRole('button', { name: 'Start a campaign' }).click()
+
+  // Characters: an always-on ability for lock rolls.
+  await page.getByRole('button', { name: 'Characters', exact: true }).click()
+  await page.getByRole('button', { name: 'Add an ability' }).click()
+  await page.getByText('New ability', { exact: true }).click() // open it
+  const abilityTags = page.getByLabel('Tags', { exact: true })
+  await abilityTags.pressSequentially('lockpick, stealth')
+  await expect(abilityTags).toHaveValue('lockpick, stealth')
+
+  // Days: day 1's choice becomes a roll tagged for it; the hint names the ability's tags.
+  await page.getByRole('button', { name: 'Days', exact: true }).click()
+  await page.getByLabel('Roll a skill check').check()
+  const rollTags = page.getByLabel('Roll tags (optional)')
+  await expect(page.getByText(/This campaign's abilities look for: lockpick, stealth/)).toBeVisible()
+  await rollTags.pressSequentially('lockpick, ')
+  await expect(rollTags).toHaveValue('lockpick, ')
+
+  await expect(page.getByText('All changes saved')).toBeVisible({ timeout: 10_000 })
+  const saved = api.saved() as { pages: { steps: { options: { check?: { tags?: string[] } }[] }[] }[]; content: { abilities: { tags: string[] }[] } }
+  expect(saved.content.abilities[0]!.tags).toEqual(['lockpick', 'stealth'])
+  expect(saved.pages[0]!.steps[0]!.options[0]!.check!.tags).toEqual(['lockpick'])
+})

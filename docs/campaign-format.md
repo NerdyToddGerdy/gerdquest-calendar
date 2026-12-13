@@ -57,6 +57,7 @@ the studio and it fills in the `key`.
 - **An option** has a `label`. It then has either:
   - a `result` (text) and `effects`; or
   - a roll: `check: {trait}` (`str`, `dex`, `con`, `int`, `wis` or `cha`) and `bands`. Each band has a `min` and/or `max` for the roll, plus its own `text` and `effects`.
+- **Roll tags:** `check: {trait, tags: ["lockpick"]}`. An always-on (`passive`) ability whose `tags` share one with the roll adds its `bonus` to it. Any word works, as long as the roll and the ability use the same one.
 - **Locking an option:** `requires: "flag-id"` makes it need a story flag or legacy mark; `"!flag-id"` makes it need that flag's absence. Add `hideLocked: true` to hide the option instead of showing it locked.
 - **Effects:** `{type, …}`. The common ones are:
   - `damage`, `heal`, `glint` (coin) and `virtue`, each with an `amount`;

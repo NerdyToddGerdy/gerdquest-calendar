@@ -9,6 +9,7 @@ import { CampaignSection } from '../src/create/CampaignSection'
 import { CharactersSection } from '../src/create/CharactersSection'
 import { CheckSection } from '../src/create/CheckSection'
 import { DaysSection } from '../src/create/DaysSection'
+import { parseTags } from '../src/create/tags'
 import { datePages, emptyPack, newDay, newEnemy, newHero, setAction } from '../src/create/model'
 import { Studio } from '../src/create/Studio'
 
@@ -71,6 +72,23 @@ describe('campaign studio page', () => {
     const placed = renderToStaticMarkup(<DaysSection pack={{ ...p, pages: [day, ...p.pages.slice(1)] }} onChange={noop} choices={choices} client={null} />)
     expect(placed).toContain('On the map')
     expect(placed).toContain('Take it off the map')
+  })
+
+  it('tags a roll, and says which tags the campaign abilities look for', () => {
+    const p = week()
+    const day = { ...p.pages[0]!, steps: [{ options: [{ label: 'Pick the lock', check: { trait: 'dex' as const, tags: ['lockpick'] }, bands: [{ text: 'Open.' }] }] }] }
+    const pack = { ...p, pages: [day, ...p.pages.slice(1)] }
+    const html = renderToStaticMarkup(<DaysSection pack={pack} onChange={noop} choices={{ ...choices, abilityTags: ['lockpick'] }} client={null} />)
+    expect(html).toContain('Roll tags (optional)')
+    expect(html).toContain('value="lockpick"')
+    expect(html).toContain('This campaign&#x27;s abilities look for: lockpick.')
+    expect(renderToStaticMarkup(<DaysSection pack={pack} onChange={noop} choices={choices} client={null} />)).toContain('Common ones: lockpick, stealth')
+  })
+
+  it('splits typed tags on commas, without blanks or repeats', () => {
+    expect(parseTags('lockpick, ')).toEqual(['lockpick'])
+    expect(parseTags(' lockpick ,stealth,, lockpick')).toEqual(['lockpick', 'stealth'])
+    expect(parseTags('')).toEqual([])
   })
 
   it('offers every unlock point for achievements', () => {
