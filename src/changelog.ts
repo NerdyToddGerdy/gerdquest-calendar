@@ -14,6 +14,14 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.57.1',
+    date: '2026-12-13',
+    title: 'Game rules updated on the server too',
+    changes: [
+      'When the game\'s campaign rules change, the server that checks campaign drafts and merges saves now updates with them.',
+    ],
+  },
+  {
     version: '0.57.0',
     date: '2026-12-13',
     title: 'Pictures in their own shape',
