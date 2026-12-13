@@ -9,6 +9,13 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.58.1] — 2026-12-13
+
+### Changed
+- Studio rights confirmation, new wording: "I have the rights to publish it. It uses no characters, art, names or stories from other games, books, films or shows, even renamed, without consent." Its meaning changed (borrowed material is allowed with consent), so `RIGHTS_STATEMENT_VERSION` is now 2 and each wording is kept beside it in api-types. Drafts sent before keep `rights.version` 1. A creator page cached with version 1 is refused (`rights_not_confirmed`) until it reloads.
+- AI-generated art: the rights dialog asks whether any of the campaign's pictures were made with AI (a required choice; "may be published free, but won't be sold at this time"). The submit body needs `rights.aiArt` (boolean), kept on the draft as `rights.aiArt`. `paidPublishProblem` (api-types) says why a draft can't be published as paid: AI art, or no answer (sent before this). `npm run studio:publish` refuses such a draft without `--free`, and the owners' review list marks it "free only" and shows the publish command with `--free`.
+- Terms 1.6: borrowed characters, art, names or stories need their owner's consent, and a new "AI-generated art" item (free only, not sold at this time).
+
 ## [0.58.0] — 2026-12-13
 
 ### Added

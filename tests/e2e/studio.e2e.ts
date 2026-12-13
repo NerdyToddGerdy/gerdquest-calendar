@@ -137,10 +137,14 @@ test('a creator builds a week from a Wednesday, adds a fight and an achievement,
   await expect(rights).toHaveCount(0)
   expect(api.submitted()).toBeNull()
   await send.click()
-  await rights.getByRole('checkbox', { name: /I own all of this campaign's content, or I have the rights to publish it/ }).check()
+  await rights.getByRole('checkbox', { name: /^I have the rights to publish it\. .*even renamed, without consent\.$/ }).check()
+  // Still disabled until the AI art question is answered.
+  await expect(confirm).toBeDisabled()
+  await expect(rights.getByText('Campaigns with AI-generated art may be published free, but won\'t be sold at this time.')).toBeVisible()
+  await rights.getByRole('group', { name: 'AI-generated art' }).getByRole('radio', { name: /Some or all of its pictures were made with AI/ }).check()
   await confirm.click()
   await expect(page.getByText('Sent for review.')).toBeVisible()
-  expect(api.submitted()).toEqual({ rights: { confirmed: true, version: 1 } })
+  expect(api.submitted()).toEqual({ rights: { confirmed: true, version: 2, aiArt: true } })
 })
 
 test('a creator gives an ability and a roll the same tags, typed with commas', async ({ page, baseURL }) => {

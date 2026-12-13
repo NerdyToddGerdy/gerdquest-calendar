@@ -334,9 +334,9 @@ function Editor({ client, id, readOnly, onClose }: { client: StudioClient; id: s
               saved={!dirty && !saving}
               busy={saving}
               savedPack={toSaved(pack)}
-              onSubmit={() =>
-                void client.submit(id).then(
-                  () => setDraft((d) => (d ? { ...d, status: 'submitted' } : d)),
+              onSubmit={(aiArt) =>
+                void client.submit(id, aiArt).then(
+                  (r) => setDraft((d) => (d ? { ...d, ...r.draft } : d)),
                   (e: Error) => setError(e.message),
                 )
               }

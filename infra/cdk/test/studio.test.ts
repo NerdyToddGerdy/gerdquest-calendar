@@ -4,7 +4,7 @@ import { DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb';
 import type { APIGatewayProxyEventV2WithJWTAuthorizer, APIGatewayProxyStructuredResultV2 } from 'aws-lambda';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ALL_PACKS } from '@questender/engine/content/allPacks';
-import { MAX_DRAFTS_PER_CREATOR, MAX_IMAGE_BYTES, RIGHTS_STATEMENT_VERSION } from '@gerdquest/api-types/studio';
+import { MAX_DRAFTS_PER_CREATOR, MAX_IMAGE_BYTES, paidPublishProblem, RIGHTS_STATEMENT_VERSION } from '@gerdquest/api-types/studio';
 import { groupsOf } from '../lib/services/studio/groups.js';
 import { makeHandler } from '../lib/services/studio/handlers/api.js';
 import { makeHandler as makeMerge } from '../lib/services/studio/handlers/merge.js';
@@ -16,7 +16,7 @@ import { byType, synth } from './helpers.js';
 // handler runs against in-memory stand-ins for its table and buckets.
 
 /** What the creator page sends once its creator confirms they own the content or have the rights to publish it. */
-const RIGHTS = { rights: { confirmed: true, version: RIGHTS_STATEMENT_VERSION } };
+const RIGHTS = { rights: { confirmed: true, version: RIGHTS_STATEMENT_VERSION, aiArt: false } };
 
 /** A pack that passes every check: the tutorial's pages under a new id. */
 const goodPack = () => ({ ...JSON.parse(JSON.stringify(ALL_PACKS.find((p) => p.id === 'tutorial'))), id: 'studio-one', title: 'Studio One', tutorial: undefined });
@@ -288,7 +288,8 @@ describe('studio API: review', () => {
   it('submits only once the creator confirms they own the content or have the rights to publish it, and records it', async () => {
     const { call, draftWith, drafts } = memory();
     const id = await draftWith(goodPack());
-    for (const body of [undefined, {}, { rights: { confirmed: false, version: RIGHTS_STATEMENT_VERSION } }, { rights: { confirmed: true, version: RIGHTS_STATEMENT_VERSION + 1 } }, 'yes']) {
+    const v = RIGHTS_STATEMENT_VERSION;
+    for (const body of [undefined, {}, 'yes', { rights: { confirmed: false, version: v, aiArt: false } }, { rights: { confirmed: true, version: v + 1, aiArt: false } }, { rights: { confirmed: true, version: v - 1, aiArt: false } }, { rights: { confirmed: true, version: v } }, { rights: { confirmed: true, version: v, aiArt: 'no' } }]) {
       const res = await call('POST /v1/drafts/{id}/submit', { id, body });
       expect([res.status, res.body.error], JSON.stringify(body)).toEqual([400, 'rights_not_confirmed']);
     }
@@ -296,7 +297,7 @@ describe('studio API: review', () => {
     expect(drafts.get(id)!.rights).toBeUndefined();
     const res = await call('POST /v1/drafts/{id}/submit', { id, body: RIGHTS });
     expect(res.status).toBe(200);
-    const rights = { version: RIGHTS_STATEMENT_VERSION, at: drafts.get(id)!.updated };
+    const rights = { version: RIGHTS_STATEMENT_VERSION, at: drafts.get(id)!.updated, aiArt: false };
     expect(drafts.get(id)).toMatchObject({ status: 'submitted', rights });
     expect(res.body.draft.rights).toEqual(rights);
     // Its creator and the owners see it; a tester doesn't.
@@ -305,6 +306,18 @@ describe('studio API: review', () => {
     const shared = await call('GET /v1/drafts/{id}', { sub: 'tester', groups: '', id });
     expect(shared.status).toBe(200);
     expect(shared.body.draft.rights).toBeUndefined();
+  });
+
+  it('records AI-generated art, which may only be published free', async () => {
+    const { call, draftWith, drafts } = memory();
+    const id = await draftWith(goodPack());
+    await call('POST /v1/drafts/{id}/submit', { id, body: { rights: { ...RIGHTS.rights, aiArt: true } } });
+    expect(drafts.get(id)!.rights!.aiArt).toBe(true);
+    expect(paidPublishProblem(drafts.get(id)!.rights)).toMatch(/AI-generated art/);
+    expect(paidPublishProblem({ version: 2, at: 'x', aiArt: false })).toBeNull();
+    // Sent before the question was asked: unknown, so free only too.
+    expect(paidPublishProblem({ version: 1, at: 'x' })).toMatch(/never asked/);
+    expect(paidPublishProblem(undefined)).toMatch(/never asked/);
   });
 
   it('lets owners see submitted drafts, approve them or send them back, but never edit them', async () => {

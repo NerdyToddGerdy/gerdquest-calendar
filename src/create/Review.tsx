@@ -16,10 +16,11 @@ export function Review({ drafts, client, onChanged, onRead }: { drafts: DraftSum
         {drafts.map((d) => (
           <li key={d.id}>
             <strong>{d.title}</strong> <span className="st-badge">{d.status === 'approved' ? 'Approved' : 'Waiting'}</span>{' '}
+            {d.rights?.aiArt !== false && <span className="st-badge">{d.rights?.aiArt ? 'AI art: free only' : 'Not asked about AI art: free only'}</span>}{' '}
             <button type="button" className="st-small" onClick={() => onRead(d.id)}>Read and play-test</button>
             {d.status === 'approved' ? (
               <p className="st-hint">
-                Publish with <code>npm run studio:publish -- {d.id}</code>
+                Publish with <code>npm run studio:publish -- {d.id}{d.rights?.aiArt === false ? '' : ' --free'}</code>
               </p>
             ) : (
               <div className="st-row">

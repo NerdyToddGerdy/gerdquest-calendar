@@ -44,8 +44,9 @@ import { s3StudioStore, type StudioStore } from '../store.js';
 //   submitted or approved draft, and approve it or send it back; they never
 //   edit someone else's.
 // - Saving never fails on pack problems; it stores them. Submitting needs none,
-//   and the creator's confirmation that they own the content or have the
-//   rights to publish it (`submitDraftSchema`), recorded on the draft.
+//   and the creator's confirmation that they have the rights to publish it,
+//   with whether it uses AI-generated art (`submitDraftSchema`), recorded on
+//   the draft. AI art may only be published free (`paidPublishProblem`).
 //   Any save after a submit or approval puts the draft back to `draft`, so an
 //   approved pack is always exactly what was reviewed.
 // - A creator (or an owner) may share a draft with testers by email address.
@@ -196,10 +197,11 @@ export function makeHandler({ repo, store, emailOf, now = () => new Date(), newI
         const d = await own();
         if (!isRow(d)) return d;
         // The creator must confirm they own it or have the rights to publish it (the dialog on the creator page).
-        if (!readBody(event, submitDraftSchema, 1024).ok) return fail(400, 'rights_not_confirmed', 'confirm you own this campaign\'s content or have the rights to publish it');
+        const confirmation = readBody(event, submitDraftSchema, 1024);
+        if (!confirmation.ok) return fail(400, 'rights_not_confirmed', 'confirm you have the rights to publish this campaign, and say whether it uses AI-generated art');
         const problems = await packProblems((await store.getPack(id)) ?? {}, (h) => repo.hasImage(h));
         if (problems.length) return fail(422, 'has_problems', `${problems.length} problem${problems.length === 1 ? '' : 's'} to fix first`);
-        const rights = { version: RIGHTS_STATEMENT_VERSION, at: at() };
+        const rights = { version: RIGHTS_STATEMENT_VERSION, at: at(), aiArt: confirmation.value.rights.aiArt };
         if (!(await repo.setStatus(id, ['draft'], 'submitted', at(), undefined, rights))) return fail(409, 'wrong_status', `it is ${d.status}`);
         return json(200, { draft: summary({ ...d, status: 'submitted', updated: at(), rights }) });
       }

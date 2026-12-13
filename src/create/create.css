@@ -125,5 +125,7 @@
 .st-dialog::backdrop { background: rgb(0 0 0 / 0.55); }
 .st-dialog h2 { margin-top: 0; }
 .st-rights { align-items: flex-start; }
+.st-ai-art { border: 1px solid var(--line); border-radius: var(--radius); padding: 8px 12px; margin: 0 0 12px; }
+.st-ai-art .st-check { margin: 4px 0; }
 .st-rights input { margin-top: 4px; flex: none; }
 .st-dialog-actions { justify-content: flex-end; margin-top: 12px; }
