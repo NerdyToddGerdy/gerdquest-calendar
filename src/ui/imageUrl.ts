@@ -10,3 +10,8 @@ const host = (import.meta.env.VITE_ASSETS_URL as string | undefined)?.replace(/\
 export function imageUrl(key: string, base: string | null = host): string | null {
   return base && IMAGE_KEY.test(key) ? `${base}/${key}` : null
 }
+
+/** Where a page picture's 2:1 crop sits (CSS object-position / background-position); the centre when it has no focus. */
+export function focusPosition(focus: { x: number; y: number } | undefined): string {
+  return focus ? `${focus.x}% ${focus.y}%` : '50% 50%'
+}

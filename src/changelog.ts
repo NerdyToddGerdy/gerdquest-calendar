@@ -14,6 +14,15 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.56.0',
+    date: '2026-12-13',
+    title: 'Pictures framed the way their creators chose',
+    changes: [
+      'A campaign page\'s picture now shows the part its creator picked, instead of always the middle.',
+      'For campaign creators: the Days calendar has a tab for each month, with every day under its weekday and its picture behind the tile, and each picture can be framed (moved up, down, left or right) to choose what shows in the game.',
+    ],
+  },
+  {
     version: '0.55.0',
     date: '2026-12-13',
     title: 'Testers for unpublished campaigns',

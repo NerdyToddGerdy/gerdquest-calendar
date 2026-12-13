@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
-import type { ClassicScene, DayImage, HiddenIcon, Scene as SceneKind } from '@questender/engine/types'
-import { imageUrl } from './imageUrl'
+import type { ClassicScene, HiddenIcon, PageImage, Scene as SceneKind } from '@questender/engine/types'
+import { focusPosition, imageUrl } from './imageUrl'
 import { drawableScene, FALLBACK_SCENE, SKIES } from './sceneSkies'
 import { loadedScene, sceneCampaign, useCampaignArt } from './sceneArt'
 import { SceneActor } from './Portrait'
@@ -20,9 +20,9 @@ interface Props {
   /**
    * A picture uploaded for this page in the campaign studio. Shown in place of
    * the drawn art; if it can't load (offline, no assets host) the drawn
-   * `scene` is shown instead.
+   * `scene` is shown instead. Cropped to the scene's 2:1 box around its `focus`.
    */
-  image?: DayImage
+  image?: PageImage
   /** Map choices: pins for options that have a spot on the picture. */
   places?: MapPlace[]
 }
@@ -45,7 +45,7 @@ export function Scene({ scene: asked, icons, found, disabled, onFind, actors, im
   const [top, bottom] = hit ? hit.sky : SKIES[scene as ClassicScene]
   return (
     <div className="scene">
-      {picture && <img className="scene-image" src={picture} alt={image!.alt} loading="lazy" decoding="async" onError={() => setFailed(picture)} />}
+      {picture && <img className="scene-image" src={picture} alt={image!.alt} style={{ objectPosition: focusPosition(image!.focus) }} loading="lazy" decoding="async" onError={() => setFailed(picture)} />}
       <svg viewBox="0 0 400 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
         <defs>
           <linearGradient id={`sky-${scene}`} x1="0" y1="0" x2="0" y2="1">

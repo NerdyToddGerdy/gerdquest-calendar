@@ -9,6 +9,16 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.56.0] — 2026-12-13
+
+### Added
+- Pack format 5: a page picture's `image.focus` (`{x, y}`, 0-100), the point the scene's 2:1 crop (`object-fit: cover`) keeps in view; the game sets it as `object-position` (`focusPosition` in `ui/imageUrl.ts`). Only page images take it (`PageImage`); `formatFiveProblems` asks for `packFormat` 5. An older app asks players to update instead of failing.
+- Studio, Days: a tab per month (`monthTabs` in `create/dayLayout.ts`; arrow keys move between them), days laid out under their weekdays (Monday first, so a weekend page fills Saturday and Sunday), each day's picture behind its tile at its framing, and a week a row on phones too.
+- Studio, Picture → Framing: the whole picture with the game's view boxed; nudge it (show more of the left/right/top/bottom), slide it, or click the whole picture where the view should be. Only the direction that can move is offered (a picture wider than 2:1 moves sideways, a taller one up and down). A replaced picture starts centred again.
+
+### Deploy
+- The studio backend must deploy before a framed draft saves without a "needs format 5" problem (its checks come from the engine it was built with).
+
 ## [0.55.0] — 2026-12-13
 
 ### Added

@@ -889,8 +889,14 @@ export interface DayImage {
   alt: string
 }
 
+/** A page's picture, which the scene crops to 2:1 (pack format 5 for `focus`). */
+export interface PageImage extends DayImage {
+  /** The point of the picture the crop keeps in view, in percent (like CSS object-position). Default: the centre. */
+  focus?: { x: number; y: number }
+}
+
 export interface Day {
-  image?: DayImage
+  image?: PageImage
 }
 
 /** A studio-uploaded portrait: shown instead of the drawn one, which stays as the fallback (and offline) art. */
