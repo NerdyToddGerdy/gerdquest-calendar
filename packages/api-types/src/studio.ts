@@ -48,10 +48,17 @@ export const saveDraftSchema = z.strictObject({ revision: z.int().min(0), pack: 
  * draft for review. Bump it whenever the statement's meaning changes, so each
  * recorded confirmation says which wording was agreed to.
  */
-export const RIGHTS_STATEMENT_VERSION = 1
+// 1 (0.58.0): "I own all of this campaign's content, or I have the rights to
+//   publish it. It uses no characters, art, names or stories from other games,
+//   books, films or shows, even renamed."
+// 2 (0.58.1): "I have the rights to publish it. It uses no characters, art,
+//   names or stories from other games, books, films or shows, even renamed,
+//   without consent."
+export const RIGHTS_STATEMENT_VERSION = 2
 
 /**
- * POST /v1/drafts/{id}/submit: the creator confirms they own everything in the
+ * POST /v1/drafts/{id}/submit: the creator confirms they have the rights to
+ * publish everything in the
  * campaign (story, characters, names, pictures) or have the rights to publish
  * it. The server records which statement and when on the draft.
  */

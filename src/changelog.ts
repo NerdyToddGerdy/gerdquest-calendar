@@ -14,6 +14,14 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.58.1',
+    date: '2026-12-13',
+    title: 'Clearer rights wording for creators',
+    changes: [
+      'For campaign creators: the confirmation before sending a campaign for review now reads "I have the rights to publish it. It uses no characters, art, names or stories from other games, books, films or shows, even renamed, without consent."',
+    ],
+  },
+  {
     version: '0.58.0',
     date: '2026-12-13',
     title: 'Creators confirm their rights',

@@ -2,7 +2,8 @@ import { useEffect, useId, useRef, useState } from 'react'
 
 /**
  * Asked every time a creator sends a campaign for review: they must confirm
- * they own everything in it, or have the rights to publish it. The server
+ * they have the rights to publish it, and borrow nothing from other works
+ * without consent. The server
  * refuses a submission without this confirmation and records it on the draft
  * (RIGHTS_STATEMENT_VERSION in api-types: change it with this wording).
  * A native modal <dialog>: Esc cancels, focus stays inside it.
@@ -21,7 +22,7 @@ export function RightsDialog({ busy, onConfirm, onCancel }: { busy: boolean; onC
       <p>We can only publish campaigns their creators have the right to share. Everything in this campaign counts: its story, characters, names and pictures.</p>
       <label className="st-check st-rights">
         <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
-        <span>I own all of this campaign&apos;s content, or I have the rights to publish it. It uses no characters, art, names or stories from other games, books, films or shows, even renamed.</span>
+        <span>I have the rights to publish it. It uses no characters, art, names or stories from other games, books, films or shows, even renamed, without consent.</span>
       </label>
       <p className="st-hint">
         Sending it also means you agree to the{' '}

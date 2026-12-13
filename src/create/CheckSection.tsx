@@ -45,7 +45,7 @@ export function CheckSection({ problems, draft, saved, busy, onSubmit, savedPack
       {draft?.status === 'approved' && <p>Approved. It will be published soon. Saving another change takes it back to a draft.</p>}
       {draft?.status === 'draft' && (
         <>
-          <p className="st-hint">Before it's sent, you'll be asked to confirm you own everything in it, or have the rights to publish it (see the <a href="../terms.html#creators">creator terms</a>).</p>
+          <p className="st-hint">Before it's sent, you'll be asked to confirm you have the rights to publish it (see the <a href="../terms.html#creators">creator terms</a>).</p>
           <button type="button" className="st-primary" disabled={!!problems.length || !saved || busy} onClick={() => setConfirming(true)}>
             Send for review
           </button>

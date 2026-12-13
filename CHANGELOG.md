@@ -9,6 +9,11 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.58.1] — 2026-12-13
+
+### Changed
+- Studio rights confirmation, new wording: "I have the rights to publish it. It uses no characters, art, names or stories from other games, books, films or shows, even renamed, without consent." Its meaning changed (borrowed material is allowed with consent), so `RIGHTS_STATEMENT_VERSION` is now 2 and each wording is kept beside it in api-types. Drafts sent before keep `rights.version` 1. A creator page cached with version 1 is refused (`rights_not_confirmed`) until it reloads.
+
 ## [0.58.0] — 2026-12-13
 
 ### Added

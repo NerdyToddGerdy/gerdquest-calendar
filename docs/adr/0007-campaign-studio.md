@@ -33,7 +33,7 @@ invited creators use it; players never see it.
    access token.
 5. **Review, then publish by the owner's own sign-in.** Saving never fails on
    problems; submitting needs none, and the creator's confirmation that they
-   own the content or have the rights to publish it (`submitDraftSchema`; the
+   have the rights to publish it (`submitDraftSchema`; the
    statement's version and time are kept on the draft as `rights`); an owner
    approves or sends back with a note; any later save puts the draft back to `draft`, so what is published is
    what was approved. `npm run studio:publish` then does what `pack:upload`

@@ -137,10 +137,10 @@ test('a creator builds a week from a Wednesday, adds a fight and an achievement,
   await expect(rights).toHaveCount(0)
   expect(api.submitted()).toBeNull()
   await send.click()
-  await rights.getByRole('checkbox', { name: /I own all of this campaign's content, or I have the rights to publish it/ }).check()
+  await rights.getByRole('checkbox', { name: /^I have the rights to publish it\. .*even renamed, without consent\.$/ }).check()
   await confirm.click()
   await expect(page.getByText('Sent for review.')).toBeVisible()
-  expect(api.submitted()).toEqual({ rights: { confirmed: true, version: 1 } })
+  expect(api.submitted()).toEqual({ rights: { confirmed: true, version: 2 } })
 })
 
 test('a creator gives an ability and a roll the same tags, typed with commas', async ({ page, baseURL }) => {
