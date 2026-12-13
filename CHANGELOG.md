@@ -9,6 +9,44 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.58.1] — 2026-12-13
+
+### Changed
+- Studio rights confirmation, new wording: "I have the rights to publish it. It uses no characters, art, names or stories from other games, books, films or shows, even renamed, without consent." Its meaning changed (borrowed material is allowed with consent), so `RIGHTS_STATEMENT_VERSION` is now 2 and each wording is kept beside it in api-types. Drafts sent before keep `rights.version` 1. A creator page cached with version 1 is refused (`rights_not_confirmed`) until it reloads.
+- AI-generated art: the rights dialog asks whether any of the campaign's pictures were made with AI (a required choice; "may be published free, but won't be sold at this time"). The submit body needs `rights.aiArt` (boolean), kept on the draft as `rights.aiArt`. `paidPublishProblem` (api-types) says why a draft can't be published as paid: AI art, or no answer (sent before this). `npm run studio:publish` refuses such a draft without `--free`, and the owners' review list marks it "free only" and shows the publish command with `--free`.
+- Terms 1.6: borrowed characters, art, names or stories need their owner's consent, and a new "AI-generated art" item (free only, not sold at this time).
+
+## [0.58.0] — 2026-12-13
+
+### Added
+- Studio: Send for review opens a rights confirmation (`src/create/RightsDialog.tsx`, a native modal `<dialog>`). The creator ticks that they own all of the campaign's content or have the rights to publish it, and that it borrows nothing from other games, books, films or shows; only then can they send it. Esc or Cancel sends nothing.
+- Studio API: `POST /v1/drafts/{id}/submit` now needs the body `{ rights: { confirmed: true, version: RIGHTS_STATEMENT_VERSION } }` (`submitDraftSchema` in api-types), or answers 400 `rights_not_confirmed`. The draft row keeps `rights: { version, at }` from its latest submission; its creator and owners see it in `DraftSummary.rights`, testers don't. Bump `RIGHTS_STATEMENT_VERSION` whenever the statement's wording changes meaning.
+
+### Deploy
+- A creator page cached from before this release sends no confirmation and gets "confirm you own this campaign's content…" until it reloads.
+
+## [0.57.1] — 2026-12-13
+
+### Fixed
+- The dev and prod backend deploys now also run when `packages/engine/**` changes (not `packages/engine/package.json` alone, which every version bump touches). The Lambdas bundle the engine: studio pack checks (`studio/checks.ts`), the saves merge and commerce packs. Pack format 5 (#217, #218) changed only the engine, so the dev studio kept checking drafts against format 4 until a deploy; merging this redeploys dev, since it edits `deploy-dev.yml`.
+
+## [0.57.0] — 2026-12-13
+
+### Added
+- Pack format 5 (still unreleased on prod, so no new format number): a page picture's `image.frame`, the scene box's shape: `"wide"` (16:9), `"square"` or `"tall"` (3:4); without one, the classic 2:1. One fixed shape suited no set of real campaign pictures (a sample of 32 was 14 wide, 6 about square, 12 tall: every single shape showed about two thirds of the average picture; three shapes show nine tenths). `FRAME_RATIOS`/`frameRatio` in `ui/imageUrl.ts`; `formatFiveProblems` covers both fields.
+- Game: a framed picture's `.scene` becomes `.scene-framed` (`aspect-ratio: var(--frame)`, at most 400px tall, centred), and the actors' SVG switches to `xMidYMax meet` so they stand whole along the bottom. A picture that can't load falls back to the drawn art in the 2:1 box.
+- Studio: an upload measures the picture (`createImageBitmap`) and starts it in `bestFrame` (`create/dayLayout.ts`, the closest shape by log ratio); Picture → Framing has a "Shape of the game's view" choice marking the best fit; the preview, the whole-picture view box and the framing helpers (`visibleBox`, `framingAxes`, `focusAt`, which now take the box's shape) follow the chosen frame.
+
+## [0.56.0] — 2026-12-13
+
+### Added
+- Pack format 5: a page picture's `image.focus` (`{x, y}`, 0-100), the point the scene's 2:1 crop (`object-fit: cover`) keeps in view; the game sets it as `object-position` (`focusPosition` in `ui/imageUrl.ts`). Only page images take it (`PageImage`); `formatFiveProblems` asks for `packFormat` 5. An older app asks players to update instead of failing.
+- Studio, Days: a tab per month (`monthTabs` in `create/dayLayout.ts`; arrow keys move between them), days laid out under their weekdays (Monday first, so a weekend page fills Saturday and Sunday), each day's picture behind its tile at its framing, and a week a row on phones too.
+- Studio, Picture → Framing: the whole picture with the game's view boxed; nudge it (show more of the left/right/top/bottom), slide it, or click the whole picture where the view should be. Only the direction that can move is offered (a picture wider than 2:1 moves sideways, a taller one up and down). A replaced picture starts centred again.
+
+### Deploy
+- The studio backend must deploy before a framed draft saves without a "needs format 5" problem (its checks come from the engine it was built with).
+
 ## [0.55.0] — 2026-12-13
 
 ### Added

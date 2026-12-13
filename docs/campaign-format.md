@@ -20,7 +20,7 @@ page is the short version.
 | `id` | Lower-case letters, digits and dashes. It can't change once the campaign is published. Start every other id with it, so ids stay unique across campaigns. |
 | `title`, `blurb` | The name, and one or two sentences for the New Campaign screen. |
 | `rulesetId` | `modern`, `frontier` (ships and dogfights) or `classic`. |
-| `packFormat` | `4`, the newest format. The studio sets it when it saves. |
+| `packFormat` | `5`, the newest format. The studio sets it when it saves. |
 | `authoredYear`, `firstDate` | The year the days are written for, and the date of day 1. Its weekday is the weekday every run starts on. |
 | `weekendPages` | `true`: Saturday and Sunday share one page. |
 | `pageCount` | The number of days in `pages`. |
@@ -48,8 +48,13 @@ What the player does on a day depends on what else the day has:
 | Explore | `anyOrder: true`, so the steps can be done in any order. `icons` adds hidden finds on the picture: `{kind: "loot" or "pickpocket", x, y}`, as percent from the left and from the top. |
 | Map | Give each option of a step an `at: {x, y}` (percent from the left and from the top). Each option then shows as a pin on the day's picture. |
 
-A day can also have a `note` and an `image` (`{key, alt}`). Upload the picture in
-the studio and it fills in the `key`.
+A day can also have a `note` and an `image` (`{key, alt, frame?, focus?}`). Upload the picture
+in the studio and it fills in the `key`, and picks the `frame` closest to the picture's shape:
+`"wide"` (16:9), `"square"` or `"tall"` (3:4). Without a `frame` the scene is the classic 2:1
+banner. The game crops the picture to its frame; `focus: {x, y}` (percent, like CSS
+`object-position`; default the centre) says which part the crop keeps in view. Set both under
+Days → Picture → Framing. Hidden finds and map pins are placed on the cropped view, so frame
+the picture first.
 
 ## Steps, options and effects
 

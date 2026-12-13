@@ -64,6 +64,10 @@ const levelSpec = z.strictObject({
 // An uploaded picture (pages, heroes, foes): only a content-hashed key on the
 // app's own assets host, so a pack never points at an outside URL.
 const image = z.strictObject({ key: z.string().regex(IMAGE_KEY, 'an uploaded image key like img/<sha256>.webp'), alt: text.min(1) })
+// A page's picture is cropped to the scene's 2:1 box: `focus` is the point (in
+// percent of the picture) the crop keeps in view, like CSS object-position.
+const percent = int.min(0).max(100)
+const pageImage = image.extend({ frame: z.enum(['wide', 'square', 'tall']).optional(), focus: z.strictObject({ x: percent, y: percent }).optional() })
 
 const hero = z.strictObject({
   id,
@@ -174,7 +178,7 @@ const day = z.strictObject({
   day: int.min(1).max(31).optional(),
   span: int.min(1).optional(),
   opening: z.array(z.strictObject({ text: text.min(1), if: z.string().min(1).optional() })).min(1).optional(),
-  image: image.optional(),
+  image: pageImage.optional(),
 })
 
 const calendar = z.discriminatedUnion('kind', [
@@ -349,7 +353,7 @@ export function referenceProblems(c: Campaign, known: KnownIds): string[] {
     for (const k of p.dock?.crew ?? []) need('crew', k, `${at} dock`)
     for (const u of p.dock?.upgrades ?? []) need('upgrades', u.id, `${at} dock`)
   })
-  out.push(...formatThreeProblems(c), ...formatFourProblems(c), ...achievementProblems(c))
+  out.push(...formatThreeProblems(c), ...formatFourProblems(c), ...formatFiveProblems(c), ...achievementProblems(c))
   const expected = c.pageCount + (c.season?.leapDayPage ? 1 : 0)
   if (expected !== c.pages.length) out.push(`pageCount is ${c.pageCount}${c.season?.leapDayPage ? ' (+1 leap-day page)' : ''} but the pack has ${c.pages.length} pages`)
   if (c.season?.leapDayPage && c.season.month !== 2) out.push('season.leapDayPage needs season.month 2')
@@ -368,6 +372,11 @@ function formatFourProblems(c: Campaign): string[] {
   const maps = c.pages.some((p) => p.steps?.some((s) => s.options.some((o) => o.at)))
   const uses = [maps && 'map choices', c.weekendPages !== undefined && 'the weekendPages setting'].filter(Boolean)
   return uses.length && (c.packFormat ?? 1) < 4 ? [`packFormat: ${uses.join(' and ')} need packFormat 4`] : []
+}
+
+/** A page picture's `focus` (where the crop keeps in view) needs pack format 5. */
+function formatFiveProblems(c: Campaign): string[] {
+  return c.pages.some((p) => p.image?.focus || p.image?.frame) && (c.packFormat ?? 1) < 5 ? ['packFormat: picture framing (image.frame, image.focus) needs packFormat 5'] : []
 }
 
 /**

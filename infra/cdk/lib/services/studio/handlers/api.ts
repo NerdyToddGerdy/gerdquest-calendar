@@ -15,8 +15,10 @@ import {
   MAX_IMAGE_BYTES,
   OWNERS_GROUP,
   returnDraftSchema,
+  RIGHTS_STATEMENT_VERSION,
   saveDraftSchema,
   setTestersSchema,
+  submitDraftSchema,
   testerKey,
   uploadImageSchema,
   type DraftListResponse,
@@ -41,7 +43,10 @@ import { s3StudioStore, type StudioStore } from '../store.js';
 // - A creator sees and changes only their own drafts. Owners also see every
 //   submitted or approved draft, and approve it or send it back; they never
 //   edit someone else's.
-// - Saving never fails on pack problems; it stores them. Submitting needs none.
+// - Saving never fails on pack problems; it stores them. Submitting needs none,
+//   and the creator's confirmation that they have the rights to publish it,
+//   with whether it uses AI-generated art (`submitDraftSchema`), recorded on
+//   the draft. AI art may only be published free (`paidPublishProblem`).
 //   Any save after a submit or approval puts the draft back to `draft`, so an
 //   approved pack is always exactly what was reviewed.
 // - A creator (or an owner) may share a draft with testers by email address.
@@ -83,6 +88,7 @@ const summary = (d: DraftRow, sub?: string): DraftSummary => ({
   ...(d.note ? { note: d.note } : {}),
   ...(sub !== undefined ? { mine: d.owner === sub } : {}),
   testers: d.testers ?? [],
+  ...(d.rights ? { rights: d.rights } : {}),
 });
 
 export function makeHandler({ repo, store, emailOf, now = () => new Date(), newId = () => randomBytes(16).toString('base64url') }: Deps) {
@@ -190,10 +196,14 @@ export function makeHandler({ repo, store, emailOf, now = () => new Date(), newI
       case 'POST /v1/drafts/{id}/submit': {
         const d = await own();
         if (!isRow(d)) return d;
+        // The creator must confirm they own it or have the rights to publish it (the dialog on the creator page).
+        const confirmation = readBody(event, submitDraftSchema, 1024);
+        if (!confirmation.ok) return fail(400, 'rights_not_confirmed', 'confirm you have the rights to publish this campaign, and say whether it uses AI-generated art');
         const problems = await packProblems((await store.getPack(id)) ?? {}, (h) => repo.hasImage(h));
         if (problems.length) return fail(422, 'has_problems', `${problems.length} problem${problems.length === 1 ? '' : 's'} to fix first`);
-        if (!(await repo.setStatus(id, ['draft'], 'submitted', at()))) return fail(409, 'wrong_status', `it is ${d.status}`);
-        return json(200, { draft: summary({ ...d, status: 'submitted', updated: at() }) });
+        const rights = { version: RIGHTS_STATEMENT_VERSION, at: at(), aiArt: confirmation.value.rights.aiArt };
+        if (!(await repo.setStatus(id, ['draft'], 'submitted', at(), undefined, rights))) return fail(409, 'wrong_status', `it is ${d.status}`);
+        return json(200, { draft: summary({ ...d, status: 'submitted', updated: at(), rights }) });
       }
 
       case 'POST /v1/drafts/{id}/approve':

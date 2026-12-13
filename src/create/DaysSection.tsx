@@ -1,9 +1,11 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { WEEKDAY_NAMES, weekday } from '@questender/engine/calendar'
 import type { Day, Fight } from '@questender/engine/types'
 import { Area, Check, Num, Pick, Text } from './fields'
 import { replaceAt } from './lists'
+import { focusPosition, imageUrl } from '../ui/imageUrl'
 import { DayImage } from './DayImage'
+import { monthTabs } from './dayLayout'
 import { ACTION_LABELS, ACTIONS, actionOf, datePages, datingOf, newDay, pageDates, setAction, type DraftPack } from './model'
 import { EffectsEditor, StepsEditor, type Choices } from './steps'
 import type { StudioClient } from './studioClient'
@@ -18,13 +20,21 @@ export interface DayChoices extends Choices {
   craft: (readonly [string, string])[]
 }
 
-/** The days: a calendar of pages with their real weekdays, and the editor for the one picked. */
+/**
+ * The days: a calendar of pages on their real weekdays, a tab for each month,
+ * each day's picture behind its tile (framed as the game frames it), and the
+ * editor for the one picked.
+ */
 export function DaysSection({ pack, onChange, choices, client }: { pack: DraftPack; onChange: (p: DraftPack) => void; choices: DayChoices; client: StudioClient | null }) {
   const [at, setAt] = useState(0)
   const i = Math.min(at, pack.pages.length - 1)
   const dating = datingOf(pack)
   const setPages = (pages: Day[]) => onChange(datePages({ ...pack, pages }, dating))
   const day = pack.pages[i]
+  const tabs = monthTabs(pack)
+  // The month shown is always the picked day's: a tab picks its first day.
+  const tab = tabs.find((t) => t.pages.includes(i)) ?? tabs[0]!
+  const ids = useId()
 
   const move = (from: number, to: number) => {
     if (to < 0 || to >= pack.pages.length) return
@@ -38,25 +48,71 @@ export function DaysSection({ pack, onChange, choices, client }: { pack: DraftPa
   return (
     <div className="st-section st-days">
       <h2>Days</h2>
-      <ol className="st-calendar" aria-label="Days of the campaign">
-        {pack.pages.map((d, j) => {
-          const dates = pageDates(pack, d)
-          const wd = dates[0] ? weekday(dates[0]) : null
-          return (
-            <li key={d.id}>
-              <button type="button" aria-current={j === i ? 'true' : undefined} onClick={() => setAt(j)}>
-                <span className="st-cal-day">
-                  {wd === null ? '' : WEEKDAY_NAMES[wd].slice(0, 3)}
-                  {dates.length > 1 ? '+Sun' : ''}
-                </span>
-                <span className="st-cal-num">{j + 1}</span>
-                <span className="st-cal-title">{d.title}</span>
-                <span className="st-cal-kind">{ACTION_LABELS[actionOf(d)].split(' ')[0]}</span>
-              </button>
-            </li>
-          )
-        })}
-      </ol>
+      {tabs.length > 1 && (
+        <div role="tablist" aria-label="Months" className="st-month-tabs">
+          {tabs.map((t) => (
+            <button
+              key={t.month}
+              type="button"
+              role="tab"
+              id={`${ids}-tab-${t.month}`}
+              aria-selected={t === tab}
+              aria-controls={`${ids}-panel`}
+              tabIndex={t === tab ? 0 : -1}
+              onClick={() => setAt(t.pages[0]!)}
+              onKeyDown={(e) => {
+                // Arrow keys move between months, as tabs do.
+                const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0
+                if (!step) return
+                e.preventDefault()
+                const next = tabs[(tabs.indexOf(t) + step + tabs.length) % tabs.length]!
+                setAt(next.pages[0]!)
+                document.getElementById(`${ids}-tab-${next.month}`)?.focus()
+              }}
+            >
+              {t.label} <span className="st-hint">({t.pages.length})</span>
+            </button>
+          ))}
+        </div>
+      )}
+      <div id={`${ids}-panel`} role={tabs.length > 1 ? 'tabpanel' : undefined} aria-labelledby={tabs.length > 1 ? `${ids}-tab-${tab.month}` : undefined}>
+        {tabs.length === 1 && tab.month > 0 && <h3 className="st-month-name">{tab.label}</h3>}
+        <div className="st-cal-head" aria-hidden="true">
+          {[...WEEKDAY_NAMES.slice(1), WEEKDAY_NAMES[0]!].map((w) => (
+            <span key={w}>{w.slice(0, 3)}</span>
+          ))}
+        </div>
+        <ol className="st-calendar" aria-label="Days of the campaign">
+          {Array.from({ length: tab.lead }, (_, k) => (
+            <li key={`lead-${k}`} className="st-cal-blank" aria-hidden="true" />
+          ))}
+          {tab.pages.map((j) => {
+            const d = pack.pages[j]!
+            const dates = pageDates(pack, d)
+            const wd = dates[0] ? weekday(dates[0]) : null
+            const pic = d.image ? imageUrl(d.image.key) : null
+            return (
+              <li key={d.id} className={dates.length > 1 ? 'st-cal-weekend' : undefined}>
+                <button
+                  type="button"
+                  className={pic ? 'st-cal-pic' : undefined}
+                  style={pic ? { backgroundImage: `url("${pic}")`, backgroundPosition: focusPosition(d.image!.focus) } : undefined}
+                  aria-current={j === i ? 'true' : undefined}
+                  onClick={() => setAt(j)}
+                >
+                  <span className="st-cal-day">
+                    {wd === null ? '' : WEEKDAY_NAMES[wd].slice(0, 3)}
+                    {dates.length > 1 ? '+Sun' : ''}
+                  </span>
+                  <span className="st-cal-num">{j + 1}</span>
+                  <span className="st-cal-title">{d.title}</span>
+                  <span className="st-cal-kind">{ACTION_LABELS[actionOf(d)].split(' ')[0]}</span>
+                </button>
+              </li>
+            )
+          })}
+        </ol>
+      </div>
       <div className="st-day-tools">
         <button type="button" onClick={() => { setPages([...pack.pages, newDay(pack)]); setAt(pack.pages.length) }}>Add a day at the end</button>
         <button type="button" onClick={() => move(i, i - 1)} disabled={i === 0}>Move this day earlier</button>

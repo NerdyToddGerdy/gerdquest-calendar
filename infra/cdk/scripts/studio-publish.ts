@@ -3,13 +3,14 @@
 //   npm run studio:publish -- <draftId> [--free] [--stage dev|prod]
 //
 // Reads the draft from the studio's private bucket, refuses one that isn't
-// approved (or was saved again since), checks it exactly as the app would,
+// approved (or was saved again since), or one with AI-generated art (or no
+// answer about it) without --free; checks it exactly as the app would,
 // then publishes it like `npm run pack:upload`. Its page images are already on
 // the studio's image host.
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
 import { GetObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb';
-import { draftIdSchema } from '@gerdquest/api-types/studio';
+import { draftIdSchema, paidPublishProblem } from '@gerdquest/api-types/studio';
 import { studioRepository } from '../lib/services/studio/repository.js';
 import { draftKey } from '../lib/services/studio/store.js';
 import { params } from '../lib/shared/contracts.js';
@@ -29,6 +30,9 @@ const repo = studioRepository(DynamoDBDocumentClient.from(new DynamoDBClient({ r
 const draft = await repo.get(id);
 if (!draft) die(`✗ No draft ${id} on ${stage}`);
 if (draft.status !== 'approved') die(`✗ "${draft.title}" is ${draft.status}; approve it in the studio first`);
+// AI-generated art isn't sold at this time: such a campaign is published free or not at all.
+const paidProblem = free ? null : paidPublishProblem(draft.rights);
+if (paidProblem) die(`✗ "${draft.title}" can't be published as paid: ${paidProblem}. Add --free to publish it free for everyone.`);
 
 const out = await new S3Client({ region, profile }).send(new GetObjectCommand({ Bucket: bucket, Key: draftKey(id) }));
 const c = await checkWholePack(JSON.parse(await out.Body!.transformToString('utf8')));

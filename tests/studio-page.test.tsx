@@ -10,6 +10,8 @@ import { CharactersSection } from '../src/create/CharactersSection'
 import { CheckSection } from '../src/create/CheckSection'
 import { DaysSection } from '../src/create/DaysSection'
 import { parseTags } from '../src/create/tags'
+import { Review } from '../src/create/Review'
+import type { StudioClient } from '../src/create/studioClient'
 import { datePages, emptyPack, newDay, newEnemy, newHero, setAction } from '../src/create/model'
 import { Studio } from '../src/create/Studio'
 
@@ -103,5 +105,20 @@ describe('campaign studio page', () => {
     expect(html).toContain('Day 1, title: Too small')
     expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Send for review/)
     expect(html).toContain('Fix the problems above first')
+  })
+
+  it('tells owners an AI-art draft (or one never asked) may only be published free', () => {
+    const base = { title: 'T', status: 'approved' as const, revision: 1, problems: 0, updated: '' }
+    const drafts = [
+      { ...base, id: 'a'.repeat(22), title: 'Painted', rights: { version: 2, at: '', aiArt: false } },
+      { ...base, id: 'b'.repeat(22), title: 'Generated', rights: { version: 2, at: '', aiArt: true } },
+      { ...base, id: 'c'.repeat(22), title: 'Older', rights: { version: 1, at: '' } },
+    ]
+    const html = renderToStaticMarkup(<Review drafts={drafts} client={{} as StudioClient} onChanged={noop} onRead={noop} />)
+    expect(html).toContain(`studio:publish -- ${'a'.repeat(22)}</code>`)
+    expect(html).toContain(`studio:publish -- ${'b'.repeat(22)} --free</code>`)
+    expect(html).toContain(`studio:publish -- ${'c'.repeat(22)} --free</code>`)
+    expect(html).toContain('AI art: free only')
+    expect(html).toContain('Not asked about AI art: free only')
   })
 })

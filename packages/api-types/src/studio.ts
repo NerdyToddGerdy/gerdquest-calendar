@@ -43,6 +43,49 @@ export const createDraftSchema = z.strictObject({ title: z.string().trim().min(1
  */
 export const saveDraftSchema = z.strictObject({ revision: z.int().min(0), pack: z.record(z.string(), z.unknown()) })
 
+/**
+ * The wording of the rights statement a creator confirms before sending a
+ * draft for review. Bump it whenever the statement's meaning changes, so each
+ * recorded confirmation says which wording was agreed to.
+ */
+// 1 (0.58.0): "I own all of this campaign's content, or I have the rights to
+//   publish it. It uses no characters, art, names or stories from other games,
+//   books, films or shows, even renamed."
+// 2 (0.58.1): "I have the rights to publish it. It uses no characters, art,
+//   names or stories from other games, books, films or shows, even renamed,
+//   without consent." Plus whether any of its pictures are AI-generated
+//   (`aiArt`): "Campaigns with AI-generated art may be published free, but
+//   won't be sold at this time."
+export const RIGHTS_STATEMENT_VERSION = 2
+
+/**
+ * POST /v1/drafts/{id}/submit: the creator says whether any of its pictures
+ * are AI-generated (`aiArt`), and confirms they have the rights to publish
+ * everything in the
+ * campaign (story, characters, names, pictures) or have the rights to publish
+ * it. The server records which statement and when on the draft.
+ */
+export const submitDraftSchema = z.strictObject({ rights: z.strictObject({ confirmed: z.literal(true), version: z.literal(RIGHTS_STATEMENT_VERSION), aiArt: z.boolean() }) })
+
+/** A creator's recorded rights confirmation: the statement's version and when. */
+export interface RightsConfirmation {
+  version: number
+  /** ISO time it was confirmed (on sending for review). */
+  at: string
+  /** Whether any of its pictures are AI-generated (asked from version 2). Such a campaign may only be published free. */
+  aiArt?: boolean
+}
+
+/**
+ * Why a draft may not be published as a paid (not free) campaign, or null if
+ * it may: AI-generated art isn't sold at this time, and a draft whose creator
+ * never answered the AI question (sent before it was asked) counts as unknown.
+ */
+export function paidPublishProblem(rights: RightsConfirmation | undefined): string | null {
+  if (rights?.aiArt === false) return null
+  return rights?.aiArt ? 'its creator said it uses AI-generated art, which may only be published free' : 'its creator was never asked about AI-generated art (sent before 0.58.1), so it may only be published free until it is sent again'
+}
+
 /** POST /v1/drafts/{id}/return: an owner sends a submitted draft back with a note. */
 export const returnDraftSchema = z.strictObject({ note: z.string().trim().min(1).max(REVIEW_NOTE_MAX) })
 
@@ -77,6 +120,8 @@ export interface DraftSummary {
   shared?: boolean
   /** Who it is shared with: only for its creator and for owners. */
   testers?: string[]
+  /** The rights confirmation from the last time it was sent for review: only for its creator and for owners. */
+  rights?: RightsConfirmation
 }
 
 export interface DraftListResponse {
@@ -108,6 +153,7 @@ export type StudioError =
   | 'not_found'
   | 'conflict'
   | 'has_problems'
+  | 'rights_not_confirmed'
   | 'wrong_status'
   | 'too_many_drafts'
   | 'bad_image'

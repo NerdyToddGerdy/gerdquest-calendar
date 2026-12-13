@@ -22,6 +22,7 @@ async function studioApi(page: Page, o: { creator?: boolean; sharedPack?: Record
   let revision = o.sharedPack ? 1 : 0
   let status = 'draft'
   let testers: string[] = []
+  let submitted: unknown = null
   const shared = !!o.sharedPack
   const draft = () => ({ id: DRAFT, title: String(pack.title), status, revision, problems: 0, updated: '2026-03-18T00:00:00Z', ...(shared ? { shared: true } : { testers }) })
   const json = (route: Route, body: unknown, code = 200) => route.fulfill({ status: code, contentType: 'application/json', body: JSON.stringify(body) })
@@ -41,13 +42,15 @@ async function studioApi(page: Page, o: { creator?: boolean; sharedPack?: Record
       testers = (r.postDataJSON() as { testers: string[] }).testers
       return json(route, { testers })
     }
+    if (path.startsWith('/v1/images/') && r.method() === 'PUT') return json(route, { key: `img/${path.split('/').pop()}.webp`, created: true }, 201)
     if (path === `/v1/drafts/${DRAFT}/submit`) {
+      submitted = r.postDataJSON()
       status = 'submitted'
       return json(route, { draft: draft() })
     }
     return json(route, { error: 'not_found' }, 404)
   })
-  return { saved: () => pack, testers: () => testers }
+  return { saved: () => pack, testers: () => testers, submitted: () => submitted }
 }
 
 test('signed out, the studio asks for a sign-in and links the creator terms', async ({ page, baseURL }) => {
@@ -120,8 +123,28 @@ test('a creator builds a week from a Wednesday, adds a fight and an achievement,
   // The creator's own desk on this site is untouched: the frame keeps nothing.
   expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('questender.') || k.includes('studio-playtest')))).toEqual([])
 
-  await page.getByRole('button', { name: 'Send for review' }).click()
+  // Sending asks the creator to confirm they own it or have the rights to publish it: Esc or Cancel sends nothing.
+  const send = page.getByRole('button', { name: 'Send for review' })
+  const rights = page.getByRole('dialog', { name: 'Before you send it' })
+  await send.click()
+  await expect(rights).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(rights).toHaveCount(0)
+  await send.click()
+  const confirm = rights.getByRole('button', { name: 'Confirm and send' })
+  await expect(confirm).toBeDisabled()
+  await rights.getByRole('button', { name: 'Cancel' }).click()
+  await expect(rights).toHaveCount(0)
+  expect(api.submitted()).toBeNull()
+  await send.click()
+  await rights.getByRole('checkbox', { name: /^I have the rights to publish it\. .*even renamed, without consent\.$/ }).check()
+  // Still disabled until the AI art question is answered.
+  await expect(confirm).toBeDisabled()
+  await expect(rights.getByText('Campaigns with AI-generated art may be published free, but won\'t be sold at this time.')).toBeVisible()
+  await rights.getByRole('group', { name: 'AI-generated art' }).getByRole('radio', { name: /Some or all of its pictures were made with AI/ }).check()
+  await confirm.click()
   await expect(page.getByText('Sent for review.')).toBeVisible()
+  expect(api.submitted()).toEqual({ rights: { confirmed: true, version: 2, aiArt: true } })
 })
 
 test('a creator gives an ability and a roll the same tags, typed with commas', async ({ page, baseURL }) => {
@@ -224,4 +247,57 @@ test('a creator edits the campaign JSON in the editor, with the phone toolbar, a
   await expect(page.getByRole('status').filter({ hasText: /Applied: "Eight Doors"/ })).toBeVisible()
   await expect(page.getByText('All changes saved')).toBeVisible({ timeout: 10_000 })
   expect(api.saved().title).toBe('Eight Doors')
+})
+
+test('a creator moves between months, and frames a day\'s picture for the game\'s scene', async ({ page, baseURL }) => {
+  test.setTimeout(60_000)
+  await signedIn(page)
+  const api = await studioApi(page)
+  await page.goto(`${baseURL}create/`)
+  await page.getByLabel('New campaign title').fill('Seven Doors')
+  await page.getByRole('button', { name: 'Start a campaign' }).click()
+  await page.getByRole('radio', { name: 'Wednesday' }).check()
+  await page.getByRole('button', { name: 'Days', exact: true }).click()
+
+  // One month: no tabs. Into February: a tab for each, and the new day's month is shown.
+  await expect(page.getByRole('tablist', { name: 'Months' })).toHaveCount(0)
+  const add = page.getByRole('button', { name: 'Add a day at the end' })
+  for (let i = 0; i < 26; i++) await add.click()
+  const months = page.getByRole('tablist', { name: 'Months' })
+  await expect(months.getByRole('tab')).toHaveText([/^January/, /^February/])
+  await expect(months.getByRole('tab', { name: /February/ })).toHaveAttribute('aria-selected', 'true')
+  await months.getByRole('tab', { name: /January/ }).click()
+  await expect(page.getByRole('heading', { name: /^Day 1/ })).toBeVisible()
+  await expect(page.getByRole('tabpanel').locator('.st-cal-blank')).toHaveCount(2) // January 6, 2027 is a Wednesday
+
+  // A picture four times as wide as tall starts in the wide (16:9) frame, which shows under half of it; show more of the right.
+  const png = await page.evaluate(() => {
+    const c = document.createElement('canvas')
+    c.width = 800
+    c.height = 200
+    const g = c.getContext('2d')!
+    g.fillStyle = '#336'
+    g.fillRect(0, 0, 400, 200)
+    g.fillStyle = '#c93'
+    g.fillRect(400, 0, 400, 200)
+    return c.toDataURL('image/png').split(',')[1]!
+  })
+  await page.getByLabel('Upload a picture').setInputFiles({ name: 'wide.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') })
+  const framing = page.getByRole('group', { name: 'Framing' })
+  await expect(framing.getByRole('radio', { name: /^Wide \(16:9\)/ })).toBeChecked()
+  await expect(framing.getByText(/wider than that/)).toBeVisible()
+  await expect(framing.getByLabel(/Top to bottom/)).toHaveCount(0)
+  await framing.getByRole('button', { name: /Show more of the right/ }).click()
+  await expect(framing.getByLabel('Left to right (60%)')).toBeVisible()
+  await expect(page.locator('.st-preview img')).toHaveCSS('object-position', '60% 50%')
+  await page.getByLabel('Describe the picture').fill('Two coloured halves')
+  await expect(page.getByText('All changes saved')).toBeVisible({ timeout: 10_000 })
+  const saved = api.saved() as { packFormat: number; pages: { image?: { frame?: string; focus?: unknown } }[] }
+  expect(saved.pages[0]).toMatchObject({ image: { frame: 'wide', focus: { x: 60, y: 50 } } })
+  // A tall frame: the preview takes its shape.
+  await framing.getByRole('radio', { name: /^Tall \(3:4\)/ }).check()
+  const box = (await page.locator('.st-preview').first().boundingBox())!
+  expect(box.width / box.height).toBeCloseTo(0.75, 1)
+  expect(saved.packFormat).toBe(5)
+  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT, fullPage: true })
 })

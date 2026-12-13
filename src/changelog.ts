@@ -14,6 +14,49 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.58.1',
+    date: '2026-12-13',
+    title: 'Rights and AI art for creators',
+    changes: [
+      'For campaign creators: the confirmation before sending a campaign for review now reads "I have the rights to publish it. It uses no characters, art, names or stories from other games, books, films or shows, even renamed, without consent."',
+      'For campaign creators: you also say whether any of its pictures were made with AI. Campaigns with AI-generated art may be published free, but won\'t be sold at this time. The creator terms say so too.',
+    ],
+  },
+  {
+    version: '0.58.0',
+    date: '2026-12-13',
+    title: 'Creators confirm their rights',
+    changes: [
+      'For campaign creators: before a campaign is sent for review, you confirm you own everything in it (its story, characters, names and pictures) or have the rights to publish it.',
+    ],
+  },
+  {
+    version: '0.57.1',
+    date: '2026-12-13',
+    title: 'Game rules updated on the server too',
+    changes: [
+      'When the game\'s campaign rules change, the server that checks campaign drafts and merges saves now updates with them.',
+    ],
+  },
+  {
+    version: '0.57.0',
+    date: '2026-12-13',
+    title: 'Pictures in their own shape',
+    changes: [
+      'A campaign page\'s picture now shows in a wide, square or tall frame, whichever suits it, instead of always a long strip that cut off much of tall pictures.',
+      'For campaign creators: an uploaded picture starts in the frame that fits it best, and Picture → Framing lets you choose another shape.',
+    ],
+  },
+  {
+    version: '0.56.0',
+    date: '2026-12-13',
+    title: 'Pictures framed the way their creators chose',
+    changes: [
+      'A campaign page\'s picture now shows the part its creator picked, instead of always the middle.',
+      'For campaign creators: the Days calendar has a tab for each month, with every day under its weekday and its picture behind the tile, and each picture can be framed (moved up, down, left or right) to choose what shows in the game.',
+    ],
+  },
+  {
     version: '0.55.0',
     date: '2026-12-13',
     title: 'Testers for unpublished campaigns',
