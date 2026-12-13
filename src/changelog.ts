@@ -14,6 +14,12 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.54.3',
+    date: '2026-12-12',
+    title: 'A way to the creator page',
+    changes: ['Signed in with creator access? Settings → Account now links straight to the creator page.'],
+  },
+  {
     version: '0.54.2',
     date: '2026-12-12',
     title: 'Why gear is locked',

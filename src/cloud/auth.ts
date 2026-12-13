@@ -76,6 +76,29 @@ export function signedInEmail(): string | null {
 export const isSignedIn = () => readSession() !== null
 
 /**
+ * The Cognito groups in a token's claims (`cognito:groups`). Not verified:
+ * only for showing links; the studio API decides access from its own check.
+ */
+export function groupsInToken(jwt: string): string[] {
+  const g = claims(jwt)['cognito:groups']
+  return Array.isArray(g) ? g.filter((x): x is string => typeof x === 'string') : []
+}
+
+/** Groups that open the creator page (campaign studio, ADR 0007). */
+export const CREATOR_GROUPS = ['creators', 'owners'] as const
+export const hasCreatorAccess = (groups: readonly string[]) => groups.some((g) => (CREATOR_GROUPS as readonly string[]).includes(g))
+
+/**
+ * Whether the signed-in account may use the creator page, from its access
+ * token. A new invite shows once the token renews (within the hour) or at the
+ * next sign-in.
+ */
+export function signedInCreator(): boolean {
+  const s = readSession()
+  return !!s && hasCreatorAccess(groupsInToken(s.accessToken))
+}
+
+/**
  * How Google relates to the signed-in account: 'only' for a Google account,
  * 'linked' for an email account Google also signs in to, 'none' for an email
  * account alone; null when signed out.

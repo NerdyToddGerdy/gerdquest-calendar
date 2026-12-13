@@ -69,6 +69,11 @@ export function AccountSection() {
               Sync now
             </button>
           </div>
+          {a.creator && (
+            <p className="small creator-link">
+              You have creator access: <a href="../create/">open the creator page</a> to write and edit campaigns.
+            </p>
+          )}
           {a.canLink && a.google === 'linked' && <p className="muted small">You can also sign in to this account with Google.</p>}
           {a.canLink && (a.google === 'none' || a.google === 'only') && (
             <div className="link-account">
