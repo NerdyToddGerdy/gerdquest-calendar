@@ -1,9 +1,9 @@
-name: Deploy prod backend
+name: BE deploy · prod (AWS)
 
 # Deploys the CDK stacks to the prod stage. Starts on its own when a release
 # PR from `dev` merges into `main` with a backend change (dev already ran that
 # code: deploy-dev.yml deploys every merge into `dev`), or by hand (Actions →
-# Deploy prod backend → Run workflow). Either way it waits for the owner's
+# BE deploy · prod (AWS) → Run workflow). Either way it waits for the owner's
 # approval. See ADR 0006.
 #
 # Same keyless setup as deploy-dev.yml: a short-lived GitHub OIDC token is
@@ -37,6 +37,7 @@ concurrency:
 
 jobs:
   check:
+    name: BE · test prod
     runs-on: ubuntu-latest
     services:
       dynamodb:
@@ -65,6 +66,7 @@ jobs:
       - run: npm run synth:prod
 
   deploy:
+    name: BE · deploy prod
     needs: check
     runs-on: ubuntu-latest
     environment:

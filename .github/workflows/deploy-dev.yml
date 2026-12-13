@@ -1,8 +1,8 @@
-name: Deploy dev backend
+name: BE deploy · dev (AWS)
 
 # Deploys the CDK stacks to the dev stage on its own after a merge to the
-# `dev` branch that touches the backend, or by hand (Actions → Deploy dev
-# backend → Run workflow, on `dev`). Feature PRs merge into `dev`; a release
+# `dev` branch that touches the backend, or by hand (Actions → BE deploy ·
+# dev (AWS) → Run workflow, on `dev`). Feature PRs merge into `dev`; a release
 # PR from `dev` to `main` then deploys prod (deploy-prod.yml). See ADR 0006.
 #
 # No AWS key is stored anywhere. The deploy job asks GitHub for a short-lived
@@ -41,6 +41,7 @@ concurrency:
 
 jobs:
   check:
+    name: BE · test dev
     runs-on: ubuntu-latest
     services:
       dynamodb:
@@ -68,6 +69,7 @@ jobs:
       - run: npm test
 
   deploy:
+    name: BE · deploy dev
     needs: check
     runs-on: ubuntu-latest
     environment:

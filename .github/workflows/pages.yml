@@ -1,4 +1,7 @@
-name: Deploy to GitHub Pages
+# FE: the static site (the game, the creator page, landing and legal pages)
+# on GitHub Pages. Only `main` deploys it; there is no FE dev deploy (run it
+# locally with `npm run dev`).
+name: FE deploy · prod (GitHub Pages)
 
 on:
   push:
@@ -15,9 +18,11 @@ concurrency:
 jobs:
   # Reuse the CI workflow; its build job uploads the Pages artifact.
   ci:
+    name: FE · test and build
     uses: ./.github/workflows/ci.yml
 
   deploy:
+    name: FE · deploy prod
     needs: ci
     runs-on: ubuntu-latest
     permissions:
