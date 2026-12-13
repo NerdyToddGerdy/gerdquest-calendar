@@ -61,11 +61,15 @@ describe('campaign template', () => {
 
   it('offers the template and the draft as files, and replacing only to someone who may edit', () => {
     const p = emptyPack('Mine', TODAY)
-    const html = renderToStaticMarkup(<JsonSection pack={p} onChange={() => {}} today={TODAY} readOnly={false} />)
-    for (const t of ['Download the template', 'Download this campaign', 'Paste JSON', 'Yes, replace everything in this draft']) expect(html).toContain(t)
+    const html = renderToStaticMarkup(<JsonSection pack={p} onChange={() => {}} today={TODAY} readOnly={false} problems={[]} />)
+    for (const t of ['Download the template', 'Download this campaign', 'Campaign JSON', 'Open a JSON file', 'Yes, replace everything in this draft']) expect(html).toContain(t)
+    // Nothing edited yet: nothing to apply.
     expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Replace with this JSON/)
-    const reading = renderToStaticMarkup(<JsonSection pack={p} onChange={() => {}} today={TODAY} readOnly />)
+    // Until the editor loads, the draft's JSON is in a plain text box.
+    expect(html).toContain('&quot;title&quot;: &quot;Mine&quot;')
+    const reading = renderToStaticMarkup(<JsonSection pack={p} onChange={() => {}} today={TODAY} readOnly problems={[]} />)
     expect(reading).toContain('Download this campaign')
     expect(reading).not.toContain('Replace with this JSON')
+    expect(reading).toMatch(/<textarea[^>]*readOnly=""/)
   })
 })

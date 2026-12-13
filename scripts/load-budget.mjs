@@ -69,7 +69,8 @@ for (const [page, b] of Object.entries(budget.pages)) {
 // Opening a campaign: its manifest and first month file.
 const packsDir = join(dist, 'packs')
 const manifestFile = (id) => {
-  const play = readFileSync(join(dist, 'assets', readFileSync(join(dist, 'play/index.html'), 'utf8').match(/assets\/(play-[^"]+\.js)/)[1]), 'utf8')
+  // In whichever of the play page's first-load scripts holds the pack list (a chunk it may share with other pages).
+  const play = firstLoads['play/index.html'].jsFiles.map((f) => readFileSync(f, 'utf8')).join('\n')
   const m = play.match(new RegExp(`${id}:\`([0-9a-f]+\\.json)\``)) ?? play.match(new RegExp(`"?${id}"?:"([0-9a-f]+\\.json)"`))
   if (!m) throw new Error(`No manifest file name for ${id} in the play script`)
   return join(packsDir, id, m[1])

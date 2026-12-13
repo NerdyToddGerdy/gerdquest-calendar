@@ -21,7 +21,9 @@ export interface StudioStackProps extends StackProps {
 /**
  * Studio service (ADR 0007): the campaign creator's backend. Invited creators
  * (the `creators` Cognito group) keep drafts of campaign packs here and upload
- * page images; owners review them. Publishing stays with the owner's own AWS
+ * page images; owners review them. A draft can be shared with testers by
+ * email; the function learns a caller's own address from Cognito with their
+ * own token (GetUser), so it needs no access to the user pool. Publishing stays with the owner's own AWS
  * sign-in (`npm run studio:publish`), so this service never writes another
  * service's data.
  *
@@ -95,6 +97,7 @@ export class StudioStack extends Stack {
     api.publicRoute('/v1/health', [HttpMethod.GET], integration);
     api.route('/v1/drafts', [HttpMethod.GET, HttpMethod.POST], integration);
     api.route('/v1/drafts/{id}', [HttpMethod.GET, HttpMethod.PUT, HttpMethod.DELETE], integration);
+    api.route('/v1/drafts/{id}/testers', [HttpMethod.PUT], integration);
     api.route('/v1/drafts/{id}/submit', [HttpMethod.POST], integration);
     api.route('/v1/drafts/{id}/approve', [HttpMethod.POST], integration);
     api.route('/v1/drafts/{id}/return', [HttpMethod.POST], integration);

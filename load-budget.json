@@ -11,9 +11,9 @@
       "css": 18.8
     },
     "create/index.html": {
-      "$comment": "The campaign studio (ADR 0007), for invited creators only; never loaded by the game. Set 2026-12-12 at about 10% over 114.1/2.7.",
+      "$comment": "The campaign studio (ADR 0007), for invited creators and testers only; never loaded by the game. Set 2026-12-12 at about 10% over 114.1/2.7; css raised 2026-12-13 to 3.5 for the play-test frame and the phone JSON editor's styles (3.1). The editor's script (CodeMirror) loads only with the Campaign JSON section, outside this budget.",
       "js": 125,
-      "css": 3
+      "css": 3.5
     }
   },
   "campaigns": {

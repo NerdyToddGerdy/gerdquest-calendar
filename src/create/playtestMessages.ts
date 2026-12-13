@@ -1,31 +1,23 @@
-// Messages between the play-test panel and its worker (see playtest.worker.ts).
-import type { Action } from '@questender/engine/state'
-import type { DayImage, Trait } from '@questender/engine/types'
+// Messages between the creator page and its play-test frame (play/?playtest).
+// Both are on the same origin; each side checks the other's window and origin.
+import type { ISODate } from '@questender/engine/calendar'
 
-export type ToWorker =
-  | { type: 'start'; pack: Record<string, unknown>; seed: number; heroId?: string }
-  | { type: 'act'; action: Action }
-  | { type: 'roll' }
-  | { type: 'next' }
+export type ToFrame =
+  /** Load this draft and start a run of it. */
+  | { type: 'start'; pack: Record<string, unknown>; seed: number; heroId?: string; today?: ISODate }
+  /** Pretend today is this date. */
+  | { type: 'today'; date: ISODate }
 
-export interface PlayView {
-  index: number
-  total: number
+export interface PlaytestDay {
   title: string
-  text: string
-  image?: DayImage
-  hero: { name: string; hp: number; glint: number; level: number } | null
-  steps: { title?: string; chosen: number | null; result: string | null; options: { index: number; label: string; check?: Trait; shown: boolean; open: boolean }[] }[]
-  /** The rolls waiting to be confirmed, described. */
-  pending: string[]
-  fight: { won: boolean; done: boolean; started?: false; foes: string[] } | null
-  needsRest: boolean
-  canAdvance: boolean
-  finished: boolean
-  log: string[]
-  /** Names of the campaign's achievements this run has earned. */
-  earned: string[]
-  heroes: { id: string; name: string }[]
+  /** The page's first date in this run. */
+  date: ISODate
 }
 
-export type FromWorker = { type: 'view'; view: PlayView } | { type: 'error'; message: string }
+export type FromFrame =
+  | { type: 'ready' }
+  | { type: 'started'; days: PlaytestDay[]; heroes: { id: string; name: string }[]; heroId?: string; today: ISODate }
+  | { type: 'error'; message: string }
+
+/** The id the draft plays under in the frame (never a real campaign's). */
+export const PLAYTEST_ID = 'studio-playtest'

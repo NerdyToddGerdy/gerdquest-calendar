@@ -17,6 +17,7 @@ import { JsonSection } from './JsonSection'
 import { asDraftPack, toSaved, type DraftPack } from './model'
 import { Review } from './Review'
 import { studioClient, type StudioClient } from './studioClient'
+import { TestersSection } from './TestersSection'
 
 const SECTIONS = [
   ['campaign', 'Campaign'],
@@ -26,6 +27,7 @@ const SECTIONS = [
   ['achievements', 'Achievements'],
   ['check', 'Check and send'],
   ['json', 'Campaign JSON'],
+  ['testers', 'Testers'],
 ] as const
 type Section = (typeof SECTIONS)[number][0]
 
@@ -89,10 +91,12 @@ export function Studio() {
         <button type="button" className="st-primary" onClick={() => void signIn(cfg)}>Sign in</button>
       </Shell>
     )
-  if (denied)
+  // Not a creator, and nothing shared with them either. (A backend older than
+  // 0.55.0 sends no `creator`: then only a creator gets this far, so missing means yes.)
+  if (denied || (list && list.creator === false && list.drafts.length === 0))
     return (
       <Shell>
-        <p>Creator access is invite-only, and {signedInEmail() || 'this account'} isn't on the list yet.</p>
+        <p>Creator access is invite-only, and {signedInEmail() || 'this account'} isn't on the list yet. Nothing has been shared with it to play-test either.</p>
         <p className="st-hint">If you were just invited, sign out and in again.</p>
         <button type="button" onClick={() => void signOut(cfg)}>Sign out</button>
       </Shell>
@@ -139,8 +143,9 @@ function DraftList({ list, client, onOpen, onChanged }: { list: DraftListRespons
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   if (!list) return <output>Loading your drafts…</output>
-  const mine = list.drafts.filter((d) => d.mine !== false)
-  const toReview = list.drafts.filter((d) => d.mine === false)
+  const shared = list.drafts.filter((d) => d.shared)
+  const mine = list.drafts.filter((d) => !d.shared && d.mine !== false)
+  const toReview = list.drafts.filter((d) => !d.shared && d.mine === false)
 
   async function create() {
     setBusy(true)
@@ -156,6 +161,7 @@ function DraftList({ list, client, onOpen, onChanged }: { list: DraftListRespons
 
   return (
     <>
+      {list.creator !== false && (
       <section>
         <h2>Your campaigns</h2>
         {mine.length === 0 && <p>No drafts yet.</p>}
@@ -182,6 +188,21 @@ function DraftList({ list, client, onOpen, onChanged }: { list: DraftListRespons
         </form>
         {error && <p role="alert" className="st-error">{error}</p>}
       </section>
+      )}
+      {shared.length > 0 && (
+        <section>
+          <h2>Shared with you</h2>
+          <p className="st-hint">Campaigns their creators asked you to try before they're published. You can read them and play them in the play-test (under "Check and send"), but not change them.</p>
+          <ul className="st-drafts">
+            {shared.map((d) => (
+              <li key={d.id}>
+                <strong>{d.title}</strong>{' '}
+                <button type="button" className="st-small" onClick={() => onOpen(d.id, true)}>Read and play-test</button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {list.reviewer && <Review drafts={toReview} client={client} onChanged={onChanged} onRead={(id) => onOpen(id, true)} />}
     </>
   )
@@ -287,7 +308,8 @@ function Editor({ client, id, readOnly, onClose }: { client: StudioClient; id: s
       <div className="st-body">
         <nav aria-label="Studio sections" className="st-nav">
           <ul>
-            {SECTIONS.map(([k, label]) => (
+            {/* Testers: only for the draft's creator and owners (a tester's copy has no list). */}
+            {SECTIONS.filter(([k]) => k !== 'testers' || draft?.testers).map(([k, label]) => (
               <li key={k}>
                 <button type="button" aria-current={section === k ? 'page' : undefined} onClick={() => setSection(k)}>
                   {label}
@@ -303,7 +325,8 @@ function Editor({ client, id, readOnly, onClose }: { client: StudioClient; id: s
           {section === 'bestiary' && <BestiarySection pack={pack} onChange={change} client={client} />}
           {section === 'days' && <DaysSection pack={pack} onChange={change} choices={choices} client={client} />}
           {section === 'achievements' && <AchievementsSection pack={pack} onChange={change} />}
-          {section === 'json' && <JsonSection pack={pack} onChange={change} today={today} readOnly={readOnly} />}
+          {section === 'testers' && draft?.testers && <TestersSection client={client} id={id} testers={draft.testers} onChange={(testers) => setDraft((d) => (d ? { ...d, testers } : d))} />}
+          {section === 'json' && <JsonSection pack={pack} onChange={change} today={today} readOnly={readOnly} problems={problems} />}
           {section === 'check' && (
             <CheckSection
               problems={problems}

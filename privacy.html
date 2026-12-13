@@ -30,7 +30,7 @@
     </header>
     <main class="page prose legal">
       <h1>Privacy</h1>
-      <p class="meta">Version 2.5, 12 December 2026</p>
+      <p class="meta">Version 2.6, 13 December 2026</p>
       <p>Short version: you can play GerdQuest Calendar without an account, and then your progress stays on your device and we cannot see it. Accounts are optional. An account keeps your saves in the cloud so they follow you between devices, and for that we store your email address and your game data. There are no ads and no tracking. The game does count a few things anonymously, with nothing that identifies you, as described under <a href="#counts">Anonymous counts</a>; you can switch that off.</p>
 
       <h2>Playing without an account</h2>
@@ -70,7 +70,8 @@
       <p>When you finish a campaign you can give it 1 to 5 stars. Your stars are kept with that campaign on your device (and in your account, if you have one). The game also counts the rating anonymously, as described under <a href="#counts">Anonymous counts</a>. There is no written review.</p>
 
       <h2 id="creators">Making campaigns (invited creators)</h2>
-      <p>A few people are invited to write campaigns in the campaign studio. Being a creator is linked to your account: we add your account to a creators group by hand, and you can ask us to take it off at any time. For each campaign you write, our AWS server (US East, N. Virginia) stores the campaign itself (its text, characters and settings), its status (draft, sent for review or approved), any review note, and which account it belongs to. Only you and the GerdQuest Calendar team can see your drafts, and the team sees them only once you send them for review.</p>
+      <p>A few people are invited to write campaigns in the campaign studio. Being a creator is linked to your account: we add your account to a creators group by hand, and you can ask us to take it off at any time. For each campaign you write, our AWS server (US East, N. Virginia) stores the campaign itself (its text, characters and settings), its status (draft, sent for review or approved), any review note, and which account it belongs to. Only you and the GerdQuest Calendar team can see your drafts, and the team sees them only once you send them for review, unless you share one with testers.</p>
+      <p>You can share a draft with testers by typing their email addresses. We store those addresses with the draft until you remove them, the draft is deleted, or the tester deletes their account. A tester who signs in with one of those addresses (once it is confirmed) can read that draft and play-test it, but not change it, and doesn't see who else has it. To check who is signed in, the studio asks Amazon Cognito for that person's own email address with their sign-in, and keeps it in memory for a few minutes at most. Only share with people who have agreed to it.</p>
       <p>Pictures you upload for your campaign's days are stored on our image host (Amazon CloudFront in front of Amazon S3). <strong>A picture can be seen by anyone who has its web address as soon as it is uploaded</strong>, even if the campaign is never published, so upload only pictures you are happy to share. We keep a note of which account uploaded each picture. Pictures are not deleted when a draft is, because a published campaign may show them; ask us by email to remove one.</p>
       <p>When players open a page with a picture, their browser loads it from the image host. Amazon handles that request like any web server; we have not turned on request logging for it, so we do not receive their IP address.</p>
 

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { localISO, type ISODate } from '@questender/engine/calendar'
+import { onPlaytestToday, playtestToday } from '../playtestMode'
 import { readString, removeKey, writeString } from '../storage'
 
 const OVERRIDE_KEY = 'questender.devToday'
@@ -38,7 +39,7 @@ export function writeDevOverride(v: ISODate | null) {
 }
 
 function computeToday(): ISODate {
-  return readDevOverride() ?? localISO(new Date())
+  return playtestToday() ?? readDevOverride() ?? localISO(new Date())
 }
 
 /** The player's local date, re-checked every minute so pages unlock at midnight. */
@@ -46,7 +47,12 @@ export function useToday(): [ISODate, () => void] {
   const [today, setToday] = useState(computeToday)
   useEffect(() => {
     const t = setInterval(() => setToday(computeToday()), 60_000)
-    return () => clearInterval(t)
+    // The play-test frame moves "today" when the creator picks another day.
+    const off = onPlaytestToday(() => setToday(computeToday()))
+    return () => {
+      clearInterval(t)
+      off()
+    }
   }, [])
   return [today, () => setToday(computeToday())]
 }

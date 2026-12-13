@@ -9,6 +9,7 @@
 import type { AnalyticsEvent } from '@gerdquest/api-types/analytics'
 import { localISO } from '@questender/engine/calendar'
 import { readString, removeKey, writeString } from './storage'
+import { inPlaytest } from './playtestMode'
 
 export type { AnalyticsEvent }
 
@@ -100,7 +101,8 @@ export function createTracker(env: TrackerEnv) {
 
 const nav = typeof navigator === 'undefined' ? ({} as Navigator) : navigator
 const live = createTracker({
-  url: import.meta.env.VITE_ANALYTICS_URL as string | undefined,
+  // Nothing counted from the play-test frame: a creator trying a draft isn't a player.
+  url: inPlaytest() ? undefined : (import.meta.env.VITE_ANALYTICS_URL as string | undefined),
   dev: import.meta.env.DEV,
   hostname: typeof location === 'undefined' ? '' : location.hostname,
   navigator: {

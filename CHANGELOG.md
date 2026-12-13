@@ -9,6 +9,17 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.55.0] — 2026-12-13
+
+### Added
+- Studio testers: a draft's creator (or an owner) shares it by email address in the new **Testers** section (`PUT /v1/drafts/{id}/testers`, at most `MAX_TESTERS_PER_DRAFT` = 20, stored lower case on the draft row as `testers`; sharing never bumps the revision, so it never undoes a review). Anyone signed in may now call `GET /v1/drafts` and `GET /v1/drafts/{id}`: the studio learns the caller's own verified email with Cognito `GetUser` on their own access token (no IAM access to identity's pool, ADR 0005; remembered 5 minutes per warm Lambda) and shows drafts shared with it as `shared: true`, read-only, without the review note or the other testers. Everything else still needs the `creators` or `owners` group. `DraftListResponse.creator` says whether the caller may write drafts; the creator page shows "Shared with you", and the invite-only notice only when there's nothing shared either. `DELETE /v1/me` also takes the caller's address off every draft shared with it.
+- Play-test in the real game: the creator page frames the game page itself (`play/?playtest`, no new build entry, so the game's download doesn't grow) and runs its `App` with the draft registered as `studio-playtest` and a run started on the campaign's weekday this week. `src/playtestGate.ts`, the game page's first import, acts only inside a frame with `?playtest`: it swaps `localStorage`/`sessionStorage` for in-memory ones, and sets the play-test flag (`src/playtestMode.ts`) that turns off cloud config, analytics and feedback; "today" follows the creator's day picker (`useToday` listens). Phone, tablet and desktop frame sizes; the hero and Start over reload the frame. The worker play-test (`playtest.worker.ts`) is gone.
+- Campaign JSON editor (`src/create/JsonEditor.tsx`, CodeMirror 6, lazy-loaded so the creator page's first load doesn't grow): line numbers, highlighting, folding, bracket matching, JSON lint, find and replace, and a touch toolbar (`{ } [ ] " : ,`, indent, undo/redo, format, next error, wrap, full screen) whose buttons keep the editor's focus. It holds the draft's JSON; paste over it or open a file, then apply (the same replace as before). Pack problems show right under it and are marked in it (`jsonLocate.ts` places "pages.3.x: …", "page 4 (id): …" and "hero/member/achievement <id>: …" in the text): the server's list for the draft, or, for unapplied edits, the engine's checks run in `packCheck.worker.ts` half a second after typing stops (the worker holds the content catalog, which the creator page doesn't load). Each one jumps to its line; the toolbar's Next problem steps through them.
+- Admin TUI: each stage has its own colour (dev green, prod red; amber kept for a future staging stage) on the header and a frame round the screen, with the stage in the title. `s` steps through `STAGES`; a new stage is one entry there and one in `STAGE_LOOKS`.
+
+### Fixed
+- Creator page on a phone: the editor column could grow wider than the screen (`minmax(0, 1fr)`).
+
 ## [0.54.3] — 2026-12-12
 
 ### Added
