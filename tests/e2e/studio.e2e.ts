@@ -22,6 +22,7 @@ async function studioApi(page: Page, o: { creator?: boolean; sharedPack?: Record
   let revision = o.sharedPack ? 1 : 0
   let status = 'draft'
   let testers: string[] = []
+  let submitted: unknown = null
   const shared = !!o.sharedPack
   const draft = () => ({ id: DRAFT, title: String(pack.title), status, revision, problems: 0, updated: '2026-03-18T00:00:00Z', ...(shared ? { shared: true } : { testers }) })
   const json = (route: Route, body: unknown, code = 200) => route.fulfill({ status: code, contentType: 'application/json', body: JSON.stringify(body) })
@@ -43,12 +44,13 @@ async function studioApi(page: Page, o: { creator?: boolean; sharedPack?: Record
     }
     if (path.startsWith('/v1/images/') && r.method() === 'PUT') return json(route, { key: `img/${path.split('/').pop()}.webp`, created: true }, 201)
     if (path === `/v1/drafts/${DRAFT}/submit`) {
+      submitted = r.postDataJSON()
       status = 'submitted'
       return json(route, { draft: draft() })
     }
     return json(route, { error: 'not_found' }, 404)
   })
-  return { saved: () => pack, testers: () => testers }
+  return { saved: () => pack, testers: () => testers, submitted: () => submitted }
 }
 
 test('signed out, the studio asks for a sign-in and links the creator terms', async ({ page, baseURL }) => {
@@ -121,8 +123,24 @@ test('a creator builds a week from a Wednesday, adds a fight and an achievement,
   // The creator's own desk on this site is untouched: the frame keeps nothing.
   expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('questender.') || k.includes('studio-playtest')))).toEqual([])
 
-  await page.getByRole('button', { name: 'Send for review' }).click()
+  // Sending asks the creator to confirm they own it or have the rights to publish it: Esc or Cancel sends nothing.
+  const send = page.getByRole('button', { name: 'Send for review' })
+  const rights = page.getByRole('dialog', { name: 'Before you send it' })
+  await send.click()
+  await expect(rights).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(rights).toHaveCount(0)
+  await send.click()
+  const confirm = rights.getByRole('button', { name: 'Confirm and send' })
+  await expect(confirm).toBeDisabled()
+  await rights.getByRole('button', { name: 'Cancel' }).click()
+  await expect(rights).toHaveCount(0)
+  expect(api.submitted()).toBeNull()
+  await send.click()
+  await rights.getByRole('checkbox', { name: /I own all of this campaign's content, or I have the rights to publish it/ }).check()
+  await confirm.click()
   await expect(page.getByText('Sent for review.')).toBeVisible()
+  expect(api.submitted()).toEqual({ rights: { confirmed: true, version: 1 } })
 })
 
 test('a creator gives an ability and a roll the same tags, typed with commas', async ({ page, baseURL }) => {

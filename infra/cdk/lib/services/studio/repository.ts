@@ -1,6 +1,6 @@
 import { ConditionalCheckFailedException } from '@aws-sdk/client-dynamodb';
 import { DeleteCommand, GetCommand, PutCommand, UpdateCommand, type DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb';
-import type { DraftStatus } from '@gerdquest/api-types/studio';
+import type { DraftStatus, RightsConfirmation } from '@gerdquest/api-types/studio';
 import { queryAll } from '../../shared/dynamo.js';
 
 // Studio table (ADR 0005, 0007). Owned by this service alone:
@@ -23,6 +23,8 @@ export interface DraftRow {
   note?: string;
   /** Email addresses (lower case) it is shared with, to read and play-test. */
   testers?: string[];
+  /** The creator's rights confirmation from the last time it was sent for review. */
+  rights?: RightsConfirmation;
 }
 
 export interface StudioRepository {
@@ -31,8 +33,8 @@ export interface StudioRepository {
   create(row: DraftRow): Promise<void>;
   /** Saves new fields if the stored revision is still `revision` (and bumps it); false if it moved on. */
   save(id: string, revision: number, fields: Pick<DraftRow, 'title' | 'problems' | 'updated'> & { status: DraftStatus }): Promise<DraftRow | false>;
-  /** Moves a draft from one of `from` to `to`; false if it wasn't in one of them. */
-  setStatus(id: string, from: DraftStatus[], to: DraftStatus, updated: string, note?: string): Promise<boolean>;
+  /** Moves a draft from one of `from` to `to` (recording `rights` if given); false if it wasn't in one of them. */
+  setStatus(id: string, from: DraftStatus[], to: DraftStatus, updated: string, note?: string, rights?: RightsConfirmation): Promise<boolean>;
   /** Replaces who the draft is shared with; leaves its revision alone (sharing isn't an edit). False if there's no such draft. */
   setTesters(id: string, testers: string[]): Promise<boolean>;
   /** Gives every draft of `from` to `to` (AccountsMerged). */
@@ -88,16 +90,17 @@ export function studioRepository(db: DynamoDBDocumentClient, table: string): Stu
       }
     },
 
-    async setStatus(id, from, to, updated, note) {
+    async setStatus(id, from, to, updated, note, rights) {
       const values: Record<string, unknown> = { ':to': to, ':u': updated };
       from.forEach((s, i) => (values[`:f${i}`] = s));
       if (note !== undefined) values[':n'] = note;
+      if (rights) values[':r'] = rights;
       try {
         await db.send(
           new UpdateCommand({
             TableName: table,
             Key: { pk: DRAFTS, sk: draftSk(id) },
-            UpdateExpression: `SET #s = :to, updated = :u${note !== undefined ? ', note = :n' : ''}`,
+            UpdateExpression: `SET #s = :to, updated = :u${note !== undefined ? ', note = :n' : ''}${rights ? ', rights = :r' : ''}`,
             ConditionExpression: `attribute_exists(pk) AND #s IN (${from.map((_, i) => `:f${i}`).join(', ')})`,
             ExpressionAttributeNames: { '#s': 'status' },
             ExpressionAttributeValues: values,

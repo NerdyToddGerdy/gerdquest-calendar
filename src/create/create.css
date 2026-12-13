@@ -120,3 +120,10 @@
 .st-framing-box { position: absolute; border: 2px solid var(--accent); box-shadow: 0 0 0 9999px rgb(0 0 0 / 0.35); pointer-events: none; }
 .st-framing-controls { display: flex; flex-direction: column; gap: 6px; min-width: 220px; flex: 1; }
 .st-framing-controls input[type='range'] { width: 100%; }
+/* The rights confirmation before sending for review (RightsDialog). */
+.st-dialog { max-width: min(520px, calc(100vw - 32px)); border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); color: var(--text); padding: 16px 20px; }
+.st-dialog::backdrop { background: rgb(0 0 0 / 0.55); }
+.st-dialog h2 { margin-top: 0; }
+.st-rights { align-items: flex-start; }
+.st-rights input { margin-top: 4px; flex: none; }
+.st-dialog-actions { justify-content: flex-end; margin-top: 12px; }

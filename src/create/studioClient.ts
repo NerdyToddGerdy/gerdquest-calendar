@@ -1,7 +1,7 @@
 // The creator page's calls to the studio API (ADR 0007). The server decides
 // everything from the caller's access token: its `cognito:groups`, and for
 // testers the verified email address behind it.
-import type { DraftListResponse, DraftResponse, ImageResponse, TestersResponse } from '@gerdquest/api-types/studio'
+import { RIGHTS_STATEMENT_VERSION, type DraftListResponse, type DraftResponse, type ImageResponse, type TestersResponse } from '@gerdquest/api-types/studio'
 import type { CloudConfig } from '../cloud/config'
 import { signedInRequest } from '../cloud/request'
 
@@ -15,7 +15,8 @@ export function studioClient(cfg: CloudConfig, base: string) {
     save: async (id: string, revision: number, pack: Record<string, unknown>) => json<DraftResponse>(await request('PUT', `/v1/drafts/${id}`, { body: { revision, pack } })),
     remove: async (id: string) => void (await request('DELETE', `/v1/drafts/${id}`)),
     setTesters: async (id: string, testers: string[]) => json<TestersResponse>(await request('PUT', `/v1/drafts/${id}/testers`, { body: { testers } })),
-    submit: async (id: string) => void (await request('POST', `/v1/drafts/${id}/submit`)),
+    /** Sends a draft for review; only after its creator has confirmed the rights statement (`RightsDialog`). */
+    submit: async (id: string) => void (await request('POST', `/v1/drafts/${id}/submit`, { body: { rights: { confirmed: true, version: RIGHTS_STATEMENT_VERSION } } })),
     approve: async (id: string) => void (await request('POST', `/v1/drafts/${id}/approve`)),
     sendBack: async (id: string, note: string) => void (await request('POST', `/v1/drafts/${id}/return`, { body: { note } })),
     uploadImage: async (hash: string, data: string) => json<ImageResponse>(await request('PUT', `/v1/images/${hash}`, { body: { data } })),

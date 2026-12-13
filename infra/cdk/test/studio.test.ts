@@ -4,7 +4,7 @@ import { DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb';
 import type { APIGatewayProxyEventV2WithJWTAuthorizer, APIGatewayProxyStructuredResultV2 } from 'aws-lambda';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ALL_PACKS } from '@questender/engine/content/allPacks';
-import { MAX_DRAFTS_PER_CREATOR, MAX_IMAGE_BYTES } from '@gerdquest/api-types/studio';
+import { MAX_DRAFTS_PER_CREATOR, MAX_IMAGE_BYTES, RIGHTS_STATEMENT_VERSION } from '@gerdquest/api-types/studio';
 import { groupsOf } from '../lib/services/studio/groups.js';
 import { makeHandler } from '../lib/services/studio/handlers/api.js';
 import { makeHandler as makeMerge } from '../lib/services/studio/handlers/merge.js';
@@ -14,6 +14,9 @@ import { byType, synth } from './helpers.js';
 
 // Studio service (ADR 0007): who may do what with drafts and images. The
 // handler runs against in-memory stand-ins for its table and buckets.
+
+/** What the creator page sends once its creator confirms they own the content or have the rights to publish it. */
+const RIGHTS = { rights: { confirmed: true, version: RIGHTS_STATEMENT_VERSION } };
 
 /** A pack that passes every check: the tutorial's pages under a new id. */
 const goodPack = () => ({ ...JSON.parse(JSON.stringify(ALL_PACKS.find((p) => p.id === 'tutorial'))), id: 'studio-one', title: 'Studio One', tutorial: undefined });
@@ -33,10 +36,10 @@ function memory() {
       Object.assign(d, f, { revision: revision + 1 });
       return { ...d };
     },
-    setStatus: async (id, from, to, updated, note) => {
+    setStatus: async (id, from, to, updated, note, rights) => {
       const d = drafts.get(id);
       if (!d || !from.includes(d.status)) return false;
-      Object.assign(d, { status: to, updated }, note !== undefined ? { note } : {});
+      Object.assign(d, { status: to, updated }, note !== undefined ? { note } : {}, rights ? { rights } : {});
       return true;
     },
     setTesters: async (id, testers) => {
@@ -225,7 +228,7 @@ describe('studio API: testers', () => {
     expect((await call('PUT /v1/drafts/{id}', { sub: 'tester', groups: '', id, body: { revision: 1, pack: {} } })).status).toBe(403);
     expect((await call('PUT /v1/drafts/{id}', { sub: 'tester', id, body: { revision: 1, pack: {} } })).status).toBe(404);
     expect((await share(call, id, ['tester@example.test'], { sub: 'tester' })).status).toBe(404);
-    expect((await call('POST /v1/drafts/{id}/submit', { sub: 'tester', id })).status).toBe(404);
+    expect((await call('POST /v1/drafts/{id}/submit', { sub: 'tester', id, body: RIGHTS })).status).toBe(404);
     expect((await call('DELETE /v1/drafts/{id}', { sub: 'tester', id })).status).toBe(404);
   });
 
@@ -276,10 +279,32 @@ describe('studio API: review', () => {
   it('submits only a draft with no problems', async () => {
     const { call, draftWith } = memory();
     const bad = await draftWith({ title: 'half done' });
-    expect((await call('POST /v1/drafts/{id}/submit', { id: bad })).body.error).toBe('has_problems');
+    expect((await call('POST /v1/drafts/{id}/submit', { id: bad, body: RIGHTS })).body.error).toBe('has_problems');
     const good = await draftWith(goodPack());
-    expect((await call('POST /v1/drafts/{id}/submit', { id: good })).status).toBe(200);
-    expect((await call('POST /v1/drafts/{id}/submit', { id: good })).body.error).toBe('wrong_status');
+    expect((await call('POST /v1/drafts/{id}/submit', { id: good, body: RIGHTS })).status).toBe(200);
+    expect((await call('POST /v1/drafts/{id}/submit', { id: good, body: RIGHTS })).body.error).toBe('wrong_status');
+  });
+
+  it('submits only once the creator confirms they own the content or have the rights to publish it, and records it', async () => {
+    const { call, draftWith, drafts } = memory();
+    const id = await draftWith(goodPack());
+    for (const body of [undefined, {}, { rights: { confirmed: false, version: RIGHTS_STATEMENT_VERSION } }, { rights: { confirmed: true, version: RIGHTS_STATEMENT_VERSION + 1 } }, 'yes']) {
+      const res = await call('POST /v1/drafts/{id}/submit', { id, body });
+      expect([res.status, res.body.error], JSON.stringify(body)).toEqual([400, 'rights_not_confirmed']);
+    }
+    expect(drafts.get(id)!.status).toBe('draft');
+    expect(drafts.get(id)!.rights).toBeUndefined();
+    const res = await call('POST /v1/drafts/{id}/submit', { id, body: RIGHTS });
+    expect(res.status).toBe(200);
+    const rights = { version: RIGHTS_STATEMENT_VERSION, at: drafts.get(id)!.updated };
+    expect(drafts.get(id)).toMatchObject({ status: 'submitted', rights });
+    expect(res.body.draft.rights).toEqual(rights);
+    // Its creator and the owners see it; a tester doesn't.
+    expect((await call('GET /v1/drafts/{id}', { sub: 'boss', groups: '[owners]', id })).body.draft.rights).toEqual(rights);
+    await call('PUT /v1/drafts/{id}/testers', { id, body: { testers: ['tester@example.test'] } });
+    const shared = await call('GET /v1/drafts/{id}', { sub: 'tester', groups: '', id });
+    expect(shared.status).toBe(200);
+    expect(shared.body.draft.rights).toBeUndefined();
   });
 
   it('lets owners see submitted drafts, approve them or send them back, but never edit them', async () => {
@@ -289,12 +314,12 @@ describe('studio API: review', () => {
     // Not sent for review yet: invisible to the owner.
     expect((await call('GET /v1/drafts/{id}', { ...owner, id })).status).toBe(404);
     expect((await call('POST /v1/drafts/{id}/approve', { id })).body.error).toBe('not_owner');
-    await call('POST /v1/drafts/{id}/submit', { id });
+    await call('POST /v1/drafts/{id}/submit', { id, body: RIGHTS });
     expect((await call('GET /v1/drafts', owner)).body.drafts.map((d: { id: string; mine: boolean }) => [d.id, d.mine])).toEqual([[id, false]]);
     expect((await call('PUT /v1/drafts/{id}', { ...owner, id, body: { revision: 1, pack: {} } })).status).toBe(404);
     expect((await call('POST /v1/drafts/{id}/return', { ...owner, id, body: { note: 'Day 3 needs a picture.' } })).status).toBe(204);
     expect(drafts.get(id)).toMatchObject({ status: 'draft', note: 'Day 3 needs a picture.' });
-    await call('POST /v1/drafts/{id}/submit', { id });
+    await call('POST /v1/drafts/{id}/submit', { id, body: RIGHTS });
     expect((await call('POST /v1/drafts/{id}/approve', { ...owner, id })).status).toBe(204);
     expect(drafts.get(id)!.status).toBe('approved');
   });
@@ -302,7 +327,7 @@ describe('studio API: review', () => {
   it('puts an approved draft back to draft when it is saved again', async () => {
     const { call, draftWith, drafts } = memory();
     const id = await draftWith(goodPack());
-    await call('POST /v1/drafts/{id}/submit', { id });
+    await call('POST /v1/drafts/{id}/submit', { id, body: RIGHTS });
     await call('POST /v1/drafts/{id}/approve', { sub: 'boss', groups: '[owners]', id });
     await call('PUT /v1/drafts/{id}', { id, body: { revision: 1, pack: goodPack() } });
     expect(drafts.get(id)!.status).toBe('draft');
@@ -487,6 +512,10 @@ describe.skipIf(!endpoint)('studio repository on DynamoDB Local', () => {
     expect(await repo.setStatus('d1', ['draft'], 'submitted', 'x')).toBe(true);
     expect(await repo.setStatus('d1', ['submitted', 'approved'], 'draft', 'y', 'Fix day 2')).toBe(true);
     expect(await repo.get('d1')).toMatchObject({ status: 'draft', note: 'Fix day 2' });
+    const rights = { version: 1, at: '2026-12-13T10:00:00.000Z' };
+    expect(await repo.setStatus('d1', ['draft'], 'submitted', 'z', undefined, rights)).toBe(true);
+    expect(await repo.get('d1')).toMatchObject({ status: 'submitted', rights });
+    expect(await repo.setStatus('d1', ['submitted'], 'draft', 'z2', 'Again')).toBe(true);
   });
 
   it('shares a draft without changing its revision, and unshares it', async () => {

@@ -9,6 +9,15 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.58.0] — 2026-12-13
+
+### Added
+- Studio: Send for review opens a rights confirmation (`src/create/RightsDialog.tsx`, a native modal `<dialog>`). The creator ticks that they own all of the campaign's content or have the rights to publish it, and that it borrows nothing from other games, books, films or shows; only then can they send it. Esc or Cancel sends nothing.
+- Studio API: `POST /v1/drafts/{id}/submit` now needs the body `{ rights: { confirmed: true, version: RIGHTS_STATEMENT_VERSION } }` (`submitDraftSchema` in api-types), or answers 400 `rights_not_confirmed`. The draft row keeps `rights: { version, at }` from its latest submission; its creator and owners see it in `DraftSummary.rights`, testers don't. Bump `RIGHTS_STATEMENT_VERSION` whenever the statement's wording changes meaning.
+
+### Deploy
+- A creator page cached from before this release sends no confirmation and gets "confirm you own this campaign's content…" until it reloads.
+
 ## [0.57.1] — 2026-12-13
 
 ### Fixed
