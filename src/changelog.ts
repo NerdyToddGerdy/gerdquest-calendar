@@ -14,6 +14,14 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.58.0',
+    date: '2026-12-13',
+    title: 'Creators confirm their rights',
+    changes: [
+      'For campaign creators: before a campaign is sent for review, you confirm you own everything in it (its story, characters, names and pictures) or have the rights to publish it.',
+    ],
+  },
+  {
     version: '0.57.1',
     date: '2026-12-13',
     title: 'Game rules updated on the server too',

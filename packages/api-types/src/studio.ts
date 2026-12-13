@@ -43,6 +43,27 @@ export const createDraftSchema = z.strictObject({ title: z.string().trim().min(1
  */
 export const saveDraftSchema = z.strictObject({ revision: z.int().min(0), pack: z.record(z.string(), z.unknown()) })
 
+/**
+ * The wording of the rights statement a creator confirms before sending a
+ * draft for review. Bump it whenever the statement's meaning changes, so each
+ * recorded confirmation says which wording was agreed to.
+ */
+export const RIGHTS_STATEMENT_VERSION = 1
+
+/**
+ * POST /v1/drafts/{id}/submit: the creator confirms they own everything in the
+ * campaign (story, characters, names, pictures) or have the rights to publish
+ * it. The server records which statement and when on the draft.
+ */
+export const submitDraftSchema = z.strictObject({ rights: z.strictObject({ confirmed: z.literal(true), version: z.literal(RIGHTS_STATEMENT_VERSION) }) })
+
+/** A creator's recorded rights confirmation: the statement's version and when. */
+export interface RightsConfirmation {
+  version: number
+  /** ISO time it was confirmed (on sending for review). */
+  at: string
+}
+
 /** POST /v1/drafts/{id}/return: an owner sends a submitted draft back with a note. */
 export const returnDraftSchema = z.strictObject({ note: z.string().trim().min(1).max(REVIEW_NOTE_MAX) })
 
@@ -77,6 +98,8 @@ export interface DraftSummary {
   shared?: boolean
   /** Who it is shared with: only for its creator and for owners. */
   testers?: string[]
+  /** The rights confirmation from the last time it was sent for review: only for its creator and for owners. */
+  rights?: RightsConfirmation
 }
 
 export interface DraftListResponse {
@@ -108,6 +131,7 @@ export type StudioError =
   | 'not_found'
   | 'conflict'
   | 'has_problems'
+  | 'rights_not_confirmed'
   | 'wrong_status'
   | 'too_many_drafts'
   | 'bad_image'
