@@ -14,6 +14,16 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.55.0',
+    date: '2026-12-13',
+    title: 'Testers for unpublished campaigns',
+    changes: [
+      'Campaign creators can share a campaign they are still writing with testers, by email. A tester signs in on the creator page and finds it under Shared with you, to read and play-test.',
+      'The creator page\'s play-test is now the real game, in a phone, tablet or desktop sized frame, with a choice of which day it is. Nothing played there is kept.',
+      'The creator page has a JSON editor that works on a phone: line numbers, colours, find and replace, formatting, and the brackets and quotes a phone keyboard hides. Anything to fix is listed right under it, with its line, and marked in the text.',
+    ],
+  },
+  {
     version: '0.54.3',
     date: '2026-12-12',
     title: 'A way to the creator page',

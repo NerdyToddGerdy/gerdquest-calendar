@@ -1,6 +1,7 @@
 // The creator page's calls to the studio API (ADR 0007). The server decides
-// everything from the creator's access token (its `cognito:groups`).
-import type { DraftListResponse, DraftResponse, ImageResponse } from '@gerdquest/api-types/studio'
+// everything from the caller's access token: its `cognito:groups`, and for
+// testers the verified email address behind it.
+import type { DraftListResponse, DraftResponse, ImageResponse, TestersResponse } from '@gerdquest/api-types/studio'
 import type { CloudConfig } from '../cloud/config'
 import { signedInRequest } from '../cloud/request'
 
@@ -13,6 +14,7 @@ export function studioClient(cfg: CloudConfig, base: string) {
     get: async (id: string) => json<DraftResponse>(await request('GET', `/v1/drafts/${id}`)),
     save: async (id: string, revision: number, pack: Record<string, unknown>) => json<DraftResponse>(await request('PUT', `/v1/drafts/${id}`, { body: { revision, pack } })),
     remove: async (id: string) => void (await request('DELETE', `/v1/drafts/${id}`)),
+    setTesters: async (id: string, testers: string[]) => json<TestersResponse>(await request('PUT', `/v1/drafts/${id}/testers`, { body: { testers } })),
     submit: async (id: string) => void (await request('POST', `/v1/drafts/${id}/submit`)),
     approve: async (id: string) => void (await request('POST', `/v1/drafts/${id}/approve`)),
     sendBack: async (id: string, note: string) => void (await request('POST', `/v1/drafts/${id}/return`, { body: { note } })),

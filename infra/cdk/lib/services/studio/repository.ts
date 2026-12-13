@@ -5,7 +5,7 @@ import { queryAll } from '../../shared/dynamo.js';
 
 // Studio table (ADR 0005, 0007). Owned by this service alone:
 //
-//   DRAFTS   DRAFT#<id>    owner (sub), title, status, revision, problems, updated, note?
+//   DRAFTS   DRAFT#<id>    owner (sub), title, status, revision, problems, updated, note?, testers?
 //   IMAGES   IMG#<hash>    uploader (sub), at
 //
 // Drafts are few (a handful of invited creators, at most MAX_DRAFTS_PER_CREATOR
@@ -21,6 +21,8 @@ export interface DraftRow {
   problems: number;
   updated: string;
   note?: string;
+  /** Email addresses (lower case) it is shared with, to read and play-test. */
+  testers?: string[];
 }
 
 export interface StudioRepository {
@@ -31,6 +33,8 @@ export interface StudioRepository {
   save(id: string, revision: number, fields: Pick<DraftRow, 'title' | 'problems' | 'updated'> & { status: DraftStatus }): Promise<DraftRow | false>;
   /** Moves a draft from one of `from` to `to`; false if it wasn't in one of them. */
   setStatus(id: string, from: DraftStatus[], to: DraftStatus, updated: string, note?: string): Promise<boolean>;
+  /** Replaces who the draft is shared with; leaves its revision alone (sharing isn't an edit). False if there's no such draft. */
+  setTesters(id: string, testers: string[]): Promise<boolean>;
   /** Gives every draft of `from` to `to` (AccountsMerged). */
   reassign(from: string, to: string): Promise<number>;
   remove(id: string): Promise<void>;
@@ -97,6 +101,23 @@ export function studioRepository(db: DynamoDBDocumentClient, table: string): Stu
             ConditionExpression: `attribute_exists(pk) AND #s IN (${from.map((_, i) => `:f${i}`).join(', ')})`,
             ExpressionAttributeNames: { '#s': 'status' },
             ExpressionAttributeValues: values,
+          }),
+        );
+        return true;
+      } catch (e) {
+        if (failedCondition(e)) return false;
+        throw e;
+      }
+    },
+
+    async setTesters(id, testers) {
+      try {
+        await db.send(
+          new UpdateCommand({
+            TableName: table,
+            Key: { pk: DRAFTS, sk: draftSk(id) },
+            ConditionExpression: 'attribute_exists(pk)',
+            ...(testers.length ? { UpdateExpression: 'SET testers = :t', ExpressionAttributeValues: { ':t': testers } } : { UpdateExpression: 'REMOVE testers' }),
           }),
         );
         return true;

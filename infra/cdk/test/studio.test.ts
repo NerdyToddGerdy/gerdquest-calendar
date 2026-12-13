@@ -39,6 +39,13 @@ function memory() {
       Object.assign(d, { status: to, updated }, note !== undefined ? { note } : {});
       return true;
     },
+    setTesters: async (id, testers) => {
+      const d = drafts.get(id);
+      if (!d) return false;
+      if (testers.length) d.testers = [...testers];
+      else delete d.testers;
+      return true;
+    },
     reassign: async (from, to) => {
       const mine = [...drafts.values()].filter((d) => d.owner === from);
       for (const d of mine) d.owner = to;
@@ -55,7 +62,14 @@ function memory() {
     putImage: async (key) => void put.push(key),
   };
   let n = 0;
-  const handler = makeHandler({ repo, store, now: () => new Date('2026-12-12T12:00:00Z'), newId: () => `draft${String(++n).padStart(17, '0')}` });
+  // Stands in for Cognito's GetUser: the token is "token-<sub>", and each sub has one address (or none).
+  const addresses: Record<string, string | null> = { maker: 'maker@example.test', tester: 'Tester@Example.test', other: 'other@example.test', boss: 'boss@example.test' };
+  const asked: string[] = [];
+  const emailOf = async (token: string) => {
+    asked.push(token);
+    return addresses[token.replace(/^token-/, '')]?.toLowerCase() ?? null;
+  };
+  const handler = makeHandler({ repo, store, emailOf, now: () => new Date('2026-12-12T12:00:00Z'), newId: () => `draft${String(++n).padStart(17, '0')}` });
   const call = async (routeKey: string, o: { sub?: string | null; groups?: string; id?: string; hash?: string; body?: unknown } = {}) => {
     const sub = o.sub === undefined ? 'maker' : o.sub;
     const claims: Record<string, string> = sub ? { sub } : {};
@@ -65,6 +79,7 @@ function memory() {
       routeKey,
       pathParameters: o.id || o.hash ? { ...(o.id ? { id: o.id } : {}), ...(o.hash ? { hash: o.hash } : {}) } : undefined,
       body: o.body === undefined ? undefined : JSON.stringify(o.body),
+      headers: sub ? { authorization: `Bearer token-${sub}` } : {},
       isBase64Encoded: false,
       requestContext: { authorizer: sub ? { jwt: { claims, scopes: [] } } : undefined },
     } as unknown as APIGatewayProxyEventV2WithJWTAuthorizer;
@@ -77,7 +92,7 @@ function memory() {
     await call('PUT /v1/drafts/{id}', { sub, id: body.draft.id, body: { revision: 0, pack } });
     return body.draft.id as string;
   };
-  return { drafts, images, packs, put, repo, call, draftWith };
+  return { drafts, images, packs, put, repo, call, draftWith, addresses, asked };
 }
 
 /** A tiny WebP file (header only is all the server looks at) and its hash. */
@@ -98,13 +113,15 @@ describe('groups from the token', () => {
 });
 
 describe('studio API: the door', () => {
-  it('needs a signed-in creator (health aside)', async () => {
+  it('needs a signed-in creator (health aside, and reading what was shared)', async () => {
     const { call } = memory();
     expect((await call('GET /v1/health', { sub: null })).status).toBe(200);
     expect((await call('GET /v1/drafts', { sub: null })).status).toBe(401);
-    expect((await call('GET /v1/drafts', { groups: '' })).status).toBe(403);
-    expect((await call('GET /v1/drafts', { groups: '[players]' })).body.error).toBe('not_creator');
-    expect((await call('GET /v1/drafts')).status).toBe(200);
+    expect((await call('POST /v1/drafts', { groups: '', body: { title: 'Mine' } })).status).toBe(403);
+    expect((await call('POST /v1/drafts', { groups: '[players]', body: { title: 'Mine' } })).body.error).toBe('not_creator');
+    // Anyone signed in may list what is shared with them: here, nothing.
+    expect((await call('GET /v1/drafts', { groups: '' })).body).toEqual({ drafts: [], reviewer: false, creator: false });
+    expect((await call('GET /v1/drafts')).body.creator).toBe(true);
     expect((await call('GET /v1/drafts', { groups: '[owners]' })).body.reviewer).toBe(true);
   });
 
@@ -156,6 +173,102 @@ describe('studio API: drafts', () => {
   it('rejects a bad draft id', async () => {
     const { call } = memory();
     expect((await call('GET /v1/drafts/{id}', { id: '../x' })).status).toBe(400);
+  });
+});
+
+describe('studio API: testers', () => {
+  const share = (call: ReturnType<typeof memory>['call'], id: string, testers: string[], o: { sub?: string; groups?: string } = {}) =>
+    call('PUT /v1/drafts/{id}/testers', { id, body: { testers }, ...o });
+
+  it('lets a draft\'s creator share it by email, stored in lower case, once each', async () => {
+    const { call, draftWith, drafts } = memory();
+    const id = await draftWith(goodPack());
+    const r = await share(call, id, ['Tester@Example.test', 'tester@example.test', 'friend@example.test']);
+    expect(r.status).toBe(200);
+    expect(r.body.testers).toEqual(['friend@example.test', 'tester@example.test']);
+    expect(drafts.get(id)!.testers).toEqual(['friend@example.test', 'tester@example.test']);
+    // Sharing is not an edit: the revision (and so a review) stays as it was.
+    expect(drafts.get(id)!.revision).toBe(1);
+    expect((await call('GET /v1/drafts/{id}', { id })).body.draft.testers).toEqual(['friend@example.test', 'tester@example.test']);
+    expect((await share(call, id, [])).body.testers).toEqual([]);
+    expect(drafts.get(id)!.testers).toBeUndefined();
+  });
+
+  it('refuses bad addresses, too many testers, and someone else\'s draft (owners aside)', async () => {
+    const { call, draftWith } = memory();
+    const id = await draftWith(goodPack());
+    expect((await share(call, id, ['not an email'])).status).toBe(400);
+    expect((await share(call, id, Array.from({ length: 21 }, (_, i) => `t${i}@example.test`))).status).toBe(400);
+    expect((await share(call, id, ['x@example.test'], { sub: 'other' })).status).toBe(404);
+    expect((await share(call, id, ['x@example.test'], { sub: 'tester', groups: '' })).body.error).toBe('not_creator');
+    expect((await share(call, id, ['x@example.test'], { sub: 'boss', groups: '[owners]' })).status).toBe(200);
+  });
+
+  it('shows a shared draft to its tester, invited or not, read-only and without the other testers', async () => {
+    const { call, draftWith } = memory();
+    const id = await draftWith(goodPack());
+    await share(call, id, ['tester@example.test', 'friend@example.test']);
+
+    const list = await call('GET /v1/drafts', { sub: 'tester', groups: '' });
+    expect(list.status).toBe(200);
+    expect(list.body).toMatchObject({ creator: false, reviewer: false });
+    expect(list.body.drafts).toEqual([expect.objectContaining({ id, shared: true })]);
+    expect(list.body.drafts[0].testers).toBeUndefined();
+
+    const one = await call('GET /v1/drafts/{id}', { sub: 'tester', groups: '', id });
+    expect(one.status).toBe(200);
+    expect(one.body.pack.title).toBe('Studio One');
+    expect(one.body.draft).toMatchObject({ shared: true });
+    expect(one.body.draft.testers).toBeUndefined();
+
+    // Reading is all a tester may do.
+    expect((await call('PUT /v1/drafts/{id}', { sub: 'tester', groups: '', id, body: { revision: 1, pack: {} } })).status).toBe(403);
+    expect((await call('PUT /v1/drafts/{id}', { sub: 'tester', id, body: { revision: 1, pack: {} } })).status).toBe(404);
+    expect((await share(call, id, ['tester@example.test'], { sub: 'tester' })).status).toBe(404);
+    expect((await call('POST /v1/drafts/{id}/submit', { sub: 'tester', id })).status).toBe(404);
+    expect((await call('DELETE /v1/drafts/{id}', { sub: 'tester', id })).status).toBe(404);
+  });
+
+  it('lists a creator\'s own drafts first, then what others shared with them', async () => {
+    const { call, draftWith } = memory();
+    const theirs = await draftWith(goodPack(), 'other');
+    await share(call, theirs, ['maker@example.test'], { sub: 'other' });
+    const mine = await draftWith(goodPack());
+    const list = await call('GET /v1/drafts');
+    expect(list.body.creator).toBe(true);
+    expect(list.body.drafts.map((d: { id: string; shared?: boolean }) => [d.id, !!d.shared])).toEqual([
+      [mine, false],
+      [theirs, true],
+    ]);
+  });
+
+  it('shows nothing to an address that is not on the list, or not verified', async () => {
+    const { call, draftWith, addresses } = memory();
+    const id = await draftWith(goodPack());
+    await share(call, id, ['tester@example.test']);
+    expect((await call('GET /v1/drafts', { sub: 'other', groups: '' })).body.drafts).toEqual([]);
+    expect((await call('GET /v1/drafts/{id}', { sub: 'other', groups: '', id })).status).toBe(404);
+    addresses.stranger = null;
+    expect((await call('GET /v1/drafts', { sub: 'stranger', groups: '' })).body.drafts).toEqual([]);
+  });
+
+  it('asks Cognito for an address only when something is shared, and remembers it', async () => {
+    const { call, draftWith, asked } = memory();
+    const id = await draftWith(goodPack());
+    await call('GET /v1/drafts', { sub: 'tester', groups: '' });
+    expect(asked).toEqual([]);
+    await share(call, id, ['tester@example.test']);
+    await call('GET /v1/drafts', { sub: 'tester', groups: '' });
+    await call('GET /v1/drafts/{id}', { sub: 'tester', groups: '', id });
+    expect(asked).toEqual(['token-tester']);
+  });
+
+  it('takes a deleted account\'s address off every draft shared with it', async () => {
+    const { call, draftWith, drafts } = memory();
+    const id = await draftWith(goodPack());
+    await share(call, id, ['tester@example.test', 'friend@example.test']);
+    expect((await call('DELETE /v1/me', { sub: 'tester', groups: '' })).status).toBe(204);
+    expect(drafts.get(id)!.testers).toEqual(['friend@example.test']);
   });
 });
 
@@ -307,6 +420,7 @@ describe.each(['dev', 'prod'])('studio stack (%s)', (stage) => {
       'POST /v1/drafts/{id}/return',
       'POST /v1/drafts/{id}/submit',
       'PUT /v1/drafts/{id}',
+      'PUT /v1/drafts/{id}/testers',
       'PUT /v1/images/{hash}',
     ]);
     for (const r of routes) expect(r.AuthorizationType ?? 'NONE', r.RouteKey).toBe(r.RouteKey === 'GET /v1/health' ? 'NONE' : 'JWT');
@@ -373,6 +487,14 @@ describe.skipIf(!endpoint)('studio repository on DynamoDB Local', () => {
     expect(await repo.setStatus('d1', ['draft'], 'submitted', 'x')).toBe(true);
     expect(await repo.setStatus('d1', ['submitted', 'approved'], 'draft', 'y', 'Fix day 2')).toBe(true);
     expect(await repo.get('d1')).toMatchObject({ status: 'draft', note: 'Fix day 2' });
+  });
+
+  it('shares a draft without changing its revision, and unshares it', async () => {
+    expect(await repo.setTesters('d1', ['a@example.test'])).toBe(true);
+    expect(await repo.get('d1')).toMatchObject({ testers: ['a@example.test'], revision: 1 });
+    expect(await repo.setTesters('d1', [])).toBe(true);
+    expect((await repo.get('d1'))!.testers).toBeUndefined();
+    expect(await repo.setTesters('missing', ['a@example.test'])).toBe(false);
   });
 
   it('reassigns, removes, and records each image once', async () => {

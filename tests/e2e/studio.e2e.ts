@@ -4,8 +4,9 @@ import { PACK_FORMAT } from '@questender/engine/packFormat'
 
 // The campaign studio (create/, ADR 0007) against a stand-in studio API: the
 // door for signed-out and uninvited people, then a creator who builds a week
-// starting on a Wednesday, adds a fight and an achievement, and plays it
-// through in the play-test (the real engine, in a worker).
+// starting on a Wednesday, adds a fight and an achievement, and opens it in
+// the play-test (the real game, in a frame that keeps nothing); sharing a
+// draft with a tester, and what the tester sees; the JSON editor.
 
 const DRAFT = 'abcdefghijklmnopqrstuv'
 const idToken = `x.${Buffer.from(JSON.stringify({ email: 'maker@example.test' })).toString('base64url')}.y`
@@ -16,17 +17,19 @@ async function signedIn(page: Page) {
 }
 
 /** A studio API that keeps one draft in memory and finds no problems. */
-async function studioApi(page: Page, o: { creator?: boolean } = {}) {
-  let pack: Record<string, unknown> = { title: 'Seven Doors' }
-  let revision = 0
+async function studioApi(page: Page, o: { creator?: boolean; sharedPack?: Record<string, unknown> } = {}) {
+  let pack: Record<string, unknown> = o.sharedPack ?? { title: 'Seven Doors' }
+  let revision = o.sharedPack ? 1 : 0
   let status = 'draft'
-  const draft = () => ({ id: DRAFT, title: String(pack.title), status, revision, problems: 0, updated: '2026-03-18T00:00:00Z' })
+  let testers: string[] = []
+  const shared = !!o.sharedPack
+  const draft = () => ({ id: DRAFT, title: String(pack.title), status, revision, problems: 0, updated: '2026-03-18T00:00:00Z', ...(shared ? { shared: true } : { testers }) })
   const json = (route: Route, body: unknown, code = 200) => route.fulfill({ status: code, contentType: 'application/json', body: JSON.stringify(body) })
   await page.route('https://studio.e2e.invalid/**', async (route) => {
     const r = route.request()
     const path = new URL(r.url()).pathname
-    if (o.creator === false) return json(route, { error: 'not_creator' }, 403)
-    if (path === '/v1/drafts' && r.method() === 'GET') return json(route, { drafts: revision ? [draft()] : [], reviewer: false })
+    if (o.creator === false && !shared) return json(route, { error: 'not_creator' }, 403)
+    if (path === '/v1/drafts' && r.method() === 'GET') return json(route, { drafts: revision ? [draft()] : [], reviewer: false, creator: !shared })
     if (path === '/v1/drafts' && r.method() === 'POST') return json(route, { draft: draft(), pack, problemList: ['pages: Invalid input'] }, 201)
     if (path === `/v1/drafts/${DRAFT}` && r.method() === 'GET') return json(route, { draft: draft(), pack, problemList: [] })
     if (path === `/v1/drafts/${DRAFT}` && r.method() === 'PUT') {
@@ -34,13 +37,17 @@ async function studioApi(page: Page, o: { creator?: boolean } = {}) {
       revision++
       return json(route, { draft: draft(), pack, problemList: [] })
     }
+    if (path === `/v1/drafts/${DRAFT}/testers` && r.method() === 'PUT') {
+      testers = (r.postDataJSON() as { testers: string[] }).testers
+      return json(route, { testers })
+    }
     if (path === `/v1/drafts/${DRAFT}/submit`) {
       status = 'submitted'
       return json(route, { draft: draft() })
     }
     return json(route, { error: 'not_found' }, 404)
   })
-  return { saved: () => pack }
+  return { saved: () => pack, testers: () => testers }
 }
 
 test('signed out, the studio asks for a sign-in and links the creator terms', async ({ page, baseURL }) => {
@@ -59,7 +66,7 @@ test('an account that was not invited is told so', async ({ page, baseURL, probl
   problems.splice(0, problems.length, ...problems.filter((p) => !p.includes('studio.e2e.invalid') && !p.includes('status of 403')))
 })
 
-test('a creator builds a week from a Wednesday, adds a fight and an achievement, and plays it through', async ({ page, baseURL }) => {
+test('a creator builds a week from a Wednesday, adds a fight and an achievement, and opens it in the real game', async ({ page, baseURL }) => {
   test.setTimeout(60_000)
   await signedIn(page)
   const api = await studioApi(page)
@@ -96,22 +103,22 @@ test('a creator builds a week from a Wednesday, adds a fight and an achievement,
   expect(saved.achievements).toHaveLength(1)
   expect(saved.packFormat).toBe(PACK_FORMAT)
 
-  // Play-test: every day, to the end, with the real rules.
+  // Play-test: the real game in a frame, with the draft on its desk and every day open.
   await page.getByRole('button', { name: /Check and send/ }).click()
   await page.getByRole('button', { name: 'Play it from day 1' }).click()
   const pt = page.getByRole('region', { name: 'Play-test' })
-  const finished = pt.getByText('The campaign is finished')
-  // Whatever the page offers next: a choice, a roll to confirm, a fight round, or the next day.
-  const next = pt.getByRole('button', { name: /^(Go on|Confirm the roll|Start the fight|Roll the next round|Rest|Turn to the next day)$/ }).first()
-  for (let guard = 0; guard < 120 && !(await finished.isVisible()); guard++) {
-    await expect(next.or(finished).first()).toBeVisible()
-    if (await finished.isVisible()) break
-    const before = await pt.innerText()
-    await next.click({ timeout: 2000 }).catch(() => {}) // re-rendered under the pointer: look again
-    await expect.poll(() => pt.innerText()).not.toBe(before)
-  }
-  await expect(pt.getByText('The campaign is finished')).toBeVisible()
-  await expect(pt.getByText(/Achievements earned so far: New achievement/)).toBeVisible()
+  const game = page.frameLocator('iframe[title^="Play-test"]')
+  await expect(game.getByRole('tab', { name: /Seven Doors/ })).toBeVisible({ timeout: 15_000 })
+  const today = pt.getByLabel('Pretend today is')
+  await expect(today.locator('option')).toHaveCount(7)
+  await expect(today.locator('option').first()).toHaveText(/^Day 1, Wed,/)
+  // Another day, and another screen size, without starting over.
+  await today.selectOption({ index: 2 })
+  await pt.getByRole('radio', { name: /Desktop/ }).check()
+  await expect(game.getByRole('tab', { name: /Seven Doors/ })).toBeVisible()
+  if (process.env.SHOT) await pt.screenshot({ path: process.env.SHOT })
+  // The creator's own desk on this site is untouched: the frame keeps nothing.
+  expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('questender.') || k.includes('studio-playtest')))).toEqual([])
 
   await page.getByRole('button', { name: 'Send for review' }).click()
   await expect(page.getByText('Sent for review.')).toBeVisible()
@@ -144,4 +151,77 @@ test('a creator gives an ability and a roll the same tags, typed with commas', a
   const saved = api.saved() as { pages: { steps: { options: { check?: { tags?: string[] } }[] }[] }[]; content: { abilities: { tags: string[] }[] } }
   expect(saved.content.abilities[0]!.tags).toEqual(['lockpick', 'stealth'])
   expect(saved.pages[0]!.steps[0]!.options[0]!.check!.tags).toEqual(['lockpick'])
+})
+
+test('a creator shares a draft with a tester by email, and can take it back', async ({ page, baseURL }) => {
+  await signedIn(page)
+  const api = await studioApi(page)
+  await page.goto(`${baseURL}create/`)
+  await page.getByLabel('New campaign title').fill('Seven Doors')
+  await page.getByRole('button', { name: 'Start a campaign' }).click()
+
+  await page.getByRole('button', { name: 'Testers', exact: true }).click()
+  await expect(page.getByText('Not shared with anyone yet.')).toBeVisible()
+  await page.getByLabel("Tester's email address").fill('Friend@Example.test')
+  await page.getByRole('button', { name: 'Share with them' }).click()
+  await expect(page.getByRole('list', { name: 'Testers' })).toContainText('friend@example.test')
+  expect(api.testers()).toEqual(['friend@example.test'])
+
+  await page.getByRole('button', { name: 'Stop sharing with friend@example.test' }).click()
+  await expect(page.getByText('Not shared with anyone yet.')).toBeVisible()
+  expect(api.testers()).toEqual([])
+})
+
+test('a tester who is not a creator finds the shared draft, reads it and opens the play-test', async ({ page, baseURL }) => {
+  await signedIn(page)
+  await studioApi(page, { creator: false, sharedPack: { title: 'Their Campaign', firstDate: '2026-03-16', pages: [{ title: 'Morning', text: 'A quiet start.', steps: [] }] } })
+  await page.goto(`${baseURL}create/`)
+  await expect(page.getByRole('heading', { name: 'Shared with you' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Your campaigns' })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Read and play-test' }).click()
+  await expect(page.getByRole('heading', { name: 'Their Campaign' })).toBeVisible()
+  await expect(page.getByText('Reading: changes here are not saved')).toBeVisible()
+  // Only its creator manages who has it.
+  await expect(page.getByRole('button', { name: 'Testers', exact: true })).toHaveCount(0)
+  // The JSON is there to read, not to apply.
+  await page.getByRole('button', { name: 'Campaign JSON', exact: true }).click()
+  await expect(page.locator('.cm-editor')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Replace with this JSON' })).toHaveCount(0)
+})
+
+test('a creator edits the campaign JSON in the editor, with the phone toolbar, and applies it', async ({ page, baseURL }) => {
+  await page.setViewportSize({ width: 390, height: 800 })
+  await signedIn(page)
+  const api = await studioApi(page)
+  await page.goto(`${baseURL}create/`)
+  await page.getByLabel('New campaign title').fill('Seven Doors')
+  await page.getByRole('button', { name: 'Start a campaign' }).click()
+  await expect(page.getByText('All changes saved')).toBeVisible({ timeout: 10_000 })
+
+  await page.getByRole('button', { name: 'Campaign JSON', exact: true }).click()
+  const editor = page.getByRole('textbox', { name: 'Campaign JSON' })
+  await expect(editor).toContainText('"title": "Seven Doors"')
+  await expect(page.getByText(/Valid JSON/)).toBeVisible()
+  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT.replace('.png', '-json.png') })
+
+  // Break it with the toolbar's comma: the status says so and points at the error.
+  await editor.click()
+  await page.keyboard.press('ControlOrMeta+End')
+  await page.getByRole('button', { name: 'Insert a comma' }).click()
+  await expect(page.getByText(/Not valid JSON yet/)).toBeVisible()
+  await page.getByRole('button', { name: 'Undo', exact: true }).click()
+  await expect(page.getByText(/Valid JSON/)).toBeVisible()
+
+  // Rename it in the JSON, apply, and it saves.
+  await page.getByRole('button', { name: /^Find/ }).click()
+  await page.getByRole('textbox', { name: 'Find' }).fill('Seven Doors')
+  await page.getByRole('textbox', { name: 'Replace' }).fill('Eight Doors')
+  await page.getByRole('button', { name: 'replace all' }).click()
+  await page.keyboard.press('Escape')
+  await expect(editor).toContainText('"title": "Eight Doors"')
+  await page.getByLabel('Yes, replace everything in this draft').check()
+  await page.getByRole('button', { name: 'Replace with this JSON' }).click()
+  await expect(page.getByRole('status').filter({ hasText: /Applied: "Eight Doors"/ })).toBeVisible()
+  await expect(page.getByText('All changes saved')).toBeVisible({ timeout: 10_000 })
+  expect(api.saved().title).toBe('Eight Doors')
 })
