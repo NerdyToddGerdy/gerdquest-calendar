@@ -53,22 +53,37 @@ export const saveDraftSchema = z.strictObject({ revision: z.int().min(0), pack: 
 //   books, films or shows, even renamed."
 // 2 (0.58.1): "I have the rights to publish it. It uses no characters, art,
 //   names or stories from other games, books, films or shows, even renamed,
-//   without consent."
+//   without consent." Plus whether any of its pictures are AI-generated
+//   (`aiArt`): "Campaigns with AI-generated art may be published free, but
+//   won't be sold at this time."
 export const RIGHTS_STATEMENT_VERSION = 2
 
 /**
- * POST /v1/drafts/{id}/submit: the creator confirms they have the rights to
- * publish everything in the
+ * POST /v1/drafts/{id}/submit: the creator says whether any of its pictures
+ * are AI-generated (`aiArt`), and confirms they have the rights to publish
+ * everything in the
  * campaign (story, characters, names, pictures) or have the rights to publish
  * it. The server records which statement and when on the draft.
  */
-export const submitDraftSchema = z.strictObject({ rights: z.strictObject({ confirmed: z.literal(true), version: z.literal(RIGHTS_STATEMENT_VERSION) }) })
+export const submitDraftSchema = z.strictObject({ rights: z.strictObject({ confirmed: z.literal(true), version: z.literal(RIGHTS_STATEMENT_VERSION), aiArt: z.boolean() }) })
 
 /** A creator's recorded rights confirmation: the statement's version and when. */
 export interface RightsConfirmation {
   version: number
   /** ISO time it was confirmed (on sending for review). */
   at: string
+  /** Whether any of its pictures are AI-generated (asked from version 2). Such a campaign may only be published free. */
+  aiArt?: boolean
+}
+
+/**
+ * Why a draft may not be published as a paid (not free) campaign, or null if
+ * it may: AI-generated art isn't sold at this time, and a draft whose creator
+ * never answered the AI question (sent before it was asked) counts as unknown.
+ */
+export function paidPublishProblem(rights: RightsConfirmation | undefined): string | null {
+  if (rights?.aiArt === false) return null
+  return rights?.aiArt ? 'its creator said it uses AI-generated art, which may only be published free' : 'its creator was never asked about AI-generated art (sent before 0.58.1), so it may only be published free until it is sent again'
 }
 
 /** POST /v1/drafts/{id}/return: an owner sends a submitted draft back with a note. */

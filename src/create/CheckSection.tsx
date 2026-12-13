@@ -5,7 +5,7 @@ import { RightsDialog } from './RightsDialog'
 import { friendly } from './words'
 
 /** What the engine still finds wrong, the play-test, and sending the draft for review. */
-export function CheckSection({ problems, draft, saved, busy, onSubmit, savedPack }: { problems: string[]; draft: DraftSummary | null; saved: boolean; busy: boolean; onSubmit: () => void; savedPack: Record<string, unknown> }) {
+export function CheckSection({ problems, draft, saved, busy, onSubmit, savedPack }: { problems: string[]; draft: DraftSummary | null; saved: boolean; busy: boolean; onSubmit: (aiArt: boolean) => void; savedPack: Record<string, unknown> }) {
   const [testing, setTesting] = useState(false)
   const [confirming, setConfirming] = useState(false)
   return (
@@ -53,9 +53,9 @@ export function CheckSection({ problems, draft, saved, busy, onSubmit, savedPack
             <RightsDialog
               busy={busy}
               onCancel={() => setConfirming(false)}
-              onConfirm={() => {
+              onConfirm={(aiArt) => {
                 setConfirming(false)
-                onSubmit()
+                onSubmit(aiArt)
               }}
             />
           )}

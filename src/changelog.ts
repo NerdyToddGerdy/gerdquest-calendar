@@ -16,9 +16,10 @@ export const CHANGELOG: Release[] = [
   {
     version: '0.58.1',
     date: '2026-12-13',
-    title: 'Clearer rights wording for creators',
+    title: 'Rights and AI art for creators',
     changes: [
       'For campaign creators: the confirmation before sending a campaign for review now reads "I have the rights to publish it. It uses no characters, art, names or stories from other games, books, films or shows, even renamed, without consent."',
+      'For campaign creators: you also say whether any of its pictures were made with AI. Campaigns with AI-generated art may be published free, but won\'t be sold at this time. The creator terms say so too.',
     ],
   },
   {
