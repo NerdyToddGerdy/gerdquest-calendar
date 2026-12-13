@@ -445,6 +445,12 @@ export interface CampaignEntry {
   chaptersPlanned?: number
   /** Authored date of the first page (ISO). Its weekday is the campaign's anchor weekday. */
   firstDate: string
+  /**
+   * Saturday and Sunday share one page. The pages' own `span`s are what the
+   * game plays by; this records the author's choice, so it holds even before
+   * any page reaches a Saturday (the studio reads it back).
+   */
+  weekendPages?: boolean
   /** Heroes offered when starting (default: the base heroes). */
   heroIds?: string[]
   /** A fixed opening hero (e.g. a prologue character); skips the hero pick. */

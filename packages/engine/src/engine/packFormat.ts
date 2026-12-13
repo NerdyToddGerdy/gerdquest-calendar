@@ -14,7 +14,8 @@
 // Format 2 (0.45.0): the `reroll` item kind (a carried luck token).
 // Format 3 (0.50.0): page images (`image`) and achievements as data
 // (`achievements`), written by the campaign studio.
-// Format 4 (0.53.0): map choices (an option's `at`, a spot on the page's picture).
+// Format 4 (0.53.0): map choices (an option's `at`, a spot on the page's picture)
+// and the studio's `weekendPages` setting.
 //
 // The second rule keeps saves safe across pack updates: a run stores page
 // indexes, so a new version of a pack must keep every existing page at the same
