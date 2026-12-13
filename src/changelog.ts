@@ -14,6 +14,15 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.54.0',
+    date: '2026-12-12',
+    title: 'Write a campaign as a file',
+    changes: [
+      'The campaign workshop has a template: a campaign file with one day of each kind (story, fight, shop, map, explore, rest) to write over.',
+      'Download a campaign as a file, or fill a draft from one you wrote elsewhere.',
+    ],
+  },
+  {
     version: '0.53.2',
     date: '2026-12-12',
     title: 'Workshop fix',

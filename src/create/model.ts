@@ -4,6 +4,7 @@
 // edits is exactly what the game loads (the newest pack format).
 import { addDays, parseISO, toISO, weekday } from '@questender/engine/calendar'
 import { PACK_FORMAT } from '@questender/engine/packFormat'
+import template from './campaign-template.json'
 import type { AchievementUnlock, Campaign, Day, EnemyDef, CraftDef, HeroDef, ItemDef, PackAchievement, Step } from '@questender/engine/types'
 
 /** A draft as the studio edits it: a pack, with the content lists always present. */
@@ -181,6 +182,39 @@ export function asDraftPack(raw: Record<string, unknown>, today: string): DraftP
   if (!Array.isArray(raw.pages)) return emptyPack(title, today)
   const p = raw as unknown as DraftPack
   return { ...p, content: { heroes: [], abilities: [], items: [], enemies: [], craft: [], ...(p.content ?? {}) }, achievements: p.achievements ?? [] }
+}
+
+/** The id prefix of everything in the campaign template (src/create/campaign-template.json). */
+export const TEMPLATE_ID = 'my-campaign'
+
+/**
+ * The template as a draft titled `title`: the campaign id and every id in it
+ * (days, hero, foe, item, achievement) start with the title's slug instead of
+ * "my-campaign", so campaigns started from it don't share ids.
+ */
+export function templateFor(title: string): Record<string, unknown> {
+  const id = slug(title)
+  const json = JSON.stringify(template).replaceAll(`"${TEMPLATE_ID}`, `"${id}`)
+  return { ...(JSON.parse(json) as Record<string, unknown>), title }
+}
+
+/**
+ * A draft from JSON a creator pasted or picked (like the campaign template).
+ * Only the shape is checked here: the server's checks list every problem once
+ * it's saved, as for any draft.
+ */
+export function packFromJson(text: string, today: string): { pack: DraftPack } | { error: string } {
+  let raw: unknown
+  try {
+    raw = JSON.parse(text)
+  } catch (e) {
+    return { error: `That isn't JSON: ${(e as Error).message}` }
+  }
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { error: 'That JSON isn\'t a campaign: it should be one object, like the template.' }
+  const r = raw as Record<string, unknown>
+  if (!Array.isArray(r.pages) || r.pages.length === 0) return { error: 'That campaign has no "pages" list, or the list is empty.' }
+  if (r.pages.some((d) => !d || typeof d !== 'object' || Array.isArray(d))) return { error: 'Every entry in "pages" should be an object, like the template\'s days.' }
+  return { pack: asDraftPack(r, today) }
 }
 
 /**
