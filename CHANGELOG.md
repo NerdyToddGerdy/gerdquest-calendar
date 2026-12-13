@@ -9,6 +9,11 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.54.2] — 2026-12-12
+
+### Fixed
+- Hero sheet: the Equip button was disabled without a word when gear couldn't change (classic rules allow it only on a rest day after resting; others also on the page the gear was gained). The new engine `gearLockReason(s)` explains it: finish the roll, not during a fight, rest first, or the ruleset's rule plus the next rest day. It shows under Gear when the pack holds gear, and as the Equip button's tooltip.
+
 ## [0.54.1] — 2026-12-12
 
 ### Added

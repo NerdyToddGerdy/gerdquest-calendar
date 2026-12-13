@@ -4,7 +4,7 @@ import { abilityBoost, maxHp, maxUses, stat, usesLeft, woundName } from '@queste
 import { rules } from '@questender/engine/ruleset'
 import { isFollower } from '@questender/engine/followers'
 import { abilityReady, costLabel, POOL_NAMES } from '@questender/engine/pools'
-import { canChangeGear, combatInProgress, type Action } from '@questender/engine/state'
+import { canChangeGear, combatInProgress, gearLockReason, type Action } from '@questender/engine/state'
 import { TRAITS, TRAIT_NAMES } from '@questender/engine/types'
 import { ItemTip } from './ItemTip'
 import type { GameState, GearSlot } from '@questender/engine/types'
@@ -19,6 +19,8 @@ export function HeroSheet({ state, dispatch }: { state: GameState; dispatch: (a:
   const max = maxHp(hero)
   const busy = !!state.pending
   const gearOk = canChangeGear(state)
+  const gearLock = gearLockReason(state)
+  const hasGearToSwap = Object.entries(hero.inventory).some(([id, n]) => n > 0 && item(id).kind === 'gear')
   const midFight = combatInProgress(state)
   const r = rules(state)
 
@@ -145,6 +147,7 @@ export function HeroSheet({ state, dispatch }: { state: GameState; dispatch: (a:
       </ul>
 
       <h3>Gear {gearOk && <span className="tag good">can change now</span>}</h3>
+      {gearLock && hasGearToSwap && <p className="muted gear-lock">{gearLock}</p>}
       <ul className="gear">
         {SLOTS.map((slot) => {
           const id = hero.gear[slot]
@@ -165,7 +168,7 @@ export function HeroSheet({ state, dispatch }: { state: GameState; dispatch: (a:
           const it = item(id)
           let button = null
           if (it.kind === 'gear') {
-            button = <button disabled={!gearOk} onClick={() => dispatch({ type: 'EQUIP', item: id })}>Equip</button>
+            button = <button disabled={!gearOk} title={gearLock ?? undefined} onClick={() => dispatch({ type: 'EQUIP', item: id })}>Equip</button>
           } else if (it.kind === 'heal') {
             button = <button disabled={busy || midFight} onClick={() => dispatch({ type: 'USE_ITEM', item: id })}>Drink</button>
           } else if (it.kind === 'pageBonus' || (it.kind === 'boon' && !hero.boon) || (it.kind === 'cure' && hero.wounds.length > 0)) {

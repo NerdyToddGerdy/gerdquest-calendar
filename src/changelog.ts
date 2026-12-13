@@ -14,6 +14,12 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.54.2',
+    date: '2026-12-12',
+    title: 'Why gear is locked',
+    changes: ['When gear can\'t be changed, the hero sheet now says why and when it can: under classic rules (like the Ember Road), only on a rest day after resting, with the next rest day named.'],
+  },
+  {
     version: '0.54.1',
     date: '2026-12-12',
     title: 'Roll tags in the workshop',
