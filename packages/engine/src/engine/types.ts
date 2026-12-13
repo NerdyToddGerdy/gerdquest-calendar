@@ -889,8 +889,13 @@ export interface DayImage {
   alt: string
 }
 
-/** A page's picture, which the scene crops to 2:1 (pack format 5 for `focus`). */
+/** The shapes a page picture's scene box can take (pack format 5): 16:9, 1:1 and 3:4. */
+export type PictureFrame = 'wide' | 'square' | 'tall'
+
+/** A page's picture, which the scene crops to its frame (pack format 5 for `frame` and `focus`). */
 export interface PageImage extends DayImage {
+  /** The scene box's shape for this picture. Default: the classic 2:1 banner. */
+  frame?: PictureFrame
   /** The point of the picture the crop keeps in view, in percent (like CSS object-position). Default: the centre. */
   focus?: { x: number; y: number }
 }

@@ -9,6 +9,13 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.57.0] — 2026-12-13
+
+### Added
+- Pack format 5 (still unreleased on prod, so no new format number): a page picture's `image.frame`, the scene box's shape: `"wide"` (16:9), `"square"` or `"tall"` (3:4); without one, the classic 2:1. One fixed shape suited no set of real campaign pictures (a sample of 32 was 14 wide, 6 about square, 12 tall: every single shape showed about two thirds of the average picture; three shapes show nine tenths). `FRAME_RATIOS`/`frameRatio` in `ui/imageUrl.ts`; `formatFiveProblems` covers both fields.
+- Game: a framed picture's `.scene` becomes `.scene-framed` (`aspect-ratio: var(--frame)`, at most 400px tall, centred), and the actors' SVG switches to `xMidYMax meet` so they stand whole along the bottom. A picture that can't load falls back to the drawn art in the 2:1 box.
+- Studio: an upload measures the picture (`createImageBitmap`) and starts it in `bestFrame` (`create/dayLayout.ts`, the closest shape by log ratio); Picture → Framing has a "Shape of the game's view" choice marking the best fit; the preview, the whole-picture view box and the framing helpers (`visibleBox`, `framingAxes`, `focusAt`, which now take the box's shape) follow the chosen frame.
+
 ## [0.56.0] — 2026-12-13
 
 ### Added

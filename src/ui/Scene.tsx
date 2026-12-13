@@ -1,6 +1,6 @@
-import { useState, type ReactNode } from 'react'
+import { useState, type CSSProperties, type ReactNode } from 'react'
 import type { ClassicScene, HiddenIcon, PageImage, Scene as SceneKind } from '@questender/engine/types'
-import { focusPosition, imageUrl } from './imageUrl'
+import { focusPosition, frameRatio, imageUrl } from './imageUrl'
 import { drawableScene, FALLBACK_SCENE, SKIES } from './sceneSkies'
 import { loadedScene, sceneCampaign, useCampaignArt } from './sceneArt'
 import { SceneActor } from './Portrait'
@@ -20,7 +20,8 @@ interface Props {
   /**
    * A picture uploaded for this page in the campaign studio. Shown in place of
    * the drawn art; if it can't load (offline, no assets host) the drawn
-   * `scene` is shown instead. Cropped to the scene's 2:1 box around its `focus`.
+   * `scene` is shown instead. The scene box takes the picture's `frame` (2:1
+   * without one), and the picture is cropped to it around its `focus`.
    */
   image?: PageImage
   /** Map choices: pins for options that have a spot on the picture. */
@@ -43,10 +44,13 @@ export function Scene({ scene: asked, icons, found, disabled, onFind, actors, im
   const hit = loadedScene(wanted)
   const scene = hit || !sceneCampaign(wanted) ? wanted : FALLBACK_SCENE
   const [top, bottom] = hit ? hit.sky : SKIES[scene as ClassicScene]
+  // A framed picture sets the box's shape; the drawn art (and its fallback) stays 2:1.
+  const frame = picture ? image!.frame : undefined
   return (
-    <div className="scene">
+    <div className={frame ? 'scene scene-framed' : 'scene'} style={frame ? ({ '--frame': String(frameRatio(frame)) } as CSSProperties) : undefined}>
       {picture && <img className="scene-image" src={picture} alt={image!.alt} style={{ objectPosition: focusPosition(image!.focus) }} loading="lazy" decoding="async" onError={() => setFailed(picture)} />}
-      <svg viewBox="0 0 400 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      {/* In a framed box the actors keep their 2:1 stage along the bottom, whole. */}
+      <svg viewBox="0 0 400 200" preserveAspectRatio={frame ? 'xMidYMax meet' : 'xMidYMid slice'} aria-hidden="true">
         <defs>
           <linearGradient id={`sky-${scene}`} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" stopColor={top} />

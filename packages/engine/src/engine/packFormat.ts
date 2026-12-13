@@ -16,8 +16,9 @@
 // (`achievements`), written by the campaign studio.
 // Format 4 (0.53.0): map choices (an option's `at`, a spot on the page's picture)
 // and the studio's `weekendPages` setting.
-// Format 5 (0.56.0): a page picture's framing (`image.focus`, the point the
-// scene's 2:1 crop keeps in view).
+// Format 5 (0.56.0, 0.57.0): a page picture's framing: `image.frame`, the
+// scene box's shape (wide 16:9, square or tall 3:4; else the classic 2:1),
+// and `image.focus`, the point the crop keeps in view.
 //
 // The second rule keeps saves safe across pack updates: a run stores page
 // indexes, so a new version of a pack must keep every existing page at the same

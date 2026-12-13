@@ -67,7 +67,7 @@ const image = z.strictObject({ key: z.string().regex(IMAGE_KEY, 'an uploaded ima
 // A page's picture is cropped to the scene's 2:1 box: `focus` is the point (in
 // percent of the picture) the crop keeps in view, like CSS object-position.
 const percent = int.min(0).max(100)
-const pageImage = image.extend({ focus: z.strictObject({ x: percent, y: percent }).optional() })
+const pageImage = image.extend({ frame: z.enum(['wide', 'square', 'tall']).optional(), focus: z.strictObject({ x: percent, y: percent }).optional() })
 
 const hero = z.strictObject({
   id,
@@ -376,7 +376,7 @@ function formatFourProblems(c: Campaign): string[] {
 
 /** A page picture's `focus` (where the crop keeps in view) needs pack format 5. */
 function formatFiveProblems(c: Campaign): string[] {
-  return c.pages.some((p) => p.image?.focus) && (c.packFormat ?? 1) < 5 ? ['packFormat: picture framing (image.focus) needs packFormat 5'] : []
+  return c.pages.some((p) => p.image?.focus || p.image?.frame) && (c.packFormat ?? 1) < 5 ? ['packFormat: picture framing (image.frame, image.focus) needs packFormat 5'] : []
 }
 
 /**

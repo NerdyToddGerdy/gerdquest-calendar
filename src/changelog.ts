@@ -14,6 +14,15 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.57.0',
+    date: '2026-12-13',
+    title: 'Pictures in their own shape',
+    changes: [
+      'A campaign page\'s picture now shows in a wide, square or tall frame, whichever suits it, instead of always a long strip that cut off much of tall pictures.',
+      'For campaign creators: an uploaded picture starts in the frame that fits it best, and Picture → Framing lets you choose another shape.',
+    ],
+  },
+  {
     version: '0.56.0',
     date: '2026-12-13',
     title: 'Pictures framed the way their creators chose',

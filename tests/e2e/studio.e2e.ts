@@ -227,7 +227,7 @@ test('a creator edits the campaign JSON in the editor, with the phone toolbar, a
   expect(api.saved().title).toBe('Eight Doors')
 })
 
-test('a creator moves between months, and frames a day\'s picture for the game\'s 2:1 scene', async ({ page, baseURL }) => {
+test('a creator moves between months, and frames a day\'s picture for the game\'s scene', async ({ page, baseURL }) => {
   test.setTimeout(60_000)
   await signedIn(page)
   const api = await studioApi(page)
@@ -248,7 +248,7 @@ test('a creator moves between months, and frames a day\'s picture for the game\'
   await expect(page.getByRole('heading', { name: /^Day 1/ })).toBeVisible()
   await expect(page.getByRole('tabpanel').locator('.st-cal-blank')).toHaveCount(2) // January 6, 2027 is a Wednesday
 
-  // A picture four times as wide as tall: the game shows half of it; show more of the right.
+  // A picture four times as wide as tall starts in the wide (16:9) frame, which shows under half of it; show more of the right.
   const png = await page.evaluate(() => {
     const c = document.createElement('canvas')
     c.width = 800
@@ -262,6 +262,7 @@ test('a creator moves between months, and frames a day\'s picture for the game\'
   })
   await page.getByLabel('Upload a picture').setInputFiles({ name: 'wide.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') })
   const framing = page.getByRole('group', { name: 'Framing' })
+  await expect(framing.getByRole('radio', { name: /^Wide \(16:9\)/ })).toBeChecked()
   await expect(framing.getByText(/wider than that/)).toBeVisible()
   await expect(framing.getByLabel(/Top to bottom/)).toHaveCount(0)
   await framing.getByRole('button', { name: /Show more of the right/ }).click()
@@ -269,8 +270,12 @@ test('a creator moves between months, and frames a day\'s picture for the game\'
   await expect(page.locator('.st-preview img')).toHaveCSS('object-position', '60% 50%')
   await page.getByLabel('Describe the picture').fill('Two coloured halves')
   await expect(page.getByText('All changes saved')).toBeVisible({ timeout: 10_000 })
-  const saved = api.saved() as { packFormat: number; pages: { image?: { focus?: unknown } }[] }
-  expect(saved.pages[0]!.image!.focus).toEqual({ x: 60, y: 50 })
+  const saved = api.saved() as { packFormat: number; pages: { image?: { frame?: string; focus?: unknown } }[] }
+  expect(saved.pages[0]).toMatchObject({ image: { frame: 'wide', focus: { x: 60, y: 50 } } })
+  // A tall frame: the preview takes its shape.
+  await framing.getByRole('radio', { name: /^Tall \(3:4\)/ }).check()
+  const box = (await page.locator('.st-preview').first().boundingBox())!
+  expect(box.width / box.height).toBeCloseTo(0.75, 1)
   expect(saved.packFormat).toBe(5)
   if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT, fullPage: true })
 })
