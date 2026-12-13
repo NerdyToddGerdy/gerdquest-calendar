@@ -9,6 +9,11 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.54.3] — 2026-12-12
+
+### Added
+- Token (avatar) menu: a **Creator page** item (`../create/`, above Sign out) when the signed-in account has creator access: the `creators` or `owners` Cognito group in the access token (`groupsInToken`, `hasCreatorAccess`, `signedInCreator` in `cloud/auth.ts`), and the build has a studio API. It's only a link: the studio API still checks access itself. A new invite shows once the token renews (within the hour) or at the next sign-in. `AccountView` gains `creator`.
+
 ## [0.54.2] — 2026-12-12
 
 ### Fixed

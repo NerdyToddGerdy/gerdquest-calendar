@@ -1818,9 +1818,9 @@ fieldset.looks legend { font-family: var(--display); font-size: 1.1rem; padding:
 .token-menu-head div { display: flex; flex-direction: column; min-width: 0; }
 .token-menu-head strong { font-family: var(--display); font-size: 1.15rem; line-height: 1.1; }
 .token-menu-head small { color: var(--muted); font-size: 0.78rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.token-menu button[role='menuitem'] {
+.token-menu button[role='menuitem'], .token-menu a[role='menuitem'] {
   display: flex; min-height: 0; margin: 0; align-items: center; gap: 12px; width: 100%; text-align: left;
-  background: transparent; border: 0; border-radius: 9px; padding: 9px 10px; color: inherit; font: inherit;
+  background: transparent; border: 0; border-radius: 9px; padding: 9px 10px; color: inherit; font: inherit; text-decoration: none; box-sizing: border-box;
 }
 .token-menu [role='menuitem'] > span:not(.menu-new) { display: flex; flex-direction: column; flex: 1; min-width: 0; }
 .token-menu [role='menuitem'] small { color: var(--muted); font-size: 0.76rem; }

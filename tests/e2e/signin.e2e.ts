@@ -63,3 +63,32 @@ test('after signing in the player sees a thank-you once, not on reload', async (
   // A new account has no progress yet: the server's 404 is expected (and the browser logs it).
   for (let i = problems.length - 1; i >= 0; i--) if (/\/v1\/progress$|status of 404/.test(problems[i])) problems.splice(i, 1)
 })
+
+// Accounts with creator access (Cognito `creators` or `owners`) get a Creator page link in the token menu.
+test('the token menu links the creator page only for accounts with creator access', async ({ page, baseURL, problems }) => {
+  const jwt = (c: Record<string, unknown>) => `x.${Buffer.from(JSON.stringify(c)).toString('base64url')}.y`
+  const json = (body: string, status = 200) => ({ status, contentType: 'application/json', headers: { etag: '"1"' }, body })
+  await page.route(/execute-api\.[\w-]+\.amazonaws\.com/, (route) => {
+    const path = new URL(route.request().url()).pathname
+    if (path === '/v1/slots') return route.fulfill(json('{"slots":[]}'))
+    if (path === '/v1/calendar') return route.fulfill(json('{"entries":[]}'))
+    if (path === '/v1/progress' && route.request().method() === 'GET') return route.fulfill(json('{}', 404))
+    return route.fulfill(json('{"rev":1}'))
+  })
+  const signInAs = async (groups: string[]) => {
+    const session = { accessToken: jwt({ 'cognito:groups': groups }), idToken: jwt({ email: 'maker@example.test' }), refreshToken: 'r', expiresAt: Date.now() + 3_600_000 }
+    await page.evaluate((s) => localStorage.setItem('gerdquest.auth', JSON.stringify(s)), session)
+    await page.goto(`${baseURL}play/?today=2026-03-18`)
+    await page.getByRole('button', { name: /^Your token: / }).click()
+    await expect(page.getByRole('menuitem', { name: /^Sign out/ })).toBeVisible()
+  }
+
+  await page.goto(`${baseURL}play/?today=2026-03-18`)
+  await signInAs(['creators'])
+  await expect(page.getByRole('menuitem', { name: /^Creator page/ })).toHaveAttribute('href', '../create/')
+
+  await signInAs([])
+  await expect(page.getByRole('menuitem', { name: /^Creator page/ })).toHaveCount(0)
+  // A new account has no progress yet: the stand-in server's 404 is expected.
+  problems.splice(0, problems.length, ...problems.filter((p) => !p.includes('/v1/progress') && !p.includes('status of 404')))
+})
