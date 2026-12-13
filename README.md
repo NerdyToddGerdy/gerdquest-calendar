@@ -20,6 +20,10 @@ just that campaign. Release history is in [CHANGELOG.md](CHANGELOG.md).
 
 All story, heroes and art are original.
 
+To write a campaign of your own, start from the template in the creator page's **Campaign JSON** section (or
+[`src/create/campaign-template.json`](src/create/campaign-template.json)); the format is described in
+[docs/campaign-format.md](docs/campaign-format.md).
+
 ## Development
 
 ```sh

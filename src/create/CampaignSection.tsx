@@ -1,6 +1,6 @@
 import { WEEKDAY_NAMES } from '@questender/engine/calendar'
 import type { RulesetId } from '@questender/engine/types'
-import { Area, Check, Field, Num, Pick, Text } from './fields'
+import { Area, Check, Field, Num, Pick, Tags, Text } from './fields'
 import { datePages, datingOf, slug, type DraftPack } from './model'
 
 const RULESETS: readonly (readonly [RulesetId, string])[] = [
@@ -44,12 +44,7 @@ export function CampaignSection({ pack, onChange }: { pack: DraftPack; onChange:
 
       <h3>Look on the New Campaign screen</h3>
       <Text label="Mood" value={theme.mood} onChange={(mood) => onChange({ ...pack, theme: { ...theme, mood } })} hint='A word or two, like "Ocean" or "Winter mystery".' />
-      <Text
-        label="Tags"
-        value={theme.tags.join(', ')}
-        onChange={(t) => onChange({ ...pack, theme: { ...theme, tags: t.split(',').map((x) => x.trim()).filter(Boolean) } })}
-        hint="A few words hinting at the story, separated by commas."
-      />
+      <Tags label="Tags" tags={theme.tags} onChange={(tags) => onChange({ ...pack, theme: { ...theme, tags } })} hint="A few words hinting at the story, separated by commas." />
       <div className="st-row">
         <Field label="Colour (light theme)">{(id) => <input id={id} type="color" value={theme.color.light} onChange={(e) => onChange({ ...pack, theme: { ...theme, color: { ...theme.color, light: e.target.value } } })} />}</Field>
         <Field label="Colour (dark theme)">{(id) => <input id={id} type="color" value={theme.color.dark} onChange={(e) => onChange({ ...pack, theme: { ...theme, color: { ...theme.color, dark: e.target.value } } })} />}</Field>

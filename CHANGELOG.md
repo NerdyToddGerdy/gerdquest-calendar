@@ -9,6 +9,48 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.54.2] — 2026-12-12
+
+### Fixed
+- Hero sheet: the Equip button was disabled without a word when gear couldn't change (classic rules allow it only on a rest day after resting; others also on the page the gear was gained). The new engine `gearLockReason(s)` explains it: finish the roll, not during a fight, rest first, or the ruleset's rule plus the next rest day. It shows under Gear when the pack holds gear, and as the Equip button's tooltip.
+
+## [0.54.1] — 2026-12-12
+
+### Added
+- Studio: **Roll tags** on a skill check (`check.tags`), so an always-on ability with a matching tag adds its bonus to that roll (e.g. `lockpick`). The hint lists the tags this campaign's abilities look for, or the common built-in ones (`COMMON_ROLL_TAGS`); the ability Tags hint points back to it.
+
+### Fixed
+- Studio tag boxes (ability tags, campaign tags) rewrote their text from the parsed list on every keystroke, so a typed comma vanished and a second tag couldn't be started. A shared `Tags` field keeps the text as typed and only re-reads it when the tags change from outside (e.g. a JSON replace); `parseTags` also drops repeats.
+
+## [0.54.0] — 2026-12-12
+
+### Added
+- **Campaign template** (`src/create/campaign-template.json`): a valid format-4 pack with a story day (choice plus a roll with bands), a fight, a shop, a map choice, an explore day with hidden finds, a weekend rest page, an ending, and a hero, foe, item and achievement of its own, all placeholder text. `tests/campaign-template.test.tsx` keeps it valid, covering every studio day kind, and round-tripping through the studio unchanged.
+- **Studio "Campaign JSON" section**: download the template or the draft as JSON; replace the draft with pasted JSON or a file (behind a "replace everything" tick), or start over from the template with every `my-campaign` id renamed after the draft's title (`templateFor`). `packFromJson` checks only the shape; the server's checks list the rest after the save.
+- `docs/campaign-format.md`: the short guide to the pack format (campaign fields, day kinds, steps, options, effects).
+
+## [0.53.2] — 2026-12-12
+
+### Fixed
+- Studio: the "Saturday and Sunday share one page" checkbox switched itself back off on a draft whose days didn't reach a Saturday yet, because the setting was read back from the pages' `span`s. Packs now keep the choice in an optional top-level `weekendPages` (part of pack format 4, with map choices); `datingOf` reads it, falling back to the spans for older drafts, and days added later follow it.
+- Studio: hero stats stopped at −2 (and +6). They are d20 roll bonuses, so the editor now allows −5 to +10 and says so in a hint.
+
+## [0.53.1] — 2026-12-12
+
+### Added
+- **Admin viewer** (`npm run admin:tui`; `analytics:tui` still works): the analytics viewer is now the owner's admin tool, with a **Creators tab** (key 7) listing everyone with campaign-studio access on the stage, their roles, draft counts (in review, approved), last save, account state and draft titles. `a` invites an email as a creator; `c` / `o` switch the highlighted person's creator / owner role; `x` removes both. Prod changes need the same key pressed again within 10 seconds on the same person.
+- `npm run studio:users [-- --stage prod] [--json]`: the same list from the command line (Cognito `creators` and `owners` groups plus the studio table; read-only), built from the pure `scripts/studio-users-data.ts`.
+- `npm run studio:invite -- … --json` prints one JSON line, for the viewer.
+
+## [0.53.0] — 2026-12-12
+
+### Added
+- **Map choices** (pack format 4): an option can have a spot on the page's picture (`Option.at`, percent from the left and top). The game draws a pin for each shown option with a spot (`src/ui/mapPlaces.ts`): its letter in a pick-one step, otherwise the step's number. A pin follows the option's button exactly, for shown, locked and chosen; once a step is picked only the chosen place stays, marked visited. Pins are a mouse shortcut, skipped by keyboards and screen readers, which use the buttons.
+- Studio: "Put it on the map" on every option (left and top in percent), and the page picture's "Clicking the picture places" picker, to place a map choice (or a hidden find on explore days) by clicking.
+
+### Changed
+- `PACK_FORMAT` is 4. Studio drafts are saved in the newest format, so a draft started earlier can use map choices.
+
 ## [0.52.1] — 2026-12-12
 
 ### Changed

@@ -280,6 +280,23 @@ export function canChangeGear(s: GameState): boolean {
   return !s.pending && !combatInProgress(s) && (s.progress.rested || acquireOk)
 }
 
+/**
+ * Why gear can't change right now, in words for the player (null when it can).
+ * The rules decide when: every ruleset after a rest, and some also on a page
+ * where the hero just got new gear.
+ */
+export function gearLockReason(s: GameState): string | null {
+  if (canChangeGear(s)) return null
+  if (s.pending) return 'Finish the roll first, then change gear.'
+  if (combatInProgress(s)) return "Gear can't change during a fight."
+  const day = currentDay(s)
+  if (day?.rest && !s.progress.rested) return 'Rest first, then change gear.'
+  const when = rules(s).gearSwap === 'restOnly' ? 'Gear only changes on a rest day, after resting.' : 'Gear changes after resting, or on the page where the hero gets new gear.'
+  const pages = campaignPages(s.campaignId)
+  const next = pages.findIndex((d, i) => i > s.dayIndex && d.rest)
+  return next < 0 ? when : `${when} The next rest day is day ${next + 1}.`
+}
+
 /** Rounds the current day's fight lasts under this game's ruleset. */
 export function maxRounds(s: GameState): number {
   const c = currentDay(s)?.combat

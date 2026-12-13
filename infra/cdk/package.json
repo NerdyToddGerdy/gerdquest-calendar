@@ -13,6 +13,7 @@
     "pack:upload": "tsx scripts/pack-upload.ts",
     "pack:grant": "tsx scripts/pack-grant.ts",
     "studio:invite": "tsx scripts/studio-invite.ts",
+    "studio:users": "tsx scripts/studio-users.ts",
     "studio:publish": "tsx scripts/studio-publish.ts",
     "costs": "tsx scripts/cost-report.ts"
   },

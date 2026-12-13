@@ -213,6 +213,18 @@ export interface Option {
   /** For options without a check. */
   result?: string
   effects?: Effect[]
+  /**
+   * A place on the page's picture (percent from the left and top). Options with
+   * one show as pins on the picture as well as buttons, so a page can be a map
+   * to pick a destination from (pack format 4).
+   */
+  at?: MapSpot
+}
+
+/** Where a map choice sits on the page's picture, in percent. */
+export interface MapSpot {
+  x: number
+  y: number
 }
 
 export interface Step {
@@ -433,6 +445,12 @@ export interface CampaignEntry {
   chaptersPlanned?: number
   /** Authored date of the first page (ISO). Its weekday is the campaign's anchor weekday. */
   firstDate: string
+  /**
+   * Saturday and Sunday share one page. The pages' own `span`s are what the
+   * game plays by; this records the author's choice, so it holds even before
+   * any page reaches a Saturday (the studio reads it back).
+   */
+  weekendPages?: boolean
   /** Heroes offered when starting (default: the base heroes). */
   heroIds?: string[]
   /** A fixed opening hero (e.g. a prologue character); skips the hero pick. */

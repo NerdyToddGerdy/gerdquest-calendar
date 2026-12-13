@@ -70,7 +70,7 @@ Cost: free tier covers it (Lambda 1M requests, DynamoDB on-demand pennies). A fe
 1. Deploy as above (dev on merge into `dev`, prod after the release PR and approval).
 2. Read the URL from the deploy run's summary ("API URLs"), or `aws ssm get-parameter --name /gerdquest/<stage>/feedback/api-url --profile gerdquest-dev`.
 3. Set `VITE_FEEDBACK_URL=<that URL>` in `.env.development` (dev URL) and `.env.production` (prod URL) in a follow-up PR. Until then the form shows with sending turned off (feedback never falls back to email).
-4. Read messages: `npm run feedback -- --days 30 --stage prod` from the repo root (`--kind problem` for one kind, `--json` for JSON), or the Feedback tab of `npm run analytics:tui` (press 6; k cycles the kind, s switches dev/prod, arrow keys show each full message). It only reads. Each message says whether the player included an email and whether it is OK to reach out. Never share messages or emails outside the project: the privacy page promises it.
+4. Read messages: `npm run feedback -- --days 30 --stage prod` from the repo root (`--kind problem` for one kind, `--json` for JSON), or the Feedback tab of `npm run admin:tui` (press 6; k cycles the kind, s switches dev/prod, arrow keys show each full message). It only reads. Each message says whether the player included an email and whether it is OK to reach out. Never share messages or emails outside the project: the privacy page promises it.
 
 Abuse: API Gateway throttles the whole API at 1 rps (burst 5); bodies over 4 KB or off-schema are refused; the hidden field and a 3-second minimum fill time drop bots silently; and after 200 messages in a UTC day the form answers 429 until midnight UTC, so a flood can block feedback for a day but can't run up a bill. The report flags days that hit the cap.
 
@@ -79,6 +79,8 @@ Abuse: API Gateway throttles the whole API at 1 rps (burst 5); bodies over 4 KB 
 1. Deploy as above. The identity stack gains the `creators` and `owners` groups and the creator page's sign-in address (`/create/`).
 2. Read the URLs from the deploy run's summary or SSM: `/gerdquest/<stage>/studio/api-url` (the creator page's `VITE_STUDIO_API_URL`) and `/gerdquest/<stage>/studio/assets-url` (the game's `VITE_ASSETS_URL`, where page images come from). Set them in `.env.development` / `.env.production` in a follow-up PR.
 3. Invite: the person signs in to the game once, then `npm run studio:invite -- <email> [--stage prod]`. Add `--owner` for a reviewer (yourself first), `--remove` to take it away. It takes effect at their next sign-in.
+   - See who has access: `npm run studio:users [-- --stage prod]` lists everyone in either group, with their drafts (`--json` for JSON).
+   - Or use the **Creators tab** of the admin viewer, `npm run admin:tui` (press 7). It lists the same people. `a` invites an email as a creator, `c` and `o` switch the highlighted person's creator and owner roles, and `x` removes both. On prod, press the key a second time within 10 seconds to confirm. Each change runs `studio:invite`.
 4. Review: a creator submits a draft with no problems; an owner approves it or sends it back with a note (creator page). Any save afterwards puts it back to draft.
 5. Publish: `npm run studio:publish -- <draftId> [--free] [--stage prod]` checks the approved draft exactly as the app would and publishes it like `pack:upload` (same "keeps every page in place" check for updates). Then `pack:grant` as usual for a paid one.
 
@@ -93,7 +95,7 @@ Cost: the table, buckets and Lambda are pennies at most; CloudFront is pay per r
 - last month;
 - spend by service, and by stage.
 
-The Costs tab of `npm run analytics:tui` shows the same thing (press 5, and f to fetch now).
+The Costs tab of `npm run admin:tui` shows the same thing (press 5, and f to fetch now).
 
 - **Cost of watching:** Cost Explorer bills $0.01 a request and a fetch makes two, so results are cached for 6 hours (`--fresh` skips the cache). AWS refreshes its own cost data only a few times a day.
 - **Dev and prod share the account.** Every stack carries a `stage` tag. To split spend by it, activate `stage` once in Billing → Cost allocation tags. It's free, and it covers costs from activation on, not before.

@@ -2,19 +2,21 @@
 # requires-python = ">=3.10"
 # dependencies = ["textual>=1.0"]
 # ///
-"""GerdQuest analytics in the terminal: the owner's report (#21) as a Textual app.
+"""GerdQuest admin in the terminal: the owner's analytics report (#21), costs,
+feedback and campaign-studio access, as a Textual app.
 
-It shows what `npm run analytics -- --json` returns: the numbers are fetched and
-tallied by that script alone (infra/cdk/scripts/report-data.ts), this only
-displays them. Read-only, with your own AWS sign-in.
+The analytics tabs show what `npm run analytics -- --json` returns: the numbers
+are fetched and tallied by that script alone (infra/cdk/scripts/report-data.ts),
+this only displays them. Everything runs with your own AWS sign-in.
 
     aws sso login --profile gerdquest-dev
-    npm run analytics:tui                         # dev, last 14 days
-    npm run analytics:tui -- --stage prod --days 30
-    npm run analytics:tui -- --file report.json   # a saved `--json` report, no AWS
+    npm run admin:tui                             # dev, last 14 days (also: analytics:tui)
+    npm run admin:tui -- --stage prod --days 30
+    npm run admin:tui -- --file report.json       # a saved `--json` report, no AWS
 
-Keys: r refresh · s dev/prod · d days (7/14/30/90) · 1-6 tabs · f fetch costs now
-· k feedback kind · q quit.
+Keys: r refresh · s dev/prod · d days (7/14/30/90) · 1-7 tabs · f fetch costs now
+· k feedback kind · q quit. Creators tab: a add · c creator on/off · o owner
+on/off · x remove all access.
 
 The Costs tab shows the AWS account's spend from `npm run costs -- --json`. It
 loads when first opened. Cost Explorer charges $0.01 per request (two per
@@ -24,6 +26,14 @@ The Feedback tab shows messages sent from the game's feedback form, from
 `npm run feedback -- --json` (the stage's DynamoDB table, at most 90 days).
 It loads when first opened; k cycles the kind shown. Messages and emails are
 never to be shared outside the project (the privacy page promises it).
+
+The Creators tab lists everyone with campaign-studio access on the stage (the
+Cognito creators and owners groups) with their drafts, from
+`npm run studio:users -- --json`. It is the one tab that changes things: a
+invites an email as a creator (they must have signed in to the game once), c
+and o switch the highlighted person's creator and owner roles, x removes both.
+Each runs `npm run studio:invite`; on prod, press the key twice to confirm.
+Changes take effect at the person's next sign-in.
 """
 
 from __future__ import annotations
@@ -32,6 +42,7 @@ import argparse
 import asyncio
 import json
 import os
+import time
 from pathlib import Path
 from typing import Any
 
@@ -78,6 +89,7 @@ async def fetch_costs(profile: str | None, fresh: bool) -> Report:
     return await run_json("costs", ["--fresh"] if fresh else [], profile, "f")
 
 
+CONFIRM_SECONDS = 10  # how long a prod change waits for its second press
 FEEDBACK_MAX_DAYS = 90  # messages expire after 90 days
 FEEDBACK_KINDS = ["all", "idea", "problem", "other"]
 KIND_LABEL = {"idea": "Idea", "problem": "Problem", "other": "Other"}
@@ -86,6 +98,33 @@ KIND_LABEL = {"idea": "Idea", "problem": "Problem", "other": "Other"}
 async def fetch_feedback(stage: str, days: int, profile: str | None) -> Report:
     """Feedback-form messages for one stage (infra/cdk/scripts/feedback-report.ts)."""
     return await run_json("feedback", ["--stage", stage, "--days", str(min(days, FEEDBACK_MAX_DAYS))], profile, "r")
+
+
+async def fetch_creators(stage: str, profile: str | None) -> Report:
+    """Everyone with studio access on a stage (infra/cdk/scripts/studio-users.ts)."""
+    return await run_json("studio:users", ["--stage", stage], profile, "r")
+
+
+async def change_access(stage: str, email: str, group: str, remove: bool, profile: str | None) -> Report:
+    """Add or remove one studio group (infra/cdk/scripts/studio-invite.ts)."""
+    args = [email, "--stage", stage] + (["--owner"] if group == "owners" else []) + (["--remove"] if remove else [])
+    return await run_json("studio:invite", args, profile, "r")
+
+
+def roles_label(u: dict[str, Any]) -> str:
+    roles = [r for r, on in (("owner", u.get("owner")), ("creator", u.get("creator"))) if on]
+    return " + ".join(roles) or "none"
+
+
+def access_changes(u: dict[str, Any], key: str) -> list[tuple[str, bool]]:
+    """What a key does to a person's studio groups: (group, remove) pairs."""
+    if key == "c":
+        return [("creators", bool(u.get("creator")))]
+    if key == "o":
+        return [("owners", bool(u.get("owner")))]
+    if key == "x":
+        return [(g, True) for g, on in (("creators", u.get("creator")), ("owners", u.get("owner"))) if on]
+    return []
 
 
 def reply_label(m: dict[str, Any]) -> str:
@@ -137,7 +176,7 @@ class Stat(Static):
 
 
 class AnalyticsApp(App[None]):
-    TITLE = "GerdQuest analytics"
+    TITLE = "GerdQuest admin"
     CSS = """
     #stats { height: 4; margin: 1 1 0 1; }
     .stat { width: 1fr; height: 4; content-align: center middle; text-align: center; border: round $primary 40%; }
@@ -156,6 +195,11 @@ class AnalyticsApp(App[None]):
     #feedback-summary { height: auto; margin: 1 1 0 1; }
     #t-feedback { height: 1fr; }
     #feedback-detail { height: auto; max-height: 12; margin: 0 1 1 1; padding: 0 1; border: round $primary 40%; }
+    #creators-summary { height: auto; margin: 1 1 0 1; }
+    #creator-add { margin: 0 1; display: none; }
+    #creator-add.shown { display: block; }
+    #t-creators { height: 1fr; }
+    #creator-detail { height: auto; max-height: 10; margin: 0 1 1 1; padding: 0 1; border: round $primary 40%; }
     """
     BINDINGS = [
         Binding("r", "refresh", "Refresh"),
@@ -167,8 +211,13 @@ class AnalyticsApp(App[None]):
         Binding("4", "tab('counters')", "Counters", show=False),
         Binding("5", "tab('costs')", "Costs", show=False),
         Binding("6", "tab('feedback')", "Feedback", show=False),
+        Binding("7", "tab('creators')", "Creators", show=False),
         Binding("f", "fetch_costs", "Fetch costs"),
         Binding("k", "cycle_kind", "Feedback kind"),
+        Binding("a", "add_creator", "Add creator", show=False),
+        Binding("c", "access('c')", "Creator on/off", show=False),
+        Binding("o", "access('o')", "Owner on/off", show=False),
+        Binding("x", "access('x')", "Remove access", show=False),
         Binding("q", "quit", "Quit"),
     ]
 
@@ -182,6 +231,10 @@ class AnalyticsApp(App[None]):
         self.costs: Report | None = None
         self.feedback: Report | None = None
         self.kind = "all"
+        self.creators: Report | None = None
+        self.creators_shown: list[dict[str, Any]] = []
+        # A prod change waiting for its second press: (key, email, when). It lasts CONFIRM_SECONDS.
+        self.confirm: tuple[str, str, float] | None = None
 
     def compose(self) -> ComposeResult:
         yield Header()
@@ -217,6 +270,11 @@ class AnalyticsApp(App[None]):
                 yield Static("Open this tab to load feedback-form messages.", id="feedback-summary")
                 yield DataTable(id="t-feedback", zebra_stripes=True, cursor_type="row")
                 yield Static("", id="feedback-detail")
+            with TabPane("Creators", id="creators"):
+                yield Static("Open this tab to load who has campaign-studio access.", id="creators-summary")
+                yield Input(placeholder="Email to invite as a creator (they must have signed in once) · Enter to add · Esc to cancel", id="creator-add")
+                yield DataTable(id="t-creators", zebra_stripes=True, cursor_type="row")
+                yield Static("", id="creator-detail")
         yield Footer()
 
     def on_mount(self) -> None:
@@ -227,6 +285,7 @@ class AnalyticsApp(App[None]):
         self.query_one("#t-services", DataTable).add_columns("Service", "This month", "Last month")
         self.query_one("#t-stages", DataTable).add_columns("Stage", "This month")
         self.query_one("#t-feedback", DataTable).add_columns("When (UTC)", "Kind", "Version", "Reply", "Message")
+        self.query_one("#t-creators", DataTable).add_columns("Email", "Roles", "Drafts", "In review", "Approved", "Last saved (UTC)", "Account")
         if self.report is not None:
             self.render_report()
         else:
@@ -245,6 +304,8 @@ class AnalyticsApp(App[None]):
         self.load()
         if self.feedback is not None:
             self.load_feedback()
+        if self.creators is not None:
+            self.load_creators()
 
     @work(exclusive=True)
     async def load(self) -> None:
@@ -265,9 +326,14 @@ class AnalyticsApp(App[None]):
             return
         self.stage = "prod" if self.stage == "dev" else "dev"
         self.feedback = None
+        self.creators = None
+        self.confirm = None
         self.load()
-        if self.query_one("#tabs", TabbedContent).active == "feedback":
+        active = self.query_one("#tabs", TabbedContent).active
+        if active == "feedback":
             self.load_feedback()
+        if active == "creators":
+            self.load_creators()
 
     def action_cycle_days(self) -> None:
         if self.file:
@@ -289,6 +355,8 @@ class AnalyticsApp(App[None]):
             self.load_costs(fresh=False)
         if event.pane.id == "feedback" and self.feedback is None and not self.file:
             self.load_feedback()
+        if event.pane.id == "creators" and self.creators is None and not self.file:
+            self.load_creators()
 
     def action_fetch_costs(self) -> None:
         self.query_one("#tabs", TabbedContent).active = "costs"
@@ -399,6 +467,126 @@ class AnalyticsApp(App[None]):
     def on_data_table_row_highlighted(self, event: DataTable.RowHighlighted) -> None:
         if event.data_table.id == "t-feedback":
             self.show_feedback_detail(event.cursor_row)
+        if event.data_table.id == "t-creators":
+            self.show_creator_detail(event.cursor_row)
+
+    # ---------- creators (per stage; the studio's Cognito groups) ----------
+
+    @work(exclusive=True, group="creators")
+    async def load_creators(self, note: str = "") -> None:
+        pane = self.query_one("#creators")
+        pane.loading = True
+        try:
+            self.creators = await fetch_creators(self.stage, self.profile)
+        except RuntimeError as e:
+            self.query_one("#creators-summary", Static).update(f"[b]Couldn’t load studio access[/b]\n{e}")
+        else:
+            self.render_creators(note)
+        finally:
+            pane.loading = False
+
+    def render_creators(self, note: str = "") -> None:
+        users: list[dict[str, Any]] = (self.creators or {}).get("users", [])
+        self.creators_shown = users
+        owners = sum(1 for u in users if u.get("owner"))
+        lines = [
+            f"[b]{len(users)}[/b] with studio access on {self.stage} · {owners} owner{'s' if owners != 1 else ''} · {sum(u.get('submitted', 0) for u in users)} draft(s) waiting for review",
+            "[dim]a add · c creator on/off · o owner on/off · x remove all access · changes apply at their next sign-in[/dim]",
+        ]
+        if note:
+            lines.append(note)
+        self.query_one("#creators-summary", Static).update("\n".join(lines))
+        t = self.query_one("#t-creators", DataTable)
+        keep = t.cursor_row
+        t.clear()
+        for u in users:
+            last = (u.get("lastSaved") or "")[:16].replace("T", " ") or "—"
+            t.add_row(u.get("email", ""), roles_label(u), u.get("drafts", 0), u.get("submitted", 0), u.get("approved", 0), last, "active" if u.get("enabled", True) else "disabled")
+        if not users:
+            t.add_row("(nobody yet: press a to invite someone)", "", "", "", "", "", "")
+        if 0 < keep < len(users):
+            t.move_cursor(row=keep)  # stay on the person just changed
+        self.show_creator_detail(t.cursor_row)
+        if self.query_one("#tabs", TabbedContent).active == "creators":
+            t.focus()
+
+    def show_creator_detail(self, row: int) -> None:
+        detail = self.query_one("#creator-detail", Static)
+        if row >= len(self.creators_shown):
+            detail.update("")
+            return
+        u = self.creators_shown[row]
+        titles = u.get("titles", [])
+        detail.update(
+            f"[b]{u.get('email', '')}[/b] · {roles_label(u)} · account {'active' if u.get('enabled', True) else 'disabled'}\n"
+            f"Drafts: {', '.join(titles) if titles else '(none)'}"
+        )
+
+    def highlighted_creator(self) -> dict[str, Any] | None:
+        t = self.query_one("#t-creators", DataTable)
+        row = t.cursor_row
+        return self.creators_shown[row] if 0 <= row < len(self.creators_shown) else None
+
+    def action_add_creator(self) -> None:
+        if self.file:
+            return
+        self.query_one("#tabs", TabbedContent).active = "creators"
+        box = self.query_one("#creator-add", Input)
+        box.add_class("shown")
+        box.value = ""
+        box.focus()
+
+    def on_input_submitted(self, event: Input.Submitted) -> None:
+        if event.input.id != "creator-add":
+            return
+        email = event.value.strip()
+        event.input.remove_class("shown")
+        self.query_one("#t-creators", DataTable).focus()
+        if "@" in email:
+            self.apply_access(email, [("creators", False)], f"Added {email} as a creator on {self.stage}.")
+
+    def on_key(self, event: Any) -> None:
+        box = self.query_one("#creator-add", Input)
+        if event.key == "escape" and box.has_class("shown"):
+            box.remove_class("shown")
+            self.query_one("#t-creators", DataTable).focus()
+
+    def action_access(self, key: str) -> None:
+        if self.file or self.query_one("#tabs", TabbedContent).active != "creators":
+            return
+        u = self.highlighted_creator()
+        if not u:
+            return
+        changes = access_changes(u, key)
+        if not changes:
+            return
+        email = u.get("email", "")
+        what = {"c": "creator role", "o": "owner role", "x": "studio access"}[key]
+        now = time.monotonic()
+        confirmed = self.confirm is not None and self.confirm[:2] == (key, email) and now - self.confirm[2] <= CONFIRM_SECONDS
+        if self.stage == "prod" and not confirmed:
+            # Prod changes real people's access: the same key again, on the same person, soon after, confirms.
+            self.confirm = (key, email, now)
+            verb = "remove all" if key == "x" else ("take away the" if changes[0][1] else "give the")
+            self.render_creators(f"[b]Prod:[/b] within {CONFIRM_SECONDS} seconds, press {key} again to {verb} {what} {'from' if changes[0][1] or key == 'x' else 'to'} {email}.")
+            return
+        self.confirm = None
+        self.apply_access(email, changes, f"Changed {what} for {email} on {self.stage}.")
+
+    @work(exclusive=True, group="creators")
+    async def apply_access(self, email: str, changes: list[tuple[str, bool]], done: str) -> None:
+        pane = self.query_one("#creators")
+        pane.loading = True
+        try:
+            for group, remove in changes:
+                await change_access(self.stage, email, group, remove, self.profile)
+            self.creators = await fetch_creators(self.stage, self.profile)
+        except RuntimeError as e:
+            self.render_creators(f"[b]That didn’t work:[/b] {e}")
+        else:
+            self.render_creators(done)
+        finally:
+            pane.loading = False
 
     # ---------- showing ----------
 
@@ -460,7 +648,7 @@ class AnalyticsApp(App[None]):
 
 
 def main() -> None:
-    p = argparse.ArgumentParser(description="GerdQuest analytics in the terminal.")
+    p = argparse.ArgumentParser(description="GerdQuest admin in the terminal: analytics, costs, feedback and studio access.")
     p.add_argument("--stage", choices=["dev", "prod"], default="dev")
     p.add_argument("--days", type=int, default=14, help="days to show, 1-400 (default 14)")
     p.add_argument("--profile", help="AWS profile (default $AWS_PROFILE or gerdquest-dev)")

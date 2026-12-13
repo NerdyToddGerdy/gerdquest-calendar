@@ -1,9 +1,10 @@
 // The campaign studio's view of a draft: a campaign pack (engine types) that
 // may still be unfinished. Everything here is pure, so it can be tested
 // without the page. The studio never invents a format of its own: what it
-// edits is exactly what the game loads (pack format 3).
+// edits is exactly what the game loads (the newest pack format).
 import { addDays, parseISO, toISO, weekday } from '@questender/engine/calendar'
 import { PACK_FORMAT } from '@questender/engine/packFormat'
+import template from './campaign-template.json'
 import type { AchievementUnlock, Campaign, Day, EnemyDef, CraftDef, HeroDef, ItemDef, PackAchievement, Step } from '@questender/engine/types'
 
 /** A draft as the studio edits it: a pack, with the content lists always present. */
@@ -34,17 +35,21 @@ export interface Dating {
   weekendPages: boolean
 }
 
-/** How a pack is dated now (read back from its first date and pages). */
-export function datingOf(p: Pick<Campaign, 'firstDate' | 'authoredYear' | 'pages'>): Dating {
-  return { year: p.authoredYear, startWeekday: weekday(p.firstDate), weekendPages: p.pages.some((d) => (d.span ?? 1) > 1) }
+/**
+ * How a pack is dated now: its first date, and its saved weekend setting (for
+ * an older draft without one, whether any page already covers a weekend).
+ */
+export function datingOf(p: Pick<Campaign, 'firstDate' | 'authoredYear' | 'pages' | 'weekendPages'>): Dating {
+  return { year: p.authoredYear, startWeekday: weekday(p.firstDate), weekendPages: p.weekendPages ?? p.pages.some((d) => (d.span ?? 1) > 1) }
 }
 
 /**
  * Give every page its date: one a day from the first `startWeekday` of the
  * year; with weekend pages, a page that lands on a Saturday covers Sunday too.
- * Also sets `firstDate`, `authoredYear` and `pageCount`.
+ * Also sets `firstDate`, `authoredYear`, `pageCount` and `weekendPages` (kept
+ * so the choice holds while no page reaches a Saturday yet).
  */
-export function datePages<T extends Pick<Campaign, 'pages' | 'firstDate' | 'authoredYear' | 'pageCount'>>(p: T, d: Dating): T {
+export function datePages<T extends Pick<Campaign, 'pages' | 'firstDate' | 'authoredYear' | 'pageCount' | 'weekendPages'>>(p: T, d: Dating): T {
   const first = firstWeekdayOf(d.year, d.startWeekday)
   let at = first
   const pages = p.pages.map((page) => {
@@ -54,7 +59,7 @@ export function datePages<T extends Pick<Campaign, 'pages' | 'firstDate' | 'auth
     const { span: _old, ...rest } = page
     return { ...rest, month, day, ...(span > 1 ? { span } : {}) }
   })
-  return { ...p, pages, firstDate: first, authoredYear: d.year, pageCount: pages.length }
+  return { ...p, pages, firstDate: first, authoredYear: d.year, pageCount: pages.length, weekendPages: d.weekendPages }
 }
 
 /** The real dates a page covers, for labels in the editor. */
@@ -150,7 +155,7 @@ export const newCraft = (id: string, name = 'New craft'): CraftDef => ({ id, nam
 export const newItem = (id: string, name = 'New item'): ItemDef => ({ id, name, text: '', price: 5, kind: 'heal', die: 4, bonus: 1 })
 export const newAchievement = (id: string): PackAchievement => ({ id, name: 'New achievement', hint: 'Keep going.', text: 'Well done.', when: { kind: 'finish' } })
 
-/** A fresh draft: one page, the base heroes, pack format 3. */
+/** A fresh draft: one page, the base heroes, the newest pack format. */
 export function emptyPack(title: string, today: string): DraftPack {
   const id = slug(title)
   const year = parseISO(today).year + 1
@@ -179,11 +184,49 @@ export function asDraftPack(raw: Record<string, unknown>, today: string): DraftP
   return { ...p, content: { heroes: [], abilities: [], items: [], enemies: [], craft: [], ...(p.content ?? {}) }, achievements: p.achievements ?? [] }
 }
 
-/** The pack as it is saved: empty content lists and an empty achievement list are left out. */
+/** The id prefix of everything in the campaign template (src/create/campaign-template.json). */
+export const TEMPLATE_ID = 'my-campaign'
+
+/**
+ * The template as a draft titled `title`: the campaign id and every id in it
+ * (days, hero, foe, item, achievement) start with the title's slug instead of
+ * "my-campaign", so campaigns started from it don't share ids.
+ */
+export function templateFor(title: string): Record<string, unknown> {
+  const id = slug(title)
+  const json = JSON.stringify(template).replaceAll(`"${TEMPLATE_ID}`, `"${id}`)
+  return { ...(JSON.parse(json) as Record<string, unknown>), title }
+}
+
+/**
+ * A draft from JSON a creator pasted or picked (like the campaign template).
+ * Only the shape is checked here: the server's checks list every problem once
+ * it's saved, as for any draft.
+ */
+export function packFromJson(text: string, today: string): { pack: DraftPack } | { error: string } {
+  let raw: unknown
+  try {
+    raw = JSON.parse(text)
+  } catch (e) {
+    return { error: `That isn't JSON: ${(e as Error).message}` }
+  }
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { error: 'That JSON isn\'t a campaign: it should be one object, like the template.' }
+  const r = raw as Record<string, unknown>
+  if (!Array.isArray(r.pages) || r.pages.length === 0) return { error: 'That campaign has no "pages" list, or the list is empty.' }
+  if (r.pages.some((d) => !d || typeof d !== 'object' || Array.isArray(d))) return { error: 'Every entry in "pages" should be an object, like the template\'s days.' }
+  return { pack: asDraftPack(r, today) }
+}
+
+/**
+ * The pack as it is saved: empty content lists and an empty achievement list
+ * are left out, and the format is the newest, so a draft started before a new
+ * feature (like map choices) can use it.
+ */
 export function toSaved(p: DraftPack): Record<string, unknown> {
   const content = Object.fromEntries(Object.entries(p.content).filter(([, v]) => Array.isArray(v) && v.length))
   const { content: _c, achievements, ...rest } = p
-  return { ...rest, ...(Object.keys(content).length ? { content } : {}), ...(achievements?.length ? { achievements } : {}) }
+  const packFormat = Math.max(p.packFormat ?? 1, PACK_FORMAT)
+  return { ...rest, packFormat, ...(Object.keys(content).length ? { content } : {}), ...(achievements?.length ? { achievements } : {}) }
 }
 
 // ---------- what achievements can wait for ----------

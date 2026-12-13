@@ -1,0 +1,163 @@
+{
+  "id": "my-campaign",
+  "title": "My Campaign",
+  "blurb": "One or two sentences for the New Campaign screen. Don't give away the story.",
+  "authoredYear": 2027,
+  "rulesetId": "modern",
+  "packFormat": 4,
+  "pageCount": 7,
+  "firstDate": "2027-01-04",
+  "weekendPages": true,
+  "heroIds": ["my-campaign-hero"],
+  "theme": {
+    "scene": "inn",
+    "mood": "Adventure",
+    "tags": ["Story", "Fights"],
+    "color": { "light": "#8a5300", "dark": "#e8b25a" }
+  },
+  "content": {
+    "heroes": [
+      {
+        "id": "my-campaign-hero",
+        "name": "Hero name",
+        "title": "Wanderer",
+        "blurb": "Who they are, in a sentence.",
+        "color": "#8a5300",
+        "traits": { "str": 1, "dex": 2, "con": 1, "int": 0, "wis": 1, "cha": 0 },
+        "maxHp": 10,
+        "atk": 1,
+        "def": 10,
+        "dmgDie": 6,
+        "weapon": "Walking stick",
+        "glint": 5,
+        "abilities": [],
+        "levels": {}
+      }
+    ],
+    "items": [
+      { "id": "my-campaign-tonic", "name": "Tonic", "text": "Heals a little.", "price": 5, "kind": "heal", "die": 4, "bonus": 1 }
+    ],
+    "enemies": [
+      { "id": "my-campaign-foe", "name": "Foe name", "text": "What it looks like.", "ac": 10, "toughness": 1, "hits": 12, "dmg": 2 }
+    ]
+  },
+  "achievements": [
+    { "id": "my-campaign-finish", "name": "The end", "hint": "Reach the last day.", "text": "You saw it through.", "when": { "kind": "finish" } }
+  ],
+  "pages": [
+    {
+      "id": "my-campaign-1",
+      "title": "Story day",
+      "scene": "inn",
+      "text": "What the player reads. Don't name weekdays: they come from the real calendar.",
+      "month": 1,
+      "day": 4,
+      "steps": [
+        {
+          "title": "A choice",
+          "options": [
+            { "label": "Choice A", "result": "What happens after choice A.", "effects": [{ "type": "glint", "amount": 2 }, { "type": "flag", "id": "chose-a" }] },
+            { "label": "Choice B", "result": "What happens after choice B.", "effects": [{ "type": "heal", "amount": 2 }] }
+          ]
+        },
+        {
+          "title": "A roll",
+          "options": [
+            {
+              "label": "Try something hard",
+              "check": { "trait": "dex" },
+              "bands": [
+                { "max": 9, "text": "A low roll.", "effects": [{ "type": "damage", "amount": 1 }] },
+                { "min": 10, "max": 14, "text": "A middling roll." },
+                { "min": 15, "text": "A high roll.", "effects": [{ "type": "item", "id": "my-campaign-tonic" }] }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "my-campaign-2",
+      "title": "Fight day",
+      "scene": "cellar",
+      "text": "Set up the fight.",
+      "month": 1,
+      "day": 5,
+      "steps": [{ "options": [{ "label": "Get ready", "result": "Something before the fight." }] }],
+      "combat": {
+        "enemies": ["my-campaign-foe"],
+        "rounds": 3,
+        "intro": "How the fight starts.",
+        "winText": "If the hero wins.",
+        "loseText": "If the hero loses.",
+        "win": [{ "type": "glint", "amount": 3 }],
+        "lose": [{ "type": "damage", "amount": 2 }]
+      }
+    },
+    {
+      "id": "my-campaign-3",
+      "title": "Shop day",
+      "scene": "harbor",
+      "text": "Who is selling, and where.",
+      "month": 1,
+      "day": 6,
+      "steps": [{ "options": [{ "label": "Look around", "result": "What the hero sees." }] }],
+      "shop": { "items": [{ "id": "my-campaign-tonic", "price": 5 }] }
+    },
+    {
+      "id": "my-campaign-4",
+      "title": "Map day",
+      "scene": "tower",
+      "text": "Each choice is also a pin on the page's picture (percent from the left and top). Upload the picture in the studio.",
+      "month": 1,
+      "day": 7,
+      "steps": [
+        {
+          "title": "Where to go",
+          "options": [
+            { "label": "Place one", "result": "What the hero finds there.", "at": { "x": 25, "y": 40 } },
+            { "label": "Place two", "result": "What the hero finds there.", "at": { "x": 60, "y": 30 } },
+            { "label": "Place three", "result": "What the hero finds there.", "at": { "x": 80, "y": 70 } }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "my-campaign-5",
+      "title": "Explore day",
+      "scene": "depths",
+      "text": "The player does these steps in any order, and can search the picture for hidden finds.",
+      "month": 1,
+      "day": 8,
+      "anyOrder": true,
+      "icons": [
+        { "kind": "loot", "x": 30, "y": 65 },
+        { "kind": "pickpocket", "x": 70, "y": 50 }
+      ],
+      "steps": [
+        { "title": "Spot one", "options": [{ "label": "Search here", "result": "What is here." }] },
+        { "title": "Spot two", "options": [{ "label": "Search there", "result": "What is there.", "requires": "chose-a" }] }
+      ]
+    },
+    {
+      "id": "my-campaign-6",
+      "title": "Rest day",
+      "scene": "inn",
+      "text": "A weekend page: Saturday and Sunday. The hero recovers.",
+      "month": 1,
+      "day": 9,
+      "span": 2,
+      "rest": true,
+      "steps": [{ "options": [{ "label": "Rest", "result": "The hero sleeps well." }] }]
+    },
+    {
+      "id": "my-campaign-7",
+      "title": "Last day",
+      "scene": "tower",
+      "text": "How the story ends (or goes on: add new days at the end).",
+      "month": 1,
+      "day": 11,
+      "steps": [{ "options": [{ "label": "The end", "result": "Closing words." }] }]
+    }
+  ]
+}

@@ -14,6 +14,51 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.54.2',
+    date: '2026-12-12',
+    title: 'Why gear is locked',
+    changes: ['When gear can\'t be changed, the hero sheet now says why and when it can: under classic rules (like the Ember Road), only on a rest day after resting, with the next rest day named.'],
+  },
+  {
+    version: '0.54.1',
+    date: '2026-12-12',
+    title: 'Roll tags in the workshop',
+    changes: [
+      'Workshop rolls can have tags, like "lockpick", so a hero ability with the same tag adds its bonus to them.',
+      'Tag boxes in the workshop no longer swallow the comma between tags.',
+    ],
+  },
+  {
+    version: '0.54.0',
+    date: '2026-12-12',
+    title: 'Write a campaign as a file',
+    changes: [
+      'The campaign workshop has a template: a campaign file with one day of each kind (story, fight, shop, map, explore, rest) to write over.',
+      'Download a campaign as a file, or fill a draft from one you wrote elsewhere.',
+    ],
+  },
+  {
+    version: '0.53.2',
+    date: '2026-12-12',
+    title: 'Workshop fix',
+    changes: [
+      'In the campaign workshop, "Saturday and Sunday share one page" now stays on for a new campaign, before its days reach a weekend.',
+      'Workshop heroes can have stats from −5 to +10, with a note on what the numbers mean.',
+    ],
+  },
+  {
+    version: '0.53.1',
+    date: '2026-12-12',
+    title: 'Behind the scenes',
+    changes: ['Better tools for us to look after the campaign workshop. Nothing changes in the game.'],
+  },
+  {
+    version: '0.53.0',
+    date: '2026-12-12',
+    title: 'Pick a place on the map',
+    changes: ['A page can now be a map: choices show as pins on its picture, and you can pick where to go by clicking one. The buttons below still work as before.'],
+  },
+  {
     version: '0.52.1',
     date: '2026-12-12',
     title: 'Feedback switched on',
