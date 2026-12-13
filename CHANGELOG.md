@@ -9,6 +9,11 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.57.1] — 2026-12-13
+
+### Fixed
+- The dev and prod backend deploys now also run when `packages/engine/**` changes (not `packages/engine/package.json` alone, which every version bump touches). The Lambdas bundle the engine: studio pack checks (`studio/checks.ts`), the saves merge and commerce packs. Pack format 5 (#217, #218) changed only the engine, so the dev studio kept checking drafts against format 4 until a deploy; merging this redeploys dev, since it edits `deploy-dev.yml`.
+
 ## [0.57.0] — 2026-12-13
 
 ### Added

@@ -20,6 +20,10 @@ on:
       - '!infra/cdk/package-lock.json'
       - packages/api-types/**
       - '!packages/api-types/package.json'
+      # The handlers bundle the engine (studio pack checks, saves merge,
+      # commerce packs), so an engine change is a backend change.
+      - packages/engine/**
+      - '!packages/engine/package.json'
       - .github/workflows/deploy-prod.yml
       - .github/scripts/set-google-secret.sh
   workflow_dispatch:
