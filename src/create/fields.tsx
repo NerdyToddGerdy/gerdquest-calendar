@@ -1,6 +1,7 @@
 // Small labelled form controls for the studio. Every control has a visible
 // label tied to it, so the page works with a screen reader and keyboard.
-import { useId, type ReactNode } from 'react'
+import { useId, useState, type ReactNode } from 'react'
+import { parseTags } from './tags'
 
 export function Field({ label, hint, children }: { label: string; hint?: string; children: (id: string, hintId?: string) => ReactNode }) {
   const id = useId()
@@ -20,6 +21,36 @@ export function Field({ label, hint, children }: { label: string; hint?: string;
 
 export function Text({ label, value, onChange, hint, placeholder }: { label: string; value: string; onChange: (v: string) => void; hint?: string; placeholder?: string }) {
   return <Field label={label} hint={hint}>{(id, h) => <input id={id} aria-describedby={h} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />}</Field>
+}
+
+/**
+ * A list of tags typed as words separated by commas. It keeps the text as
+ * typed (so a comma or space being typed isn't swallowed) and only takes the
+ * tags' text again when they change from outside, such as a JSON replace.
+ */
+export function Tags({ label, tags, onChange, hint }: { label: string; tags: readonly string[]; onChange: (tags: string[]) => void; hint?: string }) {
+  const [text, setText] = useState(tags.join(', '))
+  const [seen, setSeen] = useState(tags.join(','))
+  const now = tags.join(',')
+  if (now !== seen) {
+    setSeen(now)
+    if (parseTags(text).join(',') !== now) setText(tags.join(', '))
+  }
+  return (
+    <Field label={label} hint={hint}>
+      {(id, h) => (
+        <input
+          id={id}
+          aria-describedby={h}
+          value={text}
+          onChange={(e) => {
+            setText(e.target.value)
+            onChange(parseTags(e.target.value))
+          }}
+        />
+      )}
+    </Field>
+  )
 }
 
 export function Area({ label, value, onChange, hint, rows = 4 }: { label: string; value: string; onChange: (v: string) => void; hint?: string; rows?: number }) {

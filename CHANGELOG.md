@@ -9,6 +9,14 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.54.1] — 2026-12-12
+
+### Added
+- Studio: **Roll tags** on a skill check (`check.tags`), so an always-on ability with a matching tag adds its bonus to that roll (e.g. `lockpick`). The hint lists the tags this campaign's abilities look for, or the common built-in ones (`COMMON_ROLL_TAGS`); the ability Tags hint points back to it.
+
+### Fixed
+- Studio tag boxes (ability tags, campaign tags) rewrote their text from the parsed list on every keystroke, so a typed comma vanished and a second tag couldn't be started. A shared `Tags` field keeps the text as typed and only re-reads it when the tags change from outside (e.g. a JSON replace); `parseTags` also drops repeats.
+
 ## [0.54.0] — 2026-12-12
 
 ### Added

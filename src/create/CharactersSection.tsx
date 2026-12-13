@@ -1,7 +1,8 @@
 import { TRAIT_NAMES, TRAITS, type AbilityDef, type HeroDef } from '@questender/engine/types'
-import { Area, Check, Field, Item, ListBox, Num, Pick, Text } from './fields'
+import { Area, Check, Field, Item, ListBox, Num, Pick, Tags, Text } from './fields'
 import { removeAt, replaceAt } from './lists'
 import { newHero, uniqueId, type DraftPack } from './model'
+import { COMMON_ROLL_TAGS } from './tags'
 import { PortraitImage } from './PortraitImage'
 import type { StudioClient } from './studioClient'
 
@@ -119,7 +120,7 @@ function AbilityEditor({ ability: a, onChange }: { ability: AbilityDef; onChange
       {a.kind === 'passive' && (
         <>
           <Num label="Bonus" value={a.bonus} onChange={(bonus) => onChange({ ...a, bonus })} />
-          <Text label="Tags" value={a.tags.join(', ')} onChange={(t) => onChange({ ...a, tags: t.split(',').map((x) => x.trim()).filter(Boolean) })} hint="Checks with one of these tags get the bonus." />
+          <Tags label="Tags" tags={a.tags} onChange={(tags) => onChange({ ...a, tags })} hint={`Rolls with one of these tags get the bonus (give them "Roll tags" in Days). Separate tags with commas; common ones: ${COMMON_ROLL_TAGS.join(', ')}.`} />
         </>
       )}
       {a.kind !== 'passive' && (
