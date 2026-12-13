@@ -13,6 +13,7 @@ import { CampaignSection } from './CampaignSection'
 import { CharactersSection } from './CharactersSection'
 import { CheckSection } from './CheckSection'
 import { DaysSection, type DayChoices } from './DaysSection'
+import { JsonSection } from './JsonSection'
 import { asDraftPack, toSaved, type DraftPack } from './model'
 import { Review } from './Review'
 import { studioClient, type StudioClient } from './studioClient'
@@ -24,6 +25,7 @@ const SECTIONS = [
   ['days', 'Days'],
   ['achievements', 'Achievements'],
   ['check', 'Check and send'],
+  ['json', 'Campaign JSON'],
 ] as const
 type Section = (typeof SECTIONS)[number][0]
 
@@ -300,6 +302,7 @@ function Editor({ client, id, readOnly, onClose }: { client: StudioClient; id: s
           {section === 'bestiary' && <BestiarySection pack={pack} onChange={change} client={client} />}
           {section === 'days' && <DaysSection pack={pack} onChange={change} choices={choices} client={client} />}
           {section === 'achievements' && <AchievementsSection pack={pack} onChange={change} />}
+          {section === 'json' && <JsonSection pack={pack} onChange={change} today={today} readOnly={readOnly} />}
           {section === 'check' && (
             <CheckSection
               problems={problems}

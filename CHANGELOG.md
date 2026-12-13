@@ -9,6 +9,13 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.54.0] — 2026-12-12
+
+### Added
+- **Campaign template** (`src/create/campaign-template.json`): a valid format-4 pack with a story day (choice plus a roll with bands), a fight, a shop, a map choice, an explore day with hidden finds, a weekend rest page, an ending, and a hero, foe, item and achievement of its own, all placeholder text. `tests/campaign-template.test.tsx` keeps it valid, covering every studio day kind, and round-tripping through the studio unchanged.
+- **Studio "Campaign JSON" section**: download the template or the draft as JSON; replace the draft with pasted JSON or a file (behind a "replace everything" tick), or start over from the template with every `my-campaign` id renamed after the draft's title (`templateFor`). `packFromJson` checks only the shape; the server's checks list the rest after the save.
+- `docs/campaign-format.md`: the short guide to the pack format (campaign fields, day kinds, steps, options, effects).
+
 ## [0.53.2] — 2026-12-12
 
 ### Fixed
