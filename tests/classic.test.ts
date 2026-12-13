@@ -10,7 +10,7 @@ import { bundleSaves, parseSaves } from '../src/save'
 import { abilityReady } from '@questender/engine/pools'
 import { CLASSIC } from '@questender/engine/ruleset'
 import { makeRng, scriptedRng } from '@questender/engine/rng'
-import { canChangeGear, initialState, newProgress, reduce, type Action } from '@questender/engine/state'
+import { canChangeGear, gearLockReason, initialState, newProgress, reduce, type Action } from '@questender/engine/state'
 import { situationalMods } from '@questender/engine/upgrades'
 import type { GameState, RollSlot } from '@questender/engine/types'
 import { ability, enemy } from '@questender/engine/content'
@@ -195,6 +195,18 @@ describe('gear, shops and upgrades', () => {
     expect(s.hero!.inventory.er_wardhelm).toBe(1)
     expect(canChangeGear(s)).toBe(false)
     expect(act(s, { type: 'EQUIP', item: 'er_wardhelm' })).toBe(s)
+    // The hero sheet says why, and when it can.
+    const nextRest = er.pages.findIndex((d, i) => i > 9 && d.rest) + 1
+    expect(gearLockReason(s)).toBe(`Gear only changes on a rest day, after resting. The next rest day is day ${nextRest}.`)
+  })
+
+  it('on a rest day, says to rest first, then lets gear change', () => {
+    const page = er.pages.findIndex((d) => d.rest)
+    let s = at(page)
+    expect(gearLockReason(s)).toBe('Rest first, then change gear.')
+    s = act(s, { type: 'REST' }, [1, 1, 1, 1])
+    expect(canChangeGear(s)).toBe(true)
+    expect(gearLockReason(s)).toBeNull()
   })
 
   it('sells at full price; a shop is gone once you turn the page', () => {
