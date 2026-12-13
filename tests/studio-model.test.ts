@@ -66,6 +66,26 @@ describe('studio drafts', () => {
     expect(() => parsePack(toSaved(p), KNOWN_IDS)).not.toThrow()
   })
 
+  it('keep the weekend choice before any page reaches a Saturday, and use it for days added later', () => {
+    let p = emptyPack('Short', TODAY)
+    p = datePages(p, { year: 2027, startWeekday: 1, weekendPages: true })
+    expect(p.pages.some((d) => d.span)).toBe(false)
+    expect(datingOf(p).weekendPages).toBe(true)
+    expect(() => parsePack(toSaved(p), KNOWN_IDS)).not.toThrow()
+    for (let i = 0; i < 6; i++) p = datePages({ ...p, pages: [...p.pages, newDay(p)] }, datingOf(p))
+    expect(p.pages[5]!.span).toBe(2) // the sixth page, from a Monday start, is Saturday and Sunday
+    p = datePages(p, { ...datingOf(p), weekendPages: false })
+    expect(datingOf(p).weekendPages).toBe(false)
+    expect(p.pages.some((d) => d.span)).toBe(false)
+  })
+
+  it('read an older draft without the setting from its pages', () => {
+    let p = emptyPack('Old', TODAY)
+    for (let i = 0; i < 6; i++) p = { ...p, pages: [...p.pages, newDay(p)] }
+    const { weekendPages: _w, ...old } = datePages(p, { year: 2027, startWeekday: 1, weekendPages: true })
+    expect(datingOf(old).weekendPages).toBe(true)
+  })
+
   it('switch a page between actions, keeping its text and steps', () => {
     const d = { ...newDay(emptyPack('A', TODAY)), text: 'Hello' }
     for (const kind of ['combat', 'dogfight', 'shop', 'rest', 'explore', 'story'] as const) {

@@ -33,6 +33,14 @@ describe('campaign studio page', () => {
     expect(html).toContain('7 days, starting Wednesday 2027-01-06')
   })
 
+  it('keeps "Saturday and Sunday share one page" ticked on a draft too short to reach a Saturday', () => {
+    const one = emptyPack('One Door', '2026-12-12')
+    const box = /<input type="checkbox"( checked="")?\/> Saturday and Sunday share one page/
+    expect(renderToStaticMarkup(<CampaignSection pack={one} onChange={noop} />).match(box)![1]).toBeUndefined()
+    const ticked = datePages(one, { year: one.authoredYear, startWeekday: 1, weekendPages: true })
+    expect(renderToStaticMarkup(<CampaignSection pack={ticked} onChange={noop} />).match(box)![1]).toBe(' checked=""')
+  })
+
   it('shows the days on their real weekdays, with what the player does', () => {
     const html = renderToStaticMarkup(<DaysSection pack={week()} onChange={noop} choices={choices} client={null} />)
     expect(html.match(/st-cal-day">(\w+)</g)!.map((m) => m.slice(12, -1))).toEqual(['Wed', 'Thu', 'Fri', 'Sat', 'Sun', 'Mon', 'Tue'])
@@ -49,6 +57,7 @@ describe('campaign studio page', () => {
     expect(heroes).toContain('Picture')
     expect(heroes).toContain('value="Wren at the door"')
     expect(heroes).toContain('Take the picture off')
+    expect(heroes).toContain('min="-5" max="10"')
     const foes = renderToStaticMarkup(<BestiarySection pack={p} onChange={noop} client={null} />)
     expect(foes).toContain('Picture')
     expect(foes).toContain('Uploading needs the studio server')

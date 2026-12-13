@@ -34,17 +34,21 @@ export interface Dating {
   weekendPages: boolean
 }
 
-/** How a pack is dated now (read back from its first date and pages). */
-export function datingOf(p: Pick<Campaign, 'firstDate' | 'authoredYear' | 'pages'>): Dating {
-  return { year: p.authoredYear, startWeekday: weekday(p.firstDate), weekendPages: p.pages.some((d) => (d.span ?? 1) > 1) }
+/**
+ * How a pack is dated now: its first date, and its saved weekend setting (for
+ * an older draft without one, whether any page already covers a weekend).
+ */
+export function datingOf(p: Pick<Campaign, 'firstDate' | 'authoredYear' | 'pages' | 'weekendPages'>): Dating {
+  return { year: p.authoredYear, startWeekday: weekday(p.firstDate), weekendPages: p.weekendPages ?? p.pages.some((d) => (d.span ?? 1) > 1) }
 }
 
 /**
  * Give every page its date: one a day from the first `startWeekday` of the
  * year; with weekend pages, a page that lands on a Saturday covers Sunday too.
- * Also sets `firstDate`, `authoredYear` and `pageCount`.
+ * Also sets `firstDate`, `authoredYear`, `pageCount` and `weekendPages` (kept
+ * so the choice holds while no page reaches a Saturday yet).
  */
-export function datePages<T extends Pick<Campaign, 'pages' | 'firstDate' | 'authoredYear' | 'pageCount'>>(p: T, d: Dating): T {
+export function datePages<T extends Pick<Campaign, 'pages' | 'firstDate' | 'authoredYear' | 'pageCount' | 'weekendPages'>>(p: T, d: Dating): T {
   const first = firstWeekdayOf(d.year, d.startWeekday)
   let at = first
   const pages = p.pages.map((page) => {
@@ -54,7 +58,7 @@ export function datePages<T extends Pick<Campaign, 'pages' | 'firstDate' | 'auth
     const { span: _old, ...rest } = page
     return { ...rest, month, day, ...(span > 1 ? { span } : {}) }
   })
-  return { ...p, pages, firstDate: first, authoredYear: d.year, pageCount: pages.length }
+  return { ...p, pages, firstDate: first, authoredYear: d.year, pageCount: pages.length, weekendPages: d.weekendPages }
 }
 
 /** The real dates a page covers, for labels in the editor. */

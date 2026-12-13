@@ -236,6 +236,7 @@ export const entryShape = {
   chaptersWritten: int.optional(),
   chaptersPlanned: int.optional(),
   firstDate: z.iso.date(),
+  weekendPages: z.boolean().optional(),
   heroIds: z.array(id).min(1).optional(),
   startHero: id.optional(),
   startItems: z.record(z.string(), int).optional(),
@@ -362,10 +363,11 @@ function formatThreeProblems(c: Campaign): string[] {
   return uses.length && (c.packFormat ?? 1) < 3 ? [`packFormat: ${uses.join(' and ')} need packFormat 3`] : []
 }
 
-/** Map choices (an option's `at`) need pack format 4. */
+/** Map choices (an option's `at`) and the `weekendPages` setting need pack format 4. */
 function formatFourProblems(c: Campaign): string[] {
   const maps = c.pages.some((p) => p.steps?.some((s) => s.options.some((o) => o.at)))
-  return maps && (c.packFormat ?? 1) < 4 ? ['packFormat: map choices need packFormat 4'] : []
+  const uses = [maps && 'map choices', c.weekendPages !== undefined && 'the weekendPages setting'].filter(Boolean)
+  return uses.length && (c.packFormat ?? 1) < 4 ? [`packFormat: ${uses.join(' and ')} need packFormat 4`] : []
 }
 
 /**

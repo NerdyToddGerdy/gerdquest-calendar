@@ -5,6 +5,10 @@ import { newHero, uniqueId, type DraftPack } from './model'
 import { PortraitImage } from './PortraitImage'
 import type { StudioClient } from './studioClient'
 
+/** A stat is a bonus on d20 rolls; this is the usual span for one. */
+const TRAIT_MIN = -5
+const TRAIT_MAX = 10
+
 const DICE = [4, 6, 8, 10, 12].map((d) => [String(d), `d${d}`] as const)
 
 /** Heroes the campaign brings, which heroes a player may pick, and their abilities. */
@@ -50,9 +54,10 @@ export function CharactersSection({ pack, onChange, baseHeroes, client }: { pack
               <Text label="Title" value={h.title} onChange={(title) => set({ title })} hint='Like "Lighthouse keeper".' />
               <Area label="About them" value={h.blurb} onChange={(blurb) => set({ blurb })} rows={2} />
               <Field label="Colour">{(id) => <input id={id} type="color" value={h.color} onChange={(e) => set({ color: e.target.value })} />}</Field>
+              <p className="st-hint">Stats are added to the hero's d20 rolls: 0 is average, from {TRAIT_MIN} to +{TRAIT_MAX}. The built-in heroes run from −1 to +3.</p>
               <div className="st-grid">
                 {TRAITS.map((t) => (
-                  <Num key={t} label={TRAIT_NAMES[t]} value={h.traits[t]} min={-2} max={6} onChange={(v) => set({ traits: { ...h.traits, [t]: v } })} />
+                  <Num key={t} label={TRAIT_NAMES[t]} value={h.traits[t]} min={TRAIT_MIN} max={TRAIT_MAX} onChange={(v) => set({ traits: { ...h.traits, [t]: v } })} />
                 ))}
               </div>
               <div className="st-grid">

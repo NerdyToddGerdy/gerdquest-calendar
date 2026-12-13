@@ -9,6 +9,12 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.53.2] — 2026-12-12
+
+### Fixed
+- Studio: the "Saturday and Sunday share one page" checkbox switched itself back off on a draft whose days didn't reach a Saturday yet, because the setting was read back from the pages' `span`s. Packs now keep the choice in an optional top-level `weekendPages` (part of pack format 4, with map choices); `datingOf` reads it, falling back to the spans for older drafts, and days added later follow it.
+- Studio: hero stats stopped at −2 (and +6). They are d20 roll bonuses, so the editor now allows −5 to +10 and says so in a hint.
+
 ## [0.53.1] — 2026-12-12
 
 ### Added

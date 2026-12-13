@@ -14,6 +14,15 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.53.2',
+    date: '2026-12-12',
+    title: 'Workshop fix',
+    changes: [
+      'In the campaign workshop, "Saturday and Sunday share one page" now stays on for a new campaign, before its days reach a weekend.',
+      'Workshop heroes can have stats from −5 to +10, with a note on what the numbers mean.',
+    ],
+  },
+  {
     version: '0.53.1',
     date: '2026-12-12',
     title: 'Behind the scenes',
