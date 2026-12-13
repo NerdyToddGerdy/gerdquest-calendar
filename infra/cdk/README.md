@@ -58,7 +58,7 @@ so tearing dev down returns it to $0.
 
 ### Turning analytics on
 
-1. Deploy the stack: dev deploys on its own after the PR merges into `dev`; *Deploy prod backend* starts when the release PR merges `dev` into `main`, and waits for the owner's approval.
+1. Deploy the stack: dev deploys on its own after the PR merges into `dev`; *BE deploy · prod (AWS)* starts when the release PR merges `dev` into `main`, and waits for the owner's approval.
 2. Read the URL: `aws ssm get-parameter --name /gerdquest/prod/analytics/api-url --profile gerdquest-dev` (also in the deploy output of the stack's SSM parameter).
 3. Set `VITE_ANALYTICS_URL=<that URL>` in `.env.production` in a follow-up PR. Until then the game sends nothing. Dev builds never send, so there is nothing to set in `.env.development`.
 4. Read the counts: `npm run analytics -- --days 30 --stage prod` from the repo root (needs `npm ci` in `infra/cdk` and an SSO login for `gerdquest-dev`). It only reads; there is no public dashboard.
@@ -154,7 +154,7 @@ account: only the owner merges into `dev`, only with green CI, and the
 
 Prod: `.github/workflows/deploy-prod.yml` starts on its own when a release PR
 merges `dev` into `main` with a backend change (the same paths as dev), or by
-hand (Actions → Deploy prod backend → Run workflow, on `main`). It tests, waits in the `prod` environment for
+hand (Actions → BE deploy · prod (AWS) → Run workflow, on `main`). It tests, waits in the `prod` environment for
 the owner's approval, then deploys every `gerdquest-prod-*` stack with the
 `gerdquest-prod-github-deploy` role. Check the change on dev before approving;
 reject the run to skip prod.
@@ -219,10 +219,10 @@ Steps (do dev first, then prod):
    - Secrets → add **environment secret** `GOOGLE_CLIENT_SECRET` = the client
      secret. Use an environment secret, not a repository secret, so only
      jobs in that environment (`dev`-only for dev, `main`-only and approved for prod) can read it.
-4. Deploy: dev runs on its next backend merge into `dev`, or Actions → Deploy
-   dev backend → Run workflow on `dev`. Check dev's sign-in page for the
-   "Continue with Google" button and try signing in. Then Actions → Deploy prod
-   backend → Run workflow and approve it.
+4. Deploy: dev runs on its next backend merge into `dev`, or Actions → BE
+   deploy · dev (AWS) → Run workflow on `dev`. Check dev's sign-in page for the
+   "Continue with Google" button and try signing in. Then Actions → BE deploy ·
+   prod (AWS) → Run workflow and approve it.
 5. To rotate the secret: make a new secret in Google, replace the GitHub
    environment secret, and re-run the deploy workflow. To turn Google off,
    delete the `GOOGLE_CLIENT_ID` variable and redeploy (the provider is

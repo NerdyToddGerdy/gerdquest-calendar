@@ -14,6 +14,12 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.58.2',
+    date: '2026-12-13',
+    title: 'Tidier releases',
+    changes: ['Behind the scenes: the steps that put the game and its server online now have clearer names. Nothing changes in the game.'],
+  },
+  {
     version: '0.58.1',
     date: '2026-12-13',
     title: 'Rights and AI art for creators',

@@ -9,6 +9,11 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.58.2] — 2026-12-13
+
+### Changed
+- Deploy workflows are named by what they ship: **FE deploy · prod (GitHub Pages)** (`pages.yml`, jobs "FE · test and build" and "FE · deploy prod"), **BE deploy · dev (AWS)** and **BE deploy · prod (AWS)** (`deploy-dev.yml`/`deploy-prod.yml`, jobs "BE · test <stage>" and "BE · deploy <stage>"). The CI jobs the rulesets require (lint, typecheck, test, build, e2e, infra, secrets) keep their names. `infra/cdk/README.md` follows.
+
 ## [0.58.1] — 2026-12-13
 
 ### Changed
