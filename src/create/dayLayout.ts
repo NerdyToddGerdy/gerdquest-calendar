@@ -1,7 +1,8 @@
 // Plain helpers for the Days section: the month tabs, and framing a page's
-// picture in the game's 2:1 scene box (kept out of the component files).
+// picture in the game's scene box (kept out of the component files).
 import { weekday } from '@questender/engine/calendar'
-import type { Day } from '@questender/engine/types'
+import type { Day, PictureFrame } from '@questender/engine/types'
+import { FRAME_RATIOS } from '../ui/imageUrl'
 import { pageDates, type DraftPack } from './model'
 
 export interface MonthTab {
@@ -32,8 +33,14 @@ export function monthTabs(pack: Pick<DraftPack, 'pages' | 'authoredYear'>): Mont
   return tabs
 }
 
-/** The scene's shape: the game shows a page picture in a 2:1 box. */
+/** The classic scene's shape: a page picture without a frame shows in a 2:1 box. */
 export const SCENE_RATIO = 2
+
+/** The frame closest to a picture of `ratio` (width / height), so the least of it is cut off. */
+export function bestFrame(ratio: number): PictureFrame {
+  const off = (f: PictureFrame) => Math.abs(Math.log(ratio / FRAME_RATIOS[f]))
+  return (['wide', 'square', 'tall'] as const).reduce((a, b) => (off(b) < off(a) ? b : a))
+}
 
 export interface Focus {
   x: number
@@ -41,30 +48,30 @@ export interface Focus {
 }
 
 /**
- * The part of the picture the scene box shows, in fractions of the whole
- * picture, for a picture of `ratio` (width / height) framed at `focus`
- * (object-fit: cover, object-position: focus).
+ * The part of the picture a scene box of shape `box` shows, in fractions of
+ * the whole picture, for a picture of `ratio` (width / height) framed at
+ * `focus` (object-fit: cover, object-position: focus).
  */
-export function visibleBox(ratio: number, focus: Focus = { x: 50, y: 50 }): { left: number; top: number; width: number; height: number } {
-  if (ratio > SCENE_RATIO) {
-    const width = SCENE_RATIO / ratio
+export function visibleBox(ratio: number, focus: Focus = { x: 50, y: 50 }, box = SCENE_RATIO): { left: number; top: number; width: number; height: number } {
+  if (ratio > box) {
+    const width = box / ratio
     return { left: ((1 - width) * focus.x) / 100, top: 0, width, height: 1 }
   }
-  const height = ratio / SCENE_RATIO
+  const height = ratio / box
   return { left: 0, top: ((1 - height) * focus.y) / 100, width: 1, height }
 }
 
-/** Which way the framing can move a picture of `ratio`: wider than the box moves sideways, taller moves up and down. */
-export function framingAxes(ratio: number): { x: boolean; y: boolean } {
-  const close = Math.abs(ratio - SCENE_RATIO) < 0.01
-  return { x: !close && ratio > SCENE_RATIO, y: !close && ratio < SCENE_RATIO }
+/** Which way the framing can move a picture of `ratio` in a box of shape `box`: wider than the box moves sideways, taller moves up and down. */
+export function framingAxes(ratio: number, box = SCENE_RATIO): { x: boolean; y: boolean } {
+  const close = Math.abs(ratio / box - 1) < 0.01
+  return { x: !close && ratio > box, y: !close && ratio < box }
 }
 
 const clamp = (n: number) => Math.max(0, Math.min(100, Math.round(n)))
 
 /** The focus that centres the visible part on a point of the whole picture (fractions 0-1), as far as the edges allow. */
-export function focusAt(ratio: number, px: number, py: number, current: Focus = { x: 50, y: 50 }): Focus {
-  const box = visibleBox(ratio, current)
+export function focusAt(ratio: number, px: number, py: number, current: Focus = { x: 50, y: 50 }, frame = SCENE_RATIO): Focus {
+  const box = visibleBox(ratio, current, frame)
   const along = (p: number, size: number, was: number) => (size >= 1 ? was : clamp(((Math.max(0, Math.min(1 - size, p - size / 2))) / (1 - size)) * 100))
   return { x: along(px, box.width, current.x), y: along(py, box.height, current.y) }
 }
