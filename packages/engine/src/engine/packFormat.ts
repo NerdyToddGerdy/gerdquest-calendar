@@ -16,6 +16,8 @@
 // (`achievements`), written by the campaign studio.
 // Format 4 (0.53.0): map choices (an option's `at`, a spot on the page's picture)
 // and the studio's `weekendPages` setting.
+// Format 5 (0.56.0): a page picture's framing (`image.focus`, the point the
+// scene's 2:1 crop keeps in view).
 //
 // The second rule keeps saves safe across pack updates: a run stores page
 // indexes, so a new version of a pack must keep every existing page at the same
@@ -24,7 +26,7 @@
 import { RULESETS } from './ruleset'
 
 /** The newest pack format this engine can run. */
-export const PACK_FORMAT = 4
+export const PACK_FORMAT = 5
 
 /** Why this app can't run a pack (empty if it can). Looks only at `packFormat` and `rulesetId`. */
 export function tooNewProblems(data: unknown): string[] {

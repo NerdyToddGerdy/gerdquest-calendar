@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import type { Day, HiddenIcon, MapSpot } from '@questender/engine/types'
-import { imageUrl } from '../ui/imageUrl'
+import type { Day, HiddenIcon, MapSpot, PageImage } from '@questender/engine/types'
+import { focusPosition, imageUrl } from '../ui/imageUrl'
+import { focusAt, framingAxes, nudge, visibleBox, type Focus } from './dayLayout'
 import { Text } from './fields'
 import type { StudioClient } from './studioClient'
 import { useUpload } from './useUpload'
@@ -18,9 +19,17 @@ export function DayImage({ day, onChange, client, explore }: { day: Day; onChang
   const target = targets.find((t) => t.key === targetKey) ?? targets[0]
   const image = day.image
   const src = image ? (preview(image.key) ?? imageUrl(image.key)) : null
+  // The picture's width / height, once its preview has loaded (for the framing controls).
+  const [ratio, setRatio] = useState<{ key: string; value: number } | null>(null)
+  const loaded = (e: React.SyntheticEvent<HTMLImageElement>) => {
+    const img = e.currentTarget
+    if (img.naturalHeight && image) setRatio({ key: image.key, value: img.naturalWidth / img.naturalHeight })
+  }
+  const setFocus = (focus: Focus | undefined) => image && onChange({ ...day, image: { ...image, focus } })
 
   async function pick(file: File | undefined) {
     const key = await upload(file)
+    // A new picture starts centred: the old framing was for the old one.
     if (key) onChange({ ...day, image: { key, alt: image?.alt ?? '' } })
   }
 
@@ -65,14 +74,15 @@ export function DayImage({ day, onChange, client, explore }: { day: Day; onChang
                 </select>
               </label>
               <button type="button" className="st-preview st-placing" onClick={place} aria-label={`Place ${target.label} on the picture (click where it goes)`}>
-                <Preview src={src} image={image} icons={explore ? (day.icons ?? []) : []} spots={spots} />
+                <Preview src={src} image={image} icons={explore ? (day.icons ?? []) : []} spots={spots} onLoad={loaded} />
               </button>
             </>
           ) : (
             <div className="st-preview">
-              <Preview src={src} image={image} icons={[]} spots={[]} />
+              <Preview src={src} image={image} icons={[]} spots={[]} onLoad={loaded} />
             </div>
           )}
+          {src && <Framing src={src} image={image} ratio={ratio?.key === image.key ? ratio.value : null} onChange={setFocus} />}
           <Text label="Describe the picture" value={image.alt} onChange={(alt) => onChange({ ...day, image: { ...image, alt } })} hint="Read aloud to players who use a screen reader. Required." />
           <button type="button" className="st-small st-danger" onClick={() => onChange({ ...day, image: undefined })}>
             Take the picture off this day
@@ -111,10 +121,76 @@ export function DayImage({ day, onChange, client, explore }: { day: Day; onChang
   )
 }
 
-function Preview({ src, image, icons, spots }: { src: string | null; image: { key: string; alt: string }; icons: HiddenIcon[]; spots: (MapSpot & { mark: string })[] }) {
+ /**
+ * Framing: the game shows a page picture cropped to its 2:1 scene box (the
+ * preview above shows exactly that crop). Move the crop to keep what matters
+ * in view: nudge it, drag the sliders, or click the whole picture where the
+ * view should be. Hidden finds and map spots sit on the crop, so frame first.
+ */
+function Framing({ src, image, ratio, onChange }: { src: string; image: PageImage; ratio: number | null; onChange: (f: Focus | undefined) => void }) {
+  if (ratio === null) return null
+  const axes = framingAxes(ratio)
+  const focus = image.focus ?? { x: 50, y: 50 }
+  const box = visibleBox(ratio, focus)
+  const pick = (e: React.MouseEvent<HTMLButtonElement>) => {
+    const r = e.currentTarget.getBoundingClientRect()
+    if (e.detail === 0) return // keyboard: the buttons and sliders do this
+    onChange(focusAt(ratio, (e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height, focus))
+  }
+  return (
+    <fieldset className="st-framing">
+      <legend>Framing</legend>
+      {!axes.x && !axes.y ? (
+        <p className="st-hint">This picture is already 2:1, so the game shows all of it: nothing to move.</p>
+      ) : (
+        <>
+          <p className="st-hint">
+            The game shows the part in the frame above (2:1). This picture is {axes.x ? 'wider' : 'taller'} than that, so some of it is cut off: move it until the part that
+            matters is in view. Place hidden finds and map spots after framing, as they sit on what's shown.
+          </p>
+          <div className="st-framing-body">
+            <button type="button" className="st-framing-whole" style={{ aspectRatio: String(ratio), width: `${Math.round(Math.min(320, 280 * ratio))}px` }} onClick={pick} aria-label="The whole picture: click where the game's view should be">
+              <img src={src} alt="" />
+              <span className="st-framing-box" style={{ left: `${box.left * 100}%`, top: `${box.top * 100}%`, width: `${box.width * 100}%`, height: `${box.height * 100}%` }} aria-hidden="true" />
+            </button>
+            <div className="st-framing-controls">
+              {axes.x && (
+                <>
+                  <div className="st-row">
+                    <button type="button" className="st-small" disabled={focus.x <= 0} onClick={() => onChange(nudge(focus, -10, 0))}>◀ Show more of the left</button>
+                    <button type="button" className="st-small" disabled={focus.x >= 100} onClick={() => onChange(nudge(focus, 10, 0))}>Show more of the right ▶</button>
+                  </div>
+                  <label className="st-field">
+                    Left to right ({focus.x}%)
+                    <input type="range" min={0} max={100} value={focus.x} onChange={(e) => onChange({ ...focus, x: Number(e.target.value) })} />
+                  </label>
+                </>
+              )}
+              {axes.y && (
+                <>
+                  <div className="st-row">
+                    <button type="button" className="st-small" disabled={focus.y <= 0} onClick={() => onChange(nudge(focus, 0, -10))}>▲ Show more of the top</button>
+                    <button type="button" className="st-small" disabled={focus.y >= 100} onClick={() => onChange(nudge(focus, 0, 10))}>Show more of the bottom ▼</button>
+                  </div>
+                  <label className="st-field">
+                    Top to bottom ({focus.y}%)
+                    <input type="range" min={0} max={100} value={focus.y} onChange={(e) => onChange({ ...focus, y: Number(e.target.value) })} />
+                  </label>
+                </>
+              )}
+              <button type="button" className="st-small" disabled={!image.focus} onClick={() => onChange(undefined)}>Centre it again</button>
+            </div>
+          </div>
+        </>
+      )}
+    </fieldset>
+  )
+}
+
+function Preview({ src, image, icons, spots, onLoad }: { src: string | null; image: PageImage; icons: HiddenIcon[]; spots: (MapSpot & { mark: string })[]; onLoad: (e: React.SyntheticEvent<HTMLImageElement>) => void }) {
   return (
     <>
-      {src ? <img src={src} alt={image.alt} /> : <span className="st-hint">Uploaded ({image.key}); the preview shows once the image host is set up.</span>}
+      {src ? <img src={src} alt={image.alt} style={{ objectPosition: focusPosition(image.focus) }} onLoad={onLoad} /> : <span className="st-hint">Uploaded ({image.key}); the preview shows once the image host is set up.</span>}
       {icons.map((ic, i) => (
         <span key={i} className="st-pin" style={{ left: `${ic.x}%`, top: `${ic.y}%` }} aria-hidden="true">
           {ic.kind === 'pickpocket' ? '¤' : '✦'}

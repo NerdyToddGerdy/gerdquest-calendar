@@ -41,6 +41,7 @@ async function studioApi(page: Page, o: { creator?: boolean; sharedPack?: Record
       testers = (r.postDataJSON() as { testers: string[] }).testers
       return json(route, { testers })
     }
+    if (path.startsWith('/v1/images/') && r.method() === 'PUT') return json(route, { key: `img/${path.split('/').pop()}.webp`, created: true }, 201)
     if (path === `/v1/drafts/${DRAFT}/submit`) {
       status = 'submitted'
       return json(route, { draft: draft() })
@@ -224,4 +225,52 @@ test('a creator edits the campaign JSON in the editor, with the phone toolbar, a
   await expect(page.getByRole('status').filter({ hasText: /Applied: "Eight Doors"/ })).toBeVisible()
   await expect(page.getByText('All changes saved')).toBeVisible({ timeout: 10_000 })
   expect(api.saved().title).toBe('Eight Doors')
+})
+
+test('a creator moves between months, and frames a day\'s picture for the game\'s 2:1 scene', async ({ page, baseURL }) => {
+  test.setTimeout(60_000)
+  await signedIn(page)
+  const api = await studioApi(page)
+  await page.goto(`${baseURL}create/`)
+  await page.getByLabel('New campaign title').fill('Seven Doors')
+  await page.getByRole('button', { name: 'Start a campaign' }).click()
+  await page.getByRole('radio', { name: 'Wednesday' }).check()
+  await page.getByRole('button', { name: 'Days', exact: true }).click()
+
+  // One month: no tabs. Into February: a tab for each, and the new day's month is shown.
+  await expect(page.getByRole('tablist', { name: 'Months' })).toHaveCount(0)
+  const add = page.getByRole('button', { name: 'Add a day at the end' })
+  for (let i = 0; i < 26; i++) await add.click()
+  const months = page.getByRole('tablist', { name: 'Months' })
+  await expect(months.getByRole('tab')).toHaveText([/^January/, /^February/])
+  await expect(months.getByRole('tab', { name: /February/ })).toHaveAttribute('aria-selected', 'true')
+  await months.getByRole('tab', { name: /January/ }).click()
+  await expect(page.getByRole('heading', { name: /^Day 1/ })).toBeVisible()
+  await expect(page.getByRole('tabpanel').locator('.st-cal-blank')).toHaveCount(2) // January 6, 2027 is a Wednesday
+
+  // A picture four times as wide as tall: the game shows half of it; show more of the right.
+  const png = await page.evaluate(() => {
+    const c = document.createElement('canvas')
+    c.width = 800
+    c.height = 200
+    const g = c.getContext('2d')!
+    g.fillStyle = '#336'
+    g.fillRect(0, 0, 400, 200)
+    g.fillStyle = '#c93'
+    g.fillRect(400, 0, 400, 200)
+    return c.toDataURL('image/png').split(',')[1]!
+  })
+  await page.getByLabel('Upload a picture').setInputFiles({ name: 'wide.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') })
+  const framing = page.getByRole('group', { name: 'Framing' })
+  await expect(framing.getByText(/wider than that/)).toBeVisible()
+  await expect(framing.getByLabel(/Top to bottom/)).toHaveCount(0)
+  await framing.getByRole('button', { name: /Show more of the right/ }).click()
+  await expect(framing.getByLabel('Left to right (60%)')).toBeVisible()
+  await expect(page.locator('.st-preview img')).toHaveCSS('object-position', '60% 50%')
+  await page.getByLabel('Describe the picture').fill('Two coloured halves')
+  await expect(page.getByText('All changes saved')).toBeVisible({ timeout: 10_000 })
+  const saved = api.saved() as { packFormat: number; pages: { image?: { focus?: unknown } }[] }
+  expect(saved.pages[0]!.image!.focus).toEqual({ x: 60, y: 50 })
+  expect(saved.packFormat).toBe(5)
+  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT, fullPage: true })
 })
