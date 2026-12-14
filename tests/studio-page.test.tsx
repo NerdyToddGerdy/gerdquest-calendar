@@ -4,18 +4,35 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { AchievementsSection } from '../src/create/AchievementsSection'
-import { BestiarySection } from '../src/create/BestiarySection'
+import { AbilitiesSection } from '../src/create/AbilitiesSection'
 import { CampaignSection } from '../src/create/CampaignSection'
 import { CharactersSection } from '../src/create/CharactersSection'
 import { CheckSection } from '../src/create/CheckSection'
 import { DaysSection } from '../src/create/DaysSection'
-import { parseTags } from '../src/create/tags'
+import { MultiSelect } from '../src/create/fields'
+import { FoesSection } from '../src/create/FoesSection'
+import { GoodsSection } from '../src/create/GoodsSection'
+import { parseTags, rollTagsIn, tagOptions, tidyTag } from '../src/create/tags'
 import { Review } from '../src/create/Review'
 import type { StudioClient } from '../src/create/studioClient'
-import { datePages, emptyPack, newDay, newEnemy, newHero, setAction } from '../src/create/model'
+import { datePages, emptyPack, newDay, newEnemy, newHero, newItem, setAction, type DraftPack } from '../src/create/model'
 import { Studio } from '../src/create/Studio'
 
 const noop = () => {}
+/** The first prop by this name in a rendered element tree (without running hooks). */
+function findProp(node: unknown, name: string): unknown {
+  if (!node || typeof node !== 'object') return undefined
+  if (Array.isArray(node)) {
+    for (const n of node) {
+      const f = findProp(n, name)
+      if (f) return f
+    }
+    return undefined
+  }
+  const props = (node as { props?: Record<string, unknown> }).props
+  if (!props) return undefined
+  return props[name] ?? findProp(props.children, name)
+}
 function week() {
   let p = emptyPack('Seven Doors', '2026-12-12')
   for (let i = 0; i < 6; i++) p = { ...p, pages: [...p.pages, newDay(p)] }
@@ -61,7 +78,7 @@ describe('campaign studio page', () => {
     expect(heroes).toContain('value="Wren at the door"')
     expect(heroes).toContain('Take the picture off')
     expect(heroes).toContain('min="-5" max="10"')
-    const foes = renderToStaticMarkup(<BestiarySection pack={p} onChange={noop} client={null} />)
+    const foes = renderToStaticMarkup(<FoesSection pack={p} onChange={noop} client={null} />)
     expect(foes).toContain('Picture')
     expect(foes).toContain('Uploading needs the studio server')
   })
@@ -82,9 +99,63 @@ describe('campaign studio page', () => {
     const pack = { ...p, pages: [day, ...p.pages.slice(1)] }
     const html = renderToStaticMarkup(<DaysSection pack={pack} onChange={noop} choices={{ ...choices, abilityTags: ['lockpick'] }} client={null} />)
     expect(html).toContain('Roll tags (optional)')
-    expect(html).toContain('value="lockpick"')
+    expect(html).toContain('role="combobox"')
+    expect(html).toContain('aria-label="Remove lockpick"')
     expect(html).toContain('This campaign&#x27;s abilities look for: lockpick.')
     expect(renderToStaticMarkup(<DaysSection pack={pack} onChange={noop} choices={choices} client={null} />)).toContain('Common ones: lockpick, stealth')
+  })
+
+  it('picks abilities and tags from a searchable list, shown as chips', () => {
+    const html = renderToStaticMarkup(<MultiSelect label="Abilities" values={['a1']} options={[['a1', 'Nimble'], ['a2', 'Stout']]} onChange={noop} hint="Search." />)
+    expect(html).toContain('<label for=')
+    expect(html).toContain('role="combobox"')
+    expect(html).toContain('aria-expanded="false"')
+    expect(html).toContain('Nimble')
+    expect(html).toContain('aria-label="Remove Nimble"')
+    expect(html).not.toContain('Stout') // the list opens on focus
+  })
+
+  it('offers the tags an ability looks for first, then other rolls\' tags, then the common ones', () => {
+    const opts = tagOptions([
+      [['lockpick'], 'an ability looks for it'],
+      [['lockpick', 'omens'], 'on another roll'],
+    ])
+    expect(opts[0]).toEqual(['lockpick', 'lockpick', 'an ability looks for it'])
+    expect(opts[1]).toEqual(['omens', 'omens', 'on another roll'])
+    expect(opts.filter(([t]) => t === 'lockpick')).toHaveLength(1)
+    expect(opts.map(([t]) => t)).toContain('stealth')
+    expect(tidyTag('  lore, ')).toBe('lore')
+    expect(tidyTag(' , ')).toBe('')
+    const day = { title: '', text: '', steps: [{ options: [{ label: 'Read', check: { trait: 'int' as const, tags: ['lore', 'omens'] } }, { label: 'Go', result: '' }] }] }
+    expect(rollTagsIn([day, day])).toEqual(['lore', 'omens'])
+  })
+
+  it('gives abilities, foes and goods a page each', () => {
+    const p: DraftPack = { ...week(), content: { abilities: [{ id: 'a1', name: 'Nimble', text: '', kind: 'passive', bonus: 1, tags: ['stealth'] }], heroes: [{ ...newHero('h1', 'Wren'), abilities: ['a1'] }], enemies: [newEnemy('f1', 'Gnasher')], items: [newItem('i1')] } }
+    const abilities = renderToStaticMarkup(<AbilitiesSection pack={p} onChange={noop} />)
+    expect(abilities).toContain('<h2>Abilities</h2>')
+    expect(abilities).toContain('Add an ability')
+    const foes = renderToStaticMarkup(<FoesSection pack={p} onChange={noop} client={null} />)
+    expect(foes).toContain('<h2>Foes</h2>')
+    expect(foes).not.toContain('Add an item')
+    const goods = renderToStaticMarkup(<GoodsSection pack={p} onChange={noop} />)
+    expect(goods).toContain('<h2>Goods</h2>')
+    expect(goods).toContain('Add an item')
+    expect(goods).not.toContain('Add a foe')
+    // The Characters page picks from the abilities, and no longer makes them.
+    const heroes = renderToStaticMarkup(<CharactersSection pack={p} onChange={noop} baseHeroes={[]} client={null} />)
+    expect(heroes).toContain('aria-label="Remove Nimble"')
+    expect(heroes).not.toContain('Add an ability')
+  })
+
+  it('takes a removed ability off the heroes that had it', () => {
+    const p: DraftPack = { ...week(), content: { abilities: [{ id: 'a1', name: 'Nimble', text: '', kind: 'passive', bonus: 1, tags: [] }], heroes: [{ ...newHero('h1', 'Wren'), abilities: ['a1'] }] } }
+    let saved: DraftPack | undefined
+    const el = AbilitiesSection({ pack: p, onChange: (v) => (saved = v) })
+    const remove = findProp(el, 'onRemove') as () => void
+    remove()
+    expect(saved!.content.abilities).toEqual([])
+    expect(saved!.content.heroes![0]!.abilities).toEqual([])
   })
 
   it('splits typed tags on commas, without blanks or repeats', () => {

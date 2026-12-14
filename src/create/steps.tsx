@@ -1,10 +1,10 @@
 // Editors for what happens on a page: steps, their options, skill checks with
 // result bands, and the effects each outcome has.
 import { TRAIT_NAMES, TRAITS, type Band, type Effect, type MapSpot, type Option, type Step, type Trait } from '@questender/engine/types'
-import { Area, Check, Num, Pick, Tags, Text } from './fields'
+import { Area, Check, MultiSelect, Num, Pick, Text } from './fields'
 import { removeAt, replaceAt } from './lists'
 import { newStep } from './model'
-import { rollTagsHint } from './tags'
+import { rollTagsHint, tagOptions, tidyTag } from './tags'
 
 export interface Choices {
   /** Items a page can give or sell: [id, name]. */
@@ -12,6 +12,8 @@ export interface Choices {
   heroes: (readonly [string, string])[]
   /** Tags the campaign's always-on abilities give a bonus to, for the roll tags hint. */
   abilityTags?: string[]
+  /** Tags already on the campaign's rolls, offered first after the abilities' ones. */
+  rollTags?: string[]
 }
 
 const EFFECTS = [
@@ -139,9 +141,14 @@ function OptionEditor({ option: o, onChange, choices }: { option: Option; onChan
             onChange={(trait: Trait) => onChange({ ...o, check: { ...o.check!, trait } })}
             hint="A d20 plus the hero's skill. Each result below covers a range of totals."
           />
-          <Tags
+          <MultiSelect
             label="Roll tags (optional)"
-            tags={o.check.tags ?? []}
+            values={o.check.tags ?? []}
+            options={tagOptions([
+              [choices.abilityTags ?? [], 'an ability looks for it'],
+              [choices.rollTags ?? [], 'on another roll'],
+            ])}
+            create={tidyTag}
             onChange={(tags) => {
               const { tags: _t, ...check } = o.check!
               onChange({ ...o, check: tags.length ? { ...check, tags } : check })
