@@ -1,5 +1,5 @@
-// Owner's tool: everyone with campaign-studio access on a stage (the creators
-// and owners groups), with their drafts. Read-only. The admin viewer's
+// Owner's tool: everyone with campaign-studio access on a stage (the creators,
+// editors and owners groups), with their drafts. Read-only. The admin viewer's
 // Creators tab reads `--json`; changes go through `npm run studio:invite`.
 //
 //   aws sso login --profile gerdquest-dev
@@ -8,7 +8,7 @@
 import { CognitoIdentityProviderClient, ListUsersInGroupCommand, type UserType } from '@aws-sdk/client-cognito-identity-provider';
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
 import { DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb';
-import { CREATORS_GROUP, OWNERS_GROUP } from '@gerdquest/api-types/studio';
+import { STUDIO_GROUPS } from '@gerdquest/api-types/studio';
 import { studioRepository } from '../lib/services/studio/repository.js';
 import { params } from '../lib/shared/contracts.js';
 import { awsTarget, cli, die, ssmReader } from './cli.js';
@@ -25,7 +25,7 @@ const cognito = new CognitoIdentityProviderClient({ region, profile });
 const attr = (u: UserType, name: string) => u.Attributes?.find((a) => a.Name === name)?.Value ?? '';
 
 const members: GroupMember[] = [];
-for (const group of [CREATORS_GROUP, OWNERS_GROUP] as const) {
+for (const group of STUDIO_GROUPS) {
   let NextToken: string | undefined;
   do {
     const page = await cognito.send(new ListUsersInGroupCommand({ UserPoolId: poolId, GroupName: group, NextToken }));
@@ -42,7 +42,7 @@ if (asJson) {
 } else {
   console.log(`Studio access on ${stage}: ${users.length} ${users.length === 1 ? 'person' : 'people'}`);
   for (const u of users) {
-    const roles = [u.owner && 'owner', u.creator && 'creator'].filter(Boolean).join(' + ');
+    const roles = [u.owner && 'admin', u.editor && 'live editor', u.creator && 'creator'].filter(Boolean).join(' + ');
     console.log(`  ${u.email}  ${roles}${u.enabled ? '' : '  (account disabled)'}  · ${u.drafts} drafts, ${u.submitted} in review, ${u.approved} approved${u.lastSaved ? ` · last saved ${u.lastSaved.slice(0, 16)}` : ''}`);
   }
 }

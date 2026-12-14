@@ -1,16 +1,16 @@
 // The Creators tab of the admin viewer (tools/analytics-tui): who has studio
 // access on a stage, and what they've written. Pure, so it can be tested
 // without AWS; studio-users.ts fetches the inputs.
-import type { DraftStatus } from '@gerdquest/api-types/studio';
+import type { DraftStatus, StudioGroup } from '@gerdquest/api-types/studio';
 
-/** A member of the creators or owners group, as Cognito lists them. */
+/** A member of a studio group, as Cognito lists them. */
 export interface GroupMember {
   username: string;
   sub: string;
   email: string;
   /** False if the whole account is disabled in Cognito (not just studio access). */
   enabled: boolean;
-  group: 'creators' | 'owners';
+  group: StudioGroup;
 }
 
 export interface DraftSummary {
@@ -26,7 +26,9 @@ export interface StudioUser {
   username: string;
   /** In the creators group: can write campaigns. */
   creator: boolean;
-  /** In the owners group: can review, approve and send back (owners can also write). */
+  /** In the editors group: can also edit the game's live campaigns. */
+  editor: boolean;
+  /** In the owners group (admin): everything, including review and approval. */
   owner: boolean;
   enabled: boolean;
   drafts: number;
@@ -37,15 +39,16 @@ export interface StudioUser {
   titles: string[];
 }
 
-/** One row per person with studio access, owners first, then by email. */
+/** One row per person with studio access, admins first, then live editors, then by email. */
 export function studioUsers(members: GroupMember[], drafts: DraftSummary[]): StudioUser[] {
   const bySub = new Map<string, StudioUser>();
   for (const m of members) {
     const u = bySub.get(m.sub) ?? {
-      email: m.email, sub: m.sub, username: m.username, creator: false, owner: false, enabled: m.enabled,
+      email: m.email, sub: m.sub, username: m.username, creator: false, editor: false, owner: false, enabled: m.enabled,
       drafts: 0, submitted: 0, approved: 0, lastSaved: null, titles: [],
     };
     if (m.group === 'owners') u.owner = true;
+    else if (m.group === 'editors') u.editor = true;
     else u.creator = true;
     bySub.set(m.sub, u);
   }
@@ -58,5 +61,5 @@ export function studioUsers(members: GroupMember[], drafts: DraftSummary[]): Stu
     if (!u.lastSaved || d.updated > u.lastSaved) u.lastSaved = d.updated;
     u.titles.push(d.title);
   }
-  return [...bySub.values()].sort((a, b) => Number(b.owner) - Number(a.owner) || a.email.localeCompare(b.email));
+  return [...bySub.values()].sort((a, b) => Number(b.owner) - Number(a.owner) || Number(b.editor) - Number(a.editor) || a.email.localeCompare(b.email));
 }

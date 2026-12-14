@@ -15,8 +15,8 @@ this only displays them. Everything runs with your own AWS sign-in.
     npm run admin:tui -- --file report.json       # a saved `--json` report, no AWS
 
 Keys: r refresh · s next stage · d days (7/14/30/90) · 1-7 tabs · f fetch costs now
-· k feedback kind · q quit. Creators tab: a add · c creator on/off · o owner
-on/off · x remove all access.
+· k feedback kind · q quit. Creators tab: a add · c creator on/off · e live
+editor on/off · o admin on/off · x remove all access.
 
 The Costs tab shows the AWS account's spend from `npm run costs -- --json`. It
 loads when first opened. Cost Explorer charges $0.01 per request (two per
@@ -28,10 +28,11 @@ It loads when first opened; k cycles the kind shown. Messages and emails are
 never to be shared outside the project (the privacy page promises it).
 
 The Creators tab lists everyone with campaign-studio access on the stage (the
-Cognito creators and owners groups) with their drafts, from
+Cognito creators, editors and owners groups) with their drafts, from
 `npm run studio:users -- --json`. It is the one tab that changes things: a
-invites an email as a creator (they must have signed in to the game once), c
-and o switch the highlighted person's creator and owner roles, x removes both.
+invites an email as a creator (they must have signed in to the game once); c,
+e and o switch the highlighted person's creator, live editor (edits the game's
+live campaigns) and admin (everything) levels; x removes them all.
 Each runs `npm run studio:invite`; on prod, press the key twice to confirm.
 Changes take effect at the person's next sign-in.
 
@@ -155,12 +156,13 @@ async def fetch_creators(stage: str, profile: str | None) -> Report:
 
 async def change_access(stage: str, email: str, group: str, remove: bool, profile: str | None) -> Report:
     """Add or remove one studio group (infra/cdk/scripts/studio-invite.ts)."""
-    args = [email, "--stage", stage] + (["--owner"] if group == "owners" else []) + (["--remove"] if remove else [])
+    level = {"owners": ["--admin"], "editors": ["--editor"]}.get(group, [])
+    args = [email, "--stage", stage] + level + (["--remove"] if remove else [])
     return await run_json("studio:invite", args, profile, "r")
 
 
 def roles_label(u: dict[str, Any]) -> str:
-    roles = [r for r, on in (("owner", u.get("owner")), ("creator", u.get("creator"))) if on]
+    roles = [r for r, on in (("admin", u.get("owner")), ("live editor", u.get("editor")), ("creator", u.get("creator"))) if on]
     return " + ".join(roles) or "none"
 
 
@@ -168,10 +170,12 @@ def access_changes(u: dict[str, Any], key: str) -> list[tuple[str, bool]]:
     """What a key does to a person's studio groups: (group, remove) pairs."""
     if key == "c":
         return [("creators", bool(u.get("creator")))]
+    if key == "e":
+        return [("editors", bool(u.get("editor")))]
     if key == "o":
         return [("owners", bool(u.get("owner")))]
     if key == "x":
-        return [(g, True) for g, on in (("creators", u.get("creator")), ("owners", u.get("owner"))) if on]
+        return [(g, True) for g, on in (("creators", u.get("creator")), ("editors", u.get("editor")), ("owners", u.get("owner"))) if on]
     return []
 
 
@@ -264,7 +268,8 @@ class AnalyticsApp(App[None]):
         Binding("k", "cycle_kind", "Feedback kind"),
         Binding("a", "add_creator", "Add creator", show=False),
         Binding("c", "access('c')", "Creator on/off", show=False),
-        Binding("o", "access('o')", "Owner on/off", show=False),
+        Binding("e", "access('e')", "Live editor on/off", show=False),
+        Binding("o", "access('o')", "Admin on/off", show=False),
         Binding("x", "access('x')", "Remove access", show=False),
         Binding("q", "quit", "Quit"),
     ]
@@ -545,10 +550,11 @@ class AnalyticsApp(App[None]):
     def render_creators(self, note: str = "") -> None:
         users: list[dict[str, Any]] = (self.creators or {}).get("users", [])
         self.creators_shown = users
-        owners = sum(1 for u in users if u.get("owner"))
+        admins = sum(1 for u in users if u.get("owner"))
+        editors = sum(1 for u in users if u.get("editor"))
         lines = [
-            f"[b]{len(users)}[/b] with studio access on {self.stage} · {owners} owner{'s' if owners != 1 else ''} · {sum(u.get('submitted', 0) for u in users)} draft(s) waiting for review",
-            "[dim]a add · c creator on/off · o owner on/off · x remove all access · changes apply at their next sign-in[/dim]",
+            f"[b]{len(users)}[/b] with studio access on {self.stage} · {admins} admin{'s' if admins != 1 else ''} · {editors} live editor{'s' if editors != 1 else ''} · {sum(u.get('submitted', 0) for u in users)} draft(s) waiting for review",
+            "[dim]a add · c creator on/off · e live editor on/off · o admin on/off · x remove all access · changes apply at their next sign-in[/dim]",
         ]
         if note:
             lines.append(note)
@@ -618,7 +624,7 @@ class AnalyticsApp(App[None]):
         if not changes:
             return
         email = u.get("email", "")
-        what = {"c": "creator role", "o": "owner role", "x": "studio access"}[key]
+        what = {"c": "creator level", "e": "live editor level", "o": "admin level", "x": "studio access"}[key]
         now = time.monotonic()
         confirmed = self.confirm is not None and self.confirm[:2] == (key, email) and now - self.confirm[2] <= CONFIRM_SECONDS
         if self.stage == "prod" and not confirmed:

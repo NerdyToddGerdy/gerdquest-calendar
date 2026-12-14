@@ -19,7 +19,7 @@ import { Effect, Policy, PolicyStatement, Role, WebIdentityPrincipal } from 'aws
 import { StringParameter } from 'aws-cdk-lib/aws-ssm';
 import type { Construct } from 'constructs';
 import type { Config } from '../../shared/config.js';
-import { CREATORS_GROUP, OWNERS_GROUP } from '@gerdquest/api-types/studio';
+import { CREATORS_GROUP, EDITORS_GROUP, OWNERS_GROUP } from '@gerdquest/api-types/studio';
 import { params } from '../../shared/contracts.js';
 import { dataRemovalPolicy } from '../../shared/naming.js';
 import { ServiceApi } from '../../shared/service-api.js';
@@ -145,11 +145,12 @@ export class IdentityStack extends Stack {
 
     if (google) this.addLinking(config, pool, web.userPoolClientId);
 
-    // Campaign studio (ADR 0007): who may make campaigns, and who reviews them.
+    // Campaign studio (ADR 0007): who may make campaigns, edit the live ones, and run it all.
     // Membership is set only by the owner (`npm run studio:invite`); the groups
     // reach the studio API as the access token's `cognito:groups` claim.
     new CfnUserPoolGroup(this, 'CreatorsGroup', { userPoolId: pool.userPoolId, groupName: CREATORS_GROUP, description: 'Invited campaign creators (studio)', precedence: 20 });
-    new CfnUserPoolGroup(this, 'OwnersGroup', { userPoolId: pool.userPoolId, groupName: OWNERS_GROUP, description: 'Review and publish campaigns (studio)', precedence: 10 });
+    new CfnUserPoolGroup(this, 'EditorsGroup', { userPoolId: pool.userPoolId, groupName: EDITORS_GROUP, description: "Live editors: also edit the game's live campaigns (studio)", precedence: 15 });
+    new CfnUserPoolGroup(this, 'OwnersGroup', { userPoolId: pool.userPoolId, groupName: OWNERS_GROUP, description: 'Admins: everything in the studio (review, approve, every draft)', precedence: 10 });
 
     new CfnOutput(this, 'UserPoolId', { value: pool.userPoolId, description: 'Public id; the workflow reads it to set the Google secret' });
 

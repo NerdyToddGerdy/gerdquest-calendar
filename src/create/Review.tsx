@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { DraftSummary } from '@gerdquest/api-types/studio'
 import type { StudioClient } from './studioClient'
 
-/** For owners: drafts other creators sent, to approve or send back with a note. Publishing is `npm run studio:publish`. */
+/** For admins: drafts others sent, to approve or send back with a note. Publishing is `npm run studio:publish`. */
 export function Review({ drafts, client, onChanged, onRead }: { drafts: DraftSummary[]; client: StudioClient; onChanged: () => void; onRead: (id: string) => void }) {
   const [notes, setNotes] = useState<Record<string, string>>({})
   const [error, setError] = useState<string | null>(null)

@@ -13,6 +13,7 @@ describe('creator access', () => {
     expect(groupsInToken('not a token')).toEqual([])
     expect(hasCreatorAccess(['creators'])).toBe(true)
     expect(hasCreatorAccess(['owners'])).toBe(true)
+    expect(hasCreatorAccess(['editors'])).toBe(true)
     expect(hasCreatorAccess(['players'])).toBe(false)
     expect(hasCreatorAccess([])).toBe(false)
   })

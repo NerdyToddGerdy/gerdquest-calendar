@@ -11,8 +11,28 @@
 // then publishes it with `npm run studio:publish` (their own AWS sign-in).
 import { z } from 'zod'
 
+/**
+ * The studio's access levels, each a Cognito group and each including the ones
+ * before it:
+ * - creators: write campaigns of their own;
+ * - editors (live editors): also edit the game's live campaigns (built-ins, ADR 0011);
+ * - owners (shown as Admin): everything: every draft, review, approve, delete, share.
+ * The admin group keeps the id `owners` so existing members keep their access.
+ */
 export const CREATORS_GROUP = 'creators'
+export const EDITORS_GROUP = 'editors'
 export const OWNERS_GROUP = 'owners'
+export const STUDIO_GROUPS = [CREATORS_GROUP, EDITORS_GROUP, OWNERS_GROUP] as const
+export type StudioGroup = (typeof STUDIO_GROUPS)[number]
+/** Each level as people see it. */
+export const STUDIO_GROUP_LABELS: Record<StudioGroup, string> = { creators: 'Creator', editors: 'Live editor', owners: 'Admin' }
+
+/** What an account may do in the studio, from its groups. */
+export function studioAccess(groups: readonly string[]): { creator: boolean; editor: boolean; admin: boolean } {
+  const admin = groups.includes(OWNERS_GROUP)
+  const editor = admin || groups.includes(EDITORS_GROUP)
+  return { admin, editor, creator: editor || groups.includes(CREATORS_GROUP) }
+}
 
 /** Largest draft (the pack JSON) the server stores. */
 export const MAX_DRAFT_BYTES = 2 * 1024 * 1024
@@ -124,16 +144,18 @@ export interface DraftSummary {
   rights?: RightsConfirmation
   /**
    * A built-in campaign's id (ADR 0011): the game's own campaign, seeded from
-   * the repo with `npm run studio:seed`. Every owner may edit it; nobody else
-   * sees it, and it can't be deleted here.
+   * the repo with `npm run studio:seed`. Live editors and admins may edit it;
+   * nobody else sees it, and it can't be deleted here.
    */
   builtIn?: string
 }
 
 export interface DraftListResponse {
   drafts: DraftSummary[]
-  /** The caller may review (approve or send back) submitted drafts. */
+  /** The caller is an admin: reviews (approves or sends back), and may change every draft. */
   reviewer: boolean
+  /** The caller may edit the game's live campaigns (live editors and admins). */
+  liveEditor?: boolean
   /** The caller may write drafts of their own (creators and owners); testers may only read what is shared with them. */
   creator: boolean
 }

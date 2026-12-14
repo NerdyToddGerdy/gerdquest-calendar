@@ -27,10 +27,12 @@ invited creators use it; players never see it.
    assets bucket behind CloudFront (origin access control), one Lambda, one
    HTTP API. CloudFront is the one exception to the "no CloudFront" guardrail:
    pay per request, no fixed cost.
-4. **Creators are a Cognito group.** `creators` may keep drafts and upload
-   images; `owners` also review. Membership is set only by the owner
-   (`npm run studio:invite`); the API reads `cognito:groups` from the verified
-   access token.
+4. **Access levels are Cognito groups**, each including the ones before it (`studioAccess` in api-types; levels added 2026-12-14, 0.66.0):
+   - `creators` may keep drafts and upload images;
+   - `editors` (Live editor) also edit the game's live campaigns (ADR 0011);
+   - `owners` (Admin) may do everything, including review.
+
+   Membership is set only by an admin (`npm run studio:invite -- <email> [--editor | --admin]`). The API reads `cognito:groups` from the verified access token.
 5. **Review, then publish by the owner's own sign-in.** Saving never fails on
    problems; submitting needs none, and the creator's confirmation that they
    have the rights to publish it (`submitDraftSchema`; the
