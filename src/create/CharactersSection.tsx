@@ -1,5 +1,5 @@
 import { TRAIT_NAMES, TRAITS, type HeroDef } from '@questender/engine/types'
-import { Area, Check, Field, Item, ListBox, MultiSelect, Num, Pick, Text } from './fields'
+import { Area, Field, Item, ListBox, MultiSelect, Num, Pick, Text } from './fields'
 import { removeAt, replaceAt } from './lists'
 import { DICE, newHero, uniqueId, type DraftPack } from './model'
 import { PortraitImage } from './PortraitImage'
@@ -20,20 +20,22 @@ export function CharactersSection({ pack, onChange, baseHeroes, client }: { pack
   }
   const all = [...heroes.map((h) => ({ id: h.id, name: h.name })), ...baseHeroes.map((b) => ({ id: b.id, name: `${b.name} (shared hero)` }))]
   const offered = new Set(pack.heroIds ?? baseHeroes.map((b) => b.id))
-  const setOffered = (id: string, on: boolean) => {
-    const next = all.map((h) => h.id).filter((h) => (h === id ? on : offered.has(h)))
+  const setOffered = (ids: string[]) => {
+    // Kept in the order the heroes are listed, as the ticks used to give.
+    const next = all.map((h) => h.id).filter((h) => ids.includes(h))
     onChange({ ...pack, heroIds: next.length ? next : undefined })
   }
 
   return (
     <div className="st-section">
       <h2>Characters</h2>
-      <fieldset>
-        <legend>Heroes a player can start with</legend>
-        {all.map((h) => (
-          <Check key={h.id} label={h.name} checked={offered.has(h.id)} onChange={(on) => setOffered(h.id, on)} />
-        ))}
-      </fieldset>
+      <MultiSelect
+        label="Heroes a player can start with"
+        values={all.filter((h) => offered.has(h.id)).map((h) => h.id)}
+        options={[...heroes.map((h) => [h.id, h.name || h.id] as const), ...baseHeroes.map((b) => [b.id, b.name, 'shared hero'] as const)]}
+        onChange={setOffered}
+        hint="Search this campaign's heroes and the shared ones. With none picked, players choose from the shared heroes."
+      />
       <Pick
         label="Fixed opening hero (optional)"
         value={pack.startHero ?? ''}

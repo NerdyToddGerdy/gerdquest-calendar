@@ -91,6 +91,12 @@ test('a creator builds a week from a Wednesday, adds a fight and an achievement,
   await cal.getByRole('button').nth(2).click()
   await page.getByLabel('What the player does').selectOption('combat')
   await expect(page.getByRole('group', { name: 'The fight' })).toBeVisible()
+  // Its foes come from a searchable list: the first shared foe to start, then one searched for.
+  await expect(page.getByRole('button', { name: 'Remove Fog-mite' })).toBeVisible()
+  const foes = page.getByRole('combobox', { name: 'Foes' })
+  await foes.fill('brine')
+  await foes.press('Enter')
+  await expect(page.getByRole('button', { name: 'Remove Brine Crab' })).toBeVisible()
 
   // Achievements: one for finishing.
   await page.getByRole('button', { name: 'Achievements', exact: true }).click()
@@ -99,10 +105,10 @@ test('a creator builds a week from a Wednesday, adds a fight and an achievement,
 
   // Saved as it goes.
   await expect(page.getByText('All changes saved')).toBeVisible({ timeout: 10_000 })
-  const saved = api.saved() as { firstDate: string; pages: { combat?: unknown }[]; achievements: unknown[]; packFormat: number }
+  const saved = api.saved() as { firstDate: string; pages: { combat?: { enemies: string[] } }[]; achievements: unknown[]; packFormat: number }
   expect(new Date(`${saved.firstDate}T00:00:00Z`).getUTCDay()).toBe(3)
   expect(saved.pages).toHaveLength(7)
-  expect(saved.pages[2]!.combat).toBeTruthy()
+  expect(saved.pages[2]!.combat!.enemies).toEqual(['fogmite', 'brinecrab'])
   expect(saved.achievements).toHaveLength(1)
   expect(saved.packFormat).toBe(PACK_FORMAT)
 
@@ -180,6 +186,16 @@ test('a creator makes an ability on its own page, gives it to a hero, and tags a
 
   // Characters: the hero picks it from a searchable list.
   await page.getByRole('button', { name: 'Characters', exact: true }).click()
+  // Every shared hero starts offered; one is taken off, then searched for and put back.
+  const offered = page.getByRole('combobox', { name: 'Heroes a player can start with' })
+  await page.getByRole('button', { name: 'Remove Wren Ashvale' }).click()
+  await expect(page.getByRole('button', { name: 'Remove Wren Ashvale' })).toHaveCount(0)
+  await offered.fill('isolde')
+  await expect(page.getByRole('listbox', { name: 'Heroes a player can start with choices' }).getByRole('option', { name: /Isolde Brack/ })).toHaveAttribute('aria-selected', 'true')
+  await offered.fill('wren')
+  await offered.press('Enter')
+  await expect(page.getByRole('button', { name: 'Remove Wren Ashvale' })).toBeVisible()
+  await offered.press('Escape')
   await page.getByRole('button', { name: 'Add a hero' }).click()
   await page.locator('.st-item summary').first().click() // open it
   const heroAbilities = page.getByRole('combobox', { name: 'Abilities' })
