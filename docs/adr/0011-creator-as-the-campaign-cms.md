@@ -24,6 +24,8 @@ The creator (ADR 0007) edits a draft that **is** a campaign pack (`DraftPack = C
 
 ### 1. Every written campaign in the creator (read and edit, nothing published yet)
 
+*Built in 0.65.0:* `studio:seed`, `lib/services/studio/seed.ts`, `builtInProblems`. The draft id stays a random studio id; `DraftRow.builtIn` holds the campaign id. The live copy is `builtin/<id>.json` in the drafts bucket.
+
 - **A one-off seed script.** `npm run studio:seed -- --stage dev|prod` builds each built-in pack and stores it as a studio draft with the **same id**, marked `builtIn`. Only owners see these drafts, in a "Built-in campaigns" list.
 - **Re-running the seed** refreshes a draft only if it hasn't been edited since. Otherwise it reports the difference.
 - **The page-order guard (new, in the creator's checks).** For a `builtIn` draft, a page that's live can't be removed or moved, and a referenced id can't be renamed. The check names the page and the date it went live. New pages, text, stats and art are fine.

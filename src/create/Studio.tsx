@@ -143,14 +143,16 @@ function Shell({ children }: { children: React.ReactNode }) {
 
 const STATUS: Record<DraftSummary['status'], string> = { draft: 'Draft', submitted: 'Sent for review', approved: 'Approved' }
 
-function DraftList({ list, client, onOpen, onChanged }: { list: DraftListResponse | null; client: StudioClient; onOpen: (id: string, readOnly?: boolean) => void; onChanged: () => void }) {
+export function DraftList({ list, client, onOpen, onChanged }: { list: DraftListResponse | null; client: StudioClient; onOpen: (id: string, readOnly?: boolean) => void; onChanged: () => void }) {
   const [title, setTitle] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   if (!list) return <output>Loading your drafts…</output>
   const shared = list.drafts.filter((d) => d.shared)
-  const mine = list.drafts.filter((d) => !d.shared && d.mine !== false)
-  const toReview = list.drafts.filter((d) => !d.shared && d.mine === false)
+  const mine = list.drafts.filter((d) => !d.shared && !d.builtIn && d.mine !== false)
+  // A built-in campaign is listed on its own; it's up for review only once it's sent.
+  const toReview = list.drafts.filter((d) => !d.shared && d.mine === false && (!d.builtIn || d.status !== 'draft'))
+  const builtIn = list.drafts.filter((d) => !d.shared && d.builtIn).sort((a, b) => a.title.localeCompare(b.title))
 
   async function create() {
     setBusy(true)
@@ -193,6 +195,20 @@ function DraftList({ list, client, onOpen, onChanged }: { list: DraftListRespons
         </form>
         {error && <p role="alert" className="st-error">{error}</p>}
       </section>
+      )}
+      {builtIn.length > 0 && (
+        <section>
+          <h2>Built-in campaigns</h2>
+          <p className="st-hint">The game's own campaigns, for owners to edit. Changes are checked so players' saved runs keep working: keep every page on its date and every id, and add new pages at the end. Players don't see changes made here yet.</p>
+          <ul className="st-drafts">
+            {builtIn.map((d) => (
+              <li key={d.id}>
+                <button type="button" onClick={() => onOpen(d.id)}>{d.title}</button> <span className="st-badge">{d.revision === 0 ? 'As in the game' : STATUS[d.status]}</span>
+                {d.problems > 0 && <span className="st-hint"> · {d.problems} to fix</span>}
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
       {shared.length > 0 && (
         <section>
@@ -311,6 +327,11 @@ function Editor({ client, id, readOnly, onClose }: { client: StudioClient; id: s
         <button type="button" onClick={() => (readOnly ? onClose() : void save().then(onClose))}>Back to your campaigns</button>
       </header>
       {error && <p role="alert" className="st-error">{error}</p>}
+      {draft?.builtIn && (
+        <p className="st-hint">
+          A built-in campaign. Keep every page on its date and every id, so players' saved runs keep working; "Check and send" lists anything that would break them. Players don't see changes made here yet.
+        </p>
+      )}
       <div className="st-body">
         <nav aria-label="Studio sections" className="st-nav">
           <ul>

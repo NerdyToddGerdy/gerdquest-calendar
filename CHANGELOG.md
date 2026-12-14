@@ -9,6 +9,17 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.65.0] — 2026-12-14
+
+### Added
+- **Built-in campaigns in the creator** (ADR 0011, phase 1).
+  - **`npm run studio:seed -- [--stage dev|prod]`** puts every bundled campaign but the tutorial into the studio. Each becomes a draft owned by no account (`BUILT_IN_OWNER`, `DraftRow.builtIn` = the campaign id), and its current version is kept at `builtin/<id>.json` in the drafts bucket as the live copy.
+  - **Re-running the seed is safe.** Unedited drafts are refreshed from the repo; edited ones are kept, and the run says if the repo changed under them (`lib/services/studio/seed.ts`).
+  - **Who can do what:** only owners see them ("Built-in campaigns" on the creator page). Any owner may edit and send them, and nobody can delete them (`built_in`). They don't count against the draft limit.
+  - **The guard (`builtInProblems` in `checks.ts`).** A built-in draft's checks list anything that would break saved runs: the id, first date or rules changing, a page moved or removed (`layoutProblems`), or a page, hero, ability, item, foe, craft or achievement id gone. Sending is refused until it's fixed.
+  - **Nothing reaches players yet.** Publishing from the studio is phase 2.
+- **Tests:** `infra/cdk/test/studio.test.ts` (seeding, access, the guard) and `tests/studio-page.test.tsx` (the list).
+
 ## [0.64.1] — 2026-12-14
 
 ### Changed

@@ -29,7 +29,7 @@ import {
   type TestersResponse,
 } from '@gerdquest/api-types/studio';
 import { responses, subOf, type Result } from '../../../shared/http.js';
-import { isWebp, packProblems } from '../checks.js';
+import { builtInProblems, isWebp, packProblems } from '../checks.js';
 import { cognitoEmailOf, type EmailOf } from '../emails.js';
 import { groupsOf } from '../groups.js';
 import { studioRepository, type DraftRow, type StudioRepository } from '../repository.js';
@@ -53,6 +53,11 @@ import { s3StudioStore, type StudioStore } from '../store.js';
 //   Anyone signed in whose verified address is on that list may list and
 //   read it, and so play-test it, but never change it or see who else it is
 //   shared with. Nothing else is open to someone outside the two groups.
+// - Built-in campaigns (ADR 0011) are drafts owned by no account
+//   (BUILT_IN_OWNER), seeded by `npm run studio:seed`. Only owners see them,
+//   and any owner may edit and send them; they can't be deleted here. Their
+//   checks add `builtInProblems`: nothing players' saved runs rely on may move
+//   or disappear.
 // - Publishing is not here: the owner runs `npm run studio:publish`.
 
 type Event = APIGatewayProxyEventV2WithJWTAuthorizer;
@@ -89,6 +94,7 @@ const summary = (d: DraftRow, sub?: string): DraftSummary => ({
   ...(sub !== undefined ? { mine: d.owner === sub } : {}),
   testers: d.testers ?? [],
   ...(d.rights ? { rights: d.rights } : {}),
+  ...(d.builtIn ? { builtIn: d.builtIn } : {}),
 });
 
 export function makeHandler({ repo, store, emailOf, now = () => new Date(), newId = () => randomBytes(16).toString('base64url') }: Deps) {
@@ -118,16 +124,26 @@ export function makeHandler({ repo, store, emailOf, now = () => new Date(), newI
       if (!d || (d.owner !== sub && !(owner && d.status !== 'draft'))) return fail(404, 'not_found');
       return d;
     };
-    const own = async (): Promise<DraftRow | Result> => {
+    /** A draft the caller may change: their own, or (for owners) a built-in campaign. */
+    const editable = async (): Promise<DraftRow | Result> => {
       const d = await repo.get(id);
-      return d && d.owner === sub ? d : fail(404, 'not_found');
+      return d && (d.owner === sub || (owner && d.builtIn)) ? d : fail(404, 'not_found');
     };
     const isRow = (x: DraftRow | Result): x is DraftRow => typeof x === 'object' && x !== null && 'owner' in x;
+    /** Every problem with a draft's pack; for a built-in campaign, also what it would break for players. */
+    const problemsOf = async (d: Pick<DraftRow, 'builtIn'>, pack: unknown): Promise<string[]> => {
+      const out = await packProblems(pack, (h) => repo.hasImage(h));
+      if (d.builtIn) {
+        const live = await store.getLive(d.builtIn);
+        if (live) out.push(...builtInProblems(live, pack));
+      }
+      return out;
+    };
 
     switch (event.routeKey) {
       case 'GET /v1/drafts': {
         const all = await repo.list();
-        const shown = creator ? all.filter((d) => d.owner === sub || (owner && d.status !== 'draft')) : [];
+        const shown = creator ? all.filter((d) => d.owner === sub || (owner && (d.status !== 'draft' || d.builtIn))) : [];
         const email = all.some((d) => d.testers?.length) ? await myEmail() : null;
         const shared = email ? all.filter((d) => d.owner !== sub && !shown.includes(d) && d.testers?.includes(email)) : [];
         const byNewest = (a: DraftRow, b: DraftRow) => b.updated.localeCompare(a.updated);
@@ -150,11 +166,11 @@ export function makeHandler({ repo, store, emailOf, now = () => new Date(), newI
 
       case 'GET /v1/drafts/{id}': {
         const row = await repo.get(id);
-        const mayRead = row && creator && (row.owner === sub || (owner && row.status !== 'draft'));
+        const mayRead = row && creator && (row.owner === sub || (owner && (row.status !== 'draft' || row.builtIn)));
         const tester = row && !mayRead && (await sharedWithMe(row));
         if (!row || !(mayRead || tester)) return fail(404, 'not_found');
         const pack = (await store.getPack(id)) ?? {};
-        const problems = await packProblems(pack, (h) => repo.hasImage(h));
+        const problems = await problemsOf(row, pack);
         return json(200, { draft: tester ? sharedSummary(row) : summary(row), pack, problemList: problems } satisfies DraftResponse);
       }
 
@@ -172,11 +188,11 @@ export function makeHandler({ repo, store, emailOf, now = () => new Date(), newI
       case 'PUT /v1/drafts/{id}': {
         const body = readBody(event, saveDraftSchema, MAX_DRAFT_BYTES);
         if (!body.ok) return body.result;
-        const d = await own();
+        const d = await editable();
         if (!isRow(d)) return d;
         if (d.revision !== body.value.revision) return fail(409, 'conflict', `the draft is at revision ${d.revision}`);
         const { pack } = body.value;
-        const problems = await packProblems(pack, (h) => repo.hasImage(h));
+        const problems = await problemsOf(d, pack);
         const title = typeof pack.title === 'string' && pack.title.trim() ? pack.title.trim().slice(0, 120) : d.title;
         // The pack goes first: if the row update then loses a race, the next read still has a valid pack.
         await store.putPack(id, pack);
@@ -186,20 +202,21 @@ export function makeHandler({ repo, store, emailOf, now = () => new Date(), newI
       }
 
       case 'DELETE /v1/drafts/{id}': {
-        const d = await own();
+        const d = await editable();
         if (!isRow(d)) return d;
+        if (d.builtIn) return fail(403, 'built_in', 'a built-in campaign stays in the studio');
         await repo.remove(id);
         await store.deletePack(id);
         return { statusCode: 204 };
       }
 
       case 'POST /v1/drafts/{id}/submit': {
-        const d = await own();
+        const d = await editable();
         if (!isRow(d)) return d;
         // The creator must confirm they own it or have the rights to publish it (the dialog on the creator page).
         const confirmation = readBody(event, submitDraftSchema, 1024);
         if (!confirmation.ok) return fail(400, 'rights_not_confirmed', 'confirm you have the rights to publish this campaign, and say whether it uses AI-generated art');
-        const problems = await packProblems((await store.getPack(id)) ?? {}, (h) => repo.hasImage(h));
+        const problems = await problemsOf(d, (await store.getPack(id)) ?? {});
         if (problems.length) return fail(422, 'has_problems', `${problems.length} problem${problems.length === 1 ? '' : 's'} to fix first`);
         const rights = { version: RIGHTS_STATEMENT_VERSION, at: at(), aiArt: confirmation.value.rights.aiArt };
         if (!(await repo.setStatus(id, ['draft'], 'submitted', at(), undefined, rights))) return fail(409, 'wrong_status', `it is ${d.status}`);
