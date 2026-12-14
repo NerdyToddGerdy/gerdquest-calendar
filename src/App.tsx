@@ -54,8 +54,13 @@ const byStart = (a: DeskSlot, b: DeskSlot) => a.state.startDate.localeCompare(b.
  */
 const store: SaveStore = cloud ? syncedSaveStore(cloud) : localSaveStore
 
-/** Sync again when the player comes back to the tab, at most this often (ms). */
-const FOCUS_SYNC_MS = 30_000
+/**
+ * Sync again when the player comes back to the tab, at most this often (ms).
+ * Each is about three API calls (Lambda invocations), only to pick up another
+ * device's changes; this device's own changes are sent as they happen. Kept
+ * long so switching windows doesn't call the server (owner, 2026-12-14).
+ */
+const FOCUS_SYNC_MS = 10 * 60_000
 
 /** Report a failed background save without interrupting play. */
 const warn = (what: string) => (e: unknown) => console.warn(`Couldn't ${what}:`, e)

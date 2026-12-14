@@ -17,7 +17,10 @@ export const CHANGELOG: Release[] = [
     version: '0.67.1',
     date: '2026-12-14',
     title: 'Behind the scenes',
-    changes: ['Behind the scenes: a fix to our admin tools. Nothing changes in the game.'],
+    changes: [
+      'Behind the scenes: a fix to our admin tools.',
+      'When you’re signed in, the game checks for changes from your other devices less often when you come back to it (every 10 minutes at most, instead of every 30 seconds). Your own changes are still saved as you play.',
+    ],
   },
   {
     version: '0.67.0',
