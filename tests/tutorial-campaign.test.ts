@@ -133,8 +133,8 @@ describe('Tutorial: apart from the desk and the achievements', () => {
     expect(deskFull('brightwatch', five)).not.toBeNull()
     // Full of real campaigns, it can still start the tutorial.
     expect(deskFull('tutorial', five)).toBeNull()
-    // And a tutorial run on the desk is not one of the five.
-    expect(deskFull('brightwatch', [run('tutorial', '2026-11-25'), ...five.slice(0, 4)])).toBeNull()
+    // And a tutorial run on the desk doesn't count towards the free campaigns' three.
+    expect(deskFull('brightwatch', [run('tutorial', '2026-11-25'), ...five.slice(0, 2)])).toBeNull()
   })
 
   it('does not count toward the campaign achievements', () => {

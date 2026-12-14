@@ -14,6 +14,7 @@ import {
   comesBackOn,
   DESK_LIMITS,
   deskFull,
+  FREE_YEAR_ROUND_LIMIT,
   hasClosingCard,
   isReadOnlyBook,
   movesOn,
@@ -152,14 +153,16 @@ describe('what a book says', () => {
   })
 })
 
-describe('the desk limits: 5 year-round and 2 monthly, separate spaces', () => {
+describe('the desk limits: 5 year-round (3 of them free) and 2 monthly, separate spaces', () => {
   const years = (n: number) => Array.from({ length: n }, (_, i) => yearRound(addDays('2026-01-05', i * 7)))
-
-  it('year-round: starting under the limit is fine, at the limit it explains itself', () => {
-    expect(deskFull('brightwatch', years(DESK_LIMITS.yearRound - 1))).toBeNull()
-    const full = deskFull('brightwatch', years(DESK_LIMITS.yearRound))!
-    expect(full.message).toBe('Your desk is full: 5 of 5 campaigns. Put one on the Bookshelf to start another.')
-    expect(full.candidates).toHaveLength(5)
+  it('free year-round: 3 fit, the 4th explains itself', () => {
+    expect(FREE_YEAR_ROUND_LIMIT).toBe(3)
+    expect(deskFull('brightwatch', years(2))).toBeNull()
+    const full = deskFull('brightwatch', years(3))!
+    expect(full.message).toBe('You have 3 of 3 free year-round campaigns going. Put one on the Bookshelf to start another.')
+    expect(full.used).toBe(3)
+    expect(full.max).toBe(3)
+    expect(full.candidates).toHaveLength(3)
   })
 
   it('monthly: 2 fit, the third explains itself', () => {
@@ -171,7 +174,7 @@ describe('the desk limits: 5 year-round and 2 monthly, separate spaces', () => {
   it('a desk over its limits (two accounts merged) keeps every run: the limits only stop new ones', () => {
     const over = years(DESK_LIMITS.yearRound + 3)
     expect(over.map((s) => shelfDue(s, '2026-12-10'))).toEqual(over.map(() => null))
-    expect(deskFull('brightwatch', over)!.message).toContain(`${DESK_LIMITS.yearRound + 3} of ${DESK_LIMITS.yearRound}`)
+    expect(deskFull('brightwatch', over)!.message).toContain(`${DESK_LIMITS.yearRound + 3} of ${FREE_YEAR_ROUND_LIMIT} free`)
   })
 
   it('the two spaces never borrow from each other', () => {
