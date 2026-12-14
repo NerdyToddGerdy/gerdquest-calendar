@@ -73,8 +73,6 @@ export interface RoundResult {
 export interface RoundOptions {
   /** Natural 1 auto-miss/fail and natural 20 Boons (default true). */
   boons?: boolean
-  /** Single-enemy fights: only the final round can kill; earlier kills Stun (default false). */
-  soloStun?: boolean
   /**
    * Static Defense (2022 rules): no Defense roll. Instead the hero's passive
    * Defense score (10 + Defense) is compared to the enemy's `hits` value:
@@ -91,7 +89,6 @@ export function resolveRound(
 ): RoundResult {
   const boons = opts.boons ?? true
   const finalRound = combat.round >= maxRounds
-  const stunOnly = !!opts.soloStun && combat.enemies.length === 1 && !finalRound
   const get = (id: string) => slots.find((s) => s.id === id)!
   const enemies = combat.enemies.map((e) => ({ ...e }))
   let damageTaken = 0
@@ -108,12 +105,6 @@ export function resolveRound(
     const dmgTotal = Math.max(0, slotTotal(dmg))
     const full = e.max ?? enemyHealth(def)
     const left = Math.min(e.hp ?? full, full)
-    if (hit && dmgTotal >= left && stunOnly) {
-      // Only the final round can fell a lone enemy: it is worn to its last point and Stunned instead.
-      e.hp = Math.min(left, 1)
-      lines.push(`  ${def.name}: hit for ${dmgTotal} — Stunned! It can't hurt you this round.`)
-      return
-    }
     if (hit && dmgTotal >= left) {
       e.hp = 0
       e.defeated = true

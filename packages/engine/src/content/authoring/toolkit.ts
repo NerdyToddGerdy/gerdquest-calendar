@@ -86,12 +86,9 @@ export function fight(
   return { title, scene, text, steps: [], ...extra, combat: { enemies, rounds, intro, winText, loseText, win: winFx, lose: loseFx } }
 }
 
-/** A solo boss fight (Stun rule: it can only fall in the final round). */
+/** A solo boss fight. */
 export const boss = (title: string, scene: Scene, text: string, enemy: string, rounds: number, intro: string, win: Outcome, lose: Outcome, extra: Extra = {}): Draft =>
-  fight(title, scene, text, [enemy], rounds, intro, win, lose, {
-    note: 'A single foe: it can only be destroyed in the final round. A strong hit before then Stuns it, so it can’t hurt you that round.',
-    ...extra,
-  })
+  fight(title, scene, text, [enemy], rounds, intro, win, lose, extra)
 
 /** A weekend haven: a Rest, usually a market, sometimes followers or a level-up. */
 export function haven(

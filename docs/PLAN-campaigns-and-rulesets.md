@@ -109,7 +109,7 @@ interface Ruleset {
   conditions: { a: ConditionDef; b: ConditionDef }   // Poisoned/Cursed or Infected/Malfunction
   pools: PoolId[]                            // point pools refilled on Rest
   boons: boolean                             // natural 1 always fails + natural 20 gives a Boon
-  combat: { defense: 'roll' | 'static'; groups: 'fixedRounds' | 'roundPerMonster'; soloStun: boolean }
+  combat: { defense: 'roll' | 'static'; groups: 'fixedRounds' | 'roundPerMonster' }
   death: DeathTable                          // table data, see phase 3
   gearSwap: 'restOnly' | 'restOrAcquire'
   shop: { sellRate: 1 | 0.5; noReturn: boolean }
@@ -128,7 +128,7 @@ interface Ruleset {
 - **Combat:**
   - Fixed Defense (no Defense roll).
   - Groups get 1 round per monster.
-  - A single enemy can only be killed in the final round; earlier hits with enough damage Stun it.
+  - ~~A single enemy can only be killed in the final round; earlier hits with enough damage Stun it.~~ Removed in 0.63.0: a lone foe can fall in any round.
 - **Followers:** hiring fee plus upkeep. The Rest step charges upkeep, and any follower you can't afford leaves. A follower adds its abilities to the hero while it stays.
 - **Shops:** sell back at full price. With `noReturn`, a shop closes for good once you finish that page's shop or move to the next page.
 - **Other:**

@@ -89,7 +89,7 @@ export const DEC: Draft[] = [
     'The Long Dark turns toward the last light.',
     ['You thrust the lantern into the heart of the cold, and the fire of every stone on the Ember Road pours into it at once. The Long Dark breaks like ice on a river in spring. In the silence afterward, the First Flame catches — gold, and warm — and all thirteen stones blaze.', [gold(40), virtue(2)]],
     ['The Long Dark throws you to the snow. But the twelve keepers stand, and Brann rings the bell, and the lantern you dropped burns on by itself. At dawn the Long Dark is gone. Whether you beat it or it simply ran out of night, you will never know.', [dmg(6)]],
-    { note: 'The final battle. It can only be destroyed in the last round; a strong hit before then Stuns it.' }),
+    { note: 'The final battle.' }),
   page('The First Dawn', 'er_stonelit',
     'The sun comes up on the shortest day of the year, and the First Flame is burning gold in the center of the Crown.',
     [task('Tend the First Flame', check('Trim its wick for the first time', 'wis', ['lore'], 'It is hard to see through the tears.', ['The First Flame leaps up, and down the mountain, stone by stone, the whole Ember Road answers.', [virtue(1), heal(6)]]))]),

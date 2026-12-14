@@ -128,7 +128,7 @@ export const M3: Draft[] = [
     'The Wax Warden reaches for you.',
     ['You reach the great candle in its chest and snuff it. The Wax Warden sags, slumps and runs out across the floor in a lake of cooling wax. One by one the chapel candles go out. Wicker Jess, waiting at the riddle door, teaches you the Gutterlight’s secret knock herself.', [gold(8), legacy('va_l3_win')]],
     ['The Warden drives you out of the chapel, and the flooding wax seals the riddle door behind you. The Gutterlight have lost their tunnels to the old city, and Jess blames you.', [dmg(3), legacy('va_l3_loss')]],
-    { note: 'A single foe: it can only be destroyed in the final round. A strong hit before then Stuns it, so it can’t hurt you that round. This fight decides the chapter’s legacy.' }),
+    { note: 'This fight decides the chapter’s legacy.' }),
   haven('Spring Comes to the Marrow', 'va_market',
     'The first warm days arrive. Window-boxes bloom along the ring-wall, the Watch takes down the winter shutters, and carpenters start building stalls for the Spring Fair. Highmarrow looks happy. You know what’s growing in its sewers.',
     { shop: SHOP_CITY, hires: ['va_f_sedge', 'va_f_minnow'], level: 'You have read the Accord with your own eyes and stood in the chapel where the Crown was kept. You are ready for what comes next.' }),

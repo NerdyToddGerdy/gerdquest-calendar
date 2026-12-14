@@ -14,6 +14,14 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.63.0',
+    date: '2026-12-14',
+    title: 'One good blow',
+    changes: [
+      'A lone foe can now be beaten in any round, including the first. Under the Classic rules, a hit that would fell a lone foe early used to leave it Stunned on its last point of health.',
+    ],
+  },
+  {
     version: '0.62.0',
     date: '2026-12-14',
     title: 'Room for three free',

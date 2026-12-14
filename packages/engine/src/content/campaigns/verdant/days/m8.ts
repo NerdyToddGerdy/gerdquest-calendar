@@ -205,7 +205,7 @@ export const M8: Draft[] = [
         task('1. The parley: her story', check3('Listen to the Elder’s account, and answer it honestly', 'cha', ['social'], ['You bristle at the first accusation, and she stops speaking.', [dmg(2)]], 'You hear her out. She nods, once.', ['You answer with the truth, without flinching, and her shoulders ease a hand’s breadth.', [buff('atk', 1), buff('def', 1)]])),
         task('2. The parley: her demand', check3('Refuse the Elder’s demand to give back the Crown without insulting her', 'wis', ['social'], ['Your refusal comes out as a challenge. The air chills.', [dmg(2)]], 'You decline, with respect. She sits very still.', ['You offer her a seat at the Kindling, and the first flicker of curiosity crosses her face.', [buff('roll', 1)]])),
       ],
-      note: 'A parley that turns into a fight. How well you talked comes first: a good parley eases the fight, a bad one makes it worse. A single foe: it can only be destroyed in the final round. A strong hit before then Stuns it. The legacy is decided afterwards, at the shrine.',
+      note: 'A parley that turns into a fight. How well you talked comes first: a good parley eases the fight, a bad one makes it worse. The legacy is decided afterwards, at the shrine.',
     },
   ),
   haven('What the Mountain Gave', 'va_peak',

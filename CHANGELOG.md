@@ -9,6 +9,13 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.63.0] — 2026-12-14
+
+### Removed
+- **The solo Stun rule** (`soloStun` in `Ruleset.combat`, `RoundOptions`). Under Classic rules (Verdant Accord, Ember Road, Starwake), a blow that would fell a lone foe before the final round left it on 1 health, Stunned. The owner: there's no reason a single foe can't be defeated in the first round. `resolveRound` now fells any foe a hit finishes, in every ruleset.
+- The rule's page notes ("A single foe: it can only be destroyed in the final round…") are gone from those campaigns, and the authoring `boss()` helper no longer adds it. The Classic ruleset summary on the Bookshelf no longer mentions it.
+- **Tests:** `tests/ruleset.test.ts` checks that a lone foe falls in round 1 under every ruleset.
+
 ## [0.62.0] — 2026-12-14
 
 ### Changed

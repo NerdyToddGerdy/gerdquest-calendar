@@ -714,7 +714,7 @@ function step(s: Draft, day: Day, action: Action, rng: Rng): boolean {
         const r = rules(s)
         const rounds = combatRounds(c.rounds, c.enemies.length, r.combat.groups)
         const staticDefense = r.combat.defense === 'static' ? 10 + stat(s.hero, 'def') : undefined
-        const res = resolveRound(s.progress.combat!, pend.slots, rounds, { boons: r.boons, soloStun: r.combat.soloStun, staticDefense })
+        const res = resolveRound(s.progress.combat!, pend.slots, rounds, { boons: r.boons, staticDefense })
         const foesBefore = s.progress.combat!.enemies
         if (pend.slots.some((x) => x.id.endsWith(':atk') || x.id.endsWith(':def') ? isNat1(x) : false)) s.progress.nat1 = true
         s.pending = null
@@ -734,7 +734,7 @@ function step(s: Draft, day: Day, action: Action, rng: Rng): boolean {
         if (s.progress.combat.done && !died) {
           if (s.progress.combat.won) {
             if (s.progress.nat1) addFeat(s, FEAT_NAT1_WON)
-            // The final blow: a natural 20 attack that felled a foe in the last round of a boss fight.
+            // The final blow: a natural 20 attack that felled the last foe of a boss fight.
             const felled = (i: number) => !foesBefore[i].defeated && s.progress.combat!.enemies[i].defeated
             const crit = pend.slots.some((x) => x.id.endsWith(':atk') && isNat20(x) && felled(Number(x.id.split(':')[0])))
             if (crit && isBossPage(campaign(s.campaignId), s.dayIndex)) addFeat(s, FEAT_BOSS_CRIT)
