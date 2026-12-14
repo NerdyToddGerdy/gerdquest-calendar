@@ -7,7 +7,7 @@ Cinderford muster; from then on the hero is a keeper of the road.
 
 Pacing (every month): Mon–Fri pages + a combined Sat/Sun page. Most weekends
 are havens (Rest + shop, sometimes followers for hire). One bigger boss a month,
-usually on a Friday, fought solo under the Stun rule. Level-ups land on haven
+usually on a Friday, fought solo. Level-ups land on haven
 weekends roughly every seven weeks.
 
 | Month | In-world | Region & theme | Boss | Introduced |

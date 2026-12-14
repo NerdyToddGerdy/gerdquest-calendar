@@ -105,7 +105,7 @@ export const M12: Draft[] = [
     'The Hollow Needle rises out of its socket.',
     ['You drive it down, and Wend’s light pours over it like warm water. The Hollow Needle shudders, takes the light, and fills. It is no longer hollow: it is a keystone, whole and gleaming. The socket closes around it, and Ashe falls back, gasping and unharmed. All around, from every side of the sky, the stars are coming home.', [gold(18), virtue(2)]],
     ['It throws you from the Crown, and you hang by one hand over a hundred miles of sky. Then Wend’s light closes over the Needle and the hunger stops. The keystone is whole, and the socket closes around it. Ashe is on his knees, gasping. Around you the stars are coming home.', [dmg(5)]],
-    { note: 'The final battle. It can only be destroyed in the last round; a strong hit before then Stuns it.' }),
+    { note: 'The final battle.' }),
   page('The Stars Stand Still', 'sw_summit',
     'In the hour before dawn, they come: every star in the drifting sky, rank on rank, climbing the stair in streams of light, each to its place. Wend rises last. It does not look back until it reaches the Crown. Then it turns, and for a heartbeat its light is the whole sky. “Thank you,” it says. “Home.” And it rises into the ring and lights it like a lamp.',
     [task('Watch', check('Keep your eyes open as the stars go by', 'wis', ['perception'], 'The light is too bright and you have to look away.', ['You see each one pass, and some of them you almost know.', [virtue(2), heal(6)]]))]),

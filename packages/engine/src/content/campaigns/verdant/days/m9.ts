@@ -206,7 +206,7 @@ export const M9: Draft[] = [
     'The reaping-hook sings round her head in a long, slow, practised circle.',
     ['Marshal Sloe goes down on one knee in the camp’s churned mud, her hook buried in the earth. “It was not for the Twinbole,” she says, as though to herself. “It was for the barley.” She is carried off by her own captains. Without her, the Host’s drum goes silent, and the war-band melts into the hills.', [gold(5), virtue(2)]],
     ['The hook catches you across the back, and you wake in the farmers’ camp with Ottoline’s needle in your side. “The Marshal has gone to the Twinbole,” she says. “We have one more night.”', [dmg(3)]],
-    { note: 'A single foe: it can only be destroyed in the final round. A strong hit before then Stuns it. The war-band falls with its Marshal.' },
+    { note: 'The war-band falls with its Marshal.' },
   ),
   page('The Rotted Spring', 'va_forest',
     'The hollow of Firstwater is a green bowl in the hills, a quarter-mile across, ringed with the oldest oaks in the Fernreach. At its heart lies a pool the size of a village green, fed by a cold clear spring that has bubbled there since the first leaf. Tonight the pool is black. The oaks around it are grey to the crown, and in the middle of the black water, knee-deep, motionless, stands a shape with two trunks and a single slow, grieving song.',

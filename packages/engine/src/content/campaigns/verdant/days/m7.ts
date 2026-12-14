@@ -223,7 +223,7 @@ export const M7: Draft[] = [
     ['The giant swings once, and you are flat on a plate of hot basalt with the sky gone red. It does not follow up. It stands, patient as a kiln, and waits for you to get up.', [dmg(3)]],
     {
       steps: [task('The hazard: the floor', check3('Keep your footing as the plates tilt and the lava rises', 'dex', ['physical'], ['The plate dips and the lava licks your boots. You come out of it scorched.', [dmg(3)]], 'You ride the plate down and hop to the next. The lava passes under you.', ['You dance across the tilting basalt like a ship’s boy on a rolling deck, and the lava is just more weather.', [buff('def', 1)]]))],
-      note: 'A single foe: it can only be destroyed in the final round. A strong hit before then Stuns it, so it can’t hurt you that round. The floor is a hazard: how you cross it comes first. The legacy is decided afterwards, by your choice.',
+      note: 'The floor is a hazard: how you cross it comes first. The legacy is decided afterwards, by your choice.',
     },
   ),
   haven('The Seed in Your Hand', 'va_lava',

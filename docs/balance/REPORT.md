@@ -45,8 +45,7 @@ before → after.
 | tutorial | 1.2 (default) | 0.01 -> 0.01 | 18.5 -> 21.5 | 0.5 -> 0.5 |
 | verdant | 1.25 | 1.77 -> 1.73 | 44.5 -> 46.4 | 72.0 -> 74.0 |
 
-Halcyon's "solo stun" rule is kept: before a single-enemy fight's final round, a blow that would fell it leaves it on
-1 health, Stunned.
+Halcyon's "solo stun" rule was kept here. It has since been removed from every ruleset (0.63.0): a lone foe can fall in any round.
 
 ## Headline: before -> after tuning
 

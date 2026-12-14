@@ -26,8 +26,6 @@ export interface Ruleset {
     defense: 'roll' | 'static'
     /** 'roundPerMonster': a group fight lasts one round per enemy. */
     groups: 'fixedRounds' | 'roundPerMonster'
-    /** Single-enemy fights: only the final round can kill; earlier kills Stun instead. */
-    soloStun: boolean
   }
   death: DeathTable
   gearSwap: 'restOnly' | 'restOrAcquire'
@@ -85,7 +83,7 @@ export const MODERN: Ruleset = {
   },
   pools: ['spell'],
   boons: true,
-  combat: { defense: 'roll', groups: 'fixedRounds', soloStun: false },
+  combat: { defense: 'roll', groups: 'fixedRounds' },
   death: d4Death('glint'),
   gearSwap: 'restOrAcquire',
   shop: { sellRate: 0.5, noReturn: false },
@@ -115,7 +113,7 @@ export const FRONTIER: Ruleset = {
   },
   pools: ['charges', 'spell', 'chi', 'surge'],
   boons: false,
-  combat: { defense: 'static', groups: 'fixedRounds', soloStun: false },
+  combat: { defense: 'static', groups: 'fixedRounds' },
   death: d4Death('credits'),
   gearSwap: 'restOrAcquire',
   shop: { sellRate: 1, noReturn: false },
@@ -132,7 +130,7 @@ export const CLASSIC: Ruleset = {
   summary: 'The original, simpler rules: fewer rolls, followers, and a harsher price for falling.',
   points: [
     'You roll to hit; your Defense is a fixed number that softens hits, so there is no Defense roll.',
-    'A fight against a group lasts one round per foe. A lone foe can only be beaten in the final round.',
+    'A fight against a group lasts one round per foe.',
     'You can hire followers, who lend you their abilities.',
     'Spell and Chi points refill when you Rest, and you can only swap gear when you Rest.',
     'Falling in battle rolls a d6: lose all your gold, take an injury, give up a magic item, or spend your abilities.',
@@ -145,7 +143,7 @@ export const CLASSIC: Ruleset = {
   },
   pools: ['spell', 'chi'],
   boons: false,
-  combat: { defense: 'static', groups: 'roundPerMonster', soloStun: true },
+  combat: { defense: 'static', groups: 'roundPerMonster' },
   death: {
     die: 6,
     healFirst: true,

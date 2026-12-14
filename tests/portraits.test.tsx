@@ -17,12 +17,14 @@ for (const c of listCampaigns()) {
   if (c.startHero) heroIds.add(c.startHero)
   for (const p of c.pages) {
     for (const st of p.steps) for (const o of st.options) for (const e of [...(o.effects ?? []), ...(o.bands ?? []).flatMap((b) => b.effects ?? [])]) if (e.type === 'setHero') heroIds.add(e.heroId)
-    if (p.note?.startsWith('A single foe')) bossIds.add(p.combat!.enemies[0])
   }
 }
 
-// Brightwatch and Halcyon bosses aren't marked with the Stun-rule note; list them.
+// The bosses, listed by hand: solo fights that end a chapter or a month.
 for (const id of [
+  'va_knucklebark', 'va_sluicemother', 'va_waxwarden', 'va_brassgardener', 'va_kilnborn', 'va_sloe', 'va_foxalpha',
+  'er_warden', 'er_kennelmaster', 'er_glasswater', 'er_mossshepherd', 'er_colossus', 'er_varrow', 'er_cinderwyrm', 'er_vigilant', 'er_tender', 'er_unlitsaint', 'er_abbess',
+  'sw_tidewarden', 'sw_dredge', 'sw_rocmother', 'sw_reflection', 'sw_veyra', 'sw_deepmaw', 'sw_teague', 'sw_orrery', 'sw_giltgull', 'sw_cloudback', 'sw_cageengine', 'sw_ashe',
   'bw-paleHerald', 'bw-bellWarden', 'bw-ropeGnawer', 'bw-sedgeMother', 'bw-tarnSerpent', 'bw-hushknight', 'bw-abyssalShepherd', 'bw-abbessVane',
   'bw-fogwyrm', 'bw-bellBreaker', 'bw-drownedHost', 'bw-heirGuard', 'bw-vaneUnbound', 'bw-paleHeir', 'bw-paleTide',
   'hd_kessel', 'hd_strand', 'hd_sela', 'hd_sentinel', 'hd_bloom', 'hd_vell', 'hd_fane', 'hd_choirwarden', 'hd_quell', 'hd_executor', 'hd_thale',

@@ -483,7 +483,6 @@ export const JAN: Day[] = [
   {
     id: 'er-24', month: 1, day: 28, title: 'The Hollow Warden', scene: 'er_cave',
     text: 'At the top of the tower stands the last road-warden of the Ember Road, armored in frost, its face a hollow helm. It holds the Fourth Light’s great lantern in one gauntlet — and with the other, it is slowly closing the shutter.',
-    note: 'A single foe: under these rules it can only be destroyed in the final round. A strong hit before then Stuns it, so it can’t hurt you that round.',
     steps: [],
     combat: {
       enemies: ['er_warden'],

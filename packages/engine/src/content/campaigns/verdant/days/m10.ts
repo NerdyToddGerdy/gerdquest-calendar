@@ -105,7 +105,7 @@ export const M10: Draft[] = [
         task('1. The parley: his question', check3('Answer the Giant’s question honestly', 'wis', ['social', 'lore'], ['You bluster, and the Giant frowns, deeply and slowly.', [dmg(2)]], 'You answer, and he considers it for a long, long minute.', ['Your answer is plainly the oldest answer he has heard in a century, and he smiles.', [buff('atk', 1), buff('def', 1)]])),
         task('2. The parley: his toll', check3('Offer him a toll he can accept', 'cha', ['social'], ['Your offer is an insult to a giant. He stands.', [dmg(2)]], 'He takes the toll, and stands, anyway: he wants a fight.', ['He is moved, and the fight loses its heart.', [buff('roll', 1)]])),
       ],
-      note: 'A parley that turns into a fight. How well you talked comes first: a good parley eases the fight, a bad one makes it worse. A single foe: it can only be destroyed in the final round. A strong hit before then Stuns it.',
+      note: 'A parley that turns into a fight. How well you talked comes first: a good parley eases the fight, a bad one makes it worse.',
     },
   ),
   river({
@@ -176,7 +176,7 @@ export const M10: Draft[] = [
     ['The alpha’s jaws close on your shoulder and fling you into the ring. You are carried to the river by two of the pack, not roughly, and set in the punt. “Come back when you can fight,” says the alpha, not unkindly.', [dmg(3)]],
     {
       steps: [task('The ring’s custom', check3('Answer the alpha’s challenge in the pack’s own manner', 'cha', ['social'], ['You bare your teeth the wrong way, and the ring snarls.', [dmg(2)]], 'You answer the challenge and the ring settles.', ['The ring murmurs: a challenge answered like a pack-mate’s.', [buff('atk', 1), buff('def', 1)]]))],
-      note: 'A single foe: it can only be destroyed in the final round. A strong hit before then Stuns it. A good answer to the challenge eases the fight.',
+      note: 'A good answer to the challenge eases the fight.',
     },
   ),
   river({

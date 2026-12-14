@@ -38,7 +38,7 @@ describe('presets', () => {
       pickpocket: 'anyone',
       lootIcons: true,
       companions: 'party',
-      combat: { defense: 'roll', groups: 'fixedRounds', soloStun: false },
+      combat: { defense: 'roll', groups: 'fixedRounds' },
     })
   })
 })
@@ -101,19 +101,13 @@ describe('classic combat', () => {
   })
   const killing = [slot('0:atk', 'attack', 18), slot('0:dmg', 'damage', 8), slot('0:def', 'defense', 2)]
 
-  it('single enemy: an early kill only Stuns (no damage), the final round kills', () => {
-    const c = startCombat(['fogmite'])
-    const early = resolveRound(c, killing, 3, { soloStun: true })
-    expect(early.combat.enemies[0].defeated).toBe(false)
-    expect(early.damageTaken).toBe(0)
-    const last = resolveRound({ ...c, round: 3 }, killing, 3, { soloStun: true })
-    expect(last.combat.won).toBe(true)
-  })
-
-  it('soloStun has no effect on group fights', () => {
-    const c = startCombat(['fogmite', 'fogmite'])
-    const res = resolveRound(c, [...killing, slot('1:atk', 'attack', 18), slot('1:dmg', 'damage', 8), slot('1:def', 'defense', 2)], 3, { soloStun: true })
-    expect(res.combat.won).toBe(true)
+  it('a lone foe can fall in the first round, under every ruleset', () => {
+    for (const r of Object.values(RULESETS)) {
+      const res = resolveRound(startCombat(['fogmite']), killing, 3, { boons: r.boons })
+      expect(res.combat.won, r.id).toBe(true)
+      expect(res.combat.done, r.id).toBe(true)
+      expect(res.damageTaken, r.id).toBe(0)
+    }
   })
 
   it('groups get one round per monster', () => {
