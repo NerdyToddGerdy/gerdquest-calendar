@@ -227,3 +227,18 @@ describe('built-in campaigns on the creator page (ADR 0011)', () => {
     expect(html([d('m1', 'My own', { mine: true })])).not.toContain('Built-in campaigns')
   })
 })
+
+describe('admins on the creator page', () => {
+  const d = (id: string, title: string, extra: object = {}) => ({ id, title, status: 'draft' as const, revision: 1, problems: 0, updated: '2026-12-14T12:00:00Z', mine: false, ...extra })
+  const html = (drafts: ReturnType<typeof d>[]) =>
+    renderToStaticMarkup(<DraftList list={{ drafts, reviewer: true, liveEditor: true, creator: true }} client={{} as StudioClient} onOpen={noop} onChanged={noop} />)
+
+  it("lists other creators' unsent drafts to open and change; sent ones are up for review", () => {
+    const out = html([d('o1', 'Their work in progress'), d('o2', 'Their finished one', { status: 'submitted' })])
+    const others = out.slice(out.indexOf("Other creators"))
+    expect(out).toContain("Other creators&#x27; drafts")
+    expect(others).toContain('Their work in progress')
+    expect(out.split('Their work in progress').length - 1).toBe(1)
+    expect(out.slice(0, out.indexOf("Other creators"))).not.toContain('Their finished one')
+  })
+})

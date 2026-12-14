@@ -128,7 +128,7 @@ describe('studio API: the door', () => {
     expect((await call('POST /v1/drafts', { groups: '', body: { title: 'Mine' } })).status).toBe(403);
     expect((await call('POST /v1/drafts', { groups: '[players]', body: { title: 'Mine' } })).body.error).toBe('not_creator');
     // Anyone signed in may list what is shared with them: here, nothing.
-    expect((await call('GET /v1/drafts', { groups: '' })).body).toEqual({ drafts: [], reviewer: false, creator: false });
+    expect((await call('GET /v1/drafts', { groups: '' })).body).toEqual({ drafts: [], reviewer: false, liveEditor: false, creator: false });
     expect((await call('GET /v1/drafts')).body.creator).toBe(true);
     expect((await call('GET /v1/drafts', { groups: '[owners]' })).body.reviewer).toBe(true);
   });
@@ -325,16 +325,16 @@ describe('studio API: review', () => {
     expect(paidPublishProblem(undefined)).toMatch(/never asked/);
   });
 
-  it('lets owners see submitted drafts, approve them or send them back, but never edit them', async () => {
+  it('lets admins approve sent drafts or send them back; nobody else may', async () => {
     const { call, draftWith, drafts } = memory();
     const id = await draftWith(goodPack());
     const owner = { sub: 'boss', groups: '[owners]' };
-    // Not sent for review yet: invisible to the owner.
-    expect((await call('GET /v1/drafts/{id}', { ...owner, id })).status).toBe(404);
     expect((await call('POST /v1/drafts/{id}/approve', { id })).body.error).toBe('not_owner');
+    expect((await call('POST /v1/drafts/{id}/approve', { sub: 'ed', groups: '[editors]', id })).body.error).toBe('not_owner');
+    // Not sent yet: there's nothing to approve.
+    expect((await call('POST /v1/drafts/{id}/approve', { ...owner, id })).body.error).toBe('wrong_status');
     await call('POST /v1/drafts/{id}/submit', { id, body: RIGHTS });
     expect((await call('GET /v1/drafts', owner)).body.drafts.map((d: { id: string; mine: boolean }) => [d.id, d.mine])).toEqual([[id, false]]);
-    expect((await call('PUT /v1/drafts/{id}', { ...owner, id, body: { revision: 1, pack: {} } })).status).toBe(404);
     expect((await call('POST /v1/drafts/{id}/return', { ...owner, id, body: { note: 'Day 3 needs a picture.' } })).status).toBe(204);
     expect(drafts.get(id)).toMatchObject({ status: 'draft', note: 'Day 3 needs a picture.' });
     await call('POST /v1/drafts/{id}/submit', { id, body: RIGHTS });
@@ -479,9 +479,9 @@ describe.each(['dev', 'prod'])('studio stack (%s)', (stage) => {
     ]);
   });
 
-  it('has creators and owners groups in the user pool, and the creator page may sign in', () => {
+  it('has the three studio levels as user pool groups, and the creator page may sign in', () => {
     const groups = byType(identity(stage), 'AWS::Cognito::UserPoolGroup').map(([, g]) => g.Properties!.GroupName);
-    expect(groups.sort()).toEqual(['creators', 'owners']);
+    expect(groups.sort()).toEqual(['creators', 'editors', 'owners']);
     const [[, client]] = byType(identity(stage), 'AWS::Cognito::UserPoolClient');
     expect(client.Properties!.CallbackURLs).toContain('https://nerdytoddgerdy.github.io/gerdquest-calendar/create/');
   });
@@ -637,5 +637,60 @@ describe('built-in campaigns', () => {
     const moved = copy(c);
     moved.pages[0]!.day = (moved.pages[0]!.day ?? 1) + 40;
     expect(builtInProblems(c, moved).some((p) => p.includes('moved'))).toBe(true);
+  });
+});
+
+// The access levels: creators < live editors < admins (`studioAccess`).
+describe('studio access levels', () => {
+  const admin = { sub: 'boss', groups: '[owners]' };
+  const editor = { sub: 'ed', groups: '[editors]' };
+  let n = 0;
+  const seeded = async () => {
+    const m = memory();
+    await seedBuiltIns(ALL_PACKS.filter((c) => c.id === 'santa'), { repo: m.repo, store: m.store, now: () => new Date('2026-12-14T12:00:00Z'), newId: () => `lvl${String(++n).padStart(19, '0')}` });
+    return { ...m, live: [...m.drafts.values()].find((d) => d.builtIn)!.id };
+  };
+
+  it('a live editor edits and sends live campaigns, but not other creators\' drafts, and approves nothing', async () => {
+    const m = await seeded();
+    const theirs = await m.draftWith(goodPack());
+    const list = await m.call('GET /v1/drafts', editor);
+    expect(list.body).toMatchObject({ reviewer: false, liveEditor: true, creator: true });
+    expect(list.body.drafts.map((d: { id: string }) => d.id)).toEqual([m.live]);
+    expect((await m.call('GET /v1/drafts/{id}', { ...editor, id: theirs })).status).toBe(404);
+    const pack = (await m.call('GET /v1/drafts/{id}', { ...editor, id: m.live })).body.pack;
+    pack.pages[0].title = 'Edited by a live editor';
+    expect((await m.call('PUT /v1/drafts/{id}', { ...editor, id: m.live, body: { revision: 0, pack } })).status).toBe(200);
+    expect((await m.call('POST /v1/drafts/{id}/submit', { ...editor, id: m.live, body: RIGHTS })).status).toBe(200);
+    expect((await m.call('POST /v1/drafts/{id}/approve', { ...editor, id: m.live })).body.error).toBe('not_owner');
+    expect((await m.call('DELETE /v1/drafts/{id}', { ...editor, id: m.live })).body.error).toBe('built_in');
+    // They write campaigns of their own, too.
+    expect((await m.call('POST /v1/drafts', { ...editor, body: { title: 'Mine' } })).status).toBe(201);
+  });
+
+  it('a plain creator never sees live campaigns', async () => {
+    const m = await seeded();
+    expect((await m.call('GET /v1/drafts')).body).toMatchObject({ drafts: [], liveEditor: false });
+    expect((await m.call('GET /v1/drafts/{id}', { id: m.live })).status).toBe(404);
+  });
+
+  it('an admin may do everything: every draft, at any stage, to read, change, share or delete', async () => {
+    const m = await seeded();
+    const theirs = await m.draftWith(goodPack());
+    const list = await m.call('GET /v1/drafts', admin);
+    expect(list.body).toMatchObject({ reviewer: true, liveEditor: true, creator: true });
+    expect(list.body.drafts.map((d: { id: string }) => d.id).sort()).toEqual([m.live, theirs].sort());
+    // Someone else's draft, not sent: an admin may still open and change it.
+    expect((await m.call('GET /v1/drafts/{id}', { ...admin, id: theirs })).status).toBe(200);
+    const changed = { ...goodPack(), title: 'Fixed by an admin' };
+    expect((await m.call('PUT /v1/drafts/{id}', { ...admin, id: theirs, body: { revision: 1, pack: changed } })).status).toBe(200);
+    expect(m.drafts.get(theirs)!.title).toBe('Fixed by an admin');
+    expect((await m.call('PUT /v1/drafts/{id}/testers', { ...admin, id: theirs, body: { testers: ['x@example.test'] } })).status).toBe(200);
+    expect((await m.call('POST /v1/drafts/{id}/submit', { ...admin, id: theirs, body: RIGHTS })).status).toBe(200);
+    expect((await m.call('POST /v1/drafts/{id}/approve', { ...admin, id: theirs })).status).toBe(204);
+    expect((await m.call('DELETE /v1/drafts/{id}', { ...admin, id: theirs })).status).toBe(204);
+    expect(m.drafts.has(theirs)).toBe(false);
+    // Live campaigns stay: re-seeding is how one would come back, so none is deleted here.
+    expect((await m.call('DELETE /v1/drafts/{id}', { ...admin, id: m.live })).body.error).toBe('built_in');
   });
 });

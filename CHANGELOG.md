@@ -9,6 +9,22 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.66.0] — 2026-12-14
+
+### Added
+- **Studio access levels**, each a Cognito group including the ones before it (`studioAccess`, `STUDIO_GROUPS` and `STUDIO_GROUP_LABELS` in `packages/api-types/src/studio.ts`):
+  - **Creator** (`creators`): their own campaigns, as before.
+  - **Live editor** (`editors`, new): also reads, edits and sends for review the game's live campaigns (ADR 0011's built-in drafts). Can't approve.
+  - **Admin** (`owners`, shown as Admin): everything. That means every draft at every stage, to read, change, share, send or delete, plus approving and sending back. The group keeps its id, so existing members keep their access with no change on prod. Live campaigns still can't be deleted by anyone (`built_in`): re-seeding is how one comes back.
+- **The pieces:**
+  - **Cognito:** the identity stack adds the `editors` group (precedence 15).
+  - **Game:** `CREATOR_GROUPS` opens the creator page for it.
+  - **API:** `DraftListResponse.liveEditor`.
+  - **Creator page:** admins get an "Other creators' drafts" list to open and change. Drafts are up for review only once sent.
+  - **Command line:** `npm run studio:invite -- <email> --editor | --admin` (`--owner` still works). `studio:users` lists all three levels.
+  - **Admin viewer:** the Creators tab gains `e` (live editor on/off), and `o` is now "admin on/off".
+- **Tests:** `infra/cdk/test/studio.test.ts` ("studio access levels"), `tests/studio-page.test.tsx`, `tests/creator-access.test.ts`.
+
 ## [0.65.0] — 2026-12-14
 
 ### Added

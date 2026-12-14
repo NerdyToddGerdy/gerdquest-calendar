@@ -14,6 +14,12 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.66.0',
+    date: '2026-12-14',
+    title: 'Keys to the workshop',
+    changes: ['For campaign writers: the creator now has three levels: Creator (your own campaigns), Live editor (also the game’s own campaigns) and Admin (everything). Nothing changes in the game.'],
+  },
+  {
     version: '0.65.0',
     date: '2026-12-14',
     title: 'The campaigns move house',

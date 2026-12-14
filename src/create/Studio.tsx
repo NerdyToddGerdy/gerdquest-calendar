@@ -150,8 +150,10 @@ export function DraftList({ list, client, onOpen, onChanged }: { list: DraftList
   if (!list) return <output>Loading your drafts…</output>
   const shared = list.drafts.filter((d) => d.shared)
   const mine = list.drafts.filter((d) => !d.shared && !d.builtIn && d.mine !== false)
-  // A built-in campaign is listed on its own; it's up for review only once it's sent.
-  const toReview = list.drafts.filter((d) => !d.shared && d.mine === false && (!d.builtIn || d.status !== 'draft'))
+  // Someone else's draft (or a live campaign) is up for review once it's sent.
+  const toReview = list.drafts.filter((d) => !d.shared && d.mine === false && d.status !== 'draft')
+  // Admins see every creator's drafts, and may open and change them.
+  const others = list.drafts.filter((d) => !d.shared && !d.builtIn && d.mine === false && d.status === 'draft')
   const builtIn = list.drafts.filter((d) => !d.shared && d.builtIn).sort((a, b) => a.title.localeCompare(b.title))
 
   async function create() {
@@ -199,11 +201,25 @@ export function DraftList({ list, client, onOpen, onChanged }: { list: DraftList
       {builtIn.length > 0 && (
         <section>
           <h2>Built-in campaigns</h2>
-          <p className="st-hint">The game's own campaigns, for owners to edit. Changes are checked so players' saved runs keep working: keep every page on its date and every id, and add new pages at the end. Players don't see changes made here yet.</p>
+          <p className="st-hint">The game's own campaigns, for live editors and admins to edit. Changes are checked so players' saved runs keep working: keep every page on its date and every id, and add new pages at the end. Players don't see changes made here yet.</p>
           <ul className="st-drafts">
             {builtIn.map((d) => (
               <li key={d.id}>
                 <button type="button" onClick={() => onOpen(d.id)}>{d.title}</button> <span className="st-badge">{d.revision === 0 ? 'As in the game' : STATUS[d.status]}</span>
+                {d.problems > 0 && <span className="st-hint"> · {d.problems} to fix</span>}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {others.length > 0 && (
+        <section>
+          <h2>Other creators' drafts</h2>
+          <p className="st-hint">As an admin you can open and change any creator's draft. They'll see your changes the next time they open it.</p>
+          <ul className="st-drafts">
+            {others.map((d) => (
+              <li key={d.id}>
+                <button type="button" onClick={() => onOpen(d.id)}>{d.title}</button>
                 {d.problems > 0 && <span className="st-hint"> · {d.problems} to fix</span>}
               </li>
             ))}
@@ -335,7 +351,7 @@ function Editor({ client, id, readOnly, onClose }: { client: StudioClient; id: s
       <div className="st-body">
         <nav aria-label="Studio sections" className="st-nav">
           <ul>
-            {/* Testers: only for the draft's creator and owners (a tester's copy has no list). */}
+            {/* Testers: for whoever may change the draft (a tester's copy has no list). */}
             {SECTIONS.filter(([k]) => k !== 'testers' || draft?.testers).map(([k, label]) => (
               <li key={k}>
                 <button type="button" aria-current={section === k ? 'page' : undefined} onClick={() => setSection(k)}>
