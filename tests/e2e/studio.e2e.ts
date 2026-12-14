@@ -57,7 +57,7 @@ async function studioApi(page: Page, o: { creator?: boolean; sharedPack?: Record
  * The Admin tab's other services (ADR 0012), answered in memory: studio people
  * (identity) and campaign totals (analytics). Returns what was asked of them.
  */
-async function adminApis(page: Page, people: { sub: string; email: string; levels: string[]; enabled: boolean }[], stats: Record<string, unknown>[] = []) {
+async function adminApis(page: Page, people: { sub: string; email: string; levels: string[]; enabled: boolean }[], stats: Record<string, unknown>[] = [], published: Record<string, unknown>[] = []) {
   const calls: string[] = []
   await page.route(/\/v1\/admin\//, async (route) => {
     const r = route.request()
@@ -65,6 +65,20 @@ async function adminApis(page: Page, people: { sub: string; email: string; level
     const json = (body: unknown, status = 200) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) })
     calls.push(`${r.method()} ${path}`)
     if (path === '/v1/admin/campaigns') return json({ days: Number(new URL(r.url()).searchParams.get('days')), campaigns: stats })
+    // Publishing and archiving (the commerce service).
+    if (path === '/v1/admin/packs' && r.method() === 'GET') return json({ published })
+    if (path === '/v1/admin/packs' && r.method() === 'POST') {
+      const body = r.postDataJSON() as { pack: { id: string; title: string }; free: boolean }
+      if (!body.pack.id) return json({ error: 'pack_problems', detail: 'Campaign pack is invalid:', problems: ['Campaign pack is invalid:', 'id: required'] }, 422)
+      published.push({ campaignId: body.pack.id, title: body.pack.title, version: 'v1', free: body.free, updated: '2026-12-14T10:00:00Z', archived: null })
+      return json({ campaignId: body.pack.id, version: 'v1', previous: null, archived: false })
+    }
+    if (path.endsWith('/archive')) {
+      const id = decodeURIComponent(path.split('/')[4]!)
+      const p = published.find((x) => x.campaignId === id)!
+      p.archived = (r.postDataJSON() as { archived: boolean }).archived ? '2026-12-14T11:00:00Z' : null
+      return json({ campaignId: id, archived: !!p.archived })
+    }
     if (path === '/v1/admin/studio/people' && r.method() === 'GET') return json({ people })
     if (path === '/v1/admin/studio/people' && r.method() === 'PUT') {
       const body = r.postDataJSON() as { email: string; levels: string[] }
@@ -472,4 +486,36 @@ test('an admin sees who made what, changes access, and reads each campaign\'s nu
   await expect(page.getByRole('alert')).toContainText('sign in to the game once first')
   // That 404 is the answer under test.
   problems.splice(0, problems.length, ...problems.filter((p) => !p.includes('404')))
+})
+
+test('an admin publishes an approved draft on this page\'s own stage, then archives and restores it', async ({ page, baseURL }) => {
+  await signedIn(page)
+  const id = 'p'.repeat(22)
+  const draft = { id, title: 'Sunken Bells', status: 'approved', revision: 4, problems: 0, updated: '2026-12-10T10:00:00Z', mine: false, owner: 's-amy', ownerEmail: 'amy@example.test', testers: [], rights: { version: 2, at: '', aiArt: true } }
+  const pack = { id: 'sunken-bells', title: 'Sunken Bells' }
+  await page.route('https://studio.e2e.invalid/**', (route) => {
+    const path = new URL(route.request().url()).pathname
+    const body = path === `/v1/drafts/${id}` ? { draft, pack, problemList: [] } : { drafts: [draft], reviewer: true, liveEditor: true, creator: true }
+    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) })
+  })
+  const calls = await adminApis(page, [], [], [])
+  await page.goto(`${baseURL}create/`)
+
+  const review = page.getByRole('table', { name: 'To review' })
+  // AI art: free only, so "for sale" is held back and says why.
+  await expect(review.getByRole('button', { name: 'Publish for sale on prod' })).toBeDisabled()
+  await expect(review).toContainText('Free only:')
+  await review.getByRole('button', { name: 'Publish free on prod' }).click()
+  await expect(page.getByText('Published "Sunken Bells" on prod as sunken-bells, free for everyone.')).toBeVisible()
+  expect(calls).toContain('POST /v1/admin/packs')
+
+  // It's in the Published table; archiving takes a second click, and restore brings it back.
+  const published = page.getByRole('table', { name: 'Published on prod' })
+  await expect(published.getByRole('row', { name: /Sunken Bells/ })).toContainText('Offered')
+  await published.getByRole('button', { name: 'Archive Sunken Bells' }).click()
+  await published.getByRole('button', { name: 'Yes, archive' }).click()
+  await expect(page.getByText('Sunken Bells is archived')).toBeVisible()
+  await expect(published.getByRole('row', { name: /Sunken Bells/ })).toContainText('Archived')
+  await published.getByRole('button', { name: 'Restore' }).click()
+  await expect(published.getByRole('row', { name: /Sunken Bells/ })).toContainText('Offered')
 })

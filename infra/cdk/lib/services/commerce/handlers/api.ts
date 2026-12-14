@@ -12,7 +12,12 @@ import {
   pagesQuerySchema,
   registerRunSchema,
   LISTING_FIELDS,
+  MAX_PUBLISH_BYTES,
+  archivePackSchema,
+  publishPackSchema,
   type CatalogResponse,
+  type PublishPackResponse,
+  type PublishedResponse,
   type ErrorResponse,
   type LibraryResponse,
   type RunResponse,
@@ -20,6 +25,10 @@ import {
 import { responses, subOf, type Result } from '../../../shared/http.js';
 import { commerceRepository, type CatalogRow, type CommerceRepository } from '../repository.js';
 import { s3PackStore, type PackStore } from '../packStore.js';
+import { OWNERS_GROUP } from '@gerdquest/api-types/studio';
+import { groupsOf } from '../../../shared/groups.js';
+import { publishedList } from '../published.js';
+import { publishCampaign, s3PackWriter, setArchived, type PackWriter } from '../publish.js';
 
 // Commerce API (#3), step 2: date release. The rule: a browser is never sent
 // more of a paid campaign than the pages its run has unlocked, and only if the
@@ -57,10 +66,39 @@ export function listingEntry(entry: Record<string, unknown>): Record<string, unk
 export interface Deps {
   repo: CommerceRepository;
   packs: PackStore;
+  /** Writes published packs (the admin routes). */
+  writer?: PackWriter;
   now?: () => Date;
 }
 
-export function makeHandler({ repo, packs, now = () => new Date() }: Deps) {
+export function makeHandler({ repo, packs, writer, now = () => new Date() }: Deps) {
+  /** Publishing and archiving (ADR 0012): the creator page's admins, checked here on every call. */
+  async function admin(event: Event): Promise<Result> {
+    if (!groupsOf(event).includes(OWNERS_GROUP)) return fail(403, 'forbidden');
+    switch (event.routeKey) {
+      case 'GET /v1/admin/packs':
+        return json(200, { published: publishedList(await repo.listCatalog()) } satisfies PublishedResponse);
+      case 'POST /v1/admin/packs': {
+        if (!writer) return fail(404, 'not_found');
+        const body = readBody(event, publishPackSchema, MAX_PUBLISH_BYTES);
+        if (!body.ok) return body.result;
+        const out = await publishCampaign({ repo, packs, writer, now: () => now().getTime() }, body.value.pack, body.value.free, { bundled: false });
+        if (!out.ok) return json(422, { error: 'pack_problems', detail: out.problems[0], problems: out.problems } satisfies ErrorResponse);
+        return json(200, { campaignId: out.campaign.id, version: out.version, previous: out.previous, archived: out.archived } satisfies PublishPackResponse);
+      }
+      case 'POST /v1/admin/packs/{campaignId}/archive': {
+        const id = campaignIdSchema.safeParse(event.pathParameters?.campaignId);
+        if (!id.success) return fail(400, 'bad_request', 'bad campaign id');
+        const body = readBody(event, archivePackSchema, 256);
+        if (!body.ok) return body.result;
+        const out = await setArchived(repo, id.data, body.value.archived, () => now().getTime());
+        return out ? json(200, { campaignId: id.data, ...out }) : fail(404, 'not_found', 'not published here');
+      }
+      default:
+        return fail(404, 'not_found');
+    }
+  }
+
   /**
    * The catalog row, if this player may play it. An archived free campaign is
    * kept only for players with a run of it; a paid one stays with
@@ -150,6 +188,7 @@ export function makeHandler({ repo, packs, now = () => new Date() }: Deps) {
     }
     const sub = subOf(event);
     if (!sub) return fail(401, 'unauthorized');
+    if (event.routeKey.includes(' /v1/admin/')) return admin(event);
     return route(event, sub);
   };
 }
@@ -158,9 +197,13 @@ let live: ReturnType<typeof makeHandler> | undefined;
 
 /** Lambda entry point: real DynamoDB and S3, created once per container. */
 export const handler = (event: Event): Promise<Result> => {
-  live ??= makeHandler({
-    repo: commerceRepository(DynamoDBDocumentClient.from(new DynamoDBClient({})), process.env.TABLE_NAME!),
-    packs: s3PackStore(new S3Client({}), process.env.PACK_BUCKET!),
-  });
+  if (!live) {
+    const s3 = new S3Client({});
+    live = makeHandler({
+      repo: commerceRepository(DynamoDBDocumentClient.from(new DynamoDBClient({})), process.env.TABLE_NAME!),
+      packs: s3PackStore(s3, process.env.PACK_BUCKET!),
+      writer: s3PackWriter(s3, process.env.PACK_BUCKET!),
+    });
+  }
   return live(event);
 };

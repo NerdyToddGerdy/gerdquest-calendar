@@ -5,8 +5,9 @@ import { ENEMIES } from '@questender/engine/content/enemies'
 import { HEROES } from '@questender/engine/content/heroes'
 import { ITEMS } from '@questender/engine/content/items'
 import { completeSignIn, isSignedIn, signIn, signOut, signedInEmail, subscribeAuth, takeSignInError } from '../cloud/auth'
-import { cloudConfig, identityApiUrl, studioApiUrl } from '../cloud/config'
-import { adminClient } from './adminClient'
+import { cloudConfig, commerceApiUrl, identityApiUrl, studioApiUrl } from '../cloud/config'
+import { Published } from './Published'
+import { adminClient, analyticsApiUrl, type AdminClient } from './adminClient'
 import { AdminTab } from './AdminTab'
 import { ApiError, SignedOut } from '../cloud/request'
 import { AchievementsSection } from './AchievementsSection'
@@ -53,7 +54,7 @@ export function Studio() {
   const [denied, setDenied] = useState(false)
   const [open, setOpen] = useState<{ id: string; readOnly: boolean } | null>(null)
   // The Admin tab and campaign analytics (ADR 0012): admins only.
-  const admin = useMemo(() => (cloudConfig ? adminClient(cloudConfig, identityApiUrl) : null), [])
+  const admin = useMemo(() => (cloudConfig ? adminClient(cloudConfig, identityApiUrl, analyticsApiUrl, commerceApiUrl) : null), [])
   const [view, setView] = useState<'workshop' | 'admin'>('workshop')
   const [days, setDays] = useState(30)
   const [stats, setStats] = useState<StatsById>(new Map())
@@ -172,7 +173,7 @@ export function Studio() {
         {isAdmin && admin && view === 'admin' ? (
           <AdminTab admin={admin} drafts={list?.drafts ?? []} stats={stats} days={days} me={signedInEmail()} onOpen={(id) => openDraft(id)} onRefreshDrafts={refresh} />
         ) : (
-          <DraftList list={list} client={client} onOpen={openDraft} onChanged={() => refresh()} stats={isAdmin ? stats : undefined} />
+          <DraftList list={list} client={client} admin={isAdmin ? (admin ?? undefined) : undefined} onOpen={openDraft} onChanged={() => refresh()} stats={isAdmin ? stats : undefined} />
         )}
       </div>
       <p className="st-hint">
@@ -194,8 +195,10 @@ function Shell({ children }: { children: React.ReactNode }) {
   )
 }
 
-export function DraftList({ list, client, onOpen, onChanged, stats }: { list: DraftListResponse | null; client: StudioClient; onOpen: (id: string, readOnly?: boolean) => void; onChanged: () => void; stats?: StatsById }) {
+export function DraftList({ list, client, admin, onOpen, onChanged, stats }: { list: DraftListResponse | null; client: StudioClient; admin?: AdminClient; onOpen: (id: string, readOnly?: boolean) => void; onChanged: () => void; stats?: StatsById }) {
   const [title, setTitle] = useState('')
+  // Bumped after a publish, so the Published table reads the catalog again.
+  const [published, setPublished] = useState(0)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   if (!list) return <output>Loading your drafts…</output>
@@ -265,7 +268,8 @@ export function DraftList({ list, client, onOpen, onChanged, stats }: { list: Dr
           <DraftTable label="Shared with you" drafts={shared} columns={[COLUMNS.title((id) => onOpen(id, true)), COLUMNS.updated]} />
         </section>
       )}
-      {list.reviewer && <Review drafts={toReview} client={client} onChanged={onChanged} onRead={(id) => onOpen(id, true)} />}
+      {list.reviewer && <Review drafts={toReview} client={client} admin={admin} onChanged={onChanged} onPublished={() => setPublished((n) => n + 1)} onRead={(id) => onOpen(id, true)} />}
+      {list.reviewer && admin && <Published admin={admin} version={published} />}
     </>
   )
 }
