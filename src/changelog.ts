@@ -14,6 +14,36 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.62.0',
+    date: '2026-12-14',
+    title: 'Room for three free',
+    changes: [
+      'Up to 3 free year-round campaigns can be on your desk at once. To start another, put one on the Bookshelf; you can take it down again later. Campaigns already on your desk stay where they are.',
+      'Fixed: coming back to The Halcyon Debt after a long break could fail to load its later months.',
+    ],
+  },
+  {
+    version: '0.61.1',
+    date: '2026-12-14',
+    title: 'Behind the scenes',
+    changes: ['Behind the scenes: updated build and test tools. Nothing changes in the game.'],
+  },
+  {
+    version: '0.61.0',
+    date: '2026-12-14',
+    title: 'A softer landing',
+    changes: [
+      "If something goes badly wrong, the game now says so and offers a reload, instead of showing a blank page. Your campaigns are safe on your device either way.",
+      'Behind the scenes: plans for the June to November campaigns, and an hourly check that the game is up.',
+    ],
+  },
+  {
+    version: '0.60.2',
+    date: '2026-12-14',
+    title: 'Plans for spring',
+    changes: ['Behind the scenes: first plans for the April and May campaigns, and for hearing about errors sooner. Nothing changes in the game yet.'],
+  },
+  {
     version: '0.60.1',
     date: '2026-12-14',
     title: 'More searchable lists for creators',

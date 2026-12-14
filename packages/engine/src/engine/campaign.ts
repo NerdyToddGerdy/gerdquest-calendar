@@ -197,13 +197,21 @@ function fetchMonth(id: string, ref: MonthRef): Promise<unknown> {
   return load ? load(ref.file) : Promise.reject(new Error(`No month loader for campaign ${id}`))
 }
 
-/** Fetch one month file and swap its pages in. Concurrent calls share one fetch. */
+/**
+ * Fetch one month file and swap its pages in. Concurrent calls share one fetch.
+ * Months are applied in order: a month may use a foe or craft that an earlier
+ * month brought (definitions travel with the month that first uses them), so
+ * each waits for the month before it. The fetches still run side by side.
+ */
 function loadMonth(id: string, ref: MonthRef): Promise<void> {
   if (monthsIn.get(id)?.has(ref.first)) return Promise.resolve()
   const key = `${id}:${ref.first}`
   const running = monthsInFlight.get(key)
   if (running) return running
-  const p = Promise.all([fetchMonth(id, ref), import('./packSchema')])
+  const months = manifests.get(id)?.months ?? []
+  const before = months[months.findIndex((r) => r.first === ref.first) - 1]
+  const earlier = before ? loadMonth(id, before) : Promise.resolve()
+  const p = Promise.all([fetchMonth(id, ref), import('./packSchema'), earlier])
     .then(([data, { parseMonth }]) => {
       // Applied synchronously against the latest object, so months landing together never undo each other.
       const next = parseMonth(data, campaign(id), ref, KNOWN_IDS)

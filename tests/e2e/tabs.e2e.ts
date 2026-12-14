@@ -1,14 +1,33 @@
-import { CAMPAIGNS, expect, openDesk, startCampaign, test } from './fixtures'
+import { CAMPAIGNS, exportAllCode, expect, importCode, onFreshDesk, openDesk, openPanel, startCampaign, test } from './fixtures'
 
 test.describe('many campaign tabs', () => {
   for (const [name, size] of [['desktop', { width: 1280, height: 800 }], ['phone', { width: 390, height: 844 }]] as const) {
-    test(`six campaigns stay reachable on ${name}`, async ({ page }) => {
+    test(`six campaigns stay reachable on ${name}`, async ({ page, browser, baseURL }) => {
       test.setTimeout(90_000)
       await page.setViewportSize(size)
-      // In December, so the sixth tab can be Saving Santa: the desk holds 5 year-round
-      // campaigns plus 2 monthly ones (#139), so a sixth year-round run would be refused.
+      // A desk can start at most 3 free year-round campaigns, but one made from two
+      // devices' saves keeps every run (the limits only stop new starts). So: two
+      // other devices start 3 and 2, and this desk imports both. In December, so the
+      // sixth tab can be Saving Santa, in a monthly space.
+      const codeFrom = async (titles: readonly string[]) => {
+        let code = ''
+        await onFreshDesk(browser, baseURL, async (other) => {
+          for (const t of titles) await startCampaign(other, t)
+          code = await exportAllCode(other)
+        })
+        return code
+      }
+      const titles = CAMPAIGNS.map((c) => c.title)
+      const [first, second] = [await codeFrom(titles.slice(0, 3)), await codeFrom(titles.slice(3))]
       await openDesk(page, '2026-12-02')
-      for (const c of CAMPAIGNS) await startCampaign(page, c.title)
+      await importCode(page, first)
+      await expect(page.locator('.tabs').getByRole('tab')).toHaveCount(3)
+      await openPanel(page, 'Settings')
+      await page.getByRole('button', { name: /^Import a save/ }).click()
+      const dialog = page.getByRole('dialog', { name: 'Import a save' })
+      await dialog.getByRole('textbox', { name: 'Paste a save code' }).fill(second)
+      await dialog.getByRole('button', { name: 'Open this code' }).click()
+      await expect(page.locator('.tabs').getByRole('tab')).toHaveCount(5)
       await page.getByRole('button', { name: /^New campaign/ }).click()
       await page.getByRole('region', { name: /Saving Santa/ }).getByRole('button', { name: 'Play this event' }).click()
       await page.getByRole('button', { name: /^Choose / }).first().click()

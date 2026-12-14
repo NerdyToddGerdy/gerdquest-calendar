@@ -8,6 +8,7 @@ import { registerRememberedLibrary } from './paidCampaigns'
 import App from './App.tsx'
 import { applyTheme, readTheme } from './theme'
 import { registerOffline } from './offline'
+import { ErrorBoundary } from './ui/ErrorBoundary'
 
 if (playtestFrame) {
   // The creator page's play-test: it waits for the draft, then starts the game (src/create/playtestFrame.tsx).
@@ -20,7 +21,9 @@ if (playtestFrame) {
 
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
-      <App />
+      <ErrorBoundary where="play">
+        <App />
+      </ErrorBoundary>
     </StrictMode>,
   )
 }

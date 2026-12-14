@@ -223,6 +223,29 @@ describe('late foes travel with their month', () => {
     })
   }
 
+  it('months arriving out of order still apply in order, so a month can use craft an earlier month brought', async () => {
+    // Halcyon's Navy Frigate is defined in the month it's first flown against, and fought again in a later month.
+    // Serve later months faster than earlier ones: the later month must wait for the earlier one.
+    vi.resetModules()
+    const engine = await import('@questender/engine/campaign')
+    await import('@questender/engine/content/catalog')
+    const m = manifestOf('halcyon')
+    const order = new Map(m.months.map((r, i) => [r.file, i]))
+    const serve = (file: string) =>
+      new Promise<unknown>((done) => setTimeout(() => done(JSON.parse(fileAt('halcyon', file).json)), (m.months.length - (order.get(file) ?? 0)) * 3))
+    for (const c of listCampaigns()) engine.registerCampaignLoader(c.id, () => Promise.resolve(JSON.parse(fileAt(c.id, built.manifests[c.id]!).json)), (file) => (c.id === 'halcyon' ? serve(file) : Promise.resolve(JSON.parse(fileAt(c.id, file).json))))
+    const chunks = m.months.map((ref) => JSON.parse(fileAt('halcyon', ref.file).json) as MonthChunk)
+    const brings = chunks.findIndex((ch) => ch.content?.craft?.some((d) => d.id === 'hd_frigate'))
+    const usesLater = chunks.findIndex((ch, k) => k > brings && ch.pages.some((p) => p.dogfight?.craft.includes('hd_frigate')))
+    expect(brings).toBeGreaterThan(0)
+    expect(usesLater).toBeGreaterThan(brings)
+    await engine.loadCampaign('halcyon')
+    const last = m.months[m.months.length - 1]!
+    await expect(engine.loadPagesThrough('halcyon', last.first + last.count - 1)).resolves.toBeTruthy()
+    const c = engine.campaign('halcyon')
+    expect(c.pages.every((_, i) => engine.isPageLoaded(c, i))).toBe(true)
+  })
+
   it('a later month registers its foes when it arrives, so its fights work', async () => {
     const { engine } = await monthlyEngine()
     const content = await import('@questender/engine/content')
