@@ -9,6 +9,16 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.61.0] — 2026-12-14
+
+### Added
+- **Error boundary** (`src/ui/ErrorBoundary.tsx`, ADR 0009): wraps the game (`src/main.tsx`) and the campaign studio (`src/create/main.tsx`). A render error shows "Something went wrong" with the version and a Reload button instead of a blank page (styled inline, so it adds nothing to the CSS budgets), and logs where and which version to the console. Nothing is sent anywhere yet: the errors route waits on ADR 0009's approval.
+- **Uptime check** (`.github/workflows/uptime.yml`, "Uptime · prod", ADR 0009): hourly, it checks the game, the landing page, the old GitHub Pages address, and the saves, identity, studio and analytics APIs, three tries each. When something is down, it opens or updates one `outage` issue, and it closes the issue when everything answers again. Scheduled runs start once this reaches `main`.
+- **Outlines for June to November, for the owner's approval** (#132–#137): `longestday` (June), `regatta` (July), `heathaze` (August), `firstterm` (September), `hollowlantern` (October) and `longtable` (November, prefix `tb_` since `lt_` is February's). Each has a "Decisions for the owner" list. Only September's lessons-as-abilities and October's masks-as-abilities alternatives would need engine work.
+
+### Changed
+- **Dependabot targets `dev`** (`target-branch: dev` for npm and GitHub Actions), so dependency updates go through `dev` and a release like everything else (ADR 0006).
+
 ## [0.60.2] — 2026-12-14
 
 ### Added

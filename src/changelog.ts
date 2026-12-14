@@ -14,6 +14,15 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.61.0',
+    date: '2026-12-14',
+    title: 'A softer landing',
+    changes: [
+      "If something goes badly wrong, the game now says so and offers a reload, instead of showing a blank page. Your campaigns are safe on your device either way.",
+      'Behind the scenes: plans for the June to November campaigns, and an hourly check that the game is up.',
+    ],
+  },
+  {
     version: '0.60.2',
     date: '2026-12-14',
     title: 'Plans for spring',
