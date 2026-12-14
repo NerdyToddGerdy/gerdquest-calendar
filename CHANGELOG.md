@@ -9,6 +9,20 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.67.1] — 2026-12-14
+
+### Fixed
+- **Admin tool, Creators tab on a stage whose backend is behind.** Prod didn't have the new `editors` group yet, so `studio:users` failed with "ResourceNotFoundException" and the whole tab was empty.
+  - A missing group is now listed as `missingGroups` and shown as "Not on prod yet: Live editor".
+  - `studio:invite --editor` there says to deploy the backend first.
+  - The Published table loads on its own, so if `pack:list` fails, its row says why and the rest of the tab still shows.
+
+### Changed
+- **Fewer server calls when returning to the game** (`FOCUS_SYNC_MS` in `src/App.tsx`, 30 s → 10 min). The owner doesn't want the Lambdas used more than needed.
+  - Each focus sync is a full `syncAll`: list campaigns, calendar and progress, about 3 calls. Its only purpose is to pick up another device's changes.
+  - This device's changes are still sent 2 s after they happen, and flushed when the tab is hidden.
+  - A full sync still runs at start-up, at sign-in and when the connection comes back.
+
 ## [0.67.0] — 2026-12-14
 
 ### Added
