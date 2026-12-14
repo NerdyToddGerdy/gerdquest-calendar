@@ -80,7 +80,7 @@ const bearer = (event: Event): string | null => {
 /** What a tester may know about a draft: no review note, nor who else has it. */
 const sharedSummary = (d: DraftRow): DraftSummary => ({ id: d.id, title: d.title, status: d.status, revision: d.revision, problems: d.problems, updated: d.updated, shared: true });
 
-const summary = (d: DraftRow, sub?: string): DraftSummary => ({
+const summary = (d: DraftRow, sub?: string, admin = false): DraftSummary => ({
   id: d.id,
   title: d.title,
   status: d.status,
@@ -92,6 +92,7 @@ const summary = (d: DraftRow, sub?: string): DraftSummary => ({
   testers: d.testers ?? [],
   ...(d.rights ? { rights: d.rights } : {}),
   ...(d.builtIn ? { builtIn: d.builtIn } : {}),
+  ...(admin && d.ownerEmail ? { ownerEmail: d.ownerEmail } : {}),
 });
 
 export function makeHandler({ repo, store, emailOf, now = () => new Date(), newId = () => randomBytes(16).toString('base64url') }: Deps) {
@@ -137,10 +138,14 @@ export function makeHandler({ repo, store, emailOf, now = () => new Date(), newI
       case 'GET /v1/drafts': {
         const all = await repo.list();
         const shown = creator ? all.filter(mayEdit) : [];
+        // Note the caller's address on their own drafts that don't have it yet, so admins can see whose they are.
+        const unnamed = shown.filter((d) => d.owner === sub && !d.ownerEmail);
+        const me = unnamed.length ? await myEmail() : null;
+        if (me) for (const d of unnamed) await repo.setOwnerEmail(d.id, (d.ownerEmail = me));
         const email = all.some((d) => d.testers?.length) ? await myEmail() : null;
         const shared = email ? all.filter((d) => d.owner !== sub && !shown.includes(d) && d.testers?.includes(email)) : [];
         const byNewest = (a: DraftRow, b: DraftRow) => b.updated.localeCompare(a.updated);
-        const drafts = [...shown.sort(byNewest).map((d) => summary(d, editor ? sub : undefined)), ...shared.sort(byNewest).map(sharedSummary)];
+        const drafts = [...shown.sort(byNewest).map((d) => summary(d, editor ? sub : undefined, admin)), ...shared.sort(byNewest).map(sharedSummary)];
         return json(200, { drafts, reviewer: admin, liveEditor: editor, creator } satisfies DraftListResponse);
       }
 
@@ -151,7 +156,8 @@ export function makeHandler({ repo, store, emailOf, now = () => new Date(), newI
         if (mine >= MAX_DRAFTS_PER_CREATOR) return fail(429, 'too_many_drafts', `at most ${MAX_DRAFTS_PER_CREATOR}`);
         const pack = { title: body.value.title };
         const problems = await packProblems(pack, (h) => repo.hasImage(h));
-        const row: DraftRow = { id: newId(), owner: sub, title: body.value.title, status: 'draft', revision: 0, problems: problems.length, updated: at() };
+        const email = await myEmail();
+        const row: DraftRow = { id: newId(), owner: sub, title: body.value.title, status: 'draft', revision: 0, problems: problems.length, updated: at(), ...(email ? { ownerEmail: email } : {}) };
         await store.putPack(row.id, pack);
         await repo.create(row);
         return json(201, { draft: summary(row), pack, problemList: problems } satisfies DraftResponse);

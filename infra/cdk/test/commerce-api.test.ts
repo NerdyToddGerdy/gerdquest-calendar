@@ -8,6 +8,7 @@ import { KNOWN_IDS } from '@questender/engine/content';
 import { parseReleased } from '@questender/engine/packSchema';
 import { packVersion } from '@questender/engine/packVersion';
 import type { Campaign } from '@questender/engine/types';
+import { publishedList } from '../scripts/published-data.js';
 import { makeHandler, todayIn } from '../lib/services/commerce/handlers/api.js';
 import { commerceRepository, type CatalogRow, type CommerceRepository } from '../lib/services/commerce/repository.js';
 import type { PackStore } from '../lib/services/commerce/packStore.js';
@@ -253,5 +254,64 @@ describe.skipIf(!endpoint)('commerce repository on DynamoDB Local', () => {
     expect(await repo.hasRun('e', 'paid-b', '2028-02-01')).toBe(true);
     expect([await repo.owns('g', 'paid-a'), await repo.countRuns('g', 'paid-a')]).toEqual([false, 0]);
     expect(await repo.mergeUser('g', 'e')).toEqual({ moved: 0 });
+  });
+});
+
+// Archiving (`npm run pack:archive`): no longer offered, but nobody who has it loses it, and nothing is deleted.
+describe('archived campaigns', () => {
+  const archive = async (repo: CommerceRepository, id: string) => repo.putCatalog({ ...(await repo.getCatalog(id))!, archived: 1 });
+  const offeredStart = async (call: Awaited<ReturnType<typeof setup>>['call'], id: string) =>
+    (await call('POST /v1/packs/{campaignId}/runs', { id, body: { startDate: '1999-01-01', tz: TZ } })).body.detail.split(': ')[1].split(', ')[0] as string;
+  const library = async (call: Awaited<ReturnType<typeof setup>>['call'], sub = 'player-a') =>
+    (await call('GET /v1/library', { sub })).body.campaigns.map((c: { entry: { id: string }; archived?: boolean }) => `${c.entry.id}${c.archived ? ':archived' : ''}`);
+
+  it('a free one leaves the library and takes no new runs; a player with a run keeps playing it', async () => {
+    const { call, repo } = await setup('2027-03-10T18:00:00Z');
+    const start = await offeredStart(call, 'free-one');
+    expect((await call('POST /v1/packs/{campaignId}/runs', { id: 'free-one', body: { startDate: start, tz: TZ } })).status).toBe(201);
+    await archive(repo, 'free-one');
+    // Player A has a run: it's still in their library (marked archived), and its pages still come.
+    expect(await library(call)).toEqual(['free-one:archived']);
+    expect((await call('GET /v1/packs/{campaignId}/pages', { id: 'free-one', query: { tz: TZ, start } })).status).toBe(200);
+    // Player B never started it: it's gone for them, and can't be started.
+    expect(await library(call, 'player-b')).toEqual([]);
+    expect((await call('POST /v1/packs/{campaignId}/runs', { sub: 'player-b', id: 'free-one', body: { startDate: start, tz: TZ } })).status).toBe(404);
+    // Even player A can't start a second run of it.
+    const other = (await call('POST /v1/packs/{campaignId}/runs', { id: 'free-one', body: { startDate: '1999-01-01', tz: TZ } }));
+    expect(other.status).toBe(410);
+    expect(other.body.error).toBe('archived');
+  });
+
+  it('a paid one stays with whoever bought it, who may still start it', async () => {
+    const { call, repo } = await setup('2027-03-10T18:00:00Z');
+    await repo.grant('player-a', 'paid-year', 'grant');
+    await archive(repo, 'paid-year');
+    expect(await library(call)).toContain('paid-year:archived');
+    const start = await offeredStart(call, 'paid-year');
+    expect((await call('POST /v1/packs/{campaignId}/runs', { id: 'paid-year', body: { startDate: start, tz: TZ } })).status).toBe(201);
+    expect(await library(call, 'player-b')).not.toContain('paid-year:archived');
+  });
+
+  it('restoring offers it again exactly as it was', async () => {
+    const { call, repo } = await setup('2027-03-10T18:00:00Z');
+    const before = await repo.getCatalog('free-one');
+    await archive(repo, 'free-one');
+    const { archived: _a, ...offered } = (await repo.getCatalog('free-one'))!;
+    await repo.putCatalog(offered);
+    expect(await repo.getCatalog('free-one')).toEqual(before);
+    expect(await library(call, 'player-b')).toEqual(['free-one']);
+  });
+});
+
+describe('the Published table (pack:list)', () => {
+  it('lists offered campaigns first, then archived ones, each by title', async () => {
+    const { repo } = await setup('2027-03-10T18:00:00Z');
+    await repo.putCatalog({ ...(await repo.getCatalog('paid-year'))!, archived: Date.parse('2027-03-01T00:00:00Z') });
+    const list = publishedList(await repo.listCatalog());
+    expect(list.map((p) => [p.campaignId, p.archived])).toEqual([
+      ...list.filter((p) => !p.archived).map((p) => [p.campaignId, null]),
+      ['paid-year', '2027-03-01T00:00:00.000Z'],
+    ]);
+    expect(list.filter((p) => !p.archived).map((p) => p.title)).toEqual(list.filter((p) => !p.archived).map((p) => p.title).sort((a, b) => a.localeCompare(b)));
   });
 });

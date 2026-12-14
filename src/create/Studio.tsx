@@ -17,6 +17,8 @@ import { CheckSection } from './CheckSection'
 import { DaysSection, type DayChoices } from './DaysSection'
 import { JsonSection } from './JsonSection'
 import { asDraftPack, toSaved, type DraftPack } from './model'
+import { DraftTable } from './DraftTable'
+import { COLUMNS, type DraftColumn } from './draftColumns'
 import { Review } from './Review'
 import { studioClient, type StudioClient } from './studioClient'
 import { rollTagsIn } from './tags'
@@ -141,8 +143,6 @@ function Shell({ children }: { children: React.ReactNode }) {
   )
 }
 
-const STATUS: Record<DraftSummary['status'], string> = { draft: 'Draft', submitted: 'Sent for review', approved: 'Approved' }
-
 export function DraftList({ list, client, onOpen, onChanged }: { list: DraftListResponse | null; client: StudioClient; onOpen: (id: string, readOnly?: boolean) => void; onChanged: () => void }) {
   const [title, setTitle] = useState('')
   const [busy, setBusy] = useState(false)
@@ -154,7 +154,9 @@ export function DraftList({ list, client, onOpen, onChanged }: { list: DraftList
   const toReview = list.drafts.filter((d) => !d.shared && d.mine === false && d.status !== 'draft')
   // Admins see every creator's drafts, and may open and change them.
   const others = list.drafts.filter((d) => !d.shared && !d.builtIn && d.mine === false && d.status === 'draft')
-  const builtIn = list.drafts.filter((d) => !d.shared && d.builtIn).sort((a, b) => a.title.localeCompare(b.title))
+  const builtIn = list.drafts.filter((d) => !d.shared && d.builtIn)
+  const open = COLUMNS.title((id) => onOpen(id))
+  const note: DraftColumn = { key: 'note', label: 'Review note', sort: (d) => (d.note ? 1 : 0), cell: (d) => (d.note ? 'Has a note' : '—') }
 
   async function create() {
     setBusy(true)
@@ -173,16 +175,7 @@ export function DraftList({ list, client, onOpen, onChanged }: { list: DraftList
       {list.creator !== false && (
       <section>
         <h2>Your campaigns</h2>
-        {mine.length === 0 && <p>No drafts yet.</p>}
-        <ul className="st-drafts">
-          {mine.map((d) => (
-            <li key={d.id}>
-              <button type="button" onClick={() => onOpen(d.id)}>{d.title}</button> <span className="st-badge">{STATUS[d.status]}</span>
-              {d.problems > 0 && <span className="st-hint"> · {d.problems} to fix</span>}
-              {d.note && <span className="st-hint"> · has a review note</span>}
-            </li>
-          ))}
-        </ul>
+        {mine.length === 0 ? <p>No drafts yet.</p> : <DraftTable label="Your campaigns" drafts={mine} columns={[open, COLUMNS.status, COLUMNS.problems, note, COLUMNS.updated]} />}
         <form
           className="st-row"
           onSubmit={(e) => {
@@ -202,42 +195,21 @@ export function DraftList({ list, client, onOpen, onChanged }: { list: DraftList
         <section>
           <h2>Built-in campaigns</h2>
           <p className="st-hint">The game's own campaigns, for live editors and admins to edit. Changes are checked so players' saved runs keep working: keep every page on its date and every id, and add new pages at the end. Players don't see changes made here yet.</p>
-          <ul className="st-drafts">
-            {builtIn.map((d) => (
-              <li key={d.id}>
-                <button type="button" onClick={() => onOpen(d.id)}>{d.title}</button> <span className="st-badge">{d.revision === 0 ? 'As in the game' : STATUS[d.status]}</span>
-                {d.problems > 0 && <span className="st-hint"> · {d.problems} to fix</span>}
-              </li>
-            ))}
-          </ul>
+          <DraftTable label="Built-in campaigns" initial="title" drafts={builtIn} columns={[open, COLUMNS.status, COLUMNS.edits, COLUMNS.problems, COLUMNS.updated]} />
         </section>
       )}
       {others.length > 0 && (
         <section>
           <h2>Other creators' drafts</h2>
           <p className="st-hint">As an admin you can open and change any creator's draft. They'll see your changes the next time they open it.</p>
-          <ul className="st-drafts">
-            {others.map((d) => (
-              <li key={d.id}>
-                <button type="button" onClick={() => onOpen(d.id)}>{d.title}</button>
-                {d.problems > 0 && <span className="st-hint"> · {d.problems} to fix</span>}
-              </li>
-            ))}
-          </ul>
+          <DraftTable label="Other creators' drafts" drafts={others} columns={[open, COLUMNS.owner, COLUMNS.status, COLUMNS.problems, COLUMNS.updated]} />
         </section>
       )}
       {shared.length > 0 && (
         <section>
           <h2>Shared with you</h2>
           <p className="st-hint">Campaigns their creators asked you to try before they're published. You can read them and play them in the play-test (under "Check and send"), but not change them.</p>
-          <ul className="st-drafts">
-            {shared.map((d) => (
-              <li key={d.id}>
-                <strong>{d.title}</strong>{' '}
-                <button type="button" className="st-small" onClick={() => onOpen(d.id, true)}>Read and play-test</button>
-              </li>
-            ))}
-          </ul>
+          <DraftTable label="Shared with you" drafts={shared} columns={[COLUMNS.title((id) => onOpen(id, true)), COLUMNS.updated]} />
         </section>
       )}
       {list.reviewer && <Review drafts={toReview} client={client} onChanged={onChanged} onRead={(id) => onOpen(id, true)} />}

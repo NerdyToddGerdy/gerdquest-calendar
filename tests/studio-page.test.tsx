@@ -197,12 +197,31 @@ describe('campaign studio page', () => {
       { ...base, id: 'b'.repeat(22), title: 'Generated', rights: { version: 2, at: '', aiArt: true } },
       { ...base, id: 'c'.repeat(22), title: 'Older', rights: { version: 1, at: '' } },
     ]
-    const html = renderToStaticMarkup(<Review drafts={drafts} client={{} as StudioClient} onChanged={noop} onRead={noop} />)
-    expect(html).toContain(`studio:publish -- ${'a'.repeat(22)}</code>`)
-    expect(html).toContain(`studio:publish -- ${'b'.repeat(22)} --free</code>`)
-    expect(html).toContain(`studio:publish -- ${'c'.repeat(22)} --free</code>`)
+    const html = renderToStaticMarkup(<Review drafts={drafts} client={{} as StudioClient} onChanged={noop} onRead={noop} stage="prod" />)
+    for (const to of ['dev', 'prod', 'both']) {
+      expect(html).toContain(`studio:publish -- ${'a'.repeat(22)} --stage prod --to ${to}</code>`)
+      expect(html).toContain(`studio:publish -- ${'b'.repeat(22)} --free --stage prod --to ${to}</code>`)
+      expect(html).toContain(`studio:publish -- ${'c'.repeat(22)} --free --stage prod --to ${to}</code>`)
+    }
     expect(html).toContain('AI art: free only')
-    expect(html).toContain('Not asked about AI art: free only')
+    expect(html).toContain('Not asked: free only')
+  })
+
+  it('every draft table sorts by any column, both ways, and says which', async () => {
+    const { DraftTable } = await import('../src/create/DraftTable')
+    const { COLUMNS } = await import('../src/create/draftColumns')
+    const row = (id: string, title: string, problems: number, updated: string) => ({ id, title, status: 'draft' as const, revision: 1, problems, updated })
+    const drafts = [row('1', 'Beta', 2, '2026-12-01T00:00:00Z'), row('2', 'alpha', 0, '2026-12-03T00:00:00Z'), row('3', 'Gamma', 5, '2026-12-02T00:00:00Z')]
+    const order = (html: string) => ['alpha', 'Beta', 'Gamma'].sort((x, y) => html.indexOf(`>${x}<`) - html.indexOf(`>${y}<`))
+    const cols = [COLUMNS.title(noop), COLUMNS.problems, COLUMNS.updated]
+    // Newest first to start with, marked on its header.
+    const first = renderToStaticMarkup(<DraftTable label="t" drafts={drafts} columns={cols} />)
+    expect(order(first)).toEqual(['alpha', 'Gamma', 'Beta'])
+    expect(first).toMatch(/aria-sort="descending"><button[^>]*>Last saved/)
+    // Each header is a button; the click handler flips the order (checked through the initial column).
+    expect(order(renderToStaticMarkup(<DraftTable label="t" drafts={drafts} columns={cols} initial="title" />))).toEqual(['alpha', 'Beta', 'Gamma'])
+    expect(order(renderToStaticMarkup(<DraftTable label="t" drafts={drafts} columns={cols} initial="problems" />))).toEqual(['alpha', 'Beta', 'Gamma'])
+    expect((first.match(/<th [^>]*><button/g) ?? []).length).toBe(3)
   })
 })
 
