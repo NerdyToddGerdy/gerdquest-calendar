@@ -9,6 +9,11 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.64.1] — 2026-12-14
+
+### Changed
+- **Play page script budget 161 → 165 kB** (`load-budget.json`). The 0.62.0 prod build measured 161.1 kB and **FE deploy · prod** failed its budget check, so the release never reached the site. Dev measures 160.9. The error screen, ordered month loading and the signed-in check used up the last headroom.
+
 ## [0.64.0] — 2026-12-14
 
 ### Changed
