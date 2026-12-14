@@ -9,6 +9,11 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.61.1] — 2026-12-14
+
+### Changed
+- **`main` merged back into `dev`**: dependabot's #230 (merged straight into `main`) bumped `@playwright/test` 1.66.0, `@types/node` 24.19.5, `lighthouse` 13.8.0, `oxlint` 1.97.0 and `vite` 8.4.2. With this, `dev` has them too, so the next release merges cleanly. Dependabot now targets `dev` (0.61.0).
+
 ## [0.61.0] — 2026-12-14
 
 ### Added
