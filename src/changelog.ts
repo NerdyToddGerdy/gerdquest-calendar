@@ -14,6 +14,12 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.65.0',
+    date: '2026-12-14',
+    title: 'The campaigns move house',
+    changes: ['Behind the scenes: the campaigns are starting to move into our campaign editor, so they can be looked after there. Nothing changes in the game, and every saved run carries on as it is.'],
+  },
+  {
     version: '0.64.1',
     date: '2026-12-14',
     title: 'Behind the scenes',

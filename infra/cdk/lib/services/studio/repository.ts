@@ -5,7 +5,7 @@ import { queryAll } from '../../shared/dynamo.js';
 
 // Studio table (ADR 0005, 0007). Owned by this service alone:
 //
-//   DRAFTS   DRAFT#<id>    owner (sub), title, status, revision, problems, updated, note?, testers?
+//   DRAFTS   DRAFT#<id>    owner (sub), title, status, revision, problems, updated, note?, testers?, builtIn?
 //   IMAGES   IMG#<hash>    uploader (sub), at
 //
 // Drafts are few (a handful of invited creators, at most MAX_DRAFTS_PER_CREATOR
@@ -25,7 +25,12 @@ export interface DraftRow {
   testers?: string[];
   /** The creator's rights confirmation from the last time it was sent for review. */
   rights?: RightsConfirmation;
+  /** A built-in campaign's id (ADR 0011); its owner is BUILT_IN_OWNER. */
+  builtIn?: string;
 }
+
+/** The owner of every built-in campaign's draft: no account, so it counts against nobody's limit; owners edit it. */
+export const BUILT_IN_OWNER = 'builtin';
 
 export interface StudioRepository {
   list(): Promise<DraftRow[]>;

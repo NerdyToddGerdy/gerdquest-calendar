@@ -15,6 +15,7 @@
     "studio:invite": "tsx scripts/studio-invite.ts",
     "studio:users": "tsx scripts/studio-users.ts",
     "studio:publish": "tsx scripts/studio-publish.ts",
+    "studio:seed": "tsx scripts/studio-seed.ts",
     "costs": "tsx scripts/cost-report.ts"
   },
   "devDependencies": {

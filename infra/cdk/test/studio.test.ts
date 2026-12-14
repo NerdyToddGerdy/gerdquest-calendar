@@ -8,6 +8,8 @@ import { MAX_DRAFTS_PER_CREATOR, MAX_IMAGE_BYTES, paidPublishProblem, RIGHTS_STA
 import { groupsOf } from '../lib/services/studio/groups.js';
 import { makeHandler } from '../lib/services/studio/handlers/api.js';
 import { makeHandler as makeMerge } from '../lib/services/studio/handlers/merge.js';
+import { builtInProblems } from '../lib/services/studio/checks.js';
+import { seedBuiltIns } from '../lib/services/studio/seed.js';
 import { studioRepository, type DraftRow, type StudioRepository } from '../lib/services/studio/repository.js';
 import type { StudioStore } from '../lib/services/studio/store.js';
 import { byType, synth } from './helpers.js';
@@ -25,6 +27,7 @@ function memory() {
   const drafts = new Map<string, DraftRow>();
   const images = new Set<string>();
   const packs = new Map<string, Record<string, unknown>>();
+  const live = new Map<string, Record<string, unknown>>();
   const put: string[] = [];
   const repo: StudioRepository = {
     list: async () => [...drafts.values()].map((d) => ({ ...d })),
@@ -62,6 +65,8 @@ function memory() {
     getPack: async (id) => packs.get(id) ?? null,
     putPack: async (id, p) => void packs.set(id, JSON.parse(JSON.stringify(p))),
     deletePack: async (id) => void packs.delete(id),
+    getLive: async (id) => live.get(id) ?? null,
+    putLive: async (id, p) => void live.set(id, JSON.parse(JSON.stringify(p))),
     putImage: async (key) => void put.push(key),
   };
   let n = 0;
@@ -95,7 +100,7 @@ function memory() {
     await call('PUT /v1/drafts/{id}', { sub, id: body.draft.id, body: { revision: 0, pack } });
     return body.draft.id as string;
   };
-  return { drafts, images, packs, put, repo, call, draftWith, addresses, asked };
+  return { drafts, images, packs, live, put, repo, store, call, draftWith, addresses, asked };
 }
 
 /** A tiny WebP file (header only is all the server looks at) and its hash. */
@@ -547,5 +552,90 @@ describe.skipIf(!endpoint)('studio repository on DynamoDB Local', () => {
     expect(await repo.addImage('a'.repeat(64), 'joined', 'x')).toBe(true);
     expect(await repo.addImage('a'.repeat(64), 'joined', 'x')).toBe(false);
     expect(await repo.hasImage('a'.repeat(64))).toBe(true);
+  });
+});
+
+// ADR 0011, phase 1: the game's own campaigns in the studio, editable by owners,
+// with edits checked so players' saved runs keep working.
+describe('built-in campaigns', () => {
+  const builtIns = ALL_PACKS.filter((c) => !c.tutorial);
+  const copy = <T,>(x: T): T => JSON.parse(JSON.stringify(x));
+  const owner = { sub: 'boss', groups: '[owners]' };
+  let n = 0;
+  const seed = (m: ReturnType<typeof memory>) =>
+    seedBuiltIns(builtIns, { repo: m.repo, store: m.store, now: () => new Date('2026-12-14T12:00:00Z'), newId: () => `seed${String(++n).padStart(18, '0')}` });
+
+  it('seeding adds each one once (not the tutorial); running it again changes nothing', async () => {
+    const m = memory();
+    expect((await seed(m)).map((l) => l.outcome)).toEqual(builtIns.map(() => 'added'));
+    expect([...m.drafts.values()].map((d) => d.builtIn).sort()).toEqual(builtIns.map((c) => c.id).sort());
+    expect([...m.live.keys()]).not.toContain('tutorial');
+    expect((await seed(m)).map((l) => l.outcome)).toEqual(builtIns.map(() => 'unchanged'));
+    expect(m.drafts.size).toBe(builtIns.length);
+    // Every seeded campaign passes the studio's checks as it is.
+    for (const d of m.drafts.values()) expect(d.problems, d.builtIn).toBe(0);
+  });
+
+  it('owners see and edit them; creators never see them; they cannot be deleted', async () => {
+    const m = memory();
+    await seed(m);
+    const list = (await m.call('GET /v1/drafts', owner)).body.drafts as { id: string; builtIn?: string }[];
+    expect(list.filter((d) => d.builtIn).length).toBe(builtIns.length);
+    expect(((await m.call('GET /v1/drafts')).body.drafts as unknown[]).length).toBe(0);
+    const id = [...m.drafts.values()].find((d) => d.builtIn === 'santa')!.id;
+    expect((await m.call('GET /v1/drafts/{id}', { id })).status).toBe(404);
+    const pack = (await m.call('GET /v1/drafts/{id}', { ...owner, id })).body.pack;
+    pack.pages[0].title = 'A new first title';
+    const saved = await m.call('PUT /v1/drafts/{id}', { ...owner, id, body: { revision: 0, pack } });
+    expect(saved.status).toBe(200);
+    expect(saved.body.problemList).toEqual([]);
+    expect((await m.call('PUT /v1/drafts/{id}', { id, body: { revision: 1, pack } })).status).toBe(404);
+    expect((await m.call('DELETE /v1/drafts/{id}', { ...owner, id })).body.error).toBe('built_in');
+    // A built-in draft counts against nobody's draft limit, and isn't up for review until it's sent.
+    expect((await m.call('POST /v1/drafts', { ...owner, body: { title: 'Mine' } })).status).toBe(201);
+  });
+
+  it('an edit that would break saved runs is listed and cannot be sent', async () => {
+    const m = memory();
+    await seed(m);
+    const id = [...m.drafts.values()].find((d) => d.builtIn === 'santa')!.id;
+    const pack = (await m.call('GET /v1/drafts/{id}', { ...owner, id })).body.pack;
+    pack.pages.pop();
+    pack.content.items[0].id = 'renamed';
+    const saved = await m.call('PUT /v1/drafts/{id}', { ...owner, id, body: { revision: 0, pack } });
+    expect(saved.status).toBe(200);
+    expect(saved.body.problemList.some((p: string) => p.startsWith('(saved runs)') && p.includes('never removed'))).toBe(true);
+    expect(saved.body.problemList.some((p: string) => p.startsWith('content.items') && p.includes('keep the id'))).toBe(true);
+    expect((await m.call('POST /v1/drafts/{id}/submit', { ...owner, id, body: RIGHTS })).body.error).toBe('has_problems');
+  });
+
+  it('re-seeding keeps an edited draft, and says when the repo changed under it', async () => {
+    const m = memory();
+    await seed(m);
+    const id = [...m.drafts.values()].find((d) => d.builtIn === 'santa')!.id;
+    const pack = (await m.call('GET /v1/drafts/{id}', { ...owner, id })).body.pack;
+    pack.title = 'Edited in the studio';
+    await m.call('PUT /v1/drafts/{id}', { ...owner, id, body: { revision: 0, pack } });
+    expect((await seed(m)).find((l) => l.id === 'santa')!.outcome).toBe('kept edits');
+    m.live.set('santa', { ...m.live.get('santa')!, title: 'older' });
+    expect((await seed(m)).find((l) => l.id === 'santa')!.outcome).toBe('kept edits; the repo changed too');
+    expect(m.packs.get(id)!.title).toBe('Edited in the studio');
+  });
+
+  it('builtInProblems: words and new pages at the end are fine; moved pages and lost ids are not', () => {
+    const c = copy(builtIns.find((x) => x.id === 'santa')!);
+    const words = copy(c);
+    words.pages[2]!.text = 'Different words';
+    words.pages.push({ ...copy(words.pages[words.pages.length - 1]!), id: 'an-extra-page', month: 12, day: 31 });
+    expect(builtInProblems(c, words)).toEqual([]);
+    const gone = copy(c);
+    gone.pages[1]!.id = 'renamed-page';
+    gone.achievements = [];
+    const problems = builtInProblems(c, gone);
+    expect(problems.some((p) => p.startsWith('pages:'))).toBe(problems.length > 0);
+    expect(problems.some((p) => p.startsWith('achievements:'))).toBe(!!c.achievements?.length);
+    const moved = copy(c);
+    moved.pages[0]!.day = (moved.pages[0]!.day ?? 1) + 40;
+    expect(builtInProblems(c, moved).some((p) => p.includes('moved'))).toBe(true);
   });
 });

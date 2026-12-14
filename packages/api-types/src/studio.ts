@@ -122,6 +122,12 @@ export interface DraftSummary {
   testers?: string[]
   /** The rights confirmation from the last time it was sent for review: only for its creator and for owners. */
   rights?: RightsConfirmation
+  /**
+   * A built-in campaign's id (ADR 0011): the game's own campaign, seeded from
+   * the repo with `npm run studio:seed`. Every owner may edit it; nobody else
+   * sees it, and it can't be deleted here.
+   */
+  builtIn?: string
 }
 
 export interface DraftListResponse {
@@ -157,6 +163,7 @@ export type StudioError =
   | 'wrong_status'
   | 'too_many_drafts'
   | 'bad_image'
+  | 'built_in'
 
 export interface ErrorResponse {
   error: StudioError | 'bad_request' | 'too_large'

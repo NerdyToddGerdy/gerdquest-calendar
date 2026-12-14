@@ -16,7 +16,7 @@ import { parseTags, rollTagsIn, tagOptions, tidyTag } from '../src/create/tags'
 import { Review } from '../src/create/Review'
 import type { StudioClient } from '../src/create/studioClient'
 import { datePages, emptyPack, newDay, newEnemy, newHero, newItem, setAction, type DraftPack } from '../src/create/model'
-import { Studio } from '../src/create/Studio'
+import { DraftList, Studio } from '../src/create/Studio'
 
 const noop = () => {}
 /** The first prop by this name in a rendered element tree (without running hooks). */
@@ -203,5 +203,27 @@ describe('campaign studio page', () => {
     expect(html).toContain(`studio:publish -- ${'c'.repeat(22)} --free</code>`)
     expect(html).toContain('AI art: free only')
     expect(html).toContain('Not asked about AI art: free only')
+  })
+})
+
+describe('built-in campaigns on the creator page (ADR 0011)', () => {
+  const d = (id: string, title: string, extra: object = {}) => ({ id, title, status: 'draft' as const, revision: 0, problems: 0, updated: '2026-12-14T12:00:00Z', mine: false, ...extra })
+  const html = (drafts: ReturnType<typeof d>[]) =>
+    renderToStaticMarkup(<DraftList list={{ drafts, reviewer: true, creator: true }} client={{} as StudioClient} onOpen={noop} onChanged={noop} />)
+
+  it('lists them on their own, by title, and not as drafts to review until one is sent', () => {
+    const out = html([d('b1', 'The Starwake', { builtIn: 'starwake' }), d('b2', 'Saving Santa', { builtIn: 'santa', revision: 3 }), d('m1', 'My own', { mine: true })])
+    expect(out).toContain('Built-in campaigns')
+    expect(out.indexOf('Saving Santa')).toBeLessThan(out.indexOf('The Starwake'))
+    expect(out).toContain('As in the game')
+    const yours = out.slice(out.indexOf('Your campaigns'), out.indexOf('Built-in campaigns'))
+    expect(yours).toContain('My own')
+    expect(yours).not.toContain('Starwake')
+    // Not sent, so not up for review as well: it's listed once.
+    expect(out.split('The Starwake').length - 1).toBe(1)
+  })
+
+  it('a creator who is not an owner never gets the section', () => {
+    expect(html([d('m1', 'My own', { mine: true })])).not.toContain('Built-in campaigns')
   })
 })
