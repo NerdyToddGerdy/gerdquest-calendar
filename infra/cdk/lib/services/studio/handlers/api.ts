@@ -30,8 +30,8 @@ import {
 import { responses, subOf, type Result } from '../../../shared/http.js';
 import { builtInProblems, isWebp, packProblems } from '../checks.js';
 import { cognitoEmailOf, type EmailOf } from '../emails.js';
-import { groupsOf } from '../groups.js';
-import { studioRepository, type DraftRow, type StudioRepository } from '../repository.js';
+import { groupsOf } from '../../../shared/groups.js';
+import { BUILT_IN_OWNER, studioRepository, type DraftRow, type StudioRepository } from '../repository.js';
 import { s3StudioStore, type StudioStore } from '../store.js';
 
 // Studio API (ADR 0007): drafts of campaign packs and their page images. The
@@ -93,6 +93,8 @@ const summary = (d: DraftRow, sub?: string, admin = false): DraftSummary => ({
   ...(d.rights ? { rights: d.rights } : {}),
   ...(d.builtIn ? { builtIn: d.builtIn } : {}),
   ...(admin && d.ownerEmail ? { ownerEmail: d.ownerEmail } : {}),
+  ...(admin && d.owner !== BUILT_IN_OWNER ? { owner: d.owner } : {}),
+  ...(admin && (d.campaignId ?? d.builtIn) ? { campaignId: d.campaignId ?? d.builtIn } : {}),
 });
 
 export function makeHandler({ repo, store, emailOf, now = () => new Date(), newId = () => randomBytes(16).toString('base64url') }: Deps) {
@@ -195,7 +197,8 @@ export function makeHandler({ repo, store, emailOf, now = () => new Date(), newI
         const title = typeof pack.title === 'string' && pack.title.trim() ? pack.title.trim().slice(0, 120) : d.title;
         // The pack goes first: if the row update then loses a race, the next read still has a valid pack.
         await store.putPack(id, pack);
-        const saved = await repo.save(id, d.revision, { title, problems: problems.length, updated: at(), status: 'draft' });
+        const campaignId = typeof pack.id === 'string' && /^[a-z0-9-]{1,64}$/.test(pack.id) ? pack.id : undefined;
+        const saved = await repo.save(id, d.revision, { title, problems: problems.length, updated: at(), status: 'draft', campaignId });
         if (!saved) return fail(409, 'conflict', 'saved from another tab; reload it');
         return json(200, { draft: summary(saved), pack, problemList: problems } satisfies DraftResponse);
       }
