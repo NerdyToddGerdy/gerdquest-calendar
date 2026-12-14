@@ -9,6 +9,12 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.59.1] — 2026-12-14
+
+### Changed
+- **The old address says the game has moved** (ADR 0008): the GitHub Pages build now gets `moved_to: https://calendar.nerdygerdy.net/play/`, so `nerdytoddgerdy.github.io/gerdquest-calendar/play/` shows the "moved" notice once a visit, with a button that carries the desk's campaigns to calendar.nerdygerdy.net in the link's fragment. The calendar.nerdygerdy.net build is unchanged (no notice).
+- The "moved" notice and the bring-over prompt load on demand instead of with the game (`lazyScreens`), so turning the notice on stays inside the play page's load budget (160.4 kB of 161).
+
 ## [0.59.0] — 2026-12-13
 
 ### Added
