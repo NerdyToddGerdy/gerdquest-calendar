@@ -8,6 +8,7 @@ import { canAdvance, currentDay, type Action } from '@questender/engine/state'
 import type { GameState, ShelvedWhy } from '@questender/engine/types'
 import { hasClosingCard } from '@questender/engine/shelf'
 import { allPayload, singlePayload } from '../save'
+import { useSignedIn } from '../cloud'
 import { markSeen, seenLatest } from '../appVersion'
 import { CAL_VIEWS, shortDate, type CalView } from '@questender/engine/calview'
 import type { ThemePref } from '../theme'
@@ -74,6 +75,8 @@ export function Desk(p: Props) {
   // A chosen look's CSS ships with its campaign's chunk (sceneArt.ts).
   useCampaignArt(Object.values(p.progress.lookChoice ?? {}).map((id) => (id ? lookCampaign(id) : undefined)))
   const [mode, setMode] = useState<'day' | 'calendar' | 'shelf'>('day')
+  // Signed-in players' saves live in their account: no export or import.
+  const signedIn = useSignedIn()
   const [calView, setCalView] = useState<CalView>('month')
   // The pop-out panels the token menu opens.
   const [panel, setPanel] = useState<'customize' | 'settings' | 'news' | 'feedback' | null>(null)
@@ -233,7 +236,7 @@ export function Desk(p: Props) {
         />
       )}
 
-      {p.slots.length > 0 && (
+      {p.slots.length > 0 && !signedIn && (
         <BackupNotice
           campaigns={p.slots.length}
           playedDays={states.reduce((n, s) => n + s.journal.length, 0)}
@@ -274,9 +277,11 @@ export function Desk(p: Props) {
           <button className={p.books.length === 0 ? 'big' : 'primary big'} onClick={p.onNew}>
             {p.books.length > 0 ? 'Start a campaign' : 'Skip to choosing a campaign'}
           </button>
-          <button className="linkish" onClick={p.onImport}>
-            or import a save code or file
-          </button>
+          {!signedIn && (
+            <button className="linkish" onClick={p.onImport}>
+              or import a save code or file
+            </button>
+          )}
         </main>
       ) : mode === 'calendar' ? (
         <div className="skin">
@@ -385,7 +390,7 @@ export function Desk(p: Props) {
             onDelete={() => p.onDelete(active.id)}
             onShelve={(why) => p.onShelve(active.id, why)}
             onNew={p.onNew}
-            onExport={() => exportOne(active.state)}
+            onExport={signedIn ? undefined : () => exportOne(active.state)}
             onNext={forward ? goForward : undefined}
             nextHint={forwardHint}
             border={p.progress.token.border}
@@ -429,7 +434,8 @@ interface PanelProps {
   onShelve?: (why: ShelvedWhy) => void
   /** Open the New campaign picker (the tutorial's Congratulations card leads there). */
   onNew?: () => void
-  onExport: () => void
+  /** Absent for signed-in players (their account keeps the save). */
+  onExport?: () => void
   /** Turn to the next page (undefined when › is unavailable). */
   onNext?: () => void
   /** Why › is unavailable, or a note about other campaigns. */
@@ -524,7 +530,7 @@ export function CampaignPanel({ slot, viewDate, today, dispatch, onDate, onDelet
           </button>
           <MoreMenu
             items={[
-              { label: 'Export', onSelect: onExport },
+              ...(onExport ? [{ label: 'Export', onSelect: onExport }] : []),
               ...(onShelve && !hasClosingCard(state) ? [{ label: 'Put it on the shelf', onSelect: () => onShelve(state.finished ? 'finished' : 'setAside') }] : []),
               {
                 label: 'Delete',

@@ -14,6 +14,14 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.64.0',
+    date: '2026-12-14',
+    title: 'Your account keeps it',
+    changes: [
+      'When you’re signed in, your account keeps your campaigns and carries them to every device you sign in on, so save codes (Export and Import) are no longer offered. Signed out, they work as before.',
+    ],
+  },
+  {
     version: '0.63.0',
     date: '2026-12-14',
     title: 'One good blow',
