@@ -9,6 +9,27 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.70.0] — 2026-12-14
+
+### Added
+- **Publishing and archiving on the creator page** (ADR 0012), for admins.
+  - **Publish buttons:** each approved draft in "To review" has **Publish free on <stage>** and **Publish for sale on <stage>**. "For sale" is disabled, with the reason, when the creator said it has AI art or was never asked. Built-in campaigns say they ship with the game.
+  - **Problems:** a pack the server refuses lists every problem.
+  - **The other stage:** still the admin tool's (a "Publish on <other> too" note with the command).
+  - **Published on <stage> table:** title, campaign id, price, published, state. Archive needs a second click, and Restore offers it again (`src/create/Published.tsx`).
+- **Commerce:** `GET`/`POST /v1/admin/packs` and `POST /v1/admin/packs/{campaignId}/archive`, admin group only.
+  - **Checks:** the shared `publishCampaign` checks the pack as the game would, refuses updates that move or drop pages, refuses a bundled campaign id from the page, and keeps archived campaigns archived. Failures return `422 pack_problems` with the list.
+  - **Permissions:** the function gains `PutObject` on `packs/*`; it still can't delete.
+
+### Changed
+- **One publish code path:** `scripts/publish-pack.ts` and `pack-archive.ts` use the commerce service's own `publishCampaign` and `setArchived` (`lib/services/commerce/publish.ts`), so the scripts and the page publish the same way.
+- **The Published list** moved to `lib/services/commerce/published.ts`; `scripts/published-data.ts` re-exports it.
+
+### Tests
+- **Infra:** commerce admin routes (admins only, publish and list, pack problems, layout and bundled-id refusals, archive, restore, a new version stays archived). The stack test allows `PutObject` and the new JWT routes.
+- **Unit:** the review table's Publish buttons and the free-only rule.
+- **E2E:** "an admin publishes an approved draft on this page's own stage, then archives and restores it".
+
 ## [0.69.0] — 2026-12-14
 
 ### Added

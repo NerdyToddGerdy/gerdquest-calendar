@@ -8,7 +8,7 @@ import { KNOWN_IDS } from '@questender/engine/content';
 import { parseReleased } from '@questender/engine/packSchema';
 import { packVersion } from '@questender/engine/packVersion';
 import type { Campaign } from '@questender/engine/types';
-import { publishedList } from '../scripts/published-data.js';
+import { publishedList } from '../lib/services/commerce/published.js';
 import { CATALOG_MAX_AGE, makeHandler, todayIn } from '../lib/services/commerce/handlers/api.js';
 import { commerceRepository, type CatalogRow, type CommerceRepository } from '../lib/services/commerce/repository.js';
 import type { PackStore } from '../lib/services/commerce/packStore.js';
@@ -343,5 +343,77 @@ describe('the Published table (pack:list)', () => {
       ['paid-year', '2027-03-01T00:00:00.000Z'],
     ]);
     expect(list.filter((p) => !p.archived).map((p) => p.title)).toEqual(list.filter((p) => !p.archived).map((p) => p.title).sort((a, b) => a.localeCompare(b)));
+  });
+});
+
+describe('publishing and archiving from the creator page (ADR 0012)', () => {
+  const ADMIN = '[owners]';
+  async function admin() {
+    const repo = memoryRepo();
+    const files = new Map<string, Campaign>();
+    const packs: PackStore = { get: async (id, v) => files.get(`${id}@${v}`) ?? Promise.reject(new Error(`no pack ${id}@${v}`)) };
+    const writer = { put: async (id: string, v: string, c: Campaign) => void files.set(`${id}@${v}`, JSON.parse(JSON.stringify(c))) };
+    const handler = makeHandler({ repo, packs, writer, now: () => new Date('2027-03-10T18:00:00Z') });
+    const call = async (routeKey: string, o: { groups?: string; id?: string; body?: unknown } = {}) => {
+      const event = {
+        routeKey,
+        pathParameters: o.id ? { campaignId: o.id } : undefined,
+        body: o.body === undefined ? undefined : JSON.stringify(o.body),
+        isBase64Encoded: false,
+        requestContext: { authorizer: { jwt: { claims: { sub: 'boss', 'cognito:groups': o.groups ?? ADMIN }, scopes: [] } } },
+      } as unknown as APIGatewayProxyEventV2WithJWTAuthorizer;
+      const res = (await handler(event)) as APIGatewayProxyStructuredResultV2;
+      return { status: res.statusCode, body: res.body ? JSON.parse(res.body) : undefined };
+    };
+    return { repo, files, call };
+  }
+  const draft = (over: Partial<Campaign> = {}) => ({ ...pack('brightwatch'), id: 'sunken-bells', title: 'Sunken Bells', ...over });
+
+  it('is for admins only', async () => {
+    const { call } = await admin();
+    for (const [route, body] of [['GET /v1/admin/packs', undefined], ['POST /v1/admin/packs', { pack: draft(), free: true }]] as const) {
+      expect((await call(route, { groups: '[creators]', body })).status, route).toBe(403);
+    }
+  });
+
+  it('publishes a pack that checks out, and lists it', async () => {
+    const { call, files } = await admin();
+    const out = await call('POST /v1/admin/packs', { body: { pack: draft(), free: true } });
+    expect(out.status).toBe(200);
+    expect(out.body).toMatchObject({ campaignId: 'sunken-bells', previous: null, archived: false });
+    expect(files.has(`sunken-bells@${out.body.version}`)).toBe(true);
+    const list = (await call('GET /v1/admin/packs')).body.published;
+    expect(list).toEqual([expect.objectContaining({ campaignId: 'sunken-bells', title: 'Sunken Bells', free: true, archived: null })]);
+  });
+
+  it('refuses a pack that doesn\'t check out, saying what to fix', async () => {
+    const { call } = await admin();
+    const out = await call('POST /v1/admin/packs', { body: { pack: { id: 'broken', title: 'Broken' }, free: true } });
+    expect(out.status).toBe(422);
+    expect(out.body.error).toBe('pack_problems');
+    expect(out.body.problems.length).toBeGreaterThan(0);
+  });
+
+  it('refuses an update that would break saved runs, and a campaign id the game ships with', async () => {
+    const { call } = await admin();
+    await call('POST /v1/admin/packs', { body: { pack: draft(), free: true } });
+    // The last page dropped: a saved run that reached it would lose it.
+    const shorter = draft({ pages: draft().pages.slice(0, -1), pageCount: draft().pages.length - 1 });
+    const out = await call('POST /v1/admin/packs', { body: { pack: shorter, free: true } });
+    expect([out.status, out.body.problems[0]]).toEqual([422, expect.stringContaining('would break saved runs')]);
+    const bundled = await call('POST /v1/admin/packs', { body: { pack: pack('brightwatch'), free: true } });
+    expect([bundled.status, bundled.body.detail]).toEqual([422, expect.stringContaining('ships with the game')]);
+  });
+
+  it('archives and restores, and a new version keeps it archived', async () => {
+    const { call } = await admin();
+    await call('POST /v1/admin/packs', { body: { pack: draft(), free: true } });
+    expect((await call('POST /v1/admin/packs/{campaignId}/archive', { id: 'sunken-bells', body: { archived: true } })).body).toEqual({ campaignId: 'sunken-bells', archived: true });
+    const again = await call('POST /v1/admin/packs', { body: { pack: draft({ blurb: 'New words.' }), free: true } });
+    expect(again.body.archived).toBe(true);
+    expect((await call('GET /v1/admin/packs')).body.published[0].archived).not.toBeNull();
+    await call('POST /v1/admin/packs/{campaignId}/archive', { id: 'sunken-bells', body: { archived: false } });
+    expect((await call('GET /v1/admin/packs')).body.published[0].archived).toBeNull();
+    expect((await call('POST /v1/admin/packs/{campaignId}/archive', { id: 'nope', body: { archived: true } })).status).toBe(404);
   });
 });

@@ -46,7 +46,7 @@ export class CommerceStack extends Stack {
 
     const fn = new ServiceFunction(this, 'Api', {
       entry: fileURLToPath(new URL('./handlers/api.ts', import.meta.url)),
-      description: 'Commerce API: library, run start, date-released pages',
+      description: 'Commerce API: library, run start, date-released pages; publishing for admins',
       environment: { TABLE_NAME: table.tableName, PACK_BUCKET: packs.bucketName },
       // A cold start parses one whole pack.
       memorySize: 512,
@@ -54,6 +54,8 @@ export class CommerceStack extends Stack {
     });
     table.grantReadWriteData(fn);
     packs.grantRead(fn, 'packs/*');
+    // The creator page's admins publish packs (ADR 0012): write, never delete.
+    packs.grantPut(fn, 'packs/*');
 
     // Two accounts became one (identity's "Link Google"): move entitlements and runs over.
     const merge = new ServiceFunction(this, 'Merge', {
@@ -73,6 +75,8 @@ export class CommerceStack extends Stack {
     api.route('/v1/packs/{campaignId}/runs', [HttpMethod.POST], integration);
     api.route('/v1/packs/{campaignId}/pages', [HttpMethod.GET], integration);
     api.route('/v1/me', [HttpMethod.DELETE], integration);
+    api.route('/v1/admin/packs', [HttpMethod.GET, HttpMethod.POST], integration);
+    api.route('/v1/admin/packs/{campaignId}/archive', [HttpMethod.POST], integration);
 
     new StringParameter(this, 'ApiUrlParam', { parameterName: params.commerceApiUrl(config.stage), stringValue: api.url });
     new StringParameter(this, 'PackBucketParam', { parameterName: params.commercePackBucket(config.stage), stringValue: packs.bucketName });

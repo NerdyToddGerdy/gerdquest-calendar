@@ -14,6 +14,7 @@ import { FoesSection } from '../src/create/FoesSection'
 import { GoodsSection } from '../src/create/GoodsSection'
 import { parseTags, rollTagsIn, tagOptions, tidyTag } from '../src/create/tags'
 import { Review } from '../src/create/Review'
+import type { AdminClient } from '../src/create/adminClient'
 import type { StudioClient } from '../src/create/studioClient'
 import { datePages, emptyPack, newDay, newEnemy, newHero, newItem, setAction, type DraftPack } from '../src/create/model'
 import { DraftList, Studio } from '../src/create/Studio'
@@ -197,12 +198,20 @@ describe('campaign studio page', () => {
       { ...base, id: 'b'.repeat(22), title: 'Generated', rights: { version: 2, at: '', aiArt: true } },
       { ...base, id: 'c'.repeat(22), title: 'Older', rights: { version: 1, at: '' } },
     ]
-    const html = renderToStaticMarkup(<Review drafts={drafts} client={{} as StudioClient} onChanged={noop} onRead={noop} stage="prod" />)
-    for (const to of ['dev', 'prod', 'both']) {
-      expect(html).toContain(`studio:publish -- ${'a'.repeat(22)} --stage prod --to ${to}</code>`)
-      expect(html).toContain(`studio:publish -- ${'b'.repeat(22)} --free --stage prod --to ${to}</code>`)
-      expect(html).toContain(`studio:publish -- ${'c'.repeat(22)} --free --stage prod --to ${to}</code>`)
+    const admin = {} as AdminClient
+    const html = renderToStaticMarkup(<Review drafts={drafts} client={{} as StudioClient} admin={admin} onChanged={noop} onRead={noop} stage="prod" />)
+    // Publishing here is this page's own stage: free for any, for sale only for own art.
+    const rows = html.split('<tr>').slice(2)
+    const row = (title: string) => rows.find((r) => r.includes(`>${title}<`))!
+    expect(row('Painted')).toMatch(/<button[^>]*>Publish free on prod/)
+    expect(row('Painted')).not.toMatch(/<button[^>]*disabled=""[^>]*>Publish for sale on prod/)
+    for (const t of ['Generated', 'Older']) {
+      expect(row(t)).toMatch(/<button[^>]*disabled=""[^>]*>Publish for sale on prod/)
+      expect(row(t)).toContain('Free only:')
     }
+    // The other stage stays the admin tool's.
+    expect(row('Painted')).toContain(`studio:publish -- ${'a'.repeat(22)} --stage prod --to dev</code>`)
+    expect(row('Generated')).toContain(`studio:publish -- ${'b'.repeat(22)} --free --stage prod --to dev</code>`)
     expect(html).toContain('AI art: free only')
     expect(html).toContain('Not asked: free only')
   })
