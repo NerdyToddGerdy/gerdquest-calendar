@@ -9,6 +9,13 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.60.0] — 2026-12-14
+
+### Changed
+- **Creator pages split**: the studio's navigation gains **Abilities** (`src/create/AbilitiesSection.tsx`), and "Foes and goods" becomes **Foes** (foes and, for frontier, enemy craft: `FoesSection.tsx`) and **Goods** (items: `GoodsSection.tsx`). `BestiarySection.tsx` is gone. Characters keeps heroes and the hero pick list. Removing an ability now also takes it off the heroes that had it; each ability lists the heroes holding it.
+- **Searchable multi-select** (`MultiSelect` in `src/create/fields.tsx`): an ARIA combobox with chips and a filtered listbox (arrow keys, Enter, Escape, Backspace on an empty box removes the last chip). Used for a hero's abilities (instead of checkboxes) and for roll tags on Days and an ability's tags (instead of comma-typed text). Tag pickers can add new tags (Enter or comma; `tidyTag`), and offer the tags abilities look for first, then tags already on rolls (`rollTagsIn`, `Choices.rollTags`), then the common ones (`tagOptions`).
+- `DICE` moved to `src/create/model.ts`.
+
 ## [0.59.1] — 2026-12-14
 
 ### Changed

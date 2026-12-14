@@ -180,7 +180,7 @@ function FightEditor({ what, fight, picks, all, choices, onChange }: { what: str
   return (
     <fieldset>
       <legend>The fight</legend>
-      {all.length === 0 && <p className="st-hint">Add some under "Foes and goods" first.</p>}
+      {all.length === 0 && <p className="st-hint">Add some on the Foes page first.</p>}
       <fieldset>
         <legend>{what}</legend>
         {all.map(([id, name]) => (

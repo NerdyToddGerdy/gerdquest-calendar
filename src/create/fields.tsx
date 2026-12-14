@@ -1,6 +1,6 @@
 // Small labelled form controls for the studio. Every control has a visible
 // label tied to it, so the page works with a screen reader and keyboard.
-import { useId, useState, type ReactNode } from 'react'
+import { useId, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { parseTags } from './tags'
 
 export function Field({ label, hint, children }: { label: string; hint?: string; children: (id: string, hintId?: string) => ReactNode }) {
@@ -50,6 +50,159 @@ export function Tags({ label, tags, onChange, hint }: { label: string; tags: rea
         />
       )}
     </Field>
+  )
+}
+
+/** A choice for a MultiSelect: [value, name], and an optional note shown beside the name. */
+export type MultiOption = readonly [value: string, name: string, note?: string]
+
+/**
+ * A searchable multi-select: the chosen values as chips, and a box that
+ * filters a dropdown of choices as you type. Arrow keys move through the
+ * list, Enter picks or unpicks, Backspace in an empty box takes off the last
+ * chip, and Escape closes it. With `create`, a word that isn't a choice yet
+ * can be added too (Enter, or a comma); `create` tidies it, or says no with ''.
+ */
+export function MultiSelect({
+  label,
+  values,
+  options,
+  onChange,
+  hint,
+  create,
+  empty = 'Nothing to pick yet.',
+}: {
+  label: string
+  values: readonly string[]
+  options: readonly MultiOption[]
+  onChange: (values: string[]) => void
+  hint?: string
+  create?: (typed: string) => string
+  empty?: string
+}) {
+  const id = useId()
+  const listId = `${id}-list`
+  const hintId = hint ? `${id}-hint` : undefined
+  const [query, setQuery] = useState('')
+  const [open, setOpen] = useState(false)
+  const [active, setActive] = useState(0)
+  const chosen = new Set(values)
+  const nameOf = (v: string) => options.find(([o]) => o === v)?.[1] ?? v
+  const q = query.trim().toLowerCase()
+  const shown = q ? options.filter(([v, name]) => v.toLowerCase().includes(q) || name.toLowerCase().includes(q)) : options
+  const fresh = create && query.trim() ? create(query) : ''
+  const canCreate = !!fresh && !options.some(([v]) => v === fresh) && !chosen.has(fresh)
+  const rows: { value: string; name: string; note?: string; isNew?: boolean }[] = [
+    ...shown.map(([value, name, note]) => ({ value, name, note })),
+    ...(canCreate ? [{ value: fresh, name: `Add "${fresh}"`, isNew: true }] : []),
+  ]
+  const at = Math.min(active, Math.max(rows.length - 1, 0))
+  const optionId = (i: number) => `${id}-opt-${i}`
+
+  const toggle = (v: string) => {
+    onChange(chosen.has(v) ? values.filter((x) => x !== v) : [...values, v])
+    setQuery('')
+    setActive(0)
+  }
+  const onKey = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault()
+      if (!open) return setOpen(true)
+      if (rows.length) setActive((at + (e.key === 'ArrowDown' ? 1 : rows.length - 1)) % rows.length)
+    } else if (e.key === 'Enter') {
+      if (!open || !rows.length) return
+      e.preventDefault()
+      toggle(rows[at]!.value)
+    } else if (e.key === ',' && create) {
+      e.preventDefault()
+      if (fresh && !chosen.has(fresh)) toggle(fresh)
+    } else if (e.key === 'Escape') {
+      if (open) {
+        e.preventDefault()
+        setOpen(false)
+      } else if (query) setQuery('')
+    } else if (e.key === 'Backspace' && !query && values.length) {
+      onChange(values.slice(0, -1))
+    }
+  }
+
+  return (
+    <div
+      className="st-field st-multi"
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOpen(false)
+      }}
+    >
+      <label htmlFor={id}>{label}</label>
+      {values.length > 0 && (
+        <ul className="st-chips" aria-label={`Chosen ${label.toLowerCase()}`}>
+          {values.map((v) => (
+            <li key={v} className="st-chip">
+              <span>{nameOf(v)}</span>
+              <button type="button" aria-label={`Remove ${nameOf(v)}`} onClick={() => onChange(values.filter((x) => x !== v))}>
+                ×
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="st-multi-box">
+        <input
+          id={id}
+          role="combobox"
+          aria-expanded={open}
+          aria-controls={listId}
+          aria-autocomplete="list"
+          aria-activedescendant={open && rows.length ? optionId(at) : undefined}
+          aria-describedby={hintId}
+          autoComplete="off"
+          placeholder={create ? 'Search or add…' : 'Search…'}
+          value={query}
+          onFocus={() => setOpen(true)}
+          onClick={() => setOpen(true)}
+          onChange={(e) => {
+            setQuery(e.target.value)
+            setActive(0)
+            setOpen(true)
+          }}
+          onKeyDown={onKey}
+        />
+        {open && (
+          // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a searchable multi-select; <select multiple> can't filter as you type or show chips
+          <div id={listId} role="listbox" aria-multiselectable="true" aria-label={`${label} choices`} className="st-multi-list">
+            {rows.map((r, i) => (
+              // Keyboard use goes through the box (aria-activedescendant), so the options only need clicks.
+              // oxlint-disable-next-line jsx-a11y/click-events-have-key-events -- see above
+              <div
+                key={`${r.isNew ? 'new' : 'opt'}:${r.value}`}
+                id={optionId(i)}
+                tabIndex={-1}
+                // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- an option of the searchable list; <option> only works inside <select>
+                role="option"
+                aria-selected={chosen.has(r.value)}
+                className={i === at ? 'st-multi-active' : undefined}
+                // Keep focus in the box, so the list stays open for the next pick.
+                onMouseDown={(e) => e.preventDefault()}
+                onMouseEnter={() => setActive(i)}
+                onClick={() => toggle(r.value)}
+              >
+                <span className="st-multi-tick" aria-hidden="true">
+                  {chosen.has(r.value) ? '✓' : r.isNew ? '+' : ''}
+                </span>
+                {r.name}
+                {r.note && <small className="st-hint"> {r.note}</small>}
+              </div>
+            ))}
+            {rows.length === 0 && <p className="st-hint st-multi-none">{options.length ? 'No matches.' : empty}</p>}
+          </div>
+        )}
+      </div>
+      {hint && (
+        <small id={hintId} className="st-hint">
+          {hint}
+        </small>
+      )}
+    </div>
   )
 }
 
