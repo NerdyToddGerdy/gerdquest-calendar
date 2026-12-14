@@ -6,6 +6,7 @@ import type { Progress } from '@questender/engine/progress'
 import { bookCompletion, shelfOrder } from '@questender/engine/bookshelf'
 import { bookFacts, bookStatus, canTakeDown, comesBackOn, deskFull } from '@questender/engine/shelf'
 import type { GameState } from '@questender/engine/types'
+import { useSignedIn } from '../cloud'
 import { campaignTheme } from './campaignThemes'
 import { campaignBaseColor } from './colors'
 import type { DeskSlot } from './Desk'
@@ -194,6 +195,7 @@ function BookCard({ book, desk, progress, today, onClose, onTakeDown, onShelve, 
   const c = campaign(s.campaignId)
   const facts = bookFacts(s, progress.achievements)
   const [reading, setReading] = useState(false)
+  const signedIn = useSignedIn()
   const full = deskFull(s.campaignId, desk.map((d) => d.state))
   const down = canTakeDown(s, today)
   return (
@@ -267,7 +269,7 @@ function BookCard({ book, desk, progress, today, onClose, onTakeDown, onShelve, 
                 Take it back down
               </button>
             )}
-            <button onClick={onExport}>Export</button>
+            {!signedIn && <button onClick={onExport}>Export</button>}
             <button
               onClick={() => {
                 if (confirm(`Delete this ${c.title} save? This can't be undone.`)) onDelete()

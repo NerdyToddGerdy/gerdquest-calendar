@@ -9,6 +9,22 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.64.0] — 2026-12-14
+
+### Changed
+- **Save export and import only for signed-out players.** The owner's call: signed-in players' accounts keep and sync their saves (and save codes will be retired later). `useSignedIn()` in `src/cloud/index.ts` hides:
+  - Settings → Your data's Export all and Import, which now says the account keeps the saves;
+  - the tab menu's Export;
+  - the Bookshelf card's Export;
+  - the backup reminder;
+  - the empty desk's "import a save code" link.
+
+  The domain-move carry-over (`CarriedOver`) still imports, so saves from the old address still arrive.
+- **Tests:** `tests/export-signed-in.test.tsx`.
+
+### Docs
+- **ADR 0011 (proposed): the creator becomes the source of every campaign.** It plans four phases: seed the creator, publish from it, take the content out of the repo, and optionally release free campaigns by date. Player progress is kept throughout by freezing ids and page order. It is waiting for the owner's decisions.
+
 ## [0.63.0] — 2026-12-14
 
 ### Removed
