@@ -14,6 +14,15 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.62.0',
+    date: '2026-12-14',
+    title: 'Room for three free',
+    changes: [
+      'Up to 3 free year-round campaigns can be on your desk at once. To start another, put one on the Bookshelf; you can take it down again later. Campaigns already on your desk stay where they are.',
+      'Fixed: coming back to The Halcyon Debt after a long break could fail to load its later months.',
+    ],
+  },
+  {
     version: '0.61.1',
     date: '2026-12-14',
     title: 'Behind the scenes',

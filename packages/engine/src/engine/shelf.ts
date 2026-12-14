@@ -10,7 +10,7 @@
 // The desk holds at most DESK_LIMITS.yearRound year-round and DESK_LIMITS.monthly
 // seasonal runs; books count toward neither.
 import { addDays, parseISO, type ISODate } from './calendar'
-import { campaign, campaignEntry, pageTotal, seasonWindow } from './campaign'
+import { campaign, campaignEntry, isServerReleased, pageTotal, seasonWindow } from './campaign'
 import { keepsakesEarned } from './rewards'
 import type { GameState, ShelvedWhy } from './types'
 
@@ -19,6 +19,8 @@ export const SHELF_GRACE_DAYS = 7
 
 /** Most runs the desk's tabs hold: year-round and monthly (seasonal) are separate spaces. */
 export const DESK_LIMITS = { yearRound: 5, monthly: 2 } as const
+/** Of the year-round spaces, at most this many hold free campaigns; paid ones can use the rest. */
+export const FREE_YEAR_ROUND_LIMIT = 3
 export type DeskKind = keyof typeof DESK_LIMITS
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
@@ -143,6 +145,18 @@ export function deskFull(campaignId: string, all: GameState[]): DeskFull | null 
   if (campaignEntry(campaignId).tutorial) return null
   const kind = deskKind(campaignId)
   const candidates = all.filter((s) => !s.shelved && !campaignEntry(s.campaignId).tutorial && deskKind(s.campaignId) === kind)
+  // Free year-round campaigns have their own, smaller cap; paid ones don't count towards it.
+  if (kind === 'yearRound' && !isServerReleased(campaignId)) {
+    const free = candidates.filter((s) => !isServerReleased(s.campaignId))
+    if (free.length >= FREE_YEAR_ROUND_LIMIT)
+      return {
+        kind,
+        used: free.length,
+        max: FREE_YEAR_ROUND_LIMIT,
+        candidates: free,
+        message: `You have ${free.length} of ${FREE_YEAR_ROUND_LIMIT} free year-round campaigns going. Put one on the Bookshelf to start another.`,
+      }
+  }
   const max = DESK_LIMITS[kind]
   if (candidates.length < max) return null
   const message =

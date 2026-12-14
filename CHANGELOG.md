@@ -9,6 +9,15 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.62.0] — 2026-12-14
+
+### Changed
+- **At most 3 free year-round campaigns on the desk** (`FREE_YEAR_ROUND_LIMIT` in `packages/engine/src/engine/shelf.ts`). `deskFull` refuses a 4th free one ("You have 3 of 3 free year-round campaigns going. Put one on the Bookshelf to start another."), offering only the free runs to shelve. Paid campaigns (`isServerReleased`) don't count towards the three and can still fill the year-round spaces up to 5 (`DESK_LIMITS.yearRound`). The 2 monthly spaces and the tutorial are unchanged. As before, a desk already over the limit keeps every run: the limit only stops new starts and taking books down.
+- **Tests:** `tests/desk-paid-limit.test.ts` (paid and free year-round spaces). The "six tabs" e2e now builds its over-the-limit desk by importing two devices' saves.
+
+### Fixed
+- **Month files apply in order** (`loadMonth` in `packages/engine/src/engine/campaign.ts`). A foe or craft is defined in the month file that first uses it, so a later month can depend on an earlier one: Halcyon's Navy Frigate is defined in one month and fought again in a later one. Months were fetched together and applied in whatever order they arrived, so the later month could be rejected ("unknown enemy craft hd_frigate"). For example, coming back to Halcyon after months away, or importing a save. Each month now waits for the one before it, and the fetches still run side by side. A regression test serves the months in reverse order.
+
 ## [0.61.1] — 2026-12-14
 
 ### Changed
