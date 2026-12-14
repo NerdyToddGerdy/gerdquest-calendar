@@ -9,6 +9,14 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.67.1] — 2026-12-14
+
+### Fixed
+- **Admin tool, Creators tab on a stage whose backend is behind.** Prod didn't have the new `editors` group yet, so `studio:users` failed with "ResourceNotFoundException" and the whole tab was empty.
+  - A missing group is now listed as `missingGroups` and shown as "Not on prod yet: Live editor".
+  - `studio:invite --editor` there says to deploy the backend first.
+  - The Published table loads on its own, so if `pack:list` fails, its row says why and the rest of the tab still shows.
+
 ## [0.67.0] — 2026-12-14
 
 ### Added

@@ -27,6 +27,11 @@ const { poolId, username } = await userByEmail(target, email);
 const group = admin ? OWNERS_GROUP : editor ? EDITORS_GROUP : CREATORS_GROUP;
 const cognito = new CognitoIdentityProviderClient({ region: target.region, profile: target.profile });
 const input = { UserPoolId: poolId, Username: username, GroupName: group };
-await cognito.send(remove ? new AdminRemoveUserFromGroupCommand(input) : new AdminAddUserToGroupCommand(input));
+try {
+  await cognito.send(remove ? new AdminRemoveUserFromGroupCommand(input) : new AdminAddUserToGroupCommand(input));
+} catch (e) {
+  if ((e as { name?: string }).name !== 'ResourceNotFoundException') throw e;
+  die(`✗ The ${STUDIO_GROUP_LABELS[group]} level (${group}) isn't on ${target.stage} yet: deploy the backend there first`);
+}
 if (asJson) console.log(JSON.stringify({ ok: true, email, group, removed: remove, stage: target.stage }));
 else console.log(`✓ ${remove ? 'Removed from' : 'Added to'} ${STUDIO_GROUP_LABELS[group]} (${group}) on ${target.stage}`);

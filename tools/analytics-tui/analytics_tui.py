@@ -166,6 +166,14 @@ async def fetch_published(stage: str, profile: str | None) -> Report:
     return await run_json("pack:list", ["--stage", stage], profile, "r")
 
 
+async def published_or_note(stage: str, profile: str | None) -> Report:
+    """The Published list, or why it couldn't load, so the rest of the Creators tab still shows."""
+    try:
+        return await fetch_published(stage, profile)
+    except RuntimeError as e:
+        return {"stage": stage, "published": [], "error": str(e)}
+
+
 def publish_args(draft: dict[str, Any], stage: str, to: str) -> list[str]:
     """`npm run studio:publish` arguments for an approved draft on `stage`, to `to`."""
     return [draft.get("draftId", ""), "--stage", stage, "--to", to] + (["--free"] if draft.get("freeOnly", True) else [])
@@ -580,7 +588,7 @@ class AnalyticsApp(App[None]):
         pane = self.query_one("#creators")
         pane.loading = True
         try:
-            self.creators, self.published = await asyncio.gather(fetch_creators(self.stage, self.profile), fetch_published(self.stage, self.profile))
+            self.creators, self.published = await asyncio.gather(fetch_creators(self.stage, self.profile), published_or_note(self.stage, self.profile))
         except RuntimeError as e:
             self.query_one("#creators-summary", Static).update(f"[b]Couldn’t load studio access[/b]\n{e}")
         else:
@@ -597,6 +605,10 @@ class AnalyticsApp(App[None]):
             f"[b]{len(users)}[/b] with studio access on {self.stage} · {admins} admin{'s' if admins != 1 else ''} · {editors} live editor{'s' if editors != 1 else ''} · {sum(u.get('submitted', 0) for u in users)} draft(s) waiting for review",
             "[dim]a add · c creator on/off · e live editor on/off · o admin on/off · x remove all access · changes apply at their next sign-in · Tab to the tables below · click a header to sort[/dim]",
         ]
+        missing = (self.creators or {}).get("missingGroups", [])
+        if missing:
+            names = {"creators": "Creator", "editors": "Live editor", "owners": "Admin"}
+            lines.append(f"[b]Not on {self.stage} yet:[/b] {', '.join(names.get(g, g) for g in missing)} (its backend deploy hasn't run)")
         if note:
             lines.append(note)
         self.query_one("#creators-summary", Static).update("\n".join(lines))
@@ -648,7 +660,8 @@ class AnalyticsApp(App[None]):
             state = f"archived {p['archived'][:10]}" if p.get("archived") else "offered"
             t.add_row(p["campaignId"], p["title"], "free" if p["free"] else "paid", p["version"], short(p["updated"]), state, key=p["campaignId"])
         if not published:
-            t.add_row(f"(nothing published on {self.stage})", "", "", "", "", "")
+            err = (self.published or {}).get("error")
+            t.add_row(f"(couldn’t load: {err.splitlines()[-1]})" if err else f"(nothing published on {self.stage})", "", "", "", "", "")
         self.query_one("#published-label", Static).update(f"[b]Published on {self.stage}[/b] · v archive (no longer offered; players who have it keep it) or restore")
         for tid, (col, rev) in self.sorted_by.items():
             try:
@@ -779,7 +792,7 @@ class AnalyticsApp(App[None]):
         pane.loading = True
         try:
             await run_json(script, args, self.profile, "r")
-            self.creators, self.published = await asyncio.gather(fetch_creators(self.stage, self.profile), fetch_published(self.stage, self.profile))
+            self.creators, self.published = await asyncio.gather(fetch_creators(self.stage, self.profile), published_or_note(self.stage, self.profile))
         except RuntimeError as e:
             self.render_creators(f"[b]That didn’t work:[/b] {e}")
         else:
