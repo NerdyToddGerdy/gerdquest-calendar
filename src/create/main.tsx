@@ -5,12 +5,15 @@ import { createRoot } from 'react-dom/client'
 import '../index.css'
 import './create.css'
 import { applyTheme, readTheme } from '../theme'
+import { ErrorBoundary } from '../ui/ErrorBoundary'
 import { Studio } from './Studio'
 
 applyTheme(readTheme())
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <Studio />
+    <ErrorBoundary where="create">
+      <Studio />
+    </ErrorBoundary>
   </StrictMode>,
 )
