@@ -11,9 +11,9 @@
       "css": 18.8
     },
     "create/index.html": {
-      "$comment": "The campaign studio (ADR 0007), for invited creators and testers only; never loaded by the game. Set 2026-12-12 at about 10% over 114.1/2.7; css raised 2026-12-13 to 3.5 for the play-test frame and the phone JSON editor's styles (3.1), then to 4 for the Days month tabs, weekday grid and picture framing (3.5); js raised 2026-12-14 to 127 for the searchable multi-select and the Abilities, Foes and Goods pages (125.4). The editor's script (CodeMirror) loads only with the Campaign JSON section, outside this budget.",
-      "js": 127,
-      "css": 4
+      "$comment": "The campaign studio (ADR 0007), for invited creators and testers only; never loaded by the game. Set 2026-12-12 at about 10% over 114.1/2.7; css raised 2026-12-13 to 3.5 for the play-test frame and the phone JSON editor's styles (3.1), then to 4 for the Days month tabs, weekday grid and picture framing (3.5); js raised 2026-12-14 to 127 for the searchable multi-select and the Abilities, Foes and Goods pages (125.4). Raised 2026-12-14 (0.67.0) to js 132 / css 4.5 for the sortable draft tables and the review table (127.0 / 4.1). The editor's script (CodeMirror) loads only with the Campaign JSON section, outside this budget.",
+      "js": 132,
+      "css": 4.5
     }
   },
   "campaigns": {

@@ -16,7 +16,9 @@ this only displays them. Everything runs with your own AWS sign-in.
 
 Keys: r refresh · s next stage · d days (7/14/30/90) · 1-7 tabs · f fetch costs now
 · k feedback kind · q quit. Creators tab: a add · c creator on/off · e live
-editor on/off · o admin on/off · x remove all access.
+editor on/off · o admin on/off · x remove all access · p / P publish the
+highlighted approved draft to dev / prod · v archive or restore the
+highlighted published campaign. Click a column header to sort by it.
 
 The Costs tab shows the AWS account's spend from `npm run costs -- --json`. It
 loads when first opened. Cost Explorer charges $0.01 per request (two per
@@ -32,7 +34,12 @@ Cognito creators, editors and owners groups) with their drafts, from
 `npm run studio:users -- --json`. It is the one tab that changes things: a
 invites an email as a creator (they must have signed in to the game once); c,
 e and o switch the highlighted person's creator, live editor (edits the game's
-live campaigns) and admin (everything) levels; x removes them all.
+live campaigns) and admin (everything) levels; x removes them all. Below
+it: the game's live campaigns in the studio (ADR 0011); approved drafts, which
+p publishes to dev and P to prod (`npm run studio:publish`, from the stage the
+draft is on); and what's published on the stage (`npm run pack:list`), where v
+archives a campaign (no longer offered; players who have it keep it) or
+restores it (`npm run pack:archive`).
 Each runs `npm run studio:invite`; on prod, press the key twice to confirm.
 Changes take effect at the person's next sign-in.
 
@@ -55,7 +62,7 @@ from typing import Any
 from textual import work
 from textual.app import App, ComposeResult
 from textual.binding import Binding
-from textual.containers import Horizontal, Vertical
+from textual.containers import Horizontal, Vertical, VerticalScroll
 from textual.widgets import DataTable, Footer, Header, Input, Sparkline, Static, TabbedContent, TabPane
 
 REPO = Path(__file__).resolve().parents[2]
@@ -154,6 +161,21 @@ async def fetch_creators(stage: str, profile: str | None) -> Report:
     return await run_json("studio:users", ["--stage", stage], profile, "r")
 
 
+async def fetch_published(stage: str, profile: str | None) -> Report:
+    """What's published on a stage, archived campaigns included (infra/cdk/scripts/pack-list.ts)."""
+    return await run_json("pack:list", ["--stage", stage], profile, "r")
+
+
+def publish_args(draft: dict[str, Any], stage: str, to: str) -> list[str]:
+    """`npm run studio:publish` arguments for an approved draft on `stage`, to `to`."""
+    return [draft.get("draftId", ""), "--stage", stage, "--to", to] + (["--free"] if draft.get("freeOnly", True) else [])
+
+
+def archive_args(p: dict[str, Any], stage: str) -> list[str]:
+    """`npm run pack:archive` arguments: archive an offered campaign, restore an archived one."""
+    return [p.get("campaignId", ""), "--stage", stage] + (["--restore"] if p.get("archived") else [])
+
+
 async def change_access(stage: str, email: str, group: str, remove: bool, profile: str | None) -> Report:
     """Add or remove one studio group (infra/cdk/scripts/studio-invite.ts)."""
     level = {"owners": ["--admin"], "editors": ["--editor"]}.get(group, [])
@@ -250,8 +272,11 @@ class AnalyticsApp(App[None]):
     #creators-summary { height: auto; margin: 1 1 0 1; }
     #creator-add { margin: 0 1; display: none; }
     #creator-add.shown { display: block; }
-    #t-creators { height: 1fr; }
+    #creators-scroll { height: 1fr; }
+    #t-creators { height: auto; max-height: 14; }
     #creator-detail { height: auto; max-height: 10; margin: 0 1 1 1; padding: 0 1; border: round $primary 40%; }
+    .table-label { height: auto; margin: 1 1 0 1; }
+    #t-live, #t-ready, #t-published { height: auto; max-height: 14; }
     """ + stage_css()
     BINDINGS = [
         Binding("r", "refresh", "Refresh"),
@@ -270,6 +295,9 @@ class AnalyticsApp(App[None]):
         Binding("c", "access('c')", "Creator on/off", show=False),
         Binding("e", "access('e')", "Live editor on/off", show=False),
         Binding("o", "access('o')", "Admin on/off", show=False),
+        Binding("p", "publish('dev')", "Publish to dev", show=False),
+        Binding("P", "publish('prod')", "Publish to prod", show=False),
+        Binding("v", "archive", "Archive / restore", show=False),
         Binding("x", "access('x')", "Remove access", show=False),
         Binding("q", "quit", "Quit"),
     ]
@@ -286,6 +314,8 @@ class AnalyticsApp(App[None]):
         self.kind = "all"
         self.creators: Report | None = None
         self.creators_shown: list[dict[str, Any]] = []
+        self.published: Report | None = None
+        self.sorted_by: dict[str, tuple[Any, bool]] = {}
         # A prod change waiting for its second press: (key, email, when). It lasts CONFIRM_SECONDS.
         self.confirm: tuple[str, str, float] | None = None
 
@@ -326,8 +356,15 @@ class AnalyticsApp(App[None]):
             with TabPane("Creators", id="creators"):
                 yield Static("Open this tab to load who has campaign-studio access.", id="creators-summary")
                 yield Input(placeholder="Email to invite as a creator (they must have signed in once) · Enter to add · Esc to cancel", id="creator-add")
-                yield DataTable(id="t-creators", zebra_stripes=True, cursor_type="row")
-                yield Static("", id="creator-detail")
+                with VerticalScroll(id="creators-scroll"):
+                    yield DataTable(id="t-creators", zebra_stripes=True, cursor_type="row")
+                    yield Static("", id="creator-detail")
+                    yield Static("[b]Live campaigns[/b] in the studio: the game's own, for live editors and admins to edit", id="live-label", classes="table-label")
+                    yield DataTable(id="t-live", zebra_stripes=True, cursor_type="row")
+                    yield Static("[b]Approved, ready to publish[/b] · p publish to dev · P publish to prod", id="ready-label", classes="table-label")
+                    yield DataTable(id="t-ready", zebra_stripes=True, cursor_type="row")
+                    yield Static("[b]Published[/b] · v archive (no longer offered; players who have it keep it) or restore", id="published-label", classes="table-label")
+                    yield DataTable(id="t-published", zebra_stripes=True, cursor_type="row")
         yield Footer()
 
     def on_mount(self) -> None:
@@ -338,7 +375,10 @@ class AnalyticsApp(App[None]):
         self.query_one("#t-services", DataTable).add_columns("Service", "This month", "Last month")
         self.query_one("#t-stages", DataTable).add_columns("Stage", "This month")
         self.query_one("#t-feedback", DataTable).add_columns("When (UTC)", "Kind", "Version", "Reply", "Message")
-        self.query_one("#t-creators", DataTable).add_columns("Email", "Roles", "Drafts", "In review", "Approved", "Last saved (UTC)", "Account")
+        self.query_one("#t-creators", DataTable).add_columns("Email", "Creator", "Live editor", "Admin", "Drafts", "In review", "Approved", "Last saved (UTC)", "Account")
+        self.query_one("#t-live", DataTable).add_columns("Campaign", "Title", "Status", "Saves", "To fix", "Last saved (UTC)")
+        self.query_one("#t-ready", DataTable).add_columns("Title", "By", "Price", "Approved (UTC)", "Draft")
+        self.query_one("#t-published", DataTable).add_columns("Campaign", "Title", "Price", "Version", "Published (UTC)", "State")
         self.apply_stage_look()
         if self.report is not None:
             self.render_report()
@@ -389,6 +429,7 @@ class AnalyticsApp(App[None]):
         self.apply_stage_look()
         self.feedback = None
         self.creators = None
+        self.published = None
         self.confirm = None
         self.load()
         active = self.query_one("#tabs", TabbedContent).active
@@ -539,7 +580,7 @@ class AnalyticsApp(App[None]):
         pane = self.query_one("#creators")
         pane.loading = True
         try:
-            self.creators = await fetch_creators(self.stage, self.profile)
+            self.creators, self.published = await asyncio.gather(fetch_creators(self.stage, self.profile), fetch_published(self.stage, self.profile))
         except RuntimeError as e:
             self.query_one("#creators-summary", Static).update(f"[b]Couldn’t load studio access[/b]\n{e}")
         else:
@@ -554,7 +595,7 @@ class AnalyticsApp(App[None]):
         editors = sum(1 for u in users if u.get("editor"))
         lines = [
             f"[b]{len(users)}[/b] with studio access on {self.stage} · {admins} admin{'s' if admins != 1 else ''} · {editors} live editor{'s' if editors != 1 else ''} · {sum(u.get('submitted', 0) for u in users)} draft(s) waiting for review",
-            "[dim]a add · c creator on/off · e live editor on/off · o admin on/off · x remove all access · changes apply at their next sign-in[/dim]",
+            "[dim]a add · c creator on/off · e live editor on/off · o admin on/off · x remove all access · changes apply at their next sign-in · Tab to the tables below · click a header to sort[/dim]",
         ]
         if note:
             lines.append(note)
@@ -562,23 +603,73 @@ class AnalyticsApp(App[None]):
         t = self.query_one("#t-creators", DataTable)
         keep = t.cursor_row
         t.clear()
+        tick = lambda on: "✓" if on else ""  # noqa: E731
         for u in users:
             last = (u.get("lastSaved") or "")[:16].replace("T", " ") or "—"
-            t.add_row(u.get("email", ""), roles_label(u), u.get("drafts", 0), u.get("submitted", 0), u.get("approved", 0), last, "active" if u.get("enabled", True) else "disabled")
+            t.add_row(u.get("email", ""), tick(u.get("creator")), tick(u.get("editor")), tick(u.get("owner")), u.get("drafts", 0), u.get("submitted", 0), u.get("approved", 0), last, "active" if u.get("enabled", True) else "disabled", key=u.get("email", ""))
         if not users:
-            t.add_row("(nobody yet: press a to invite someone)", "", "", "", "", "", "")
+            t.add_row("(nobody yet: press a to invite someone)", "", "", "", "", "", "", "", "")
         if 0 < keep < len(users):
             t.move_cursor(row=keep)  # stay on the person just changed
         self.show_creator_detail(t.cursor_row)
-        if self.query_one("#tabs", TabbedContent).active == "creators":
+        self.fill_studio_tables()
+        # Keep focus on whichever studio table it's in (a second press must land on the same one).
+        if self.query_one("#tabs", TabbedContent).active == "creators" and not (isinstance(self.focused, DataTable) and self.focused.id in ("t-live", "t-ready", "t-published")):
             t.focus()
+
+    def row_item(self, table_id: str, items: list[dict[str, Any]], field: str, row: int | None = None) -> dict[str, Any] | None:
+        """The item behind a table row (by its key, so it still matches after sorting)."""
+        t = self.query_one(f"#{table_id}", DataTable)
+        row = t.cursor_row if row is None else row
+        if not (0 <= row < t.row_count):
+            return None
+        key = t.coordinate_to_cell_key((row, 0)).row_key.value
+        return next((x for x in items if x.get(field) == key), None)
+
+    def fill_studio_tables(self) -> None:
+        c = self.creators or {}
+        short = lambda iso: (iso or "")[:16].replace("T", " ") or "—"  # noqa: E731
+        t = self.query_one("#t-live", DataTable)
+        t.clear()
+        for l in c.get("live", []):
+            t.add_row(l["campaignId"], l["title"], l["status"], l["saves"], l["problems"] or "—", short(l["updated"]), key=l["campaignId"])
+        if not c.get("live"):
+            t.add_row("(none: npm run studio:seed puts them here)", "", "", "", "", "")
+        t = self.query_one("#t-ready", DataTable)
+        t.clear()
+        for r in c.get("ready", []):
+            t.add_row(r["title"], r["owner"], "free only" if r["freeOnly"] else "free or paid", short(r["updated"]), r["draftId"], key=r["draftId"])
+        if not c.get("ready"):
+            t.add_row("(nothing approved and waiting)", "", "", "", "")
+        published = (self.published or {}).get("published", [])
+        t = self.query_one("#t-published", DataTable)
+        t.clear()
+        for p in published:
+            state = f"archived {p['archived'][:10]}" if p.get("archived") else "offered"
+            t.add_row(p["campaignId"], p["title"], "free" if p["free"] else "paid", p["version"], short(p["updated"]), state, key=p["campaignId"])
+        if not published:
+            t.add_row(f"(nothing published on {self.stage})", "", "", "", "", "")
+        self.query_one("#published-label", Static).update(f"[b]Published on {self.stage}[/b] · v archive (no longer offered; players who have it keep it) or restore")
+        for tid, (col, rev) in self.sorted_by.items():
+            try:
+                self.query_one(f"#{tid}", DataTable).sort(col, reverse=rev)
+            except Exception:  # a column that no longer exists
+                pass
+
+    def on_data_table_header_selected(self, event: DataTable.HeaderSelected) -> None:
+        """Sort a table by the clicked column; clicking it again reverses."""
+        tid = event.data_table.id or ""
+        col, rev = self.sorted_by.get(tid, (None, True))
+        rev = not rev if col == event.column_key else False
+        self.sorted_by[tid] = (event.column_key, rev)
+        event.data_table.sort(event.column_key, key=lambda v: (str(v).lower() if not isinstance(v, (int, float)) else v), reverse=rev)
 
     def show_creator_detail(self, row: int) -> None:
         detail = self.query_one("#creator-detail", Static)
-        if row >= len(self.creators_shown):
+        u = self.row_item("t-creators", self.creators_shown, "email", row)
+        if u is None:
             detail.update("")
             return
-        u = self.creators_shown[row]
         titles = u.get("titles", [])
         detail.update(
             f"[b]{u.get('email', '')}[/b] · {roles_label(u)} · account {'active' if u.get('enabled', True) else 'disabled'}\n"
@@ -586,9 +677,7 @@ class AnalyticsApp(App[None]):
         )
 
     def highlighted_creator(self) -> dict[str, Any] | None:
-        t = self.query_one("#t-creators", DataTable)
-        row = t.cursor_row
-        return self.creators_shown[row] if 0 <= row < len(self.creators_shown) else None
+        return self.row_item("t-creators", self.creators_shown, "email")
 
     def action_add_creator(self) -> None:
         if self.file:
@@ -644,6 +733,53 @@ class AnalyticsApp(App[None]):
             for group, remove in changes:
                 await change_access(self.stage, email, group, remove, self.profile)
             self.creators = await fetch_creators(self.stage, self.profile)
+        except RuntimeError as e:
+            self.render_creators(f"[b]That didn’t work:[/b] {e}")
+        else:
+            self.render_creators(done)
+        finally:
+            pane.loading = False
+
+    def second_press(self, key: str, target: str, ask: str) -> bool:
+        """True on the confirming press; on the first, says what a second press within the time will do."""
+        now = time.monotonic()
+        if self.confirm is not None and self.confirm[:2] == (key, target) and now - self.confirm[2] <= CONFIRM_SECONDS:
+            self.confirm = None
+            return True
+        self.confirm = (key, target, now)
+        self.render_creators(f"[b]{ask}[/b] Press {key} again within {CONFIRM_SECONDS} seconds.")
+        return False
+
+    def action_publish(self, to: str) -> None:
+        if self.file or self.query_one("#tabs", TabbedContent).active != "creators" or self.focused is not self.query_one("#t-ready", DataTable):
+            return
+        d = self.row_item("t-ready", (self.creators or {}).get("ready", []), "draftId")
+        if not d:
+            return
+        key = "P" if to == "prod" else "p"
+        # Publishing to prod puts it in front of players: always the second press. On dev, only when the draft is on prod.
+        if (to == "prod" or self.stage == "prod") and not self.second_press(key, d["draftId"], f"Publish “{d['title']}” from {self.stage} to {to}?"):
+            return
+        self.run_studio_change("studio:publish", publish_args(d, self.stage, to), f"Published “{d['title']}” to {to}.")
+
+    def action_archive(self) -> None:
+        if self.file or self.query_one("#tabs", TabbedContent).active != "creators" or self.focused is not self.query_one("#t-published", DataTable):
+            return
+        p = self.row_item("t-published", (self.published or {}).get("published", []), "campaignId")
+        if not p:
+            return
+        verb = "Restore" if p.get("archived") else "Archive"
+        if self.stage == "prod" and not self.second_press("v", p["campaignId"], f"Prod: {verb.lower()} “{p['title']}”?"):
+            return
+        self.run_studio_change("pack:archive", archive_args(p, self.stage), f"{verb}d “{p['title']}” on {self.stage}.")
+
+    @work(exclusive=True, group="creators")
+    async def run_studio_change(self, script: str, args: list[str], done: str) -> None:
+        pane = self.query_one("#creators")
+        pane.loading = True
+        try:
+            await run_json(script, args, self.profile, "r")
+            self.creators, self.published = await asyncio.gather(fetch_creators(self.stage, self.profile), fetch_published(self.stage, self.profile))
         except RuntimeError as e:
             self.render_creators(f"[b]That didn’t work:[/b] {e}")
         else:

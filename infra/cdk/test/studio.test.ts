@@ -57,6 +57,10 @@ function memory() {
       for (const d of mine) d.owner = to;
       return mine.length;
     },
+    setOwnerEmail: async (id, email) => {
+      const d = drafts.get(id);
+      if (d) d.ownerEmail = email;
+    },
     remove: async (id) => void drafts.delete(id),
     addImage: async (h) => (images.has(h) ? false : (images.add(h), true)),
     hasImage: async (h) => images.has(h),
@@ -260,15 +264,28 @@ describe('studio API: testers', () => {
     expect((await call('GET /v1/drafts', { sub: 'stranger', groups: '' })).body.drafts).toEqual([]);
   });
 
-  it('asks Cognito for an address only when something is shared, and remembers it', async () => {
-    const { call, draftWith, asked } = memory();
+  it('asks Cognito for a tester\'s address only when something is shared, and remembers it; a creator\'s once, to name their drafts', async () => {
+    const { call, draftWith, asked, drafts } = memory();
     const id = await draftWith(goodPack());
+    expect(asked).toEqual(['token-maker']);
+    expect(drafts.get(id)!.ownerEmail).toBe('maker@example.test');
     await call('GET /v1/drafts', { sub: 'tester', groups: '' });
-    expect(asked).toEqual([]);
+    expect(asked).toEqual(['token-maker']);
     await share(call, id, ['tester@example.test']);
     await call('GET /v1/drafts', { sub: 'tester', groups: '' });
     await call('GET /v1/drafts/{id}', { sub: 'tester', groups: '', id });
-    expect(asked).toEqual(['token-tester']);
+    expect(asked).toEqual(['token-maker', 'token-tester']);
+  });
+
+  it('shows admins whose draft it is; nobody else gets the address', async () => {
+    const { call, draftWith, drafts } = memory();
+    const id = await draftWith(goodPack());
+    delete drafts.get(id)!.ownerEmail; // made before addresses were recorded
+    expect(((await call('GET /v1/drafts', { sub: 'boss', groups: '[owners]' })).body.drafts[0]).ownerEmail).toBeUndefined();
+    // Its creator opening their list records it.
+    expect(((await call('GET /v1/drafts')).body.drafts[0]).ownerEmail).toBeUndefined();
+    expect(((await call('GET /v1/drafts', { sub: 'boss', groups: '[owners]' })).body.drafts[0]).ownerEmail).toBe('maker@example.test');
+    expect(((await call('GET /v1/drafts', { sub: 'ed', groups: '[editors]' })).body.drafts)).toEqual([]);
   });
 
   it('takes a deleted account\'s address off every draft shared with it', async () => {
@@ -473,6 +490,7 @@ describe.each(['dev', 'prod'])('studio stack (%s)', (stage) => {
     const names = byType(studio(stage), 'AWS::SSM::Parameter').map(([, p]) => p.Properties!.Name);
     expect(names.sort()).toEqual([
       `/gerdquest/${stage}/studio/api-url`,
+      `/gerdquest/${stage}/studio/assets-bucket`,
       `/gerdquest/${stage}/studio/assets-url`,
       `/gerdquest/${stage}/studio/drafts-bucket`,
       `/gerdquest/${stage}/studio/table`,

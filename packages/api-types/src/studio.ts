@@ -134,8 +134,10 @@ export interface DraftSummary {
   updated: string
   /** The owner's note from the last time it was sent back, if any. */
   note?: string
-  /** Only in an owner's list: whether this draft is someone else's. */
+  /** Only in a live editor's or admin's list: whether this draft is someone else's. */
   mine?: boolean
+  /** Only for admins: the email address of the draft's creator, when the studio has seen it. */
+  ownerEmail?: string
   /** Someone shared this draft with the caller to read and play-test; they can't change it. */
   shared?: boolean
   /** Who it is shared with: only for its creator and for owners. */

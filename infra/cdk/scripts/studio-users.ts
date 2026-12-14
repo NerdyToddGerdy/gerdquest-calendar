@@ -12,7 +12,7 @@ import { STUDIO_GROUPS } from '@gerdquest/api-types/studio';
 import { studioRepository } from '../lib/services/studio/repository.js';
 import { params } from '../lib/shared/contracts.js';
 import { awsTarget, cli, die, ssmReader } from './cli.js';
-import { studioUsers, type GroupMember } from './studio-users-data.js';
+import { liveCampaigns, readyDrafts, studioUsers, type GroupMember } from './studio-users-data.js';
 
 const { opt, flag } = cli();
 const asJson = flag('json');
@@ -35,14 +35,21 @@ for (const group of STUDIO_GROUPS) {
 }
 
 const repo = studioRepository(DynamoDBDocumentClient.from(new DynamoDBClient({ region, profile })), await param(params.studioTable(stage)));
-const users = studioUsers(members, await repo.list());
+const drafts = await repo.list();
+const users = studioUsers(members, drafts);
+const live = liveCampaigns(drafts);
+const ready = readyDrafts(drafts, members);
 
 if (asJson) {
-  console.log(JSON.stringify({ stage, users }));
+  console.log(JSON.stringify({ stage, users, live, ready }));
 } else {
   console.log(`Studio access on ${stage}: ${users.length} ${users.length === 1 ? 'person' : 'people'}`);
   for (const u of users) {
     const roles = [u.owner && 'admin', u.editor && 'live editor', u.creator && 'creator'].filter(Boolean).join(' + ');
     console.log(`  ${u.email}  ${roles}${u.enabled ? '' : '  (account disabled)'}  · ${u.drafts} drafts, ${u.submitted} in review, ${u.approved} approved${u.lastSaved ? ` · last saved ${u.lastSaved.slice(0, 16)}` : ''}`);
   }
+  console.log(`Live campaigns in the studio: ${live.length}`);
+  for (const l of live) console.log(`  ${l.campaignId}  "${l.title}"  ${l.status}  · ${l.saves} saves${l.problems ? `, ${l.problems} to fix` : ''}`);
+  console.log(`Approved, ready to publish: ${ready.length}`);
+  for (const r of ready) console.log(`  ${r.draftId}  "${r.title}"  by ${r.owner}${r.freeOnly ? '  (free only)' : ''}  · npm run studio:publish -- ${r.draftId}${r.freeOnly ? ' --free' : ''} --stage ${stage} --to dev|prod|both`);
 }

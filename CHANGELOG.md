@@ -9,6 +9,34 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.67.0] — 2026-12-14
+
+### Added
+- **Archiving published campaigns** (`npm run pack:archive -- <id> [--restore] [--stage dev|prod]`; `CatalogRow.archived`):
+  - **New players:** an archived free campaign leaves the library and takes no new runs (`410 archived`).
+  - **Existing players:** anyone with a run of it keeps it, marked `archived` in their library; anyone who bought a paid one keeps it and may still start it.
+  - **Restoring:** nothing is deleted, so `--restore` offers it again as it was. Publishing a new version keeps it archived.
+  - **The game:** `markArchived` keeps an archived free campaign out of "Start a campaign".
+- **`npm run pack:list`** lists what's published on a stage, archived campaigns included (`scripts/published-data.ts`).
+- **Publishing to dev, prod or both:** `npm run studio:publish -- <draftId> --stage <where the draft is> --to dev|prod|both`. Publishing to the other stage first copies the campaign's pictures to that stage's image host. The studio stack publishes its assets bucket as `/gerdquest/<stage>/studio/assets-bucket` for this. Live (built-in) drafts are refused until ADR 0011's phase 2.
+- **Creator page draft tables** (`src/create/DraftTable.tsx`, `draftColumns.tsx`):
+  - **The lists:** Your campaigns, Built-in campaigns, Other creators' drafts, Shared with you and To review are now tables.
+  - **Sorting:** every column header sorts, and clicking it again reverses (`aria-sort`).
+  - **Columns:** title, owner, status, saves, to fix, review note, last saved.
+  - **To review** shows the publish commands for dev, prod and both.
+- **Draft owners:** the studio records each draft's creator email (`DraftRow.ownerEmail`) when it's created, or when its creator next opens their list. Only admins see it (`DraftSummary.ownerEmail`).
+- **Admin viewer, Creators tab:**
+  - **People:** a column per level (Creator, Live editor, Admin).
+  - **New tables:** Live campaigns; Approved, ready to publish (`p` publishes to dev, `P` to prod, which always needs a second press); and Published on the stage (`v` archives or restores; on prod, a second press).
+  - **Sorting:** every table sorts by a clicked header. `studio:users -- --json` adds `live` and `ready`.
+- **Load budget:** the creator page goes 127 → 132 kB js and 4 → 4.5 kB css for the tables (it measured 127.0 / 4.1). The game's own pages are unchanged.
+- **Tests:**
+  - `infra/cdk/test/commerce-api.test.ts` (archiving, the Published list);
+  - `infra/cdk/test/studio.test.ts` (owner emails, the assets-bucket parameter);
+  - `infra/cdk/test/studio-users.test.ts` (levels, live, ready);
+  - `tests/paidCampaigns.test.ts` (archived campaigns not offered);
+  - `tests/studio-page.test.tsx` and `tests/e2e/studio.e2e.ts` (sorting the tables).
+
 ## [0.66.0] — 2026-12-14
 
 ### Added

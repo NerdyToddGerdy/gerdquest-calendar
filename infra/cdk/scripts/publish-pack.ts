@@ -31,10 +31,11 @@ export async function checkWholePack(data: unknown): Promise<Campaign> {
  *    in place, so players' saved runs keep working.
  * 2. Writes it to packs/<id>/<version>.json, then points the catalog at it.
  */
-export async function publishPack(c: Campaign, target: AwsTarget, free: boolean): Promise<string> {
+/** `log` takes the progress lines (stderr when a caller prints JSON on stdout). */
+export async function publishPack(c: Campaign, target: AwsTarget, free: boolean, log: (line: string) => void = console.log): Promise<string> {
   const { stage, region, profile } = target;
   const version = packVersion(c);
-  console.log(`✓ ${c.id}: "${c.title}", ${c.pages.length} pages, version ${version}`);
+  log(`✓ ${c.id}: "${c.title}", ${c.pages.length} pages, version ${version}`);
 
   const param = ssmReader(target);
   const [bucket, table] = await Promise.all([param(params.commercePackBucket(stage)), param(params.commerceTable(stage))]);
@@ -48,12 +49,14 @@ export async function publishPack(c: Campaign, target: AwsTarget, free: boolean)
     if (problems.length) {
       die(`✗ This update would break saved runs of version ${current.version}:\n  ${problems.join('\n  ')}`);
     }
-    console.log(`✓ Keeps every page of version ${current.version} in place`);
+    log(`✓ Keeps every page of version ${current.version} in place`);
   }
 
   await s3.send(new PutObjectCommand({ Bucket: bucket, Key: packKey(c.id, version), Body: JSON.stringify(c), ContentType: 'application/json' }));
   const { pages: _p, content: _c, calendar: _k, legacy: _l, ...entry } = c;
-  await repo.putCatalog({ campaignId: c.id, version, free, entry, updated: Date.now() });
-  console.log(`✓ Published ${c.id}@${version} to ${stage}${free ? ' (free for everyone)' : ' (owners only; grant with npm run pack:grant)'}`);
+  // Publishing a new version doesn't bring an archived campaign back: `pack:archive -- <id> --restore` does.
+  await repo.putCatalog({ campaignId: c.id, version, free, entry, updated: Date.now(), ...(current?.archived ? { archived: current.archived } : {}) });
+  if (current?.archived) log(`• ${c.id} is archived; it stays so (npm run pack:archive -- ${c.id} --restore to offer it again)`);
+  log(`✓ Published ${c.id}@${version} to ${stage}${free ? ' (free for everyone)' : ' (owners only; grant with npm run pack:grant)'}`);
   return version;
 }

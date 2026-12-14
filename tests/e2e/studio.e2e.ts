@@ -251,7 +251,7 @@ test('a tester who is not a creator finds the shared draft, reads it and opens t
   await page.goto(`${baseURL}create/`)
   await expect(page.getByRole('heading', { name: 'Shared with you' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Your campaigns' })).toHaveCount(0)
-  await page.getByRole('button', { name: 'Read and play-test' }).click()
+  await page.getByRole('table', { name: 'Shared with you' }).getByRole('button', { name: 'Their Campaign' }).click()
   await expect(page.getByRole('heading', { name: 'Their Campaign' })).toBeVisible()
   await expect(page.getByText('Reading: changes here are not saved')).toBeVisible()
   // Only its creator manages who has it.
@@ -350,4 +350,36 @@ test('a creator moves between months, and frames a day\'s picture for the game\'
   expect(box.width / box.height).toBeCloseTo(0.75, 1)
   expect(saved.packFormat).toBe(5)
   if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT, fullPage: true })
+})
+
+test('an admin sorts the draft tables by any column, both ways', async ({ page, baseURL }) => {
+  await signedIn(page)
+  const d = (id: string, title: string, ownerEmail: string, problems: number, updated: string) =>
+    ({ id: id.padEnd(22, 'x'), title, status: 'draft', revision: 1, problems, updated, mine: false, ownerEmail, testers: [] })
+  const drafts = [
+    d('a', 'Beta Road', 'zed@example.test', 2, '2026-12-01T10:00:00Z'),
+    d('b', 'Alpha Keep', 'amy@example.test', 0, '2026-12-03T10:00:00Z'),
+    d('c', 'Gamma Isle', 'max@example.test', 5, '2026-12-02T10:00:00Z'),
+  ]
+  await page.route('https://studio.e2e.invalid/**', (route) =>
+    route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ drafts, reviewer: true, liveEditor: true, creator: true }) }),
+  )
+  await page.goto(`${baseURL}create/`)
+  const table = page.getByRole('table', { name: "Other creators' drafts" })
+  const titles = () => table.locator('tbody tr td:first-child').allTextContents()
+  // Newest first to start with.
+  await expect.poll(titles).toEqual(['Alpha Keep', 'Gamma Isle', 'Beta Road'])
+  await table.getByRole('button', { name: 'Owner' }).click()
+  await expect.poll(titles).toEqual(['Alpha Keep', 'Gamma Isle', 'Beta Road'])
+  await expect(table.getByRole('columnheader', { name: /Owner/ })).toHaveAttribute('aria-sort', 'ascending')
+  await table.getByRole('button', { name: /Owner/ }).click()
+  await expect.poll(titles).toEqual(['Beta Road', 'Gamma Isle', 'Alpha Keep'])
+  await expect(table.getByRole('columnheader', { name: /Owner/ })).toHaveAttribute('aria-sort', 'descending')
+  await table.getByRole('button', { name: 'To fix' }).click()
+  await expect.poll(titles).toEqual(['Alpha Keep', 'Beta Road', 'Gamma Isle'])
+  await table.getByRole('button', { name: 'Title' }).click()
+  await expect.poll(titles).toEqual(['Alpha Keep', 'Beta Road', 'Gamma Isle'])
+  await table.getByRole('button', { name: /Title/ }).click()
+  await expect.poll(titles).toEqual(['Gamma Isle', 'Beta Road', 'Alpha Keep'])
+  await expect(table).toContainText('zed@example.test')
 })

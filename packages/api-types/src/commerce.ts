@@ -46,12 +46,14 @@ export interface LibraryEntry {
   version: string
   /** Why the player has it. */
   access: 'free' | 'owned'
+  /** Archived: no longer offered to new players. This player keeps it (they bought it, or have a run of it). */
+  archived?: boolean
 }
 export interface LibraryResponse {
   campaigns: LibraryEntry[]
 }
 
 export interface ErrorResponse {
-  error: 'unauthorized' | 'not_found' | 'bad_request' | 'not_owned' | 'no_run' | 'bad_start' | 'too_many_runs'
+  error: 'unauthorized' | 'not_found' | 'bad_request' | 'not_owned' | 'no_run' | 'bad_start' | 'too_many_runs' | 'archived'
   detail?: string
 }

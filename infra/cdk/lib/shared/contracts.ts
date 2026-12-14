@@ -35,6 +35,8 @@ export const params = {
   studioApiUrl: (s: Stage) => `/gerdquest/${s}/studio/api-url`,
   /** Studio: base URL page images are served from (the game's VITE_ASSETS_URL). */
   studioAssetsUrl: (s: Stage) => `/gerdquest/${s}/studio/assets-url`,
+  /** Studio: the images bucket, for `npm run studio:publish` to copy a campaign's pictures to another stage (not for clients). */
+  studioAssetsBucket: (s: Stage) => `/gerdquest/${s}/studio/assets-bucket`,
   /** Studio: the private drafts bucket, for `npm run studio:publish` (not for clients). */
   studioDraftsBucket: (s: Stage) => `/gerdquest/${s}/studio/drafts-bucket`,
   /** Studio: the table name, for the owner's studio tools (not for clients). */

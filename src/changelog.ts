@@ -14,6 +14,15 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.67.0',
+    date: '2026-12-14',
+    title: 'A tidier workshop',
+    changes: [
+      'For campaign writers: your drafts are now in tables you can sort by any column, and admins can see whose each one is.',
+      'An older campaign can be archived: it’s no longer offered to new players, but anyone already playing it, or who bought it, keeps it.',
+    ],
+  },
+  {
     version: '0.66.0',
     date: '2026-12-14',
     title: 'Keys to the workshop',

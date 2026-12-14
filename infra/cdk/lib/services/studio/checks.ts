@@ -19,15 +19,21 @@ export async function packProblems(pack: unknown, hasImage: (hash: string) => Pr
     else out.push(`(pack): ${(e as Error).message}`);
   }
   // Every picture the pack names (pages, heroes, foes) must be one uploaded here.
+  for (const { path, hash } of packImages(pack)) if (!(await hasImage(hash))) out.push(`${path}.image: ${imageKey(hash)} hasn't been uploaded`);
+  return out;
+}
+
+/** Every uploaded picture a pack names (pages, heroes, foes): where, and its hash. */
+export function packImages(pack: unknown): { path: string; hash: string }[] {
   const p = (pack ?? {}) as { pages?: unknown; content?: { heroes?: unknown; enemies?: unknown } | null };
   const lists: [string, unknown][] = [['pages', p.pages], ['content.heroes', p.content?.heroes], ['content.enemies', p.content?.enemies]];
+  const out: { path: string; hash: string }[] = [];
   for (const [path, entries] of lists) {
     if (!Array.isArray(entries)) continue;
     for (const [i, x] of entries.entries()) {
       const key = (x as { image?: { key?: unknown } } | null)?.image?.key;
-      if (typeof key !== 'string') continue;
-      const hash = /^img\/([0-9a-f]{64})\.webp$/.exec(key)?.[1];
-      if (hash && !(await hasImage(hash))) out.push(`${path}.${i}.image: ${imageKey(hash)} hasn't been uploaded`);
+      const hash = typeof key === 'string' ? /^img\/([0-9a-f]{64})\.webp$/.exec(key)?.[1] : undefined;
+      if (hash) out.push({ path: `${path}.${i}`, hash });
     }
   }
   return out;
