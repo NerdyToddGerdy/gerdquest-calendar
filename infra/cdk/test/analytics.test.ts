@@ -147,20 +147,25 @@ describe('campaign report', () => {
     ['campaign_rated#verdant#2', 1],
     ['campaign_rated#verdant#9', 7],
     ['page_completed#verdant#w01', 9],
+    // A run started before the counts began: no start, but its pages still list it.
+    ['page_completed#played-on#w04', 3],
+    ['page_completed#played-on#w05', 2],
     ['visit#-', 30],
   ]);
-  it('pairs starts with finishes and averages star ratings per campaign, most started first', () => {
+  it('pairs starts with finishes, counts pages and averages star ratings per campaign, most started first', () => {
     expect(campaignRows(total)).toEqual([
-      { campaign: 'brightwatch', started: 6, finished: 0, ratings: 0, stars: null },
-      { campaign: 'verdant', started: 4, finished: 1, ratings: 3, stars: 4 },
-      { campaign: 'old-one', started: 0, finished: 2, ratings: 0, stars: null },
+      { campaign: 'brightwatch', started: 6, finished: 0, pages: 0, ratings: 0, stars: null },
+      { campaign: 'verdant', started: 4, finished: 1, pages: 9, ratings: 3, stars: 4 },
+      { campaign: 'played-on', started: 0, finished: 0, pages: 5, ratings: 0, stars: null },
+      { campaign: 'old-one', started: 0, finished: 2, pages: 0, ratings: 0, stars: null },
     ]);
   });
   it('shows a finish rate and rating, and none when nothing started or was rated', () => {
     const lines = formatCampaignRows(campaignRows(total));
-    expect(lines[2]).toMatch(/verdant\s+4\s+1\s+25%\s+4\.0★ \(3\)$/);
-    expect(lines[3]).toMatch(/old-one\s+0\s+2\s+—\s+—$/);
-    expect(formatCampaignRows([])).toEqual(['  (no campaigns started or finished yet)']);
+    expect(lines[2]).toMatch(/verdant\s+4\s+1\s+9\s+25%\s+4\.0★ \(3\)$/);
+    expect(lines[3]).toMatch(/played-on\s+0\s+0\s+5\s+—\s+—$/);
+    expect(lines[4]).toMatch(/old-one\s+0\s+2\s+0\s+—\s+—$/);
+    expect(formatCampaignRows([])).toEqual(['  (no campaigns played yet)']);
   });
 });
 
@@ -182,7 +187,7 @@ describe('report data', () => {
   it('totals every counter and builds the campaign and hero rows from them', () => {
     expect(report.totals['visit#web']).toBe(8);
     expect(Object.keys(report.totals)).toEqual([...Object.keys(report.totals)].sort());
-    expect(report.campaigns).toEqual([{ campaign: 'santa', started: 2, finished: 1, ratings: 0, stars: null }]);
+    expect(report.campaigns).toEqual([{ campaign: 'santa', started: 2, finished: 1, pages: 4, ratings: 0, stars: null }]);
     expect(report.heroes.map((h) => [h.hero, h.start, h.share])).toEqual([
       ['ss_holly', 2, 1],
       ['ss_birch', 0, 0],
