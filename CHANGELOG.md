@@ -9,6 +9,12 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.60.2] — 2026-12-14
+
+### Added
+- **April and May outlines for approval** (#130, #131): `packages/engine/src/content/campaigns/foolserrand/YEAR.md` (The Fool's Errand: eight swaps in four pairs, four "truth or trick" pages, bosses on 7/14/21/29, the Bloom Fair on 30; recommends renaming it "All Fools' Morning") and `ribboncourt/YEAR.md` (The Ribbon Court: favour and exposure with three rival courts, four endings including the hidden Honest Crown). Outlines only: no pages, no catalog entries, and no engine work needed.
+- **ADR 0009, error tracking, logs and alerts** (#35, proposed): our own anonymous errors route on the analytics service, a React error boundary, CloudWatch alarms emailing the owner through SNS, and an hourly GitHub Actions uptime check. Sentry and CloudWatch RUM are rejected for privacy and cost.
+
 ## [0.60.1] — 2026-12-14
 
 ### Changed
