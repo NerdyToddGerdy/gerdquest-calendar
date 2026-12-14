@@ -16,6 +16,8 @@ Versions before 0.5.0 were reconstructed after the fact from the code.
 - **Uptime check** (`.github/workflows/uptime.yml`, "Uptime · prod", ADR 0009): hourly, it checks the game, the landing page, the old GitHub Pages address, and the saves, identity, studio and analytics APIs, three tries each. When something is down, it opens or updates one `outage` issue, and it closes the issue when everything answers again. Scheduled runs start once this reaches `main`.
 - **Outlines for June to November, for the owner's approval** (#132–#137): `longestday` (June), `regatta` (July), `heathaze` (August), `firstterm` (September), `hollowlantern` (October) and `longtable` (November, prefix `tb_` since `lt_` is February's). Each has a "Decisions for the owner" list. Only September's lessons-as-abilities and October's masks-as-abilities alternatives would need engine work.
 
+- **ADR 0010, operating at our size** (proposed): answers #31 (security and row-level access), #32 (rate limiting), #33 (caching and CDN), #34 (scaling) and #36 (availability and recovery) from what's already built (per-user `sub` keys, per-API throttles, CloudFront with immutable assets, serverless on-demand scaling, offline-first play, prod PITR and deletion protection). Three follow-ups: a threat-model note, a non-blocking `npm audit` in CI, and a point-in-time-recovery drill.
+
 ### Changed
 - **Dependabot targets `dev`** (`target-branch: dev` for npm and GitHub Actions), so dependency updates go through `dev` and a release like everything else (ADR 0006).
 
