@@ -8,6 +8,9 @@ import template from './campaign-template.json'
 import type { AchievementUnlock, Campaign, Day, EnemyDef, CraftDef, HeroDef, ItemDef, PackAchievement, Step } from '@questender/engine/types'
 
 /** A draft as the studio edits it: a pack, with the content lists always present. */
+/** Damage and ability dice, as [value, name] choices. */
+export const DICE = [4, 6, 8, 10, 12].map((d) => [String(d), `d${d}`] as const)
+
 export type DraftPack = Campaign & { content: NonNullable<Campaign['content']> }
 
 /** Lower-case letters, digits and dashes, as pack ids must be. */

@@ -8,21 +8,26 @@ import { completeSignIn, isSignedIn, signIn, signOut, signedInEmail, subscribeAu
 import { cloudConfig, studioApiUrl } from '../cloud/config'
 import { ApiError, SignedOut } from '../cloud/request'
 import { AchievementsSection } from './AchievementsSection'
-import { BestiarySection } from './BestiarySection'
 import { CampaignSection } from './CampaignSection'
+import { AbilitiesSection } from './AbilitiesSection'
 import { CharactersSection } from './CharactersSection'
+import { FoesSection } from './FoesSection'
+import { GoodsSection } from './GoodsSection'
 import { CheckSection } from './CheckSection'
 import { DaysSection, type DayChoices } from './DaysSection'
 import { JsonSection } from './JsonSection'
 import { asDraftPack, toSaved, type DraftPack } from './model'
 import { Review } from './Review'
 import { studioClient, type StudioClient } from './studioClient'
+import { rollTagsIn } from './tags'
 import { TestersSection } from './TestersSection'
 
 const SECTIONS = [
   ['campaign', 'Campaign'],
   ['characters', 'Characters'],
-  ['bestiary', 'Foes and goods'],
+  ['abilities', 'Abilities'],
+  ['foes', 'Foes'],
+  ['goods', 'Goods'],
   ['days', 'Days'],
   ['achievements', 'Achievements'],
   ['check', 'Check and send'],
@@ -285,8 +290,9 @@ function Editor({ client, id, readOnly, onClose }: { client: StudioClient; id: s
       enemies: [...(c?.enemies ?? []), ...ENEMIES].map((x) => [x.id, x.name] as const),
       craft: (c?.craft ?? []).map((x) => [x.id, x.name] as const),
       abilityTags: [...new Set((c?.abilities ?? []).flatMap((a) => (a.kind === 'passive' ? a.tags : [])))],
+      rollTags: rollTagsIn(pack?.pages ?? []),
     }
-  }, [pack?.content])
+  }, [pack?.content, pack?.pages])
 
   if (!pack)
     return (
@@ -322,7 +328,9 @@ function Editor({ client, id, readOnly, onClose }: { client: StudioClient; id: s
         <div className="st-main">
           {section === 'campaign' && <CampaignSection pack={pack} onChange={change} />}
           {section === 'characters' && <CharactersSection pack={pack} onChange={change} baseHeroes={HEROES.map((h) => ({ id: h.id, name: h.name }))} client={client} />}
-          {section === 'bestiary' && <BestiarySection pack={pack} onChange={change} client={client} />}
+          {section === 'abilities' && <AbilitiesSection pack={pack} onChange={change} />}
+          {section === 'foes' && <FoesSection pack={pack} onChange={change} client={client} />}
+          {section === 'goods' && <GoodsSection pack={pack} onChange={change} />}
           {section === 'days' && <DaysSection pack={pack} onChange={change} choices={choices} client={client} />}
           {section === 'achievements' && <AchievementsSection pack={pack} onChange={change} />}
           {section === 'testers' && draft?.testers && <TestersSection client={client} id={id} testers={draft.testers} onChange={(testers) => setDraft((d) => (d ? { ...d, testers } : d))} />}

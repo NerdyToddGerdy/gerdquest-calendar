@@ -1,7 +1,7 @@
 import { useId, useState } from 'react'
 import { WEEKDAY_NAMES, weekday } from '@questender/engine/calendar'
 import type { Day, Fight } from '@questender/engine/types'
-import { Area, Check, Num, Pick, Text } from './fields'
+import { Area, Check, MultiSelect, Num, Pick, Text } from './fields'
 import { replaceAt } from './lists'
 import { focusPosition, imageUrl } from '../ui/imageUrl'
 import { DayImage } from './DayImage'
@@ -180,13 +180,7 @@ function FightEditor({ what, fight, picks, all, choices, onChange }: { what: str
   return (
     <fieldset>
       <legend>The fight</legend>
-      {all.length === 0 && <p className="st-hint">Add some under "Foes and goods" first.</p>}
-      <fieldset>
-        <legend>{what}</legend>
-        {all.map(([id, name]) => (
-          <Check key={id} label={name} checked={picks.includes(id)} onChange={(on) => onChange(f, on ? [...picks, id] : picks.filter((x) => x !== id))} />
-        ))}
-      </fieldset>
+      <MultiSelect label={what} values={picks} options={all} onChange={(next) => onChange(f, next)} empty={`None yet: add some on the Foes page.`} hint={`Search ${what.toLowerCase()} to put in the fight, in the order they come.`} />
       <Num label="Rounds to win in" value={rounds} min={1} max={10} onChange={(r) => onChange({ ...f, rounds: r }, picks)} />
       <Area label="How it starts" value={intro} onChange={(v) => onChange({ ...f, intro: v }, picks)} rows={2} />
       <Area label="If the hero wins" value={winText} onChange={(v) => onChange({ ...f, winText: v }, picks)} rows={2} />

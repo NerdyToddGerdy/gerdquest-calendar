@@ -9,6 +9,28 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.60.1] — 2026-12-14
+
+### Changed
+- **More searchable multi-selects** in the studio: a combat day's foes and a dogfight's enemy craft (Days, `FightEditor`) and "Heroes a player can start with" (Characters; shared heroes carry a "shared hero" note) use `MultiSelect` instead of checkboxes. Starting heroes stay in the order they're listed; none picked still means the shared heroes.
+
+## [0.60.0] — 2026-12-14
+
+### Changed
+- **Creator pages split**: the studio's navigation gains **Abilities** (`src/create/AbilitiesSection.tsx`), and "Foes and goods" becomes **Foes** (foes and, for frontier, enemy craft: `FoesSection.tsx`) and **Goods** (items: `GoodsSection.tsx`). `BestiarySection.tsx` is gone. Characters keeps heroes and the hero pick list. Removing an ability now also takes it off the heroes that had it; each ability lists the heroes holding it.
+- **Searchable multi-select** (`MultiSelect` in `src/create/fields.tsx`): an ARIA combobox with chips and a filtered listbox (arrow keys, Enter, Escape, Backspace on an empty box removes the last chip). Used for a hero's abilities (instead of checkboxes) and for roll tags on Days and an ability's tags (instead of comma-typed text). Tag pickers can add new tags (Enter or comma; `tidyTag`), and offer the tags abilities look for first, then tags already on rolls (`rollTagsIn`, `Choices.rollTags`), then the common ones (`tagOptions`).
+- `DICE` moved to `src/create/model.ts`.
+- **Admin viewer, Campaigns tab**: a **Pages** column (`page_completed#<campaign>#…` summed per campaign, `CampaignRow.pages`, also in the text report), and campaigns with only pages in the window are listed too. A run started before the counts began (2 December 2026) or before the report's days never has a `campaign_started`, so such campaigns were missing from the tab.
+
+### Fixed
+- **The dev site sends its anonymous counts** to the dev analytics stack: `.env.development` gains `VITE_ANALYTICS_URL` (SSM `/gerdquest/dev/analytics/api-url`). Until now dev.calendar.nerdygerdy.net counted nothing, so the admin viewer's dev stage stayed at zero. `npm run dev` on localhost still sends nothing.
+
+## [0.59.1] — 2026-12-14
+
+### Changed
+- **The old address says the game has moved** (ADR 0008): the GitHub Pages build now gets `moved_to: https://calendar.nerdygerdy.net/play/`, so `nerdytoddgerdy.github.io/gerdquest-calendar/play/` shows the "moved" notice once a visit, with a button that carries the desk's campaigns to calendar.nerdygerdy.net in the link's fragment. The calendar.nerdygerdy.net build is unchanged (no notice).
+- The "moved" notice and the bring-over prompt load on demand instead of with the game (`lazyScreens`), so turning the notice on stays inside the play page's load budget (160.4 kB of 161).
+
 ## [0.59.0] — 2026-12-13
 
 ### Added

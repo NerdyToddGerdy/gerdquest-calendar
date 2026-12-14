@@ -14,6 +14,30 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.60.1',
+    date: '2026-12-14',
+    title: 'More searchable lists for creators',
+    changes: ["For campaign creators: a fight's foes and the heroes a player can start with are picked from the same searchable list as abilities and tags."],
+  },
+  {
+    version: '0.60.0',
+    date: '2026-12-14',
+    title: 'Tidier pages for campaign creators',
+    changes: [
+      'For campaign creators: abilities have a page of their own, and foes and goods are now separate pages.',
+      "For campaign creators: a hero's abilities and a roll's tags are picked from a searchable list instead of ticked or typed. Type to filter, and press Enter or a comma to add a new tag.",
+    ],
+  },
+  {
+    version: '0.59.1',
+    date: '2026-12-14',
+    title: 'A new home',
+    changes: [
+      'GerdQuest Calendar now lives at calendar.nerdygerdy.net.',
+      'Playing at the old address? It offers to take your campaigns along, straight from your browser. Signed in? Just sign in at the new address.',
+    ],
+  },
+  {
     version: '0.59.0',
     date: '2026-12-13',
     title: 'Getting ready for a new home',

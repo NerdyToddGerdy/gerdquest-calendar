@@ -18,6 +18,17 @@
 .st-field input:not([type='color']):not([type='checkbox']), .st-field select { max-width: 520px; }
 .st-hint { color: var(--muted); font-size: 0.86rem; margin: 4px 0; }
 .st-error { color: var(--bad); }
+.st-chips { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; padding: 0; margin: 0; }
+.st-chip { display: inline-flex; align-items: center; gap: 2px; padding: 1px 2px 1px 10px; border-radius: 999px; background: var(--panel-2); border: 1px solid var(--line); font-size: 0.88rem; }
+.st-page .st-chip button { background: none; border: 0; border-radius: 999px; padding: 0 7px; line-height: 1.5; color: var(--muted); }
+.st-page .st-chip button:hover { color: var(--bad); }
+.st-multi-box { position: relative; max-width: 520px; }
+.st-multi-box input { width: 100%; box-sizing: border-box; }
+.st-multi-list { position: absolute; z-index: 5; left: 0; right: 0; top: calc(100% + 2px); max-height: 240px; overflow-y: auto; list-style: none; margin: 0; padding: 4px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 6px 18px rgb(0 0 0 / 0.25); }
+.st-multi-list [role='option'] { display: flex; align-items: baseline; gap: 6px; padding: 6px 8px; border-radius: 4px; cursor: pointer; }
+.st-multi-list .st-multi-active { background: var(--panel-2); outline: 1px solid var(--accent); }
+.st-multi-tick { width: 1em; flex: none; color: var(--accent); font-weight: 700; }
+.st-multi-none { padding: 6px 8px; margin: 0; }
 .st-check { display: flex; gap: 8px; align-items: center; margin: 6px 0; }
 .st-row { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; }
 .st-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 0 12px; }

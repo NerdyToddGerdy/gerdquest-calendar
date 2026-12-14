@@ -91,6 +91,12 @@ test('a creator builds a week from a Wednesday, adds a fight and an achievement,
   await cal.getByRole('button').nth(2).click()
   await page.getByLabel('What the player does').selectOption('combat')
   await expect(page.getByRole('group', { name: 'The fight' })).toBeVisible()
+  // Its foes come from a searchable list: the first shared foe to start, then one searched for.
+  await expect(page.getByRole('button', { name: 'Remove Fog-mite' })).toBeVisible()
+  const foes = page.getByRole('combobox', { name: 'Foes' })
+  await foes.fill('brine')
+  await foes.press('Enter')
+  await expect(page.getByRole('button', { name: 'Remove Brine Crab' })).toBeVisible()
 
   // Achievements: one for finishing.
   await page.getByRole('button', { name: 'Achievements', exact: true }).click()
@@ -99,10 +105,10 @@ test('a creator builds a week from a Wednesday, adds a fight and an achievement,
 
   // Saved as it goes.
   await expect(page.getByText('All changes saved')).toBeVisible({ timeout: 10_000 })
-  const saved = api.saved() as { firstDate: string; pages: { combat?: unknown }[]; achievements: unknown[]; packFormat: number }
+  const saved = api.saved() as { firstDate: string; pages: { combat?: { enemies: string[] } }[]; achievements: unknown[]; packFormat: number }
   expect(new Date(`${saved.firstDate}T00:00:00Z`).getUTCDay()).toBe(3)
   expect(saved.pages).toHaveLength(7)
-  expect(saved.pages[2]!.combat).toBeTruthy()
+  expect(saved.pages[2]!.combat!.enemies).toEqual(['fogmite', 'brinecrab'])
   expect(saved.achievements).toHaveLength(1)
   expect(saved.packFormat).toBe(PACK_FORMAT)
 
@@ -147,32 +153,76 @@ test('a creator builds a week from a Wednesday, adds a fight and an achievement,
   expect(api.submitted()).toEqual({ rights: { confirmed: true, version: 2, aiArt: true } })
 })
 
-test('a creator gives an ability and a roll the same tags, typed with commas', async ({ page, baseURL }) => {
+test('a creator makes an ability on its own page, gives it to a hero, and tags a roll for it from searchable lists', async ({ page, baseURL }) => {
   await signedIn(page)
   const api = await studioApi(page)
   await page.goto(`${baseURL}create/`)
   await page.getByLabel('New campaign title').fill('Seven Doors')
   await page.getByRole('button', { name: 'Start a campaign' }).click()
 
-  // Characters: an always-on ability for lock rolls.
-  await page.getByRole('button', { name: 'Characters', exact: true }).click()
+  // Foes and goods have a page each.
+  await page.getByRole('button', { name: 'Foes', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Foes', level: 2 })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Add an item' })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Goods', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Add an item' })).toBeVisible()
+
+  // Abilities: an always-on ability for lock rolls, tagged by picking one and typing a new one.
+  await page.getByRole('button', { name: 'Abilities', exact: true }).click()
   await page.getByRole('button', { name: 'Add an ability' }).click()
   await page.getByText('New ability', { exact: true }).click() // open it
-  const abilityTags = page.getByLabel('Tags', { exact: true })
-  await abilityTags.pressSequentially('lockpick, stealth')
-  await expect(abilityTags).toHaveValue('lockpick, stealth')
+  await page.getByLabel('Name', { exact: true }).fill('Light fingers')
+  const abilityTags = page.getByRole('combobox', { name: 'Tags' })
+  await abilityTags.fill('lock')
+  await page.getByRole('listbox', { name: 'Tags choices' }).getByRole('option', { name: 'lockpick' }).click()
+  await expect(page.getByRole('button', { name: 'Remove lockpick' })).toBeVisible()
+  await abilityTags.fill('omens')
+  await abilityTags.press('Enter') // a new tag
+  await expect(page.getByRole('button', { name: 'Remove omens' })).toBeVisible()
+  await abilityTags.press('Backspace') // empty box: takes the last chip off
+  await expect(page.getByRole('button', { name: 'Remove omens' })).toHaveCount(0)
+  await abilityTags.pressSequentially('stealth,')
+  await expect(page.getByRole('button', { name: 'Remove stealth' })).toBeVisible()
 
-  // Days: day 1's choice becomes a roll tagged for it; the hint names the ability's tags.
+  // Characters: the hero picks it from a searchable list.
+  await page.getByRole('button', { name: 'Characters', exact: true }).click()
+  // Every shared hero starts offered; one is taken off, then searched for and put back.
+  const offered = page.getByRole('combobox', { name: 'Heroes a player can start with' })
+  await page.getByRole('button', { name: 'Remove Wren Ashvale' }).click()
+  await expect(page.getByRole('button', { name: 'Remove Wren Ashvale' })).toHaveCount(0)
+  await offered.fill('isolde')
+  await expect(page.getByRole('listbox', { name: 'Heroes a player can start with choices' }).getByRole('option', { name: /Isolde Brack/ })).toHaveAttribute('aria-selected', 'true')
+  await offered.fill('wren')
+  await offered.press('Enter')
+  await expect(page.getByRole('button', { name: 'Remove Wren Ashvale' })).toBeVisible()
+  await offered.press('Escape')
+  await page.getByRole('button', { name: 'Add a hero' }).click()
+  await page.locator('.st-item summary').first().click() // open it
+  const heroAbilities = page.getByRole('combobox', { name: 'Abilities' })
+  await heroAbilities.fill('light')
+  await expect(page.getByRole('listbox', { name: 'Abilities choices' }).getByRole('option')).toHaveCount(1)
+  await heroAbilities.press('ArrowDown')
+  await heroAbilities.press('Enter')
+  await expect(page.getByRole('button', { name: 'Remove Light fingers' })).toBeVisible()
+  await heroAbilities.press('Escape')
+  await expect(page.getByRole('listbox')).toHaveCount(0)
+
+  // Days: day 1's choice becomes a roll; the ability's tags come first in the list.
   await page.getByRole('button', { name: 'Days', exact: true }).click()
   await page.getByLabel('Roll a skill check').check()
-  const rollTags = page.getByLabel('Roll tags (optional)')
   await expect(page.getByText(/This campaign's abilities look for: lockpick, stealth/)).toBeVisible()
-  await rollTags.pressSequentially('lockpick, ')
-  await expect(rollTags).toHaveValue('lockpick, ')
+  const rollTags = page.getByRole('combobox', { name: 'Roll tags (optional)' })
+  await rollTags.click()
+  const rollList = page.getByRole('listbox', { name: 'Roll tags (optional) choices' })
+  await expect(rollList.getByRole('option').first()).toContainText('lockpick')
+  await expect(rollList.getByRole('option').first()).toContainText('an ability looks for it')
+  await rollList.getByRole('option', { name: /^lockpick/ }).click()
+  await expect(rollList.getByRole('option', { name: /^lockpick/ })).toHaveAttribute('aria-selected', 'true')
 
   await expect(page.getByText('All changes saved')).toBeVisible({ timeout: 10_000 })
-  const saved = api.saved() as { pages: { steps: { options: { check?: { tags?: string[] } }[] }[] }[]; content: { abilities: { tags: string[] }[] } }
+  const saved = api.saved() as { pages: { steps: { options: { check?: { tags?: string[] } }[] }[] }[]; content: { abilities: { id: string; tags: string[] }[]; heroes: { abilities: string[] }[] } }
   expect(saved.content.abilities[0]!.tags).toEqual(['lockpick', 'stealth'])
+  expect(saved.content.heroes[0]!.abilities).toEqual([saved.content.abilities[0]!.id])
   expect(saved.pages[0]!.steps[0]!.options[0]!.check!.tags).toEqual(['lockpick'])
 })
 

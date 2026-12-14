@@ -4,8 +4,8 @@
 #   - calendar.nerdygerdy.net, the site's own address (S3 + CloudFront, the
 #     prod site stack), uploaded by the `site` job;
 #   - the old GitHub Pages address, which keeps working while players move.
-#     Once the new address is live, its build gets `moved_to` and shows a
-#     "moved" notice that carries the player's campaigns over.
+#     Its build gets `moved_to`, so it shows a "moved" notice that carries
+#     the player's campaigns over to the new address.
 name: FE deploy · prod
 
 on:
@@ -26,8 +26,9 @@ jobs:
     name: FE · test and build
     uses: ./.github/workflows/ci.yml
     with:
-      # Set to https://calendar.nerdygerdy.net/play/ once that address is live (ADR 0008).
-      moved_to: ''
+      # The old address's "moved" notice (ADR 0008): calendar.nerdygerdy.net is live.
+      # The site job builds its own copy without it.
+      moved_to: https://calendar.nerdygerdy.net/play/
 
   deploy:
     name: FE · deploy prod (old address, GitHub Pages)

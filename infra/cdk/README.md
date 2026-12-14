@@ -98,7 +98,7 @@ Then prod:
 1. Deploy prod as above (the release PR). The site stack creates the certificate (CloudFormation waits for its DNS check, a few minutes), the distribution and the `calendar` record.
 2. Give the FE deploy the stack's outputs, as variables of the repository's `github-pages` environment: `SITE_DEPLOY_ROLE_ARN`, `SITE_BUCKET`, `SITE_DISTRIBUTION_ID` (Settings → Environments → github-pages, or `gh variable set NAME --env github-pages --body VALUE`). Then run **FE deploy · prod** by hand (Actions → Run workflow); every push to `main` uploads from then on.
 3. Check https://calendar.nerdygerdy.net/ (game, studio, sign-in with email and Google).
-4. Turn on the old address's notice: in `pages.yml`, set `moved_to: https://calendar.nerdygerdy.net/play/` (a PR). Players there are offered to carry their campaigns over.
+4. Turn on the old address's notice: in `pages.yml`, set `moved_to: https://calendar.nerdygerdy.net/play/` (a PR; done in 0.59.1). Players there are offered to carry their campaigns over.
 5. Months later, drop the old address from `webOrigins` and the sign-in URLs (`lib/shared/config.ts`), and retire the GitHub Pages deploy.
 
 Cost: the certificate is free; CloudFront is inside its always-free allowance at this size; the bucket is cents. The Route 53 zone is the one `nerdygerdy.net` already has.
