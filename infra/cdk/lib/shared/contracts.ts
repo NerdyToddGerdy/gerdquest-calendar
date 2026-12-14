@@ -39,6 +39,12 @@ export const params = {
   studioDraftsBucket: (s: Stage) => `/gerdquest/${s}/studio/drafts-bucket`,
   /** Studio: the table name, for the owner's studio tools (not for clients). */
   studioTable: (s: Stage) => `/gerdquest/${s}/studio/table`,
+  /** Site: the bucket the static site is uploaded to (for the FE deploy). */
+  siteBucket: (s: Stage) => `/gerdquest/${s}/site/bucket`,
+  /** Site: the CloudFront distribution in front of it (the FE deploy invalidates it). */
+  siteDistributionId: (s: Stage) => `/gerdquest/${s}/site/distribution-id`,
+  /** Site: the site's public address. */
+  siteUrl: (s: Stage) => `/gerdquest/${s}/site/url`,
 } as const;
 
 /** EventBridge `source` per publishing service. */

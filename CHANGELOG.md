@@ -9,6 +9,24 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.59.0] — 2026-12-13
+
+### Added
+- **The site's own address, `calendar.nerdygerdy.net`** (ADR 0008): a `gerdquest-<stage>-site` stack with a free DNS-checked certificate, a private bucket behind CloudFront (origin access control, PriceClass_100, HTTP/2 and 3, TLS 1.2+), a CloudFront Function for folder addresses, security headers (HSTS, nosniff, SAMEORIGIN, referrer policy), the `calendar` A/AAAA records in the existing `nerdygerdy.net` zone, and a keyless deploy role for the stage's GitHub environment. SSM `/gerdquest/<stage>/site/{bucket,distribution-id,url}`.
+- **A dev site, `dev.calendar.nerdygerdy.net`**: the same stack for dev, and a new **FE deploy · dev** workflow (`site-dev.yml`) that uploads a production build with the dev backend's settings on every merge into `dev`. Kept out of search engines (`X-Robots-Tag: noindex`, and `SITE_NOINDEX` makes robots.txt block everything).
+- FE deploy job **FE · deploy prod (calendar.nerdygerdy.net)**: builds for the new address and uploads it (hashed files cached for a year, the rest revalidated), then clears CloudFront's cache. It uploads nothing until the stack's outputs are set on the `github-pages` environment.
+- **Carrying campaigns over**: the old address's build can show a "moved" notice (`VITE_MOVED_TO`, off for now) that sends the desk to the new address inside the link's fragment, which never reaches a server; the new address takes it out of the address bar and asks before importing.
+
+### Changed
+- Sign-in return URLs and the APIs' allowed origins include `https://calendar.nerdygerdy.net` (prod) and `https://dev.calendar.nerdygerdy.net` (dev); the old address stays during the move.
+- **Privacy page 2.7**: who serves the site now (CloudFront, no request logs kept), the old address on GitHub Pages, and how carrying campaigns over works.
+- Cost guardrail: CloudFront is allowed for the site stack, as for the image host.
+
+## [0.58.2] — 2026-12-13
+
+### Changed
+- Deploy workflows are named by what they ship: **FE deploy · prod (GitHub Pages)** (`pages.yml`, jobs "FE · test and build" and "FE · deploy prod"), **BE deploy · dev (AWS)** and **BE deploy · prod (AWS)** (`deploy-dev.yml`/`deploy-prod.yml`, jobs "BE · test <stage>" and "BE · deploy <stage>"). The CI jobs the rulesets require (lint, typecheck, test, build, e2e, infra, secrets) keep their names. `infra/cdk/README.md` follows.
+
 ## [0.58.1] — 2026-12-13
 
 ### Changed

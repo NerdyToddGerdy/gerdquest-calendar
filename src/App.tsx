@@ -15,13 +15,15 @@ import { canWelcomeBack, initialState, playedDates, reduce, type Action } from '
 import { importEntries } from './calendarNotes'
 import { progressEvents, track, trackVisit } from './analytics'
 import { requestPersistence } from './deviceStorage'
-import { importSaveText, migrateLegacySave, savedCampaignIds, savedRuns, slotIdFor } from './save'
+import { allPayload, importSaveText, migrateLegacySave, savedCampaignIds, savedRuns, slotIdFor } from './save'
 import { localSaveStore, syncedSaveStore, type SaveStore } from './saveStore'
 import { ThankYou } from './ui/ThankYou'
 import { welcomeLines } from './cloud/welcome'
 import { registerPaidRun } from './paidCampaigns'
 import { Offline } from './cloud/net'
-import { cloud, cloudStartupNeeded, startCloud, syncedAtStartup, takeAccountNotice, takeSignInError, takeSignInWelcome } from './cloud'
+import { cloud, cloudStartupNeeded, startCloud, syncedAtStartup, takeAccountNotice, takeSignInError, takeSignInWelcome, useAccount } from './cloud'
+import { MOVED_TO, takeCarried } from './moved'
+import { CarriedOver, MovedNotice } from './ui/Moved'
 import { useCampaignPacks } from './useCampaignPacks'
 import { loadProgress, saveProgress } from './progressStore'
 import { Toasts, type ToastItem } from './ui/Toasts'
@@ -202,6 +204,11 @@ function Game({ initial }: { initial: DeskSlot[] }) {
   })
   // Just signed in on this device: confirm it once (#17).
   const [welcome, setWelcome] = useState(takeSignInWelcome)
+  // The move to the game's own address (ADR 0008): the old address says so once a visit,
+  // and the new one offers to import what a carry link brought.
+  const [movedOpen, setMovedOpen] = useState(!!MOVED_TO)
+  const [carried, setCarried] = useState(takeCarried)
+  const signedIn = !!useAccount().email
   // A new day (the page left open past midnight) is a new visit.
   const [visitDay, setVisitDay] = useState(today)
   if (visitDay !== today) {
@@ -487,6 +494,16 @@ function Game({ initial }: { initial: DeskSlot[] }) {
         />
       )}
       {importOpen && <ImportDialog onImport={onImport} onClose={() => setImportOpen(false)} />}
+      {MOVED_TO && movedOpen && !welcome && (
+        <MovedNotice
+          movedTo={MOVED_TO}
+          campaigns={slots.length}
+          payload={() => allPayload(slots.map((s) => s.state), today)}
+          signedIn={signedIn}
+          onClose={() => setMovedOpen(false)}
+        />
+      )}
+      {carried && <CarriedOver code={carried} onImport={onImport} onClose={() => setCarried(null)} />}
       <Toasts items={toasts} onDismiss={(id) => setToasts((q) => q.filter((x) => x.id !== id))} />
       <MonthsNotice error={months.error} onRetry={retryMonths} />
       {screen === 'new' ? (

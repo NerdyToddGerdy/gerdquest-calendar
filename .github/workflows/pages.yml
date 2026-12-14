@@ -1,4 +1,12 @@
-name: Deploy to GitHub Pages
+# FE: the static site (the game, the creator page, landing and legal pages).
+# Only `main` deploys it here; the dev site (dev.calendar.nerdygerdy.net) is
+# site-dev.yml. Two copies of the same game (ADR 0008):
+#   - calendar.nerdygerdy.net, the site's own address (S3 + CloudFront, the
+#     prod site stack), uploaded by the `site` job;
+#   - the old GitHub Pages address, which keeps working while players move.
+#     Once the new address is live, its build gets `moved_to` and shows a
+#     "moved" notice that carries the player's campaigns over.
+name: FE deploy · prod
 
 on:
   push:
@@ -15,9 +23,14 @@ concurrency:
 jobs:
   # Reuse the CI workflow; its build job uploads the Pages artifact.
   ci:
+    name: FE · test and build
     uses: ./.github/workflows/ci.yml
+    with:
+      # Set to https://calendar.nerdygerdy.net/play/ once that address is live (ADR 0008).
+      moved_to: ''
 
   deploy:
+    name: FE · deploy prod (old address, GitHub Pages)
     needs: ci
     runs-on: ubuntu-latest
     permissions:
@@ -29,3 +42,71 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v5
+
+  # calendar.nerdygerdy.net (ADR 0008). Keyless like the backend deploys: a
+  # GitHub OIDC token is traded for the site stack's deploy role, which trusts
+  # only this environment (main only) and can only upload this site and clear
+  # its cache. The role, bucket and distribution are environment variables of
+  # `github-pages` (from the site stack's outputs); until they're set, the job
+  # says so and uploads nothing.
+  site:
+    name: FE · deploy prod (calendar.nerdygerdy.net)
+    needs: ci
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # the OIDC token; nothing else
+    environment:
+      name: github-pages
+      url: https://calendar.nerdygerdy.net/
+    env:
+      SITE_DEPLOY_ROLE_ARN: ${{ vars.SITE_DEPLOY_ROLE_ARN }}
+      SITE_BUCKET: ${{ vars.SITE_BUCKET }}
+      SITE_DISTRIBUTION_ID: ${{ vars.SITE_DISTRIBUTION_ID }}
+    steps:
+      - id: ready
+        run: |
+          if [ -n "$SITE_DEPLOY_ROLE_ARN" ] && [ -n "$SITE_BUCKET" ] && [ -n "$SITE_DISTRIBUTION_ID" ]; then
+            echo "go=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::The site stack's outputs aren't set on the github-pages environment yet (SITE_DEPLOY_ROLE_ARN, SITE_BUCKET, SITE_DISTRIBUTION_ID): nothing uploaded."
+          fi
+      - if: steps.ready.outputs.go
+        uses: actions/checkout@v7
+      - if: steps.ready.outputs.go
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - if: steps.ready.outputs.go
+        run: npm ci
+      # The same build as CI's, for this address: served from the root.
+      - if: steps.ready.outputs.go
+        run: npm run build
+        env:
+          SITE_URL: https://calendar.nerdygerdy.net/
+          SITE_BASE: /
+      - if: steps.ready.outputs.go
+        run: "! grep -rl e2eToday dist"
+      - if: steps.ready.outputs.go
+        run: npm run scan:secrets
+      - if: steps.ready.outputs.go
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ env.SITE_DEPLOY_ROLE_ARN }}
+          aws-region: us-east-1
+      # Hashed files (scripts, styles, campaign packs) never change: cached for
+      # a year, uploaded first, and old ones kept for pages still open.
+      # Everything else is revalidated on each visit.
+      - if: steps.ready.outputs.go
+        name: Upload
+        run: |
+          aws s3 sync dist "s3://$SITE_BUCKET" --only-show-errors \
+            --exclude '*' --include 'assets/*' --include 'packs/*' \
+            --cache-control 'public,max-age=31536000,immutable'
+          aws s3 sync dist "s3://$SITE_BUCKET" --only-show-errors --delete \
+            --exclude 'assets/*' --exclude 'packs/*' \
+            --cache-control 'public,max-age=0,must-revalidate'
+      - if: steps.ready.outputs.go
+        name: Clear the cache
+        run: aws cloudfront create-invalidation --distribution-id "$SITE_DISTRIBUTION_ID" --paths '/*' --query 'Invalidation.Id' --output text

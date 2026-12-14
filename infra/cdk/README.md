@@ -51,6 +51,7 @@ fail if it imports another service.
 | `gerdquest-<stage>-analytics` | Anonymous daily counters (#21): `gerdquest-<stage>-analytics` table (pk `DAY#<date>`, sk `<event>#<dimension>`, atomic count, 400-day ttl, no PITR; retained in prod), one 128 MB write-only Lambda, its own public HTTP API with `POST /v1/events` (throttled 5 rps, POST-only CORS for the site origins). Stores no IP, user agent or id; URL in SSM `/gerdquest/<stage>/analytics/api-url` |
 | `gerdquest-<stage>-feedback` | Settings → Feedback: `gerdquest-<stage>-feedback` table (pk `MSG#<date>`, sk `<time>#<nonce>`, plus a `CAP#<date>` daily counter; 90-day ttl, no PITR so no copy outlives it; retained in prod), one 128 MB write-only Lambda, its own public HTTP API with `POST /v1/feedback` (throttled 1 rps / burst 5, site origins only, 200 messages a day in total, honeypot and fill-time bot checks). Stores no IP, user agent or account id; an email only if the player included one. URL in SSM `/gerdquest/<stage>/feedback/api-url` |
 | `gerdquest-<stage>-studio` | Campaign studio (ADR 0007): `gerdquest-<stage>-studio` table (drafts' status and revision, uploaded image hashes; retained in prod), a private drafts bucket (`drafts/<id>.json`), a private assets bucket (`img/<sha256>.webp`) read only by a CloudFront distribution (origin access control, PriceClass_100), one 512 MB Lambda, HTTP API with JWT routes for `creators`/`owners` (`/v1/drafts…`, `/v1/images/{hash}`, `/v1/me`) and a public `/v1/health`, throttled 5 rps; an `AccountsMerged` subscriber. URLs in SSM `/gerdquest/<stage>/studio/api-url` and `/assets-url` |
+| `gerdquest-<stage>-site` | The static site (ADR 0008) at `calendar.nerdygerdy.net` (prod) or `dev.calendar.nerdygerdy.net` (dev; `X-Robots-Tag: noindex` and a robots.txt that blocks everything). A free DNS-checked ACM certificate, a private bucket read only by a CloudFront distribution (origin access control, PriceClass_100, HTTP/2 and 3, TLS 1.2+), a viewer-request CloudFront Function serving folder addresses from their `index.html`, a response headers policy (HSTS, nosniff, `SAMEORIGIN`, strict-origin referrer), the site's A/AAAA alias records in the existing `nerdygerdy.net` zone (nothing else in that zone), and the `gerdquest-<stage>-site-deploy` role (prod: only the `github-pages` environment; dev: only the `dev` environment; upload to this bucket and invalidate this distribution). SSM `/gerdquest/<stage>/site/{bucket,distribution-id,url}` |
 | `gerdquest-<stage>-saves` | `gerdquest-<stage>-saves` table (pk/sk, on-demand, ttl; PITR and deletion protection in prod), one Lambda, HTTP API with JWT-protected `/v1/…` routes and a public `/v1/health` |
 
 Prod keeps tables and the user pool if a stack is deleted. Dev deletes them,
@@ -58,7 +59,7 @@ so tearing dev down returns it to $0.
 
 ### Turning analytics on
 
-1. Deploy the stack: dev deploys on its own after the PR merges into `dev`; *Deploy prod backend* starts when the release PR merges `dev` into `main`, and waits for the owner's approval.
+1. Deploy the stack: dev deploys on its own after the PR merges into `dev`; *BE deploy · prod (AWS)* starts when the release PR merges `dev` into `main`, and waits for the owner's approval.
 2. Read the URL: `aws ssm get-parameter --name /gerdquest/prod/analytics/api-url --profile gerdquest-dev` (also in the deploy output of the stack's SSM parameter).
 3. Set `VITE_ANALYTICS_URL=<that URL>` in `.env.production` in a follow-up PR. Until then the game sends nothing. Dev builds never send, so there is nothing to set in `.env.development`.
 4. Read the counts: `npm run analytics -- --days 30 --stage prod` from the repo root (needs `npm ci` in `infra/cdk` and an SSO login for `gerdquest-dev`). It only reads; there is no public dashboard.
@@ -87,6 +88,20 @@ Abuse: API Gateway throttles the whole API at 1 rps (burst 5); bodies over 4 KB 
 Images are public once uploaded (anyone with the hash URL can load them), so creators should upload only what may be shown. They are never deleted by the API: a published campaign may show them.
 
 Cost: the table, buckets and Lambda are pennies at most; CloudFront is pay per request and inside its always-free allowance (1 TB, 10 M requests a month) for this use. No fixed monthly cost; the guardrail test allows CloudFront only for this image host.
+
+### The site's own address (calendar.nerdygerdy.net, dev.calendar.nerdygerdy.net)
+
+Dev first: merging into `dev` deploys `gerdquest-dev-site`. Set its outputs on the `dev` environment (`gh variable set SITE_DEPLOY_ROLE_ARN --env dev --body …`, likewise `SITE_BUCKET` and `SITE_DISTRIBUTION_ID`), then run **FE deploy · dev** by hand; from then on every merge into `dev` uploads the dev build (dev backend, kept out of search engines) to https://dev.calendar.nerdygerdy.net/.
+
+Then prod:
+
+1. Deploy prod as above (the release PR). The site stack creates the certificate (CloudFormation waits for its DNS check, a few minutes), the distribution and the `calendar` record.
+2. Give the FE deploy the stack's outputs, as variables of the repository's `github-pages` environment: `SITE_DEPLOY_ROLE_ARN`, `SITE_BUCKET`, `SITE_DISTRIBUTION_ID` (Settings → Environments → github-pages, or `gh variable set NAME --env github-pages --body VALUE`). Then run **FE deploy · prod** by hand (Actions → Run workflow); every push to `main` uploads from then on.
+3. Check https://calendar.nerdygerdy.net/ (game, studio, sign-in with email and Google).
+4. Turn on the old address's notice: in `pages.yml`, set `moved_to: https://calendar.nerdygerdy.net/play/` (a PR). Players there are offered to carry their campaigns over.
+5. Months later, drop the old address from `webOrigins` and the sign-in URLs (`lib/shared/config.ts`), and retire the GitHub Pages deploy.
+
+Cost: the certificate is free; CloudFront is inside its always-free allowance at this size; the bucket is cents. The Route 53 zone is the one `nerdygerdy.net` already has.
 
 ### Watching costs
 
@@ -154,7 +169,7 @@ account: only the owner merges into `dev`, only with green CI, and the
 
 Prod: `.github/workflows/deploy-prod.yml` starts on its own when a release PR
 merges `dev` into `main` with a backend change (the same paths as dev), or by
-hand (Actions → Deploy prod backend → Run workflow, on `main`). It tests, waits in the `prod` environment for
+hand (Actions → BE deploy · prod (AWS) → Run workflow, on `main`). It tests, waits in the `prod` environment for
 the owner's approval, then deploys every `gerdquest-prod-*` stack with the
 `gerdquest-prod-github-deploy` role. Check the change on dev before approving;
 reject the run to skip prod.
@@ -219,10 +234,10 @@ Steps (do dev first, then prod):
    - Secrets → add **environment secret** `GOOGLE_CLIENT_SECRET` = the client
      secret. Use an environment secret, not a repository secret, so only
      jobs in that environment (`dev`-only for dev, `main`-only and approved for prod) can read it.
-4. Deploy: dev runs on its next backend merge into `dev`, or Actions → Deploy
-   dev backend → Run workflow on `dev`. Check dev's sign-in page for the
-   "Continue with Google" button and try signing in. Then Actions → Deploy prod
-   backend → Run workflow and approve it.
+4. Deploy: dev runs on its next backend merge into `dev`, or Actions → BE
+   deploy · dev (AWS) → Run workflow on `dev`. Check dev's sign-in page for the
+   "Continue with Google" button and try signing in. Then Actions → BE deploy ·
+   prod (AWS) → Run workflow and approve it.
 5. To rotate the secret: make a new secret in Google, replace the GitHub
    environment secret, and re-run the deploy workflow. To turn Google off,
    delete the `GOOGLE_CLIENT_ID` variable and redeploy (the provider is

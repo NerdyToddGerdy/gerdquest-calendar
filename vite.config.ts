@@ -33,7 +33,11 @@ function sitePlugin(command: string): Plugin {
     transformIndexHtml: { order: 'pre', handler: (html) => html.replaceAll('__SITE_URL__', url).replaceAll('__SITE_BASE__', base) },
     generateBundle() {
       if (!build) return
-      this.emitFile({ type: 'asset', fileName: 'robots.txt', source: `User-agent: *\nAllow: /\nDisallow: ${new URL(SITE_BASE, SITE_URL).pathname}play/\nDisallow: ${new URL(SITE_BASE, SITE_URL).pathname}create/\n\nSitemap: ${SITE_URL}sitemap.xml\n` })
+      // SITE_NOINDEX: the dev site (dev.calendar.nerdygerdy.net) is kept out of search engines entirely.
+      const robots = process.env.SITE_NOINDEX
+        ? 'User-agent: *\nDisallow: /\n'
+        : `User-agent: *\nAllow: /\nDisallow: ${new URL(SITE_BASE, SITE_URL).pathname}play/\nDisallow: ${new URL(SITE_BASE, SITE_URL).pathname}create/\n\nSitemap: ${SITE_URL}sitemap.xml\n`
+      this.emitFile({ type: 'asset', fileName: 'robots.txt', source: robots })
       this.emitFile({
         type: 'asset',
         fileName: 'sitemap.xml',
