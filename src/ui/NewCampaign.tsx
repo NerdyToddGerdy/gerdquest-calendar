@@ -1,8 +1,8 @@
 import { useRef, useState } from 'react'
 import { daysBetween, formatLong, WEEKDAY_NAMES, type ISODate } from '@questender/engine/calendar'
-import { campaignTheme } from './campaignThemes'
+import { campaignTheme, cardTheme } from './campaignThemes'
 import { Scene } from './Scene'
-import { anchorWeekday, availableCatalog, campaign, defaultStartDate, seasonDaysLeft, seasonPageCount, seasonStart, seasonalEvents, startDateOptions, unlockedThrough } from '@questender/engine/campaign'
+import { anchorWeekday, availableCatalog, campaign, comingUp, defaultStartDate, isServerReleased, listCatalog, nextSeasonOpen, seasonDaysLeft, seasonPageCount, seasonStart, seasonalEvents, startDateOptions, unlockedThrough } from '@questender/engine/campaign'
 import { ability, campaignHeroes, heroDef } from '@questender/engine/content'
 import { HeroPreviewButton, HeroPreviewModal } from './HeroPreview'
 import { rulesFor } from '@questender/engine/ruleset'
@@ -15,6 +15,10 @@ import { Portrait } from './Portrait'
 import { ConfirmHero } from './ConfirmHero'
 import { HeroCard } from './HeroCard'
 import { blurbOf } from './blurbOf'
+import { rewardsLine, useListings, type ShopListing } from '../bookshop'
+import { ownedCampaigns } from '../paidCampaigns'
+import { isSignedIn } from '../cloud/auth'
+import type { CampaignEntry } from '@questender/engine/types'
 
 interface Props {
   today: ISODate
@@ -26,8 +30,68 @@ interface Props {
   onCancel: () => void
 }
 
+/** A campaign's badge in the Bookshop: free, or owned (bought or given). */
+function Badge({ id }: { id: string }) {
+  const owned = isServerReleased(id) && ownedCampaigns().has(id)
+  return <span className={`shop-badge ${owned ? 'owned' : 'free'}`}>{owned ? 'Owned' : 'Free'}</span>
+}
+
+/** The looks and keepsakes a campaign earns by playing (never sold). */
+function Earns({ entry }: { entry: Pick<CampaignEntry, 'rewards'> }) {
+  const line = rewardsLine(entry.rewards)
+  return line ? <span className="shop-earns small">{line}</span> : null
+}
+
+const openLabel = (d: ISODate) => `Opens ${formatLong(d).replace(/^\w+, /, '')}`
+
 /**
- * Choose a campaign, when it begins, then a hero. Campaigns begin about a
+ * A card that can't be started from here (yet): a seasonal campaign out of its
+ * month, a paid campaign not on sale yet, or a free server campaign for a
+ * player who isn't signed in.
+ */
+function ShelfCard({ entry, badge, note }: { entry: Pick<CampaignEntry, 'id' | 'title' | 'blurb' | 'pageCount' | 'rulesetId' | 'rewards' | 'theme'>; badge: string; note?: string }) {
+  const theme = cardTheme(entry.theme)
+  return (
+    <article className={`campaign-pick shelf-only ${theme?.className ?? ''}`} style={theme?.style} aria-label={`${entry.title}: ${badge}`}>
+      {theme && (
+        <div className="campaign-banner" aria-hidden="true">
+          <Scene scene={theme.scene} icons={[]} found={[]} disabled onFind={() => {}} />
+          <span className="campaign-ambient" />
+          <span className="campaign-mood">{theme.mood}</span>
+        </div>
+      )}
+      <div className="campaign-body">
+        <h3>{entry.title}</h3>
+        <span className="shop-badge later">{badge}</span>
+        <p className="small">{blurbOf(entry.blurb)}</p>
+        <span className="muted small">
+          {entry.pageCount} pages · {rulesFor(entry.rulesetId).name} rules
+          {note ? ` · ${note}` : ''}
+        </span>
+        <Earns entry={entry} />
+      </div>
+    </article>
+  )
+}
+
+/**
+ * Bookshop listings with no card of their own yet: paid campaigns not on sale
+ * (no checkout until the payment provider is chosen), and free server
+ * campaigns a signed-out player can't open.
+ */
+function shelfOnly(listings: ShopListing[], signedIn: boolean): { listing: ShopListing; badge: string; note?: string }[] {
+  const known = new Set(listCatalog().map((e) => e.id))
+  return listings
+    .filter((l) => !known.has(l.entry.id))
+    .flatMap((l) => {
+      if (!l.free) return [{ listing: l, badge: 'Coming soon' }]
+      return signedIn ? [] : [{ listing: l, badge: 'Free', note: 'sign in to play' }]
+    })
+}
+
+/**
+ * The Bookshop (#3): every campaign, free and paid, on shelves by kind (this
+ * season, campaigns, coming up). Choose a campaign, when it begins, then a hero. Campaigns begin about a
  * week back on the weekday their first page was written for, so the warm-up
  * pages double as a tutorial and weekend pages land on real weekends.
  * Seasonal campaigns (e.g. the December advent) are offered only in their
@@ -56,6 +120,9 @@ export function NewCampaign({ today, slots, onShelve, onStart, onCancel }: Props
   // The hero awaiting an "are you sure?"; null for the fixed start hero is handled by `confirming`.
   const [confirming, setConfirming] = useState<{ heroId?: string } | null>(null)
   const ruleset = rulesFor(entry.rulesetId)
+  const later = comingUp(today)
+  const listings = useListings()
+  const extra = shelfOnly(listings, isSignedIn())
   // Choosing a card moves the details (rules, start date, hero, Begin) into view, which on a phone are far below the grid.
   const detailsRef = useRef<HTMLDivElement>(null)
   const chooseCampaign = (id: string) => {
@@ -75,11 +142,14 @@ export function NewCampaign({ today, slots, onShelve, onStart, onCancel }: Props
       <button className="back-to-desk linkish" onClick={onCancel}>
         ‹ Back to desk
       </button>
-      <h1>New campaign</h1>
+      <h1>Bookshop</h1>
       <p className="switch-note">
-        Not sure? Pick whichever sounds fun. This isn’t a permanent choice: you can start another campaign any time with
-        the <b>+ New campaign</b> button at the top of the desk, and play several side by side. Each one saves separately.
+        Not sure? Pick whichever sounds fun. This isn’t a permanent choice: you can start another campaign any time from
+        the <b>Bookshop</b> button at the top of the desk, and play several side by side. Each one saves separately.
+        Looks and keepsakes are earned by playing, never sold.
       </p>
+
+      {events.length > 0 && <h2 className="picks-h">This season</h2>}
 
       {events.map((c) => {
         const theme = campaignTheme(c.id)
@@ -95,7 +165,8 @@ export function NewCampaign({ today, slots, onShelve, onStart, onCancel }: Props
             )}
             <div>
               <span className="event-kicker">{c.season!.label} · starts on the 1st every year</span>
-              <h2>{c.title}</h2>
+              <h3>{c.title}</h3>
+              <Badge id={c.id} />
               <p className="small">{blurbOf(c.blurb)}</p>
               <div className="event-actions">
                 <button className="primary" aria-pressed={selected} onClick={() => chooseCampaign(c.id)}>
@@ -105,6 +176,7 @@ export function NewCampaign({ today, slots, onShelve, onStart, onCancel }: Props
                   {seasonPageCount(c, Number(seasonStart(c as never, today).slice(0, 4)))} pages · {left === 1 ? 'last day to start' : `${left} days left to start`} · comes back every year
                 </span>
               </div>
+              <Earns entry={c} />
             </div>
           </section>
         )
@@ -144,6 +216,7 @@ export function NewCampaign({ today, slots, onShelve, onStart, onCancel }: Props
               )}
               <div className="campaign-body">
                 <h3>{c.title}</h3>
+                <Badge id={c.id} />
                 {theme && (
                   <div className="campaign-tags">
                     {theme.tags.map((t) => (
@@ -156,11 +229,26 @@ export function NewCampaign({ today, slots, onShelve, onStart, onCancel }: Props
                   {c.pageCount} pages · <span title={rulesFor(c.rulesetId).summary}>{rulesFor(c.rulesetId).name} rules</span>
                   {c.chaptersPlanned && c.chaptersWritten && c.chaptersWritten < c.chaptersPlanned ? ` · chapters 1–${c.chaptersWritten} of ${c.chaptersPlanned} so far, more coming` : ''}
                 </span>
+                <Earns entry={c} />
               </div>
             </button>
           )
         })}
+        {extra.map(({ listing, badge, note }) => (
+          <ShelfCard key={listing.entry.id} entry={listing.entry} badge={badge} note={note} />
+        ))}
       </div>
+
+      {later.length > 0 && (
+        <>
+          <h2 className="picks-h">Coming up</h2>
+          <div className="campaign-picks">
+            {later.map((c) => (
+              <ShelfCard key={c.id} entry={c} badge={openLabel(nextSeasonOpen(c, today)!)} note={`${c.season!.label}, every year`} />
+            ))}
+          </div>
+        </>
+      )}
 
       <div className="campaign-details" ref={detailsRef} tabIndex={-1} aria-label={`${entry.title}: details`}>
       <section className="rules-explainer" aria-label={`${ruleset.name} rules`}>

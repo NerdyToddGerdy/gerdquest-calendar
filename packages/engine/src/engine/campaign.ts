@@ -476,7 +476,27 @@ export function availableCatalog(today: ISODate): CampaignEntry[] {
   return listCatalog().filter((c) => isInSeason(c, today) && !archivedIds.has(c.id))
 }
 
-/** Seasonal campaigns in season today, for the New Campaign highlight. */
+/**
+ * The day a seasonal campaign next opens: day 1 of its month this year, or
+ * next year once this year's has begun. Undefined for a year-round campaign.
+ */
+export function nextSeasonOpen(c: CampaignEntry, today: ISODate): ISODate | undefined {
+  if (!c.season) return undefined
+  const { year } = parseISO(today)
+  const start = toISO(year, c.season.month, 1)
+  return start > today ? start : toISO(year + 1, c.season.month, 1)
+}
+
+/**
+ * The Bookshop's "Coming up" shelf: seasonal campaigns that can't be started
+ * today, the one opening soonest first. Never an archived one.
+ */
+export function comingUp(today: ISODate): CampaignEntry[] {
+  return listCatalog()
+    .filter((c) => !!c.season && !isInSeason(c, today) && !archivedIds.has(c.id))
+    .sort((a, b) => nextSeasonOpen(a, today)!.localeCompare(nextSeasonOpen(b, today)!))
+}
+
 /**
  * Seasonal campaigns open today, the one whose season began most recently
  * first: from February 2 to 7, January's grace week overlaps February, and

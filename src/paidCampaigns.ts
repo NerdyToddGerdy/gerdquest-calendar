@@ -115,6 +115,11 @@ export function registerLibrary(entries: LibraryEntry[], api: CommerceApi, cache
   return added
 }
 
+/** Campaigns this player bought (or was given), as this device last heard: the Bookshop marks them Owned. */
+export function ownedCampaigns(): Set<string> {
+  return new Set(readLibrary().flatMap((l) => (l.access === 'owned' && typeof (l.entry as CampaignEntry)?.id === 'string' ? [(l.entry as CampaignEntry).id] : [])))
+}
+
 const api: CommerceApi | null = cloudConfig && commerceApiUrl ? commerceApi(cloudConfig, commerceApiUrl) : null
 const cache: ReleaseCache | null = api && typeof indexedDB !== 'undefined' ? idbReleaseCache() : null
 

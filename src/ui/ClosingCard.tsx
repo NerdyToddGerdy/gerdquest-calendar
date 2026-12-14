@@ -25,7 +25,7 @@ export function ClosingCard({ state, title, tutorial, today, dispatch, onShelve,
         <button className="primary big" onClick={() => (onShelve?.('finished'), onNew?.())}>
           Choose your first campaign
         </button>
-        <p className="muted small">The practice week moves to your Bookshelf. You can replay it from New campaign.</p>
+        <p className="muted small">The practice week moves to your Bookshelf. You can replay it from the Bookshop.</p>
       </article>
     )
   return (

@@ -28,7 +28,7 @@ test.describe('many campaign tabs', () => {
       await dialog.getByRole('textbox', { name: 'Paste a save code' }).fill(second)
       await dialog.getByRole('button', { name: 'Open this code' }).click()
       await expect(page.locator('.tabs').getByRole('tab')).toHaveCount(5)
-      await page.getByRole('button', { name: /^New campaign/ }).click()
+      await page.getByRole('button', { name: /^Bookshop/ }).click()
       await page.getByRole('region', { name: /Saving Santa/ }).getByRole('button', { name: 'Play this event' }).click()
       await page.getByRole('button', { name: /^Choose / }).first().click()
       await page.getByRole('button', { name: /^Yes, play as / }).click()

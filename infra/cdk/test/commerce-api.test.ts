@@ -9,10 +9,10 @@ import { parseReleased } from '@questender/engine/packSchema';
 import { packVersion } from '@questender/engine/packVersion';
 import type { Campaign } from '@questender/engine/types';
 import { publishedList } from '../scripts/published-data.js';
-import { makeHandler, todayIn } from '../lib/services/commerce/handlers/api.js';
+import { CATALOG_MAX_AGE, makeHandler, todayIn } from '../lib/services/commerce/handlers/api.js';
 import { commerceRepository, type CatalogRow, type CommerceRepository } from '../lib/services/commerce/repository.js';
 import type { PackStore } from '../lib/services/commerce/packStore.js';
-import { MAX_RUNS_PER_CAMPAIGN } from '@gerdquest/api-types/commerce';
+import { LISTING_FIELDS, MAX_RUNS_PER_CAMPAIGN } from '@gerdquest/api-types/commerce';
 
 // Commerce date release (#3, step 2): who gets which pages, and when.
 // The handler runs against an in-memory repository; the repository itself
@@ -258,6 +258,36 @@ describe.skipIf(!endpoint)('commerce repository on DynamoDB Local', () => {
 });
 
 // Archiving (`npm run pack:archive`): no longer offered, but nobody who has it loses it, and nothing is deleted.
+describe('the public catalog (the Bookshop)', () => {
+  it('lists every offered campaign to anyone, free and paid, with nothing from inside the story', async () => {
+    const { call } = await setup('2027-03-10T18:00:00Z');
+    const res = await call('GET /v1/catalog', { sub: null });
+    expect(res.status).toBe(200);
+    const got = res.body.campaigns as { entry: Record<string, unknown>; free: boolean }[];
+    expect(got.map((c) => `${c.entry.id}:${c.free ? 'free' : 'paid'}`).sort()).toEqual(['free-one:free', 'paid-feb:paid', 'paid-year:paid']);
+    for (const c of got) {
+      expect(Object.keys(c.entry).every((k) => (LISTING_FIELDS as readonly string[]).includes(k)), Object.keys(c.entry).join()).toBe(true);
+      for (const secret of ['heroIds', 'startHero', 'startItems', 'lootTable', 'pages', 'content']) expect(c.entry).not.toHaveProperty(secret);
+      expect(c.entry.title).toEqual(expect.any(String));
+    }
+  });
+
+  it('is the same for everyone, so browsers may keep it a while', async () => {
+    const { call } = await setup('2027-03-10T18:00:00Z');
+    const a = await call('GET /v1/catalog', { sub: null });
+    const b = await call('GET /v1/catalog', { sub: 'player-a' });
+    expect(b.body).toEqual(a.body);
+    expect(a.headers?.['cache-control']).toBe(`public, max-age=${CATALOG_MAX_AGE}`);
+  });
+
+  it('leaves archived campaigns out', async () => {
+    const { call, repo } = await setup('2027-03-10T18:00:00Z');
+    await repo.putCatalog({ ...(await repo.getCatalog('paid-year'))!, archived: 1 });
+    const ids = (await call('GET /v1/catalog', { sub: null })).body.campaigns.map((c: { entry: { id: string } }) => c.entry.id);
+    expect(ids).not.toContain('paid-year');
+  });
+});
+
 describe('archived campaigns', () => {
   const archive = async (repo: CommerceRepository, id: string) => repo.putCatalog({ ...(await repo.getCatalog(id))!, archived: 1 });
   const offeredStart = async (call: Awaited<ReturnType<typeof setup>>['call'], id: string) =>

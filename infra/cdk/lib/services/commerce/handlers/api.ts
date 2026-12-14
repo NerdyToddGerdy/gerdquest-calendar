@@ -11,6 +11,8 @@ import {
   MAX_RUNS_PER_CAMPAIGN,
   pagesQuerySchema,
   registerRunSchema,
+  LISTING_FIELDS,
+  type CatalogResponse,
   type ErrorResponse,
   type LibraryResponse,
   type RunResponse,
@@ -42,6 +44,14 @@ export function todayIn(tz: string, now: Date): string | null {
   } catch {
     return null;
   }
+}
+
+/** How long a browser may reuse the public catalog (s): it changes only when a campaign is published or archived. */
+export const CATALOG_MAX_AGE = 600;
+
+/** A catalog entry cut down to what a Bookshop card shows. */
+export function listingEntry(entry: Record<string, unknown>): Record<string, unknown> {
+  return Object.fromEntries(LISTING_FIELDS.filter((k) => entry[k] !== undefined).map((k) => [k, entry[k]]));
 }
 
 export interface Deps {
@@ -132,6 +142,12 @@ export function makeHandler({ repo, packs, now = () => new Date() }: Deps) {
 
   return async function handler(event: Event): Promise<Result> {
     if (event.routeKey === 'GET /v1/health') return json(200, { ok: true });
+    // The Bookshop's list: public and the same for everyone, so browsers may keep it a while.
+    if (event.routeKey === 'GET /v1/catalog') {
+      const rows = (await repo.listCatalog()).filter((r) => !r.archived);
+      const campaigns = rows.map((r) => ({ entry: listingEntry(r.entry), free: r.free }));
+      return json(200, { campaigns } satisfies CatalogResponse, { 'cache-control': `public, max-age=${CATALOG_MAX_AGE}` });
+    }
     const sub = subOf(event);
     if (!sub) return fail(401, 'unauthorized');
     return route(event, sub);

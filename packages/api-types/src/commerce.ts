@@ -38,6 +38,25 @@ export const pagesQuerySchema = z.object({ start: isoDate.optional(), tz: timeZo
 /** Most runs one player may register per campaign (the server's storage bound, not a game rule). */
 export const MAX_RUNS_PER_CAMPAIGN = 50
 
+/**
+ * The catalog-entry fields the public catalog shows: what a Bookshop card
+ * needs, and never anything from inside the story (no heroes, start items,
+ * loot or pages).
+ */
+export const LISTING_FIELDS = ['id', 'title', 'blurb', 'rulesetId', 'pageCount', 'chaptersWritten', 'chaptersPlanned', 'season', 'rewards', 'theme'] as const
+
+/** One campaign in the public catalog (GET /v1/catalog). */
+export interface CatalogListing {
+  /** The catalog entry, cut down to LISTING_FIELDS (the app checks it before showing it). */
+  entry: unknown
+  /** Everyone may play it, with an account. */
+  free: boolean
+}
+/** GET /v1/catalog: every campaign offered, for the Bookshop. Public: no sign-in, the same for everyone. */
+export interface CatalogResponse {
+  campaigns: CatalogListing[]
+}
+
 /** GET /v1/library: the server campaigns this player may play. */
 export interface LibraryEntry {
   /** The campaign's catalog entry (engine CampaignEntry; the app validates it with entrySchema). */

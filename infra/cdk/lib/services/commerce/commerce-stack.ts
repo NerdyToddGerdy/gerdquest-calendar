@@ -68,6 +68,7 @@ export class CommerceStack extends Stack {
     const api = new ServiceApi(this, 'Http', { config, service: 'commerce' });
     const integration = new HttpLambdaIntegration('Lambda', fn);
     api.publicRoute('/v1/health', [HttpMethod.GET], integration);
+    api.publicRoute('/v1/catalog', [HttpMethod.GET], integration);
     api.route('/v1/library', [HttpMethod.GET], integration);
     api.route('/v1/packs/{campaignId}/runs', [HttpMethod.POST], integration);
     api.route('/v1/packs/{campaignId}/pages', [HttpMethod.GET], integration);

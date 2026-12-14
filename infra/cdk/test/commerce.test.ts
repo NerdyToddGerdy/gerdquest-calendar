@@ -31,16 +31,18 @@ describe.each(['dev', 'prod'])('commerce stack (%s)', (stage) => {
     expect(JSON.stringify(s3)).toContain('/packs/*');
   });
 
-  it('puts every route but health behind the JWT authorizer', () => {
+  it('puts every route but health and the public catalog behind the JWT authorizer', () => {
     const routes = byType(commerce(stage), 'AWS::ApiGatewayV2::Route').map(([, r]) => r.Properties!);
     expect(routes.map((r) => r.RouteKey).sort()).toEqual([
       'DELETE /v1/me',
+      'GET /v1/catalog',
       'GET /v1/health',
       'GET /v1/library',
       'GET /v1/packs/{campaignId}/pages',
       'POST /v1/packs/{campaignId}/runs',
     ]);
-    for (const r of routes) expect(r.AuthorizationType ?? 'NONE', r.RouteKey).toBe(r.RouteKey === 'GET /v1/health' ? 'NONE' : 'JWT');
+    const open = new Set(['GET /v1/health', 'GET /v1/catalog']);
+    for (const r of routes) expect(r.AuthorizationType ?? 'NONE', r.RouteKey).toBe(open.has(r.RouteKey) ? 'NONE' : 'JWT');
   });
 
   it('publishes its API URL, bucket and table through SSM', () => {
