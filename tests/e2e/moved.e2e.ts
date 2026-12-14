@@ -35,6 +35,6 @@ test('a carry link brings the old address\'s campaigns over, after asking, and l
 test('saying no leaves the desk empty', async ({ page, baseURL }) => {
   await page.goto(`${baseURL}play/?today=${TODAY}#carry=GQC2.bm90aGluZw.00000000`)
   await page.getByRole('dialog', { name: 'Bring your campaigns over?' }).getByRole('button', { name: 'No, start fresh' }).click()
-  await expect(page.getByRole('button', { name: 'New campaign' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Bookshop' })).toBeVisible()
   await expect(page.getByRole('tab').filter({ hasText: /Brightwatch|Halcyon|Ember/ })).toHaveCount(0)
 })

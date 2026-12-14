@@ -6,7 +6,7 @@ import { expect, finishPage, openDesk, test } from './fixtures'
 test('opening on a Sunday shows the whole weekend', async ({ page }) => {
   // The Ember Road opens on a weekend page; start it this Saturday.
   await openDesk(page, '2026-03-21')
-  await page.getByRole('button', { name: 'New campaign' }).click()
+  await page.getByRole('button', { name: 'Bookshop' }).click()
   await page.getByRole('button', { name: /^The Ember Road/ }).click()
   await page.locator('label[for="start-2026-03-21"]').click()
   const begin = page.getByRole('button', { name: 'Begin', exact: true })

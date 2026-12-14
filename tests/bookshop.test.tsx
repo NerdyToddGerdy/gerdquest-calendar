@@ -1,0 +1,100 @@
+// The Bookshop (#3): the New Campaign screen as a store. Free and paid
+// campaigns on shelves by kind, a badge on each, and what each earns by
+// playing (never sold). Campaigns are picked by data traits, not by story.
+import { renderToStaticMarkup } from 'react-dom/server'
+import { describe, expect, it } from 'vitest'
+import { comingUp, listCatalog, nextSeasonOpen } from '@questender/engine/campaign'
+import type { CampaignEntry } from '@questender/engine/types'
+import { fetchListings, rewardsLine } from '../src/bookshop'
+import { NewCampaign } from '../src/ui/NewCampaign'
+
+const seasonal = () => listCatalog().filter((c): c is CampaignEntry & { season: NonNullable<CampaignEntry['season']> } => !!c.season)
+const pad = (n: number) => String(n).padStart(2, '0')
+
+describe('Coming up: seasonal campaigns out of their month', () => {
+  it('lists each one the month before it opens, opening on the 1st of its month', () => {
+    for (const c of seasonal()) {
+      const month = c.season.month
+      const before = month === 1 ? `2027-12-15` : `2027-${pad(month - 1)}-15`
+      const opens = month === 1 ? '2028-01-01' : `2027-${pad(month)}-01`
+      expect(comingUp(before).map((e) => e.id), c.id).toContain(c.id)
+      expect(nextSeasonOpen(c, before), c.id).toBe(opens)
+    }
+  })
+
+  it('takes it off the shelf while it can be started, and then points to next year', () => {
+    for (const c of seasonal()) {
+      const first = `2027-${pad(c.season.month)}-01`
+      expect(comingUp(first).map((e) => e.id), c.id).not.toContain(c.id)
+      expect(nextSeasonOpen(c, first), c.id).toBe(`2028-${pad(c.season.month)}-01`)
+    }
+  })
+
+  it('puts the soonest first, and never a year-round campaign', () => {
+    const list = comingUp('2027-06-15')
+    const dates = list.map((c) => nextSeasonOpen(c, '2027-06-15')!)
+    expect(dates).toEqual([...dates].sort())
+    expect(list.every((c) => !!c.season)).toBe(true)
+  })
+})
+
+describe('the public catalog', () => {
+  const listing = (over: Record<string, unknown> = {}) => ({ id: 'paid-one', title: 'A Paid One', blurb: 'A story.', rulesetId: 'classic', pageCount: 90, ...over })
+  const reply = (body: unknown, ok = true) => (async () => ({ ok, json: async () => body })) as unknown as typeof fetch
+
+  it('keeps only listings that check out', async () => {
+    const got = await fetchListings('https://api.test', reply({ campaigns: [{ entry: listing(), free: false }, { entry: { id: 'BAD id' }, free: true }, { entry: listing({ pages: [] }), free: true }] }))
+    expect(got).toEqual([{ entry: listing(), free: false }])
+  })
+
+  it('is empty with no server, no connection or a bad answer, so the shop still opens', async () => {
+    expect(await fetchListings(null, reply({ campaigns: [{ entry: listing(), free: true }] }))).toEqual([])
+    expect(await fetchListings('https://api.test', (async () => { throw new TypeError('offline') }) as unknown as typeof fetch)).toEqual([])
+    expect(await fetchListings('https://api.test', reply({}, false))).toEqual([])
+    expect(await fetchListings('https://api.test', reply('nonsense'))).toEqual([])
+  })
+})
+
+describe('the Bookshop screen', () => {
+  const html = (today: string) => renderToStaticMarkup(<NewCampaign today={today} slots={[]} onShelve={() => {}} onStart={() => {}} onCancel={() => {}} />)
+
+  it('is called the Bookshop, and says looks are earned, never sold', () => {
+    const page = html('2027-06-15')
+    expect(page).toContain('<h1>Bookshop</h1>')
+    expect(page).toContain('earned by playing, never sold')
+  })
+
+  it('marks every year-round campaign Free, with what it earns by playing', () => {
+    const page = html('2027-06-15')
+    for (const c of listCatalog().filter((e) => !e.season && !e.tutorial && e.rewards)) {
+      expect(page, c.id).toContain(rewardsLine(c.rewards)!.replaceAll('&', '&amp;'))
+    }
+    expect(page).toContain('class="shop-badge free"')
+    expect(page).not.toContain('shop-badge owned')
+  })
+
+  it('shows seasonal campaigns out of their month under Coming up, with the day they open', () => {
+    const today = '2027-06-15'
+    const page = html(today)
+    expect(page).toContain('Coming up')
+    for (const c of comingUp(today)) expect(page, c.id).toContain(`aria-label="${c.title}: Opens`)
+  })
+
+  it('shows a campaign in its month under This season instead', () => {
+    const c = seasonal()[0]!
+    const page = html(`2027-${pad(c.season.month)}-02`)
+    expect(page).toContain('This season')
+    expect(page).not.toContain(`aria-label="${c.title}: Opens`)
+  })
+})
+
+describe('rewardsLine', () => {
+  it('names the looks and counts the keepsakes, and is nothing for a campaign without rewards', () => {
+    const r = listCatalog().find((e) => e.rewards)!.rewards!
+    const line = rewardsLine(r)!
+    expect(line).toMatch(/^Earned by playing: /)
+    for (const n of [r.styles.dice.name, r.styles.paper.name, r.styles.edge.name, r.emblem.name]) expect(line).toContain(n)
+    expect(line).toContain(`${r.keepsakes.length} keepsakes`)
+    expect(rewardsLine(undefined)).toBeNull()
+  })
+})

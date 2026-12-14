@@ -5,8 +5,8 @@ import { expect, openDesk, test } from './fixtures'
 
 test('in January the event is highlighted and starts on January 1', async ({ page }) => {
   await openDesk(page, '2027-01-02')
-  const btn = page.getByRole('button', { name: /^New campaign/ })
-  await expect(btn).toHaveAccessibleName('New campaign (The Stopped Year is here)')
+  const btn = page.getByRole('button', { name: /^Bookshop/ })
+  await expect(btn).toHaveAccessibleName('Bookshop (The Stopped Year is here)')
   // Dressed for January, not December.
   await expect(btn).toHaveClass(/festive-newyear/)
   await expect(btn).not.toHaveClass(/festive-santa/)
@@ -30,6 +30,6 @@ test('in January the event is highlighted and starts on January 1', async ({ pag
 
 test('after February 7 it is gone until next January', async ({ page }) => {
   await openDesk(page, '2027-02-08')
-  await page.getByRole('button', { name: 'New campaign' }).click()
+  await page.getByRole('button', { name: 'Bookshop' }).click()
   await expect(page.getByText('The Stopped Year')).toHaveCount(0)
 })

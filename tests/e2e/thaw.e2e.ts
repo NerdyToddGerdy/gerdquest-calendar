@@ -5,8 +5,8 @@ import { expect, openDesk, test } from './fixtures'
 
 test('in February the event is highlighted and starts on February 1', async ({ page }) => {
   await openDesk(page, '2027-02-08')
-  const btn = page.getByRole('button', { name: /^New campaign/ })
-  await expect(btn).toHaveAccessibleName('New campaign (Letters Before the Thaw is here)')
+  const btn = page.getByRole('button', { name: /^Bookshop/ })
+  await expect(btn).toHaveAccessibleName('Bookshop (Letters Before the Thaw is here)')
   // January's grace week is over, so it is dressed for February.
   await expect(btn).toHaveClass(/festive-thaw/)
   await expect(btn).not.toHaveClass(/festive-newyear/)
@@ -29,7 +29,7 @@ test('in February the event is highlighted and starts on February 1', async ({ p
 
 test('a leap year has 29 pages, an ordinary year 28', async ({ page }) => {
   await openDesk(page, '2028-02-10')
-  await page.getByRole('button', { name: /^New campaign/ }).click()
+  await page.getByRole('button', { name: /^Bookshop/ }).click()
   const event = page.getByRole('region', { name: 'February event: Letters Before the Thaw' })
   await expect(event).toContainText('29 pages')
   // The window ends on March 7 either way: 27 days from the 10th in a leap year.
@@ -38,13 +38,13 @@ test('a leap year has 29 pages, an ordinary year 28', async ({ page }) => {
 
 test('after March 7 it is gone until next February', async ({ page }) => {
   await openDesk(page, '2027-03-08')
-  await page.getByRole('button', { name: 'New campaign' }).click()
+  await page.getByRole('button', { name: 'Bookshop' }).click()
   await expect(page.getByText('Letters Before the Thaw')).toHaveCount(0)
 })
 
 test('while January’s grace week overlaps, the button and the highlight lead with February', async ({ page }) => {
   await openDesk(page, '2027-02-03')
-  const btn = page.getByRole('button', { name: /^New campaign/ })
+  const btn = page.getByRole('button', { name: /^Bookshop/ })
   await expect(btn).toHaveClass(/festive-thaw/)
   await btn.click()
   const events = page.locator('.event-highlight')

@@ -1589,7 +1589,7 @@ fieldset.looks legend { font-family: var(--display); font-size: 1.1rem; padding:
 }
 .event-highlight .campaign-banner { border-radius: 10px; overflow: hidden; position: relative; aspect-ratio: 2 / 1; }
 .event-highlight .event-kicker { display: inline-block; font-size: 0.78rem; letter-spacing: 0.06em; text-transform: uppercase; font-weight: 600; color: var(--theme-ink); }
-.event-highlight h2 { margin: 2px 0 4px; color: var(--theme-ink); }
+.event-highlight h3 { margin: 2px 0 4px; font-size: 1.5rem; color: var(--theme-ink); }
 .event-highlight p { margin: 0 0 8px; }
 .event-highlight .event-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .event-highlight.selected { box-shadow: 0 0 0 3px color-mix(in srgb, var(--theme) 40%, transparent); }
@@ -1920,3 +1920,13 @@ fieldset.looks legend { font-family: var(--display); font-size: 1.1rem; padding:
   .shelf-centre.from-next, .shelf-centre.from-prev { animation: none; }
   .book-spine:hover { transform: none; }
 }
+
+/* ---------- The Bookshop (#3): badges, what a campaign earns, cards not startable yet ---------- */
+.shop-badge { align-self: flex-start; display: inline-block; margin: 0 0 4px; padding: 1px 8px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.03em; border: 1px solid currentColor; }
+.event-highlight .shop-badge { margin-bottom: 6px; }
+.shop-badge.free { color: var(--good, #2e7d32); }
+.shop-badge.owned { color: var(--accent); }
+.shop-badge.later { color: var(--muted); }
+.shop-earns { display: block; margin-top: 6px; color: var(--muted); font-style: italic; }
+.campaign-pick.shelf-only { cursor: default; }
+.campaign-pick.shelf-only .campaign-banner { filter: saturate(0.6); }

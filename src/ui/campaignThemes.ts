@@ -3,7 +3,7 @@
 // engine/types.ts), so a campaign that arrives as data brings its own.
 import type { CSSProperties } from 'react'
 import { listCatalog } from '@questender/engine/campaign'
-import type { Scene } from '@questender/engine/types'
+import type { CampaignTheme, Scene } from '@questender/engine/types'
 import { drawableScene } from './sceneSkies'
 
 /** Look and feel for a campaign's card on the New Campaign screen. */
@@ -22,7 +22,11 @@ export interface CardTheme {
 
 /** The card theme for a campaign, or undefined if its entry has none. */
 export function campaignTheme(campaignId: string): CardTheme | undefined {
-  const t = listCatalog().find((e) => e.id === campaignId)?.theme
+  return cardTheme(listCatalog().find((e) => e.id === campaignId)?.theme)
+}
+
+/** A card theme from theme data (a Bookshop listing brings its own). */
+export function cardTheme(t: CampaignTheme | undefined): CardTheme | undefined {
   if (!t) return undefined
   const base = { scene: drawableScene(t.scene), mood: t.mood, tags: t.tags }
   if (t.className) return { ...base, className: t.className }

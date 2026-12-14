@@ -58,7 +58,7 @@ test('after signing in the player sees a thank-you once, not on reload', async (
   await dialog.getByRole('button', { name: 'Back to your desk' }).click()
   await expect(dialog).toBeHidden()
   await page.reload()
-  await expect(page.getByRole('button', { name: 'New campaign' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Bookshop' })).toBeVisible()
   await expect(page.getByRole('dialog', { name: 'You’re signed in' })).toHaveCount(0)
   // A new account has no progress yet: the server's 404 is expected (and the browser logs it).
   for (let i = problems.length - 1; i >= 0; i--) if (/\/v1\/progress$|status of 404/.test(problems[i])) problems.splice(i, 1)

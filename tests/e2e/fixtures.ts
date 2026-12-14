@@ -45,12 +45,12 @@ export { expect }
 /** Open the game with "today" pinned. */
 export async function openDesk(page: Page, today = TODAY) {
   await page.goto(`play/?today=${today}`)
-  await expect(page.getByRole('button', { name: 'New campaign' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Bookshop' })).toBeVisible()
 }
 
-/** From the desk: New campaign, pick the campaign, begin (with the first hero if it offers a choice). */
+/** From the desk: the Bookshop, pick the campaign, begin (with the first hero if it offers a choice). */
 export async function startCampaign(page: Page, title: string) {
-  await page.getByRole('button', { name: 'New campaign' }).click()
+  await page.getByRole('button', { name: 'Bookshop' }).click()
   await page.getByRole('button', { name: new RegExp(`^${title}`) }).click()
   const begin = page.getByRole('button', { name: 'Begin', exact: true })
   const choose = page.getByRole('button', { name: /^Choose / }).first()

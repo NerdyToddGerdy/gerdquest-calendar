@@ -257,6 +257,24 @@ export const entryShape = {
 /** The schema for a catalog entry on its own (e.g. a catalog listing fetched from storage). */
 export const entrySchema = z.strictObject(entryShape)
 
+/**
+ * A Bookshop listing (the commerce service's public catalog): only what a
+ * card shows. Matches LISTING_FIELDS in @gerdquest/api-types/commerce.
+ */
+export const listingSchema = z.strictObject({
+  id: entryShape.id,
+  title: entryShape.title,
+  blurb: entryShape.blurb,
+  rulesetId: entryShape.rulesetId,
+  pageCount: entryShape.pageCount,
+  chaptersWritten: entryShape.chaptersWritten,
+  chaptersPlanned: entryShape.chaptersPlanned,
+  season: entryShape.season,
+  rewards: entryShape.rewards,
+  theme: entryShape.theme,
+})
+export type Listing = z.infer<typeof listingSchema>
+
 /** The schema for a whole pack: catalog entry fields, pages, content, calendar and legacy marks. */
 export const packSchema = z.strictObject({
   ...entryShape,

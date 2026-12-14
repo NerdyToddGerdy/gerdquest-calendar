@@ -9,6 +9,29 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.68.0] — 2026-12-14
+
+### Added
+- **The Bookshop (#3).** The New Campaign screen is now the store; the owner chose the name and the layout.
+  - **Shelves:** This season (in-season events), the tutorial, Campaigns, and **Coming up**: seasonal campaigns out of their month, soonest first (`comingUp` and `nextSeasonOpen` in `engine/campaign.ts`).
+  - **Badges:** every card has one. Free and Owned can be started. Coming soon (paid, no checkout yet) and Opens <date> can't yet (`ShelfCard`).
+  - **Earned rewards:** each card lists the looks and keepsakes the campaign earns by playing (`rewardsLine` in `src/bookshop.ts`). The page says they're never sold (docs/PRINCIPLES.md).
+  - **Desk button:** now "Bookshop", with an open-book icon. It keeps its festive look in event months.
+- **Public catalog: `GET /v1/catalog`** on the commerce service, with no sign-in.
+  - **Contents:** every campaign that isn't archived, free and paid, cut down to `LISTING_FIELDS` (`@gerdquest/api-types/commerce`: id, title, blurb, rules, page count, chapters, season, rewards, theme). Never heroes, start items, loot or pages.
+  - **Caching:** `cache-control: public, max-age=600`, and the game asks at most once per visit, so it costs about one Lambda call per visit.
+  - **In the game:** listings are checked with `listingSchema` (engine `packSchema.ts`). Paid campaigns the player doesn't own show as Coming soon. Free server campaigns show "sign in to play" to signed-out players.
+- **`/store/`** (new page `store/index.html`, in the sitemap) opens the game at `play/?bookshop`, which opens the Bookshop and takes `?bookshop` off the address. It's a shareable link, and the address payment providers will review.
+
+### Changed
+- **Commerce on for prod.** `.env.production` gains `VITE_COMMERCE_API_URL` (SSM `/gerdquest/prod/commerce/api-url`), so prod players get their library after sign-in, as on dev.
+- **`campaignTheme`** builds on the new `cardTheme(theme)`, so listings bring their own card look.
+- **In-season event titles** are `h3` under the new "This season" heading.
+
+### Tests
+- **New:** `tests/bookshop.test.tsx` (shelves by data traits, catalog checks, the screen); commerce API tests for the public catalog; the stack test allows the new public route; e2e "the store address opens the Bookshop".
+- **Renamed:** the e2e tests use the Bookshop button and heading.
+
 ## [0.67.1] — 2026-12-14
 
 ### Fixed

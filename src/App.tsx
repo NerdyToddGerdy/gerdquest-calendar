@@ -99,6 +99,20 @@ function settleProgress(progress: Progress, slots: DeskSlot[], today: ISODate): 
  * saves load through the store, so everything below (reducer, desk,
  * calendar) can use the engine synchronously.
  */
+/** Did the address ask for the Bookshop (`/play/?bookshop`, where /store/ leads)? Read once, then taken off the address. */
+let bookshopAsked: boolean | null = null
+function openBookshop(): boolean {
+  // Remembered, since React may call a state initializer twice.
+  if (bookshopAsked !== null) return bookshopAsked
+  const url = new URL(location.href)
+  bookshopAsked = url.searchParams.has('bookshop')
+  if (bookshopAsked) {
+    url.searchParams.delete('bookshop')
+    history.replaceState(history.state, '', url)
+  }
+  return bookshopAsked
+}
+
 export default function App() {
   // Signed in: finish a sign-in redirect and bring this device up to date first,
   // so the campaigns below load from the newest copies.
@@ -170,7 +184,8 @@ function Game({ initial }: { initial: DeskSlot[] }) {
   const deskStates = deskSlots.map((s) => s.state)
   const viewDate = deskSpanStart(deskStates, pickedDate > today ? today : pickedDate, earliestDate(deskStates, today))
   const [selected, setSelected] = useState<string | null>(() => pickTab(slots.filter((s) => !isShelved(s.state)), viewDate, readTab()))
-  const [screen, setScreen] = useState<'desk' | 'new'>('desk')
+  // `?bookshop` (the /store/ address) opens the Bookshop straight away.
+  const [screen, setScreen] = useState<'desk' | 'new'>(() => (openBookshop() ? 'new' : 'desk'))
   const [importOpen, setImportOpen] = useState(false)
   const dirty = useRef(new Set<string>())
 
