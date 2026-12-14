@@ -27,6 +27,8 @@ export interface DraftRow {
   rights?: RightsConfirmation;
   /** A built-in campaign's id (ADR 0011); its owner is BUILT_IN_OWNER. */
   builtIn?: string;
+  /** The pack's own campaign id as last saved (what it is published and counted under), for the Admin tab's analytics. */
+  campaignId?: string;
   /** The creator's email address, recorded when they create or list their drafts; shown to admins. */
   ownerEmail?: string;
 }
@@ -39,7 +41,7 @@ export interface StudioRepository {
   get(id: string): Promise<DraftRow | null>;
   create(row: DraftRow): Promise<void>;
   /** Saves new fields if the stored revision is still `revision` (and bumps it); false if it moved on. */
-  save(id: string, revision: number, fields: Pick<DraftRow, 'title' | 'problems' | 'updated'> & { status: DraftStatus }): Promise<DraftRow | false>;
+  save(id: string, revision: number, fields: Pick<DraftRow, 'title' | 'problems' | 'updated' | 'campaignId'> & { status: DraftStatus }): Promise<DraftRow | false>;
   /** Moves a draft from one of `from` to `to` (recording `rights` if given); false if it wasn't in one of them. */
   setStatus(id: string, from: DraftStatus[], to: DraftStatus, updated: string, note?: string, rights?: RightsConfirmation): Promise<boolean>;
   /** Replaces who the draft is shared with; leaves its revision alone (sharing isn't an edit). False if there's no such draft. */
@@ -85,10 +87,10 @@ export function studioRepository(db: DynamoDBDocumentClient, table: string): Stu
           new UpdateCommand({
             TableName: table,
             Key: { pk: DRAFTS, sk: draftSk(id) },
-            UpdateExpression: 'SET title = :t, problems = :p, updated = :u, #s = :s, revision = revision + :one',
+            UpdateExpression: `SET title = :t, problems = :p, updated = :u, #s = :s, revision = revision + :one${f.campaignId ? ', campaignId = :c' : ''}`,
             ConditionExpression: 'attribute_exists(pk) AND revision = :r',
             ExpressionAttributeNames: { '#s': 'status' },
-            ExpressionAttributeValues: { ':t': f.title, ':p': f.problems, ':u': f.updated, ':s': f.status, ':r': revision, ':one': 1 },
+            ExpressionAttributeValues: { ':t': f.title, ':p': f.problems, ':u': f.updated, ':s': f.status, ':r': revision, ':one': 1, ...(f.campaignId ? { ':c': f.campaignId } : {}) },
             ReturnValues: 'ALL_NEW',
           }),
         );

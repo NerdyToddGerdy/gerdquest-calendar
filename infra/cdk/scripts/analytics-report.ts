@@ -1,6 +1,7 @@
 // Owner's analytics report (#21): daily active players and event counts for the
 // last N days, read straight from the analytics table with your own AWS login.
-// Read-only (Query), and there is deliberately no public dashboard endpoint.
+// Read-only (Query). The only other reader is the admin-only campaign totals
+// route for the creator page (ADR 0012); there is no public dashboard.
 //
 //   aws sso login --profile gerdquest-dev
 //   npm run analytics                      # from the repo root: dev, last 14 days

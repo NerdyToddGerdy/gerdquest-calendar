@@ -8,7 +8,7 @@ import { netFetch } from './net'
 /** Not signed in (or the sign-in lapsed): sync stops quietly. */
 export class SignedOut extends Error {}
 
-export type ApiName = 'saves' | 'commerce' | 'studio'
+export type ApiName = 'saves' | 'commerce' | 'studio' | 'identity' | 'analytics'
 
 /** An API answered with an error status. `code` and the message come from its `{ error, detail }` body. */
 export class ApiError extends Error {

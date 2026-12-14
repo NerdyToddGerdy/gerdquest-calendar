@@ -14,28 +14,27 @@ describe('analytics stack', () => {
     expect(t.Properties!.TimeToLiveSpecification).toEqual({ AttributeName: 'ttl', Enabled: true });
   });
 
-  it('has one public POST route, no authorizer and no identity lookup', () => {
+  it('takes events publicly, and gives campaign totals only behind the JWT authorizer (ADR 0012)', () => {
     const routes = byType(analytics(), 'AWS::ApiGatewayV2::Route').map(([, r]) => r.Properties!);
-    expect(routes.map((r) => r.RouteKey)).toEqual(['POST /v1/events']);
-    expect(routes[0].AuthorizationType ?? 'NONE').toBe('NONE');
-    expect(byType(analytics(), 'AWS::ApiGatewayV2::Authorizer')).toEqual([]);
-    expect(JSON.stringify(analytics().json)).not.toContain('/identity/');
+    expect(routes.map((r) => `${r.RouteKey}:${r.AuthorizationType ?? 'NONE'}`).sort()).toEqual(['GET /v1/admin/campaigns:JWT', 'POST /v1/events:NONE']);
   });
 
-  it('allows only POST from the site origins, tightly throttled', () => {
+  it('allows only the site origins, tightly throttled', () => {
     const [[, api]] = byType(analytics(), 'AWS::ApiGatewayV2::Api');
-    expect(api.Properties!.CorsConfiguration.AllowMethods).toEqual(['POST']);
-    expect(api.Properties!.CorsConfiguration.AllowHeaders).toEqual(['content-type']);
     expect(api.Properties!.CorsConfiguration.AllowOrigins).toEqual(['https://dev.calendar.nerdygerdy.net', 'https://nerdytoddgerdy.github.io', 'http://localhost:5173']);
     const [[, stage]] = byType(analytics(), 'AWS::ApiGatewayV2::Stage');
     expect(stage.Properties!.DefaultRouteSettings.ThrottlingRateLimit).toBeLessThanOrEqual(5);
     expect(stage.Properties!.DefaultRouteSettings.ThrottlingBurstLimit).toBeLessThanOrEqual(10);
   });
 
-  it('lets the function only update items: it cannot read counters back', () => {
-    const doc = JSON.stringify(byType(analytics(), 'AWS::IAM::Policy').map(([, p]) => p.Properties!.PolicyDocument));
-    expect(doc).toContain('dynamodb:UpdateItem');
-    expect(doc).not.toMatch(/dynamodb:(Get|Query|Scan|BatchGet|Delete|Put)/);
+  it('lets the public function only update counters, and the admin one only read them', () => {
+    const policies = byType(analytics(), 'AWS::IAM::Policy').map(([, p]) => JSON.stringify(p.Properties!.PolicyDocument));
+    const writer = policies.filter((d) => d.includes('dynamodb:UpdateItem'));
+    const reader = policies.filter((d) => d.includes('dynamodb:Query'));
+    expect(writer).toHaveLength(1);
+    expect(reader).toHaveLength(1);
+    expect(writer[0]).not.toMatch(/dynamodb:(Get|Query|Scan|BatchGet|Delete|Put)/);
+    expect(reader[0]).not.toMatch(/dynamodb:(Update|Delete|Put|BatchWrite)/);
   });
 
   it('publishes its URL to SSM', () => {

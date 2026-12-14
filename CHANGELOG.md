@@ -9,6 +9,31 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.69.0] — 2026-12-14
+
+### Added
+- **Admin tab on the creator page** (ADR 0012), for the admin group only.
+  - **Tabs:** "Campaigns" (the draft tables) and "Admin".
+  - **People table:** sortable, with columns Person, Creator, Live editor, Admin, Campaigns, In review, Approved, Last saved and Account. It includes ex-creators who still have drafts here, marked "No access".
+  - **Add a person:** by email, at a level.
+  - **Person details:** access checkboxes (your own Admin level is locked), "Remove from the studio" with a second click to confirm, and their campaigns.
+  - Files: `src/create/AdminTab.tsx`, `adminPeople.ts`, `adminClient.ts`.
+- **Campaign analytics for admins:** every campaign table gains Started, Finished, Pages played and Rating columns (`statsColumns`), over 7, 30, 90 or 365 days.
+- **Identity:** `GET`/`PUT /v1/admin/studio/people` and `DELETE /v1/admin/studio/people/{sub}` (`lib/services/identity/studioPeople.ts`).
+  - **Access:** admins only, and an admin can't remove their own Admin level.
+  - **Account API:** now exists without Google too, with unchanged construct ids. Throttle 5/10.
+- **Analytics:** `GET /v1/admin/campaigns?days=N`, on its own read-only function (`handlers/admin.ts`), behind a JWT authorizer. Posting events stays public, and the counter function stays write-only. The counting moved to `lib/services/analytics/stats.ts`; `scripts/campaign-report.ts` re-exports it.
+- **Studio:** an admin's draft list carries `owner` (account id) and `campaignId`. The campaign id is the pack's id, recorded on save, or a built-in campaign's own id.
+
+### Changed
+- **`groupsOf`** moved to `lib/shared/groups.ts`, since identity and analytics use it too.
+- **`DraftTable`** is now a `SortTable<T>` (`src/create/SortTable.tsx`), and `DraftColumn` is `Column<DraftSummary>`.
+
+### Tests
+- **Infra:** `test/studio-admin.test.ts` (people routes, self-lockout, stats sums and access). The analytics stack tests now check the reader and writer functions separately. New studio test for owner and campaign id.
+- **Unit:** `tests/studio-admin.test.ts`.
+- **E2E:** "an admin sees who made what, changes access, and reads each campaign's numbers".
+
 ## [0.68.0] — 2026-12-14
 
 ### Added

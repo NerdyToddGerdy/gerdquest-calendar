@@ -138,6 +138,10 @@ export interface DraftSummary {
   mine?: boolean
   /** Only for admins: the email address of the draft's creator, when the studio has seen it. */
   ownerEmail?: string
+  /** Only for admins: the creator's account id (`sub`), to match drafts to people on the Admin tab. */
+  owner?: string
+  /** Only for admins: the campaign id it is published and counted under (from its last save), to show its analytics. */
+  campaignId?: string
   /** Someone shared this draft with the caller to read and play-test; they can't change it. */
   shared?: boolean
   /** Who it is shared with: only for its creator and for owners. */

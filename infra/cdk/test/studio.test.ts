@@ -5,7 +5,7 @@ import type { APIGatewayProxyEventV2WithJWTAuthorizer, APIGatewayProxyStructured
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ALL_PACKS } from '@questender/engine/content/allPacks';
 import { MAX_DRAFTS_PER_CREATOR, MAX_IMAGE_BYTES, paidPublishProblem, RIGHTS_STATEMENT_VERSION } from '@gerdquest/api-types/studio';
-import { groupsOf } from '../lib/services/studio/groups.js';
+import { groupsOf } from '../lib/shared/groups.js';
 import { makeHandler } from '../lib/services/studio/handlers/api.js';
 import { makeHandler as makeMerge } from '../lib/services/studio/handlers/merge.js';
 import { builtInProblems } from '../lib/services/studio/checks.js';
@@ -286,6 +286,16 @@ describe('studio API: testers', () => {
     expect(((await call('GET /v1/drafts')).body.drafts[0]).ownerEmail).toBeUndefined();
     expect(((await call('GET /v1/drafts', { sub: 'boss', groups: '[owners]' })).body.drafts[0]).ownerEmail).toBe('maker@example.test');
     expect(((await call('GET /v1/drafts', { sub: 'ed', groups: '[editors]' })).body.drafts)).toEqual([]);
+  });
+
+  it('gives admins each draft\'s creator account and campaign id (the Admin tab), and nobody else', async () => {
+    const { call, draftWith } = memory();
+    const pack = goodPack();
+    await draftWith(pack);
+    const asAdmin = (await call('GET /v1/drafts', { sub: 'boss', groups: '[owners]' })).body.drafts[0];
+    expect([asAdmin.owner, asAdmin.campaignId]).toEqual(['maker', pack.id]);
+    const own = (await call('GET /v1/drafts')).body.drafts[0];
+    expect([own.owner, own.campaignId]).toEqual([undefined, undefined]);
   });
 
   it('takes a deleted account\'s address off every draft shared with it', async () => {
