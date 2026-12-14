@@ -1,6 +1,6 @@
 # ADR 0011: The creator becomes the source of every campaign
 
-- Status: Proposed (drafted 2026-12-14, for the owner's review)
+- Status: Accepted (2026-12-14; the owner answered yes to all four decisions below)
 - Owner's decision (2026-12-14): "I want the creator to become the source. Basically the CMS. This will further secure the campaign data for the game. I want to make sure no current progress is lost."
 - Builds on: ADR 0003 (lazy campaign packs), ADR 0007 (campaign studio), ADR 0005 (service boundaries)
 
@@ -59,9 +59,9 @@ The creator (ADR 0007) edits a draft that **is** a campaign pack (`DraftPack = C
 - **Journals:** an edited page's text changes the stamp. Old journal lines stay as they were written (the existing drift handling), so nothing a player wrote or read disappears.
 - **Rollback** is one command (phase 2).
 
-## Decisions for the owner
+## Decisions (owner, 2026-12-14)
 
-1. **Phase 4:** date-gate free campaigns too, or only keep them out of the repo?
-2. **Art:** move the built-in campaigns' portraits and scenes to studio assets in phase 3, or leave the drawn (code) art in the repo? The drawn art is SVG code and isn't story text.
-3. **The tutorial:** keep it bundled, so a first visit works offline and tests have a pack? Recommended: yes.
-4. **Outlines:** write the coming campaigns (April onwards) straight into the creator from now on, instead of TypeScript? Recommended: yes, once phase 1 ships.
+1. **Phase 4: yes.** Free campaigns are date-gated too: future months are served only on their date.
+2. **Art: yes.** Built-in campaigns' portraits and scenes move to studio assets in phase 3.
+3. **Tutorial: yes.** It stays bundled, so a first visit works offline and tests have a pack.
+4. **Outlines: yes.** Campaigns from April onwards are written in the creator once phase 1 ships.

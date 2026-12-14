@@ -14,6 +14,9 @@ Versions before 0.5.0 were reconstructed after the fact from the code.
 ### Changed
 - **Play page script budget 161 → 165 kB** (`load-budget.json`). The 0.62.0 prod build measured 161.1 kB and **FE deploy · prod** failed its budget check, so the release never reached the site. Dev measures 160.9. The error screen, ordered month loading and the signed-in check used up the last headroom.
 
+### Docs
+- **ADR 0011 accepted.** The owner answered yes to all four: date-gate free campaigns, move built-in art to studio assets, keep the tutorial bundled, and write new campaigns in the creator.
+
 ## [0.64.0] — 2026-12-14
 
 ### Changed
