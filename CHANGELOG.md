@@ -9,6 +9,11 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.60.1] — 2026-12-14
+
+### Changed
+- **More searchable multi-selects** in the studio: a combat day's foes and a dogfight's enemy craft (Days, `FightEditor`) and "Heroes a player can start with" (Characters; shared heroes carry a "shared hero" note) use `MultiSelect` instead of checkboxes. Starting heroes stay in the order they're listed; none picked still means the shared heroes.
+
 ## [0.60.0] — 2026-12-14
 
 ### Changed

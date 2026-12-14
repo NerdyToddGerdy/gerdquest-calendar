@@ -148,6 +148,18 @@ describe('campaign studio page', () => {
     expect(heroes).not.toContain('Add an ability')
   })
 
+  it('picks starting heroes and a fight\'s foes from searchable lists', () => {
+    const p = week()
+    const heroes = renderToStaticMarkup(<CharactersSection pack={{ ...p, heroIds: ['b1'] }} onChange={noop} baseHeroes={[{ id: 'b1', name: 'Wren' }, { id: 'b2', name: 'Corin' }]} client={null} />)
+    expect(heroes).toContain('Heroes a player can start with')
+    expect(heroes).toContain('aria-label="Remove Wren"')
+    expect(heroes).not.toContain('aria-label="Remove Corin"')
+    expect(heroes).not.toContain('type="checkbox"')
+    const fightDay = { ...p, pages: [setAction(p.pages[0]!, 'combat', 'thug'), ...p.pages.slice(1)] }
+    const fight = renderToStaticMarkup(<DaysSection pack={fightDay} onChange={noop} choices={choices} client={null} />)
+    expect(fight).toContain('aria-label="Remove Thug"')
+  })
+
   it('takes a removed ability off the heroes that had it', () => {
     const p: DraftPack = { ...week(), content: { abilities: [{ id: 'a1', name: 'Nimble', text: '', kind: 'passive', bonus: 1, tags: [] }], heroes: [{ ...newHero('h1', 'Wren'), abilities: ['a1'] }] } }
     let saved: DraftPack | undefined
