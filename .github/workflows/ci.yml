@@ -5,6 +5,11 @@ name: CI
 on:
   pull_request:
   workflow_call:
+    inputs:
+      moved_to:
+        description: The game's new address, for the old address's build (VITE_MOVED_TO, ADR 0008). Empty for none.
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -79,6 +84,9 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+        env:
+          # Only pages.yml passes it (the old address's "moved" notice); pull requests build without.
+          VITE_MOVED_TO: ${{ inputs.moved_to }}
       # The test-only ?today= date pin must never ship in the Pages build.
       - run: "! grep -rl e2eToday dist"
       # Load budget: gzipped first-load scripts/styles per page and the size of

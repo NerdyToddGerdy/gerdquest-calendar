@@ -10,7 +10,14 @@ describe('identity service', () => {
     const p = c.Properties!;
     expect(p.GenerateSecret).toBe(false);
     expect(p.AllowedOAuthFlows).toEqual(['code']);
-    expect(p.CallbackURLs).toEqual(['https://nerdytoddgerdy.github.io/gerdquest-calendar/play/', 'https://nerdytoddgerdy.github.io/gerdquest-calendar/create/']);
+    // The site's address (ADR 0008), and the old one while players move over.
+    expect(p.CallbackURLs).toEqual([
+      'https://calendar.nerdygerdy.net/play/',
+      'https://calendar.nerdygerdy.net/create/',
+      'https://nerdytoddgerdy.github.io/gerdquest-calendar/play/',
+      'https://nerdytoddgerdy.github.io/gerdquest-calendar/create/',
+    ]);
+    expect(p.LogoutURLs).toEqual(p.CallbackURLs);
     expect(p.SupportedIdentityProviders).toEqual(['COGNITO']);
     expect(p.PreventUserExistenceErrors).toBe('ENABLED');
     // Players delete their own account (privacy page): DeleteUser needs this scope.
@@ -20,6 +27,8 @@ describe('identity service', () => {
   it('allows localhost only in dev', () => {
     const [[, c]] = byType(identity({ stage: 'dev' }), 'AWS::Cognito::UserPoolClient');
     expect(c.Properties!.CallbackURLs).toContain('http://localhost:5173/play/');
+    expect(c.Properties!.CallbackURLs).toContain('https://dev.calendar.nerdygerdy.net/play/');
+    expect(c.Properties!.CallbackURLs).not.toContain('https://calendar.nerdygerdy.net/play/');
   });
 
   it('uses a length-only password policy', () => {

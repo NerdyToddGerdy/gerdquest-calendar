@@ -1,0 +1,88 @@
+name: FE deploy · dev (dev.calendar.nerdygerdy.net)
+
+# The dev site (ADR 0008): every merge into `dev` builds the game against the
+# dev backend (.env.development) and uploads it to dev.calendar.nerdygerdy.net,
+# so changes can be tried on a real address before a release. The PR's CI has
+# already run every check on this code.
+#
+# Keyless like the other deploys: a GitHub OIDC token is traded for the dev
+# site stack's deploy role, which trusts only this repository's `dev`
+# environment (the dev branch only) and can only upload this site and clear
+# its cache. The role, bucket and distribution are variables of the `dev`
+# environment (from the gerdquest-dev-site stack's outputs); until they're
+# set, the job says so and uploads nothing. The site is kept out of search
+# engines (robots.txt and an X-Robots-Tag header).
+
+on:
+  push:
+    branches: [dev]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site-dev
+  cancel-in-progress: true
+
+jobs:
+  site:
+    name: FE · deploy dev
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # the OIDC token; nothing else
+    environment:
+      name: dev
+      url: https://dev.calendar.nerdygerdy.net/
+    env:
+      SITE_DEPLOY_ROLE_ARN: ${{ vars.SITE_DEPLOY_ROLE_ARN }}
+      SITE_BUCKET: ${{ vars.SITE_BUCKET }}
+      SITE_DISTRIBUTION_ID: ${{ vars.SITE_DISTRIBUTION_ID }}
+    steps:
+      - id: ready
+        run: |
+          if [ -n "$SITE_DEPLOY_ROLE_ARN" ] && [ -n "$SITE_BUCKET" ] && [ -n "$SITE_DISTRIBUTION_ID" ]; then
+            echo "go=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::The dev site stack's outputs aren't set on the dev environment yet (SITE_DEPLOY_ROLE_ARN, SITE_BUCKET, SITE_DISTRIBUTION_ID): nothing uploaded."
+          fi
+      - if: steps.ready.outputs.go
+        uses: actions/checkout@v7
+      - if: steps.ready.outputs.go
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - if: steps.ready.outputs.go
+        run: npm ci
+      # A production build (minified, no dev tools) with the dev backend's
+      # settings: --mode development reads .env.development.
+      - if: steps.ready.outputs.go
+        run: npx tsc -b && npx vite build --mode development
+        env:
+          SITE_URL: https://dev.calendar.nerdygerdy.net/
+          SITE_BASE: /
+          SITE_NOINDEX: '1'
+      - if: steps.ready.outputs.go
+        run: "! grep -rl e2eToday dist"
+      - if: steps.ready.outputs.go
+        run: npm run scan:secrets
+      - if: steps.ready.outputs.go
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ env.SITE_DEPLOY_ROLE_ARN }}
+          aws-region: us-east-1
+      # As in pages.yml: hashed files cached for a year and kept; the rest revalidated.
+      - if: steps.ready.outputs.go
+        name: Upload
+        run: |
+          aws s3 sync dist "s3://$SITE_BUCKET" --only-show-errors \
+            --exclude '*' --include 'assets/*' --include 'packs/*' \
+            --cache-control 'public,max-age=31536000,immutable'
+          aws s3 sync dist "s3://$SITE_BUCKET" --only-show-errors --delete \
+            --exclude 'assets/*' --exclude 'packs/*' \
+            --cache-control 'public,max-age=0,must-revalidate'
+      - if: steps.ready.outputs.go
+        name: Clear the cache
+        run: aws cloudfront create-invalidation --distribution-id "$SITE_DISTRIBUTION_ID" --paths '/*' --query 'Invalidation.Id' --output text

@@ -26,7 +26,7 @@ describe('analytics stack', () => {
     const [[, api]] = byType(analytics(), 'AWS::ApiGatewayV2::Api');
     expect(api.Properties!.CorsConfiguration.AllowMethods).toEqual(['POST']);
     expect(api.Properties!.CorsConfiguration.AllowHeaders).toEqual(['content-type']);
-    expect(api.Properties!.CorsConfiguration.AllowOrigins).toEqual(['https://nerdytoddgerdy.github.io', 'http://localhost:5173']);
+    expect(api.Properties!.CorsConfiguration.AllowOrigins).toEqual(['https://dev.calendar.nerdygerdy.net', 'https://nerdytoddgerdy.github.io', 'http://localhost:5173']);
     const [[, stage]] = byType(analytics(), 'AWS::ApiGatewayV2::Stage');
     expect(stage.Properties!.DefaultRouteSettings.ThrottlingRateLimit).toBeLessThanOrEqual(5);
     expect(stage.Properties!.DefaultRouteSettings.ThrottlingBurstLimit).toBeLessThanOrEqual(10);

@@ -24,6 +24,10 @@ describe('privacy page', () => {
     ['that feedback is never shared and is deleted after 90 days', /Your feedback and email are never shared with anyone else.*deleted automatically 90 days after.*not kept in any backup/],
     ['that anonymous feedback stores no IP', /Without an email, feedback is anonymous.*does not store your IP address/],
     ['only service emails', /No newsletters and no marketing/],
+    // The site's own address (ADR 0008), and carrying campaigns over from the old one.
+    ['who serves the site, with no request logs kept', /calendar\.nerdygerdy\.net, served by Amazon CloudFront.*not turned on request logging/],
+    ['that the old address is still GitHub Pages', /old address \(nerdytoddgerdy\.github\.io\/gerdquest-calendar\) is hosted on GitHub Pages/],
+    ['that carried campaigns travel in the link, never through a server', /after the &ldquo;#&rdquo; sign|after the “#” sign|Browsers never send that part of a link to any server/],
     // The campaign studio (ADR 0007): what is kept for creators, and that pictures are public by address.
     ['what the studio keeps for invited creators', /Making campaigns \(invited creators\).*creators group by hand.*the campaign itself.*which account it belongs to/],
     ['that uploaded pictures are public by address and not deleted with drafts', /can be seen by anyone who has its web address as soon as it is uploaded.*not deleted when a draft is/],
