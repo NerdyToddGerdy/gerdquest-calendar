@@ -14,6 +14,16 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.59.0',
+    date: '2026-12-13',
+    title: 'Getting ready for a new home',
+    changes: [
+      'GerdQuest Calendar is getting its own address: calendar.nerdygerdy.net. Nothing changes yet.',
+      'When it moves, this address will offer to take your campaigns along, straight from your browser.',
+      'The privacy page explains the new address and how your campaigns travel.',
+    ],
+  },
+  {
     version: '0.58.2',
     date: '2026-12-13',
     title: 'Tidier releases',

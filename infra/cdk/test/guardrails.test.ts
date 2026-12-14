@@ -15,7 +15,7 @@ const BANNED = [
   /^AWS::SecretsManager::Secret$/, // $0.40/month each; use SSM parameters
   /^AWS::ApiGateway::RestApi$/, // HTTP APIs only
   /^AWS::WAFv2::/,
-  /^AWS::CloudFront::/, // no CloudFront for the APIs (the studio's image host is the one exception, below)
+  /^AWS::CloudFront::/, // no CloudFront for the APIs (the image host and the site are the exceptions, below)
   /^AWS::KMS::Key$/, // $1/month each; AWS-owned keys are free
 ];
 
@@ -25,6 +25,12 @@ const BANNED = [
  * no fixed cost, and no WAF or other monthly add-on.
  */
 const IMAGE_HOST = ['AWS::CloudFront::Distribution', 'AWS::CloudFront::OriginAccessControl'];
+
+/**
+ * The site (ADR 0008): the same pay-per-request setup, plus a free CloudFront
+ * Function and response headers policy. Still no WAF or other monthly add-on.
+ */
+const SITE_HOST = [...IMAGE_HOST, 'AWS::CloudFront::Function', 'AWS::CloudFront::ResponseHeadersPolicy'];
 
 describe.each(['dev', 'prod'])('%s stage', (stage) => {
   const stacks = synth({ stage });
@@ -45,6 +51,7 @@ describe.each(['dev', 'prod'])('%s stage', (stage) => {
     for (const s of stacks) {
       for (const [id, r] of Object.entries(s.json.Resources)) {
         if (s.stack.endsWith('-studio') && IMAGE_HOST.includes(r.Type)) continue;
+        if (s.stack.endsWith('-site') && SITE_HOST.includes(r.Type)) continue;
         expect(BANNED.filter((re) => re.test(r.Type)), `${s.stack}/${id}: ${r.Type}`).toEqual([]);
       }
     }

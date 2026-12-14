@@ -46,19 +46,52 @@ export interface Config {
   ownsBudget: boolean;
   /** This stage creates the account's GitHub OIDC provider (unless an ARN is given). */
   ownsOidcProvider: boolean;
+  /**
+   * The site's own address (ADR 0008): the static site on CloudFront at
+   * `domain`, with its certificate and record in the owner's existing zone.
+   * Prod: calendar.nerdygerdy.net; dev: dev.calendar.nerdygerdy.net.
+   */
+  site: SiteConfig;
 }
 
-const SITE_ORIGIN = 'https://nerdytoddgerdy.github.io';
-const SITE_PLAY = `${SITE_ORIGIN}/gerdquest-calendar/play/`;
-/** The campaign studio's own page (ADR 0007): creators sign in there too. */
-const SITE_CREATE = `${SITE_ORIGIN}/gerdquest-calendar/create/`;
+export interface SiteConfig {
+  /** e.g. calendar.nerdygerdy.net */
+  domain: string;
+  /** The Route 53 hosted zone the record and certificate check go in (not managed here). */
+  zoneId: string;
+  zoneName: string;
+  /** The GitHub environment whose jobs may upload the site (prod: main only; dev: dev only). */
+  deployEnvironment: string;
+  /** Keep it out of search engines (the dev site). */
+  noindex: boolean;
+}
+
+/**
+ * The site's address per stage (ADR 0008): its own origin, so its saves and
+ * tokens are its own. Both live in the owner's nerdygerdy.net zone.
+ */
+const ZONE = { zoneId: 'Z2FRBE45DCA9U9', zoneName: 'nerdygerdy.net' };
+const SITES: Record<Stage, SiteConfig> = {
+  prod: { ...ZONE, domain: 'calendar.nerdygerdy.net', deployEnvironment: 'github-pages', noindex: false },
+  dev: { ...ZONE, domain: 'dev.calendar.nerdygerdy.net', deployEnvironment: 'dev', noindex: true },
+};
+/**
+ * The old GitHub Pages address. It stays a valid origin while players move
+ * (it shows a "moved" notice that carries their saves over), then goes.
+ */
+const OLD_ORIGIN = 'https://nerdytoddgerdy.github.io';
+const OLD_BASE = `${OLD_ORIGIN}/gerdquest-calendar/`;
 const DEV_ORIGIN = 'http://localhost:5173';
+/** Where sign-in may return: the game and the campaign studio's own page (ADR 0007). */
+const returnPages = (base: string) => [`${base}play/`, `${base}create/`];
 
 export function loadConfig(context: (key: string) => unknown): Config {
   const stage = (context('stage') ?? 'dev') as string;
   if (stage !== 'dev' && stage !== 'prod') throw new Error(`stage must be dev or prod, got "${stage}"`);
   const prefix = `gerdquest-${stage}`;
   const local = stage === 'dev' ? [DEV_ORIGIN] : [];
+  const site = SITES[stage];
+  const siteOrigin = `https://${site.domain}`;
   const str = (key: string) => {
     const v = context(key);
     return typeof v === 'string' && v.length > 0 ? v : undefined;
@@ -67,9 +100,9 @@ export function loadConfig(context: (key: string) => unknown): Config {
   return {
     stage,
     prefix,
-    webOrigins: [SITE_ORIGIN, ...local],
-    callbackUrls: [SITE_PLAY, SITE_CREATE, ...local.flatMap((o) => [`${o}/play/`, `${o}/create/`])],
-    logoutUrls: [SITE_PLAY, SITE_CREATE, ...local.flatMap((o) => [`${o}/play/`, `${o}/create/`])],
+    webOrigins: [siteOrigin, OLD_ORIGIN, ...local],
+    callbackUrls: [...returnPages(`${siteOrigin}/`), ...returnPages(OLD_BASE), ...local.flatMap((o) => returnPages(`${o}/`))],
+    logoutUrls: [...returnPages(`${siteOrigin}/`), ...returnPages(OLD_BASE), ...local.flatMap((o) => returnPages(`${o}/`))],
     authDomainPrefix: str('authDomainPrefix') ?? prefix,
     budgetUsd: 10,
     budgetEmail: str('budgetEmail') ?? 'gerdquestcalendar@gmail.com',
@@ -80,5 +113,6 @@ export function loadConfig(context: (key: string) => unknown): Config {
     sharedAccount,
     ownsBudget: !sharedAccount || stage === 'dev',
     ownsOidcProvider: !sharedAccount || stage === 'dev',
+    site,
   };
 }

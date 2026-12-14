@@ -7,6 +7,7 @@ import { AnalyticsStack } from './services/analytics/analytics-stack.js';
 import { FeedbackStack } from './services/feedback/feedback-stack.js';
 import { IdentityStack } from './services/identity/identity-stack.js';
 import { SavesStack } from './services/saves/saves-stack.js';
+import { SiteStack } from './services/site/site-stack.js';
 import { StudioStack } from './services/studio/studio-stack.js';
 
 /**
@@ -38,7 +39,11 @@ export function buildStacks(app: App, env?: Environment): Stack[] {
   feedback.addStackDependency(platform);
   commerce.addStackDependency(identity);
   studio.addStackDependency(identity);
-  const stacks = [platform, identity, saves, analytics, feedback, commerce, studio, deploy];
+  const stacks: Stack[] = [platform, identity, saves, analytics, feedback, commerce, studio, deploy];
+  // The hosted site (ADR 0008): calendar.nerdygerdy.net, and dev.calendar.nerdygerdy.net for dev.
+  const site = new SiteStack(app, name('site'), { env, config, description: `GerdQuest site: ${config.site.domain} on CloudFront` });
+  site.addStackDependency(deploy); // its deploy role trusts the account's GitHub OIDC provider
+  stacks.push(site);
   // Lets Cost Explorer split the shared account's spend into dev and prod (npm run costs),
   // once the tag is activated in Billing → Cost allocation tags.
   for (const s of stacks) Tags.of(s).add('stage', config.stage);
