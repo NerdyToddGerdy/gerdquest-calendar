@@ -3,6 +3,7 @@ import { persistenceMessage } from '../backup'
 import { isPersisted, requestPersistence } from '../deviceStorage'
 import { APP_VERSION } from '../appVersion'
 import { analyticsAvailable, readAnalyticsOptOut, setAnalyticsOptOut } from '../analytics'
+import { useSignedIn } from '../cloud'
 import { AccountSection } from './AccountSection'
 import { FeedbackBody } from './Feedback'
 import { Panel } from './Modal'
@@ -30,6 +31,7 @@ export function Settings({ sound, onToggleSound, campaigns, onImport, onExportAl
   }, [])
 
   const [optOut, setOptOut] = useState(readAnalyticsOptOut)
+  const signedIn = useSignedIn()
 
   return (
     <Panel label="Settings" onClose={onClose} className="settings">
@@ -77,17 +79,23 @@ export function Settings({ sound, onToggleSound, campaigns, onImport, onExportAl
 
         <section className="settings-section">
           <h3>Your data</h3>
-          <p className="muted small">
-            Progress, achievements and keepsakes are saved in this browser. Export a save code to keep a backup or to carry your campaigns to another device, then paste it into Import there.
-          </p>
-          <div className="row">
-            <button onClick={onExportAll} disabled={campaigns === 0} title="Get one save code with every campaign">
-              Export all campaigns
-            </button>
-            <button onClick={onImport} title="Paste a save code, or choose a code file or older .json export">
-              Import a save…
-            </button>
-          </div>
+          {signedIn ? (
+            <p className="muted small">Progress, achievements and keepsakes are saved to your account. Sign in on any device to carry on there.</p>
+          ) : (
+            <>
+              <p className="muted small">
+                Progress, achievements and keepsakes are saved in this browser. Export a save code to keep a backup or to carry your campaigns to another device, then paste it into Import there.
+              </p>
+              <div className="row">
+                <button onClick={onExportAll} disabled={campaigns === 0} title="Get one save code with every campaign">
+                  Export all campaigns
+                </button>
+                <button onClick={onImport} title="Paste a save code, or choose a code file or older .json export">
+                  Import a save…
+                </button>
+              </div>
+            </>
+          )}
           <p className="muted small">{persistenceMessage(persisted)}</p>
           {canPersist && persisted !== true && (
             <div className="row">
@@ -96,7 +104,7 @@ export function Settings({ sound, onToggleSound, campaigns, onImport, onExportAl
               </button>
             </div>
           )}
-          <p className="muted small">To export just one campaign, use Export on that campaign’s tab.</p>
+          {!signedIn && <p className="muted small">To export just one campaign, use Export on that campaign’s tab.</p>}
         </section>
 
         <section className="settings-section" aria-label="Feedback">

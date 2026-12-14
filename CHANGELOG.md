@@ -9,6 +9,106 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.67.1] — 2026-12-14
+
+### Fixed
+- **Admin tool, Creators tab on a stage whose backend is behind.** Prod didn't have the new `editors` group yet, so `studio:users` failed with "ResourceNotFoundException" and the whole tab was empty.
+  - A missing group is now listed as `missingGroups` and shown as "Not on prod yet: Live editor".
+  - `studio:invite --editor` there says to deploy the backend first.
+  - The Published table loads on its own, so if `pack:list` fails, its row says why and the rest of the tab still shows.
+
+### Changed
+- **Fewer server calls when returning to the game** (`FOCUS_SYNC_MS` in `src/App.tsx`, 30 s → 10 min). The owner doesn't want the Lambdas used more than needed.
+  - Each focus sync is a full `syncAll`: list campaigns, calendar and progress, about 3 calls. Its only purpose is to pick up another device's changes.
+  - This device's changes are still sent 2 s after they happen, and flushed when the tab is hidden.
+  - A full sync still runs at start-up, at sign-in and when the connection comes back.
+
+## [0.67.0] — 2026-12-14
+
+### Added
+- **Archiving published campaigns** (`npm run pack:archive -- <id> [--restore] [--stage dev|prod]`; `CatalogRow.archived`):
+  - **New players:** an archived free campaign leaves the library and takes no new runs (`410 archived`).
+  - **Existing players:** anyone with a run of it keeps it, marked `archived` in their library; anyone who bought a paid one keeps it and may still start it.
+  - **Restoring:** nothing is deleted, so `--restore` offers it again as it was. Publishing a new version keeps it archived.
+  - **The game:** `markArchived` keeps an archived free campaign out of "Start a campaign".
+- **`npm run pack:list`** lists what's published on a stage, archived campaigns included (`scripts/published-data.ts`).
+- **Publishing to dev, prod or both:** `npm run studio:publish -- <draftId> --stage <where the draft is> --to dev|prod|both`. Publishing to the other stage first copies the campaign's pictures to that stage's image host. The studio stack publishes its assets bucket as `/gerdquest/<stage>/studio/assets-bucket` for this. Live (built-in) drafts are refused until ADR 0011's phase 2.
+- **Creator page draft tables** (`src/create/DraftTable.tsx`, `draftColumns.tsx`):
+  - **The lists:** Your campaigns, Built-in campaigns, Other creators' drafts, Shared with you and To review are now tables.
+  - **Sorting:** every column header sorts, and clicking it again reverses (`aria-sort`).
+  - **Columns:** title, owner, status, saves, to fix, review note, last saved.
+  - **To review** shows the publish commands for dev, prod and both.
+- **Draft owners:** the studio records each draft's creator email (`DraftRow.ownerEmail`) when it's created, or when its creator next opens their list. Only admins see it (`DraftSummary.ownerEmail`).
+- **Admin viewer, Creators tab:**
+  - **People:** a column per level (Creator, Live editor, Admin).
+  - **New tables:** Live campaigns; Approved, ready to publish (`p` publishes to dev, `P` to prod, which always needs a second press); and Published on the stage (`v` archives or restores; on prod, a second press).
+  - **Sorting:** every table sorts by a clicked header. `studio:users -- --json` adds `live` and `ready`.
+- **Load budget:** the creator page goes 127 → 132 kB js and 4 → 4.5 kB css for the tables (it measured 127.0 / 4.1). The game's own pages are unchanged.
+- **Tests:**
+  - `infra/cdk/test/commerce-api.test.ts` (archiving, the Published list);
+  - `infra/cdk/test/studio.test.ts` (owner emails, the assets-bucket parameter);
+  - `infra/cdk/test/studio-users.test.ts` (levels, live, ready);
+  - `tests/paidCampaigns.test.ts` (archived campaigns not offered);
+  - `tests/studio-page.test.tsx` and `tests/e2e/studio.e2e.ts` (sorting the tables).
+
+## [0.66.0] — 2026-12-14
+
+### Added
+- **Studio access levels**, each a Cognito group including the ones before it (`studioAccess`, `STUDIO_GROUPS` and `STUDIO_GROUP_LABELS` in `packages/api-types/src/studio.ts`):
+  - **Creator** (`creators`): their own campaigns, as before.
+  - **Live editor** (`editors`, new): also reads, edits and sends for review the game's live campaigns (ADR 0011's built-in drafts). Can't approve.
+  - **Admin** (`owners`, shown as Admin): everything. That means every draft at every stage, to read, change, share, send or delete, plus approving and sending back. The group keeps its id, so existing members keep their access with no change on prod. Live campaigns still can't be deleted by anyone (`built_in`): re-seeding is how one comes back.
+- **The pieces:**
+  - **Cognito:** the identity stack adds the `editors` group (precedence 15).
+  - **Game:** `CREATOR_GROUPS` opens the creator page for it.
+  - **API:** `DraftListResponse.liveEditor`.
+  - **Creator page:** admins get an "Other creators' drafts" list to open and change. Drafts are up for review only once sent.
+  - **Command line:** `npm run studio:invite -- <email> --editor | --admin` (`--owner` still works). `studio:users` lists all three levels.
+  - **Admin viewer:** the Creators tab gains `e` (live editor on/off), and `o` is now "admin on/off".
+- **Tests:** `infra/cdk/test/studio.test.ts` ("studio access levels"), `tests/studio-page.test.tsx`, `tests/creator-access.test.ts`.
+
+## [0.65.0] — 2026-12-14
+
+### Added
+- **Built-in campaigns in the creator** (ADR 0011, phase 1).
+  - **`npm run studio:seed -- [--stage dev|prod]`** puts every bundled campaign but the tutorial into the studio. Each becomes a draft owned by no account (`BUILT_IN_OWNER`, `DraftRow.builtIn` = the campaign id), and its current version is kept at `builtin/<id>.json` in the drafts bucket as the live copy.
+  - **Re-running the seed is safe.** Unedited drafts are refreshed from the repo; edited ones are kept, and the run says if the repo changed under them (`lib/services/studio/seed.ts`).
+  - **Who can do what:** only owners see them ("Built-in campaigns" on the creator page). Any owner may edit and send them, and nobody can delete them (`built_in`). They don't count against the draft limit.
+  - **The guard (`builtInProblems` in `checks.ts`).** A built-in draft's checks list anything that would break saved runs: the id, first date or rules changing, a page moved or removed (`layoutProblems`), or a page, hero, ability, item, foe, craft or achievement id gone. Sending is refused until it's fixed.
+  - **Nothing reaches players yet.** Publishing from the studio is phase 2.
+- **Tests:** `infra/cdk/test/studio.test.ts` (seeding, access, the guard) and `tests/studio-page.test.tsx` (the list).
+
+## [0.64.1] — 2026-12-14
+
+### Changed
+- **Play page script budget 161 → 165 kB** (`load-budget.json`). The 0.62.0 prod build measured 161.1 kB and **FE deploy · prod** failed its budget check, so the release never reached the site. Dev measures 160.9. The error screen, ordered month loading and the signed-in check used up the last headroom.
+
+### Docs
+- **ADR 0011 accepted.** The owner answered yes to all four: date-gate free campaigns, move built-in art to studio assets, keep the tutorial bundled, and write new campaigns in the creator.
+
+## [0.64.0] — 2026-12-14
+
+### Changed
+- **Save export and import only for signed-out players.** The owner's call: signed-in players' accounts keep and sync their saves (and save codes will be retired later). `useSignedIn()` in `src/cloud/index.ts` hides:
+  - Settings → Your data's Export all and Import, which now says the account keeps the saves;
+  - the tab menu's Export;
+  - the Bookshelf card's Export;
+  - the backup reminder;
+  - the empty desk's "import a save code" link.
+
+  The domain-move carry-over (`CarriedOver`) still imports, so saves from the old address still arrive.
+- **Tests:** `tests/export-signed-in.test.tsx`.
+
+### Docs
+- **ADR 0011 (proposed): the creator becomes the source of every campaign.** It plans four phases: seed the creator, publish from it, take the content out of the repo, and optionally release free campaigns by date. Player progress is kept throughout by freezing ids and page order. It is waiting for the owner's decisions.
+
+## [0.63.0] — 2026-12-14
+
+### Removed
+- **The solo Stun rule** (`soloStun` in `Ruleset.combat`, `RoundOptions`). Under Classic rules (Verdant Accord, Ember Road, Starwake), a blow that would fell a lone foe before the final round left it on 1 health, Stunned. The owner: there's no reason a single foe can't be defeated in the first round. `resolveRound` now fells any foe a hit finishes, in every ruleset.
+- The rule's page notes ("A single foe: it can only be destroyed in the final round…") are gone from those campaigns, and the authoring `boss()` helper no longer adds it. The Classic ruleset summary on the Bookshelf no longer mentions it.
+- **Tests:** `tests/ruleset.test.ts` checks that a lone foe falls in round 1 under every ruleset.
+
 ## [0.62.0] — 2026-12-14
 
 ### Changed

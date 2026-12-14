@@ -128,7 +128,7 @@ export const M2: Draft[] = [
     'The Sluice-Mother strikes.',
     ['The great eel slides off the wheel and away downstream, back to wherever the roots brought her from. The wheel turns for the first time in a month. All Millrow comes out to cheer, and the millers want to carry you on their shoulders.', [gold(8), legacy('va_l2_win')]],
     ['The eel tears the wheel apart before she goes, and the smugglers use the confusion to burn the Copperleaf mill, and the ledger with it. You saved Millrow’s streets. You lost the evidence.', [dmg(3), legacy('va_l2_loss')]],
-    { note: 'A single foe: it can only be destroyed in the final round. A strong hit before then Stuns it, so it can’t hurt you that round. This fight decides the chapter’s legacy.' }),
+    { note: 'This fight decides the chapter’s legacy.' }),
   haven('Millrow Dries Out', 'va_tavern',
     'Millrow throws a party in streets that are still muddy. Minnow’s father opens his last barrel. Captain Mags buys a round for the Ninth Bell and pins a little iron bell to your coat: you are one of the company now.',
     { shop: SHOP_CITY, hires: ['va_f_burr', 'va_f_minnow'], level: 'You came to Highmarrow as a caravan guard. Now Millrow knows your name, and you know the Seedcrown is real.' }),

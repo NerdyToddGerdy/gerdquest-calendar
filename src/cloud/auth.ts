@@ -85,7 +85,7 @@ export function groupsInToken(jwt: string): string[] {
 }
 
 /** Groups that open the creator page (campaign studio, ADR 0007). */
-export const CREATOR_GROUPS = ['creators', 'owners'] as const
+export const CREATOR_GROUPS = ['creators', 'editors', 'owners'] as const
 export const hasCreatorAccess = (groups: readonly string[]) => groups.some((g) => (CREATOR_GROUPS as readonly string[]).includes(g))
 
 /**

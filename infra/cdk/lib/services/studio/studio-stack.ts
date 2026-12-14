@@ -108,6 +108,7 @@ export class StudioStack extends Stack {
     publish('ApiUrlParam', params.studioApiUrl(config.stage), api.url);
     publish('AssetsUrlParam', params.studioAssetsUrl(config.stage), assetsUrl);
     publish('DraftsBucketParam', params.studioDraftsBucket(config.stage), drafts.bucketName);
+    publish('AssetsBucketParam', params.studioAssetsBucket(config.stage), assets.bucketName);
     publish('TableParam', params.studioTable(config.stage), table.tableName);
     new CfnOutput(this, 'ApiUrl', { value: api.url, description: 'Studio API; the creator page reads it as VITE_STUDIO_API_URL' });
     new CfnOutput(this, 'AssetsUrl', { value: assetsUrl, description: 'Campaign images; the game reads it as VITE_ASSETS_URL' });

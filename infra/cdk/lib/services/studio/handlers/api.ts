@@ -6,14 +6,13 @@ import { DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb';
 import type { APIGatewayProxyEventV2WithJWTAuthorizer } from 'aws-lambda';
 import {
   createDraftSchema,
-  CREATORS_GROUP,
   draftIdSchema,
+  studioAccess,
   imageHashSchema,
   imageKey,
   MAX_DRAFT_BYTES,
   MAX_DRAFTS_PER_CREATOR,
   MAX_IMAGE_BYTES,
-  OWNERS_GROUP,
   returnDraftSchema,
   RIGHTS_STATEMENT_VERSION,
   saveDraftSchema,
@@ -29,31 +28,34 @@ import {
   type TestersResponse,
 } from '@gerdquest/api-types/studio';
 import { responses, subOf, type Result } from '../../../shared/http.js';
-import { isWebp, packProblems } from '../checks.js';
+import { builtInProblems, isWebp, packProblems } from '../checks.js';
 import { cognitoEmailOf, type EmailOf } from '../emails.js';
 import { groupsOf } from '../groups.js';
 import { studioRepository, type DraftRow, type StudioRepository } from '../repository.js';
 import { s3StudioStore, type StudioStore } from '../store.js';
 
-// Studio API (ADR 0007): drafts of campaign packs and their page images, for
-// invited creators. The rules:
+// Studio API (ADR 0007): drafts of campaign packs and their page images. The
+// access levels (Cognito groups, each including the ones before it; see
+// `studioAccess` in api-types):
 //
-// - Only accounts in the `creators` or `owners` group get past the door; the
-//   creator is the token's `sub`.
-// - A creator sees and changes only their own drafts. Owners also see every
-//   submitted or approved draft, and approve it or send it back; they never
-//   edit someone else's.
+// - Creators (`creators`) see and change only their own drafts, and may share
+//   one with testers by email address. Anyone signed in whose verified address
+//   is on that list may list and read it, and so play-test it, but never change
+//   it or see who else it is shared with.
+// - Live editors (`editors`) may also read, edit and send for review the game's
+//   live campaigns (ADR 0011): drafts owned by no account (BUILT_IN_OWNER),
+//   seeded by `npm run studio:seed`. Their checks add `builtInProblems`:
+//   nothing players' saved runs rely on may move or disappear. They can't be
+//   deleted here, by anyone.
+// - Admins (`owners`) may do everything: see, edit, send, share and delete
+//   every draft, and approve or send back what was sent for review.
 // - Saving never fails on pack problems; it stores them. Submitting needs none,
-//   and the creator's confirmation that they have the rights to publish it,
-//   with whether it uses AI-generated art (`submitDraftSchema`), recorded on
-//   the draft. AI art may only be published free (`paidPublishProblem`).
-//   Any save after a submit or approval puts the draft back to `draft`, so an
-//   approved pack is always exactly what was reviewed.
-// - A creator (or an owner) may share a draft with testers by email address.
-//   Anyone signed in whose verified address is on that list may list and
-//   read it, and so play-test it, but never change it or see who else it is
-//   shared with. Nothing else is open to someone outside the two groups.
-// - Publishing is not here: the owner runs `npm run studio:publish`.
+//   and the confirmation that the sender has the rights to publish it, with
+//   whether it uses AI-generated art (`submitDraftSchema`), recorded on the
+//   draft. AI art may only be published free (`paidPublishProblem`). Any save
+//   after a submit or approval puts the draft back to `draft`, so an approved
+//   pack is always exactly what was reviewed.
+// - Publishing is not here: an admin runs `npm run studio:publish`.
 
 type Event = APIGatewayProxyEventV2WithJWTAuthorizer;
 
@@ -78,7 +80,7 @@ const bearer = (event: Event): string | null => {
 /** What a tester may know about a draft: no review note, nor who else has it. */
 const sharedSummary = (d: DraftRow): DraftSummary => ({ id: d.id, title: d.title, status: d.status, revision: d.revision, problems: d.problems, updated: d.updated, shared: true });
 
-const summary = (d: DraftRow, sub?: string): DraftSummary => ({
+const summary = (d: DraftRow, sub?: string, admin = false): DraftSummary => ({
   id: d.id,
   title: d.title,
   status: d.status,
@@ -89,13 +91,15 @@ const summary = (d: DraftRow, sub?: string): DraftSummary => ({
   ...(sub !== undefined ? { mine: d.owner === sub } : {}),
   testers: d.testers ?? [],
   ...(d.rights ? { rights: d.rights } : {}),
+  ...(d.builtIn ? { builtIn: d.builtIn } : {}),
+  ...(admin && d.ownerEmail ? { ownerEmail: d.ownerEmail } : {}),
 });
 
 export function makeHandler({ repo, store, emailOf, now = () => new Date(), newId = () => randomBytes(16).toString('base64url') }: Deps) {
   const at = () => now().toISOString();
   const emails = new Map<string, { email: string | null; until: number }>();
 
-  async function route(event: Event, sub: string, owner: boolean, creator: boolean): Promise<Result> {
+  async function route(event: Event, sub: string, { admin, editor, creator }: ReturnType<typeof studioAccess>): Promise<Result> {
     /** The caller's verified email address, asked of Cognito at most every few minutes. */
     const myEmail = async (): Promise<string | null> => {
       const known = emails.get(sub);
@@ -112,27 +116,37 @@ export function makeHandler({ repo, store, emailOf, now = () => new Date(), newI
       if (!p.success) return fail(400, 'bad_request', 'bad draft id');
       id = p.data;
     }
-    /** The draft, if the caller may see it (their own; for owners, also anything sent for review). */
-    const visible = async (): Promise<DraftRow | Result> => {
+    /** May the caller read and change this draft? Their own; live campaigns for live editors; everything for admins. */
+    const mayEdit = (d: DraftRow) => d.owner === sub || admin || (editor && !!d.builtIn);
+    /** The draft, if the caller may change it. */
+    const editable = async (): Promise<DraftRow | Result> => {
       const d = await repo.get(id);
-      if (!d || (d.owner !== sub && !(owner && d.status !== 'draft'))) return fail(404, 'not_found');
-      return d;
-    };
-    const own = async (): Promise<DraftRow | Result> => {
-      const d = await repo.get(id);
-      return d && d.owner === sub ? d : fail(404, 'not_found');
+      return d && creator && mayEdit(d) ? d : fail(404, 'not_found');
     };
     const isRow = (x: DraftRow | Result): x is DraftRow => typeof x === 'object' && x !== null && 'owner' in x;
+    /** Every problem with a draft's pack; for a built-in campaign, also what it would break for players. */
+    const problemsOf = async (d: Pick<DraftRow, 'builtIn'>, pack: unknown): Promise<string[]> => {
+      const out = await packProblems(pack, (h) => repo.hasImage(h));
+      if (d.builtIn) {
+        const live = await store.getLive(d.builtIn);
+        if (live) out.push(...builtInProblems(live, pack));
+      }
+      return out;
+    };
 
     switch (event.routeKey) {
       case 'GET /v1/drafts': {
         const all = await repo.list();
-        const shown = creator ? all.filter((d) => d.owner === sub || (owner && d.status !== 'draft')) : [];
+        const shown = creator ? all.filter(mayEdit) : [];
+        // Note the caller's address on their own drafts that don't have it yet, so admins can see whose they are.
+        const unnamed = shown.filter((d) => d.owner === sub && !d.ownerEmail);
+        const me = unnamed.length ? await myEmail() : null;
+        if (me) for (const d of unnamed) await repo.setOwnerEmail(d.id, (d.ownerEmail = me));
         const email = all.some((d) => d.testers?.length) ? await myEmail() : null;
         const shared = email ? all.filter((d) => d.owner !== sub && !shown.includes(d) && d.testers?.includes(email)) : [];
         const byNewest = (a: DraftRow, b: DraftRow) => b.updated.localeCompare(a.updated);
-        const drafts = [...shown.sort(byNewest).map((d) => summary(d, owner ? sub : undefined)), ...shared.sort(byNewest).map(sharedSummary)];
-        return json(200, { drafts, reviewer: owner, creator } satisfies DraftListResponse);
+        const drafts = [...shown.sort(byNewest).map((d) => summary(d, editor ? sub : undefined, admin)), ...shared.sort(byNewest).map(sharedSummary)];
+        return json(200, { drafts, reviewer: admin, liveEditor: editor, creator } satisfies DraftListResponse);
       }
 
       case 'POST /v1/drafts': {
@@ -142,7 +156,8 @@ export function makeHandler({ repo, store, emailOf, now = () => new Date(), newI
         if (mine >= MAX_DRAFTS_PER_CREATOR) return fail(429, 'too_many_drafts', `at most ${MAX_DRAFTS_PER_CREATOR}`);
         const pack = { title: body.value.title };
         const problems = await packProblems(pack, (h) => repo.hasImage(h));
-        const row: DraftRow = { id: newId(), owner: sub, title: body.value.title, status: 'draft', revision: 0, problems: problems.length, updated: at() };
+        const email = await myEmail();
+        const row: DraftRow = { id: newId(), owner: sub, title: body.value.title, status: 'draft', revision: 0, problems: problems.length, updated: at(), ...(email ? { ownerEmail: email } : {}) };
         await store.putPack(row.id, pack);
         await repo.create(row);
         return json(201, { draft: summary(row), pack, problemList: problems } satisfies DraftResponse);
@@ -150,20 +165,20 @@ export function makeHandler({ repo, store, emailOf, now = () => new Date(), newI
 
       case 'GET /v1/drafts/{id}': {
         const row = await repo.get(id);
-        const mayRead = row && creator && (row.owner === sub || (owner && row.status !== 'draft'));
+        const mayRead = row && creator && mayEdit(row);
         const tester = row && !mayRead && (await sharedWithMe(row));
         if (!row || !(mayRead || tester)) return fail(404, 'not_found');
         const pack = (await store.getPack(id)) ?? {};
-        const problems = await packProblems(pack, (h) => repo.hasImage(h));
+        const problems = await problemsOf(row, pack);
         return json(200, { draft: tester ? sharedSummary(row) : summary(row), pack, problemList: problems } satisfies DraftResponse);
       }
 
       case 'PUT /v1/drafts/{id}/testers': {
         const body = readBody(event, setTestersSchema, 16_384);
         if (!body.ok) return body.result;
-        // Its creator, or an owner (any draft): sharing never changes the pack, so it needn't be reviewed.
-        const d = await repo.get(id);
-        if (!d || !(d.owner === sub || owner)) return fail(404, 'not_found');
+        // Whoever may change it: sharing never changes the pack, so it needn't be reviewed.
+        const d = await editable();
+        if (!isRow(d)) return d;
         const testers = [...new Set(body.value.testers.map(testerKey))].sort();
         if (!(await repo.setTesters(id, testers))) return fail(404, 'not_found');
         return json(200, { testers } satisfies TestersResponse);
@@ -172,11 +187,11 @@ export function makeHandler({ repo, store, emailOf, now = () => new Date(), newI
       case 'PUT /v1/drafts/{id}': {
         const body = readBody(event, saveDraftSchema, MAX_DRAFT_BYTES);
         if (!body.ok) return body.result;
-        const d = await own();
+        const d = await editable();
         if (!isRow(d)) return d;
         if (d.revision !== body.value.revision) return fail(409, 'conflict', `the draft is at revision ${d.revision}`);
         const { pack } = body.value;
-        const problems = await packProblems(pack, (h) => repo.hasImage(h));
+        const problems = await problemsOf(d, pack);
         const title = typeof pack.title === 'string' && pack.title.trim() ? pack.title.trim().slice(0, 120) : d.title;
         // The pack goes first: if the row update then loses a race, the next read still has a valid pack.
         await store.putPack(id, pack);
@@ -186,20 +201,21 @@ export function makeHandler({ repo, store, emailOf, now = () => new Date(), newI
       }
 
       case 'DELETE /v1/drafts/{id}': {
-        const d = await own();
+        const d = await editable();
         if (!isRow(d)) return d;
+        if (d.builtIn) return fail(403, 'built_in', 'a built-in campaign stays in the studio');
         await repo.remove(id);
         await store.deletePack(id);
         return { statusCode: 204 };
       }
 
       case 'POST /v1/drafts/{id}/submit': {
-        const d = await own();
+        const d = await editable();
         if (!isRow(d)) return d;
         // The creator must confirm they own it or have the rights to publish it (the dialog on the creator page).
         const confirmation = readBody(event, submitDraftSchema, 1024);
         if (!confirmation.ok) return fail(400, 'rights_not_confirmed', 'confirm you have the rights to publish this campaign, and say whether it uses AI-generated art');
-        const problems = await packProblems((await store.getPack(id)) ?? {}, (h) => repo.hasImage(h));
+        const problems = await problemsOf(d, (await store.getPack(id)) ?? {});
         if (problems.length) return fail(422, 'has_problems', `${problems.length} problem${problems.length === 1 ? '' : 's'} to fix first`);
         const rights = { version: RIGHTS_STATEMENT_VERSION, at: at(), aiArt: confirmation.value.rights.aiArt };
         if (!(await repo.setStatus(id, ['draft'], 'submitted', at(), undefined, rights))) return fail(409, 'wrong_status', `it is ${d.status}`);
@@ -208,7 +224,7 @@ export function makeHandler({ repo, store, emailOf, now = () => new Date(), newI
 
       case 'POST /v1/drafts/{id}/approve':
       case 'POST /v1/drafts/{id}/return': {
-        if (!owner) return fail(403, 'not_owner');
+        if (!admin) return fail(403, 'not_owner');
         const approve = event.routeKey.endsWith('/approve');
         let note: string | undefined;
         if (!approve) {
@@ -216,7 +232,7 @@ export function makeHandler({ repo, store, emailOf, now = () => new Date(), newI
           if (!body.ok) return body.result;
           note = body.value.note;
         }
-        const d = await visible();
+        const d = await editable();
         if (!isRow(d)) return d;
         const ok = approve ? await repo.setStatus(id, ['submitted'], 'approved', at(), '') : await repo.setStatus(id, ['submitted', 'approved'], 'draft', at(), note);
         if (!ok) return fail(409, 'wrong_status', `it is ${d.status}`);
@@ -266,12 +282,11 @@ export function makeHandler({ repo, store, emailOf, now = () => new Date(), newI
     const sub = subOf(event);
     if (!sub) return fail(401, 'unauthorized');
     const groups = groupsOf(event);
-    const owner = groups.includes(OWNERS_GROUP);
-    const creator = owner || groups.includes(CREATORS_GROUP);
+    const access = studioAccess(groups);
     // Anyone may delete what they have here, invited or not (an ex-creator too),
     // and read what was shared with them; everything else is for creators.
-    if (!creator && !OPEN_TO_ANYONE.has(event.routeKey)) return fail(403, 'not_creator');
-    return route(event, sub, owner, creator);
+    if (!access.creator && !OPEN_TO_ANYONE.has(event.routeKey)) return fail(403, 'not_creator');
+    return route(event, sub, access);
   };
 }
 

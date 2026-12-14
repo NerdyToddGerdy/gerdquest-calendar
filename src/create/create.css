@@ -140,3 +140,13 @@
 .st-ai-art .st-check { margin: 4px 0; }
 .st-rights input { margin-top: 4px; flex: none; }
 .st-dialog-actions { justify-content: flex-end; margin-top: 12px; }
+
+/* Draft tables (DraftTable.tsx): every header sorts. */
+.st-table-wrap { overflow-x: auto; margin: 6px 0 10px; }
+.st-table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+.st-table th, .st-table td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.st-table th button { all: unset; cursor: pointer; font-weight: 600; white-space: nowrap; }
+.st-table th button:focus-visible { outline: 2px solid var(--accent, currentColor); outline-offset: 2px; }
+.st-table .st-link { all: unset; cursor: pointer; text-decoration: underline; }
+.st-table .st-link:focus-visible { outline: 2px solid var(--accent, currentColor); }
+.st-cmd { display: block; margin: 2px 0; font-size: 0.8rem; word-break: break-all; }

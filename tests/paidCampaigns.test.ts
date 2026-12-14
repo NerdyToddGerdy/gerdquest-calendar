@@ -2,7 +2,7 @@
 // Paid campaigns on the device (#3, step 2): the server first, the device's
 // copy only when offline, and never a smaller copy over a bigger one.
 import { describe, expect, it } from 'vitest'
-import { campaignEntry, isServerReleased } from '@questender/engine/campaign'
+import { availableCatalog, campaignEntry, isServerReleased } from '@questender/engine/campaign'
 import type { LibraryEntry } from '@gerdquest/api-types/commerce'
 import type { CommerceApi } from '../src/cloud/commerceClient'
 import { Offline } from '../src/cloud/net'
@@ -78,5 +78,15 @@ describe('registerLibrary', () => {
     expect(isServerReleased('brightwatch')).toBe(false)
     expect(campaignEntry('lib-paid').title).toBe('A paid one')
     expect(registerLibrary(lib, api, memoryCache())).toEqual([])
+  })
+
+  it('an archived free campaign stays playable but is never offered for a new start; an owned one still is', () => {
+    const gone = { ...campaignEntry('brightwatch'), id: 'lib-archived', title: 'Archived and free' }
+    const bought = { ...campaignEntry('brightwatch'), id: 'lib-bought', title: 'Archived but bought' }
+    registerLibrary([{ entry: gone, version: 'v', access: 'free', archived: true }, { entry: bought, version: 'v', access: 'owned', archived: true }], fakeApi(() => null), memoryCache())
+    expect(campaignEntry('lib-archived').title).toBe('Archived and free')
+    const offered = availableCatalog('2027-03-10').map((c) => c.id)
+    expect(offered).not.toContain('lib-archived')
+    expect(offered).toContain('lib-bought')
   })
 })

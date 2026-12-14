@@ -53,6 +53,6 @@ export const legacy = (id: string): Effect => ({ type: 'legacy', id })
 /** Gate an option on a legacy mark ("va_l1_win", or "!va_l1_win" for its absence). */
 export const needs = (requires: string, option: Option): Option => ({ ...option, requires })
 
-/** A chapter's multi-foe finale. Unlike a solo boss it has no Stun rule: every foe fights every round. */
+/** A chapter's multi-foe finale: every foe fights every round. */
 export const bossFight = (title: string, scene: Scene, text: string, enemies: string[], rounds: number, intro: string, win: Outcome, lose: Outcome, extra: Partial<Omit<Draft, 'title' | 'scene' | 'text'>> = {}): Draft =>
   fight(title, scene, text, enemies, rounds, intro, win, lose, { note: 'A boss fight: every foe attacks every round. This fight decides the chapter’s legacy.', ...extra })

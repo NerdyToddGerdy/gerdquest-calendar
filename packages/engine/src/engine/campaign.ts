@@ -463,9 +463,17 @@ export function seasonStart(c: Seasonal, today: ISODate): ISODate {
   return currentWindow(c, today)?.start ?? seasonWindow(c, parseISO(today).year).start
 }
 
-/** Campaigns that can be started today: every year-round campaign, plus seasonal ones in their month. */
+/** Server campaigns an admin archived: kept for players who have them, never offered for a new start. */
+const archivedIds = new Set<string>()
+
+/** Mark a campaign archived (the server's library says so): existing runs carry on, but it can't be started. */
+export function markArchived(id: string): void {
+  archivedIds.add(id)
+}
+
+/** Campaigns that can be started today: every year-round campaign, plus seasonal ones in their month; never an archived one. */
 export function availableCatalog(today: ISODate): CampaignEntry[] {
-  return listCatalog().filter((c) => isInSeason(c, today))
+  return listCatalog().filter((c) => isInSeason(c, today) && !archivedIds.has(c.id))
 }
 
 /** Seasonal campaigns in season today, for the New Campaign highlight. */

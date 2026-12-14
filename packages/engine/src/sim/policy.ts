@@ -138,7 +138,7 @@ function objective(s: GameState, slots: RollSlot[]): number {
     const c = s.progress.combat!
     const rounds = combatRounds(day.combat!.rounds, day.combat!.enemies.length, r.combat.groups)
     const staticDefense = r.combat.defense === 'static' ? 10 + stat(hero, 'def') : undefined
-    const res = resolveRound(c, slots, rounds, { boons: r.boons, soloStun: r.combat.soloStun, staticDefense })
+    const res = resolveRound(c, slots, rounds, { boons: r.boons, staticDefense })
     let obj = -res.damageTaken
     if (hero.hp - res.damageTaken <= 0) obj -= 25
     res.combat.enemies.forEach((e, i) => {

@@ -51,11 +51,18 @@ export interface Deps {
 }
 
 export function makeHandler({ repo, packs, now = () => new Date() }: Deps) {
-  /** The catalog row, if this player may play it. */
+  /**
+   * The catalog row, if this player may play it. An archived free campaign is
+   * kept only for players with a run of it; a paid one stays with
+   * whoever bought it, archived or not.
+   */
   async function playable(sub: string, campaignId: string): Promise<{ row: CatalogRow } | { result: Result }> {
     const row = await repo.getCatalog(campaignId);
     if (!row) return { result: fail(404, 'not_found') };
     if (!row.free && !(await repo.owns(sub, campaignId))) return { result: fail(403, 'not_owned') };
+    if (row.archived && row.free) {
+      if ((await repo.countRuns(sub, campaignId)) === 0) return { result: fail(404, 'not_found') };
+    }
     return { row };
   }
 
@@ -72,8 +79,9 @@ export function makeHandler({ repo, packs, now = () => new Date() }: Deps) {
         const rows = await repo.listCatalog();
         const campaigns: LibraryResponse['campaigns'] = [];
         for (const r of rows) {
-          if (r.free) campaigns.push({ entry: r.entry, version: r.version, access: 'free' });
-          else if (await repo.owns(sub, r.campaignId)) campaigns.push({ entry: r.entry, version: r.version, access: 'owned' });
+          const archived = r.archived ? { archived: true } : {};
+          if (r.free && (!r.archived || (await repo.countRuns(sub, r.campaignId)) > 0)) campaigns.push({ entry: r.entry, version: r.version, access: 'free', ...archived });
+          else if (!r.free && (await repo.owns(sub, r.campaignId))) campaigns.push({ entry: r.entry, version: r.version, access: 'owned', ...archived });
         }
         return json(200, { campaigns } satisfies LibraryResponse);
       }
@@ -87,6 +95,8 @@ export function makeHandler({ repo, packs, now = () => new Date() }: Deps) {
         const ok = await playable(sub, campaignId);
         if ('result' in ok) return ok.result;
         if (await repo.hasRun(sub, campaignId, startDate)) return json(200, { campaignId, startDate, created: false } satisfies RunResponse);
+        // An archived free campaign takes no new runs; whoever bought a paid one may still start it again.
+        if (ok.row.archived && ok.row.free) return fail(410, 'archived', 'this campaign is no longer offered');
         // The start dates the app offers today (or yesterday, for a start made just before midnight).
         const pack = await packs.get(campaignId, ok.row.version);
         const entry = pack as CampaignEntry;

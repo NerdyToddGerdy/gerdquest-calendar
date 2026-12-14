@@ -9,7 +9,7 @@
 //   The latest answer per campaign is kept in IndexedDB, so pages already
 //   released can be re-read offline. Nothing is fetched ahead of its day.
 // - Signing out or deleting the account clears both from this device.
-import { isServerReleased, listCatalog, registerCatalog, registerReleaseLoader } from '@questender/engine/campaign'
+import { isServerReleased, listCatalog, registerCatalog, markArchived, registerReleaseLoader } from '@questender/engine/campaign'
 import type { CampaignEntry } from '@questender/engine/types'
 import type { LibraryEntry } from '@gerdquest/api-types/commerce'
 import { isSignedIn } from './cloud/auth'
@@ -104,7 +104,10 @@ export function registerLibrary(entries: LibraryEntry[], api: CommerceApi, cache
   const added: string[] = []
   for (const l of entries) {
     const e = l.entry as CampaignEntry
-    if (!e || typeof e.id !== 'string' || known.has(e.id)) continue
+    if (!e || typeof e.id !== 'string') continue
+    // Archived and free: the player's runs carry on, but it isn't offered for a new start.
+    if (l.archived && l.access === 'free') markArchived(e.id)
+    if (known.has(e.id)) continue
     registerCatalog(e)
     registerReleaseLoader(e.id, releaseFetcher(api, cache, e.id))
     added.push(e.id)

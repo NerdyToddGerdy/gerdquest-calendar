@@ -144,7 +144,7 @@ export const M1: Draft[] = [
     'The bridge shakes under the troll’s first step.',
     ['Knucklebark topples off the bridge into the river with a splash that soaks every wagon. He surfaces downstream, shakes his head, and wades off into the woods, grumbling. His toll-ring lies on the bridge where it fell. The caravan crosses, whole.', [gold(8), item('va_knucklering'), legacy('va_l1_win')]],
     ['Knucklebark is driven back at last, but not before he hurls a burning wagon into the river and smashes a second. The caravan crosses limping and two wagons short. Agathe watches the cargo float away and says nothing at all.', [dmg(3), legacy('va_l1_loss')]],
-    { note: 'A single foe: it can only be destroyed in the final round. A strong hit before then Stuns it, so it can’t hurt you that round. This fight decides the chapter’s legacy.' }),
+    { note: 'This fight decides the chapter’s legacy.' }),
   haven('Over the Ford at Last', 'va_tavern',
     'On the far side of the river, a hamlet that has been cut off for a week throws open its doors. There is hot stew, a fiddler and a bath. Agathe buys you a drink and raises her mug. “To the Greenway,” she says. “May it stay open.”',
     { shop: SHOP_ROAD, hires: ['va_f_burr', 'va_f_turnip'], level: 'Three weeks on the Greenway, a troll on a bridge, and a mystery in a green box. You walk taller than you did in Cobbleford.' }),

@@ -165,6 +165,14 @@ export function useAccount(): AccountView {
   return useSyncExternalStore(subscribe, snapshot, snapshot)
 }
 
+/**
+ * Is a player signed in? Their account keeps and syncs their saves, so save
+ * export and import are offered only to signed-out players.
+ */
+export function useSignedIn(): boolean {
+  return useAccount().email !== null
+}
+
 export const account = {
   signIn: () => (cloudConfig ? signIn(cloudConfig) : Promise.resolve()),
   /**

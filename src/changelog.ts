@@ -14,6 +14,58 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.67.1',
+    date: '2026-12-14',
+    title: 'Behind the scenes',
+    changes: [
+      'Behind the scenes: a fix to our admin tools.',
+      'When you’re signed in, the game checks for changes from your other devices less often when you come back to it (every 10 minutes at most, instead of every 30 seconds). Your own changes are still saved as you play.',
+    ],
+  },
+  {
+    version: '0.67.0',
+    date: '2026-12-14',
+    title: 'A tidier workshop',
+    changes: [
+      'For campaign writers: your drafts are now in tables you can sort by any column, and admins can see whose each one is.',
+      'An older campaign can be archived: it’s no longer offered to new players, but anyone already playing it, or who bought it, keeps it.',
+    ],
+  },
+  {
+    version: '0.66.0',
+    date: '2026-12-14',
+    title: 'Keys to the workshop',
+    changes: ['For campaign writers: the creator now has three levels: Creator (your own campaigns), Live editor (also the game’s own campaigns) and Admin (everything). Nothing changes in the game.'],
+  },
+  {
+    version: '0.65.0',
+    date: '2026-12-14',
+    title: 'The campaigns move house',
+    changes: ['Behind the scenes: the campaigns are starting to move into our campaign editor, so they can be looked after there. Nothing changes in the game, and every saved run carries on as it is.'],
+  },
+  {
+    version: '0.64.1',
+    date: '2026-12-14',
+    title: 'Behind the scenes',
+    changes: ['Behind the scenes: a release check was adjusted. Nothing changes in the game.'],
+  },
+  {
+    version: '0.64.0',
+    date: '2026-12-14',
+    title: 'Your account keeps it',
+    changes: [
+      'When you’re signed in, your account keeps your campaigns and carries them to every device you sign in on, so save codes (Export and Import) are no longer offered. Signed out, they work as before.',
+    ],
+  },
+  {
+    version: '0.63.0',
+    date: '2026-12-14',
+    title: 'One good blow',
+    changes: [
+      'A lone foe can now be beaten in any round, including the first. Under the Classic rules, a hit that would fell a lone foe early used to leave it Stunned on its last point of health.',
+    ],
+  },
+  {
     version: '0.62.0',
     date: '2026-12-14',
     title: 'Room for three free',

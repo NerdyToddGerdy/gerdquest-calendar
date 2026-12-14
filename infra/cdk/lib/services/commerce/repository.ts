@@ -3,7 +3,7 @@ import { queryAll } from '../../shared/dynamo.js';
 
 // Commerce table (#3, ADR 0005). One table, owned by this service alone:
 //
-//   CATALOG       CAMPAIGN#<id>            campaignId, version, free, entry, updated
+//   CATALOG       CAMPAIGN#<id>            campaignId, version, free, entry, updated, archived?
 //   USER#<sub>    OWNS#<id>                source, grantedAt        (an entitlement)
 //   USER#<sub>    RUN#<id>#<startDate>     createdAt                (a registered run)
 //
@@ -18,6 +18,13 @@ export interface CatalogRow {
   /** The campaign's catalog entry (engine CampaignEntry), shown in the library. */
   entry: Record<string, unknown>;
   updated: number;
+  /**
+   * When an admin archived it (ms), if they did (`npm run pack:archive`). An
+   * archived campaign is no longer offered: a free one stays only for players
+   * with a run of it, a paid one for those who bought it. Nothing is deleted,
+   * so `--restore` brings it back as it was.
+   */
+  archived?: number;
 }
 
 export type EntitlementSource = 'stripe' | 'gift' | 'promo' | 'grant';

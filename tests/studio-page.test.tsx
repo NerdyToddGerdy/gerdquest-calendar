@@ -16,7 +16,7 @@ import { parseTags, rollTagsIn, tagOptions, tidyTag } from '../src/create/tags'
 import { Review } from '../src/create/Review'
 import type { StudioClient } from '../src/create/studioClient'
 import { datePages, emptyPack, newDay, newEnemy, newHero, newItem, setAction, type DraftPack } from '../src/create/model'
-import { Studio } from '../src/create/Studio'
+import { DraftList, Studio } from '../src/create/Studio'
 
 const noop = () => {}
 /** The first prop by this name in a rendered element tree (without running hooks). */
@@ -197,11 +197,67 @@ describe('campaign studio page', () => {
       { ...base, id: 'b'.repeat(22), title: 'Generated', rights: { version: 2, at: '', aiArt: true } },
       { ...base, id: 'c'.repeat(22), title: 'Older', rights: { version: 1, at: '' } },
     ]
-    const html = renderToStaticMarkup(<Review drafts={drafts} client={{} as StudioClient} onChanged={noop} onRead={noop} />)
-    expect(html).toContain(`studio:publish -- ${'a'.repeat(22)}</code>`)
-    expect(html).toContain(`studio:publish -- ${'b'.repeat(22)} --free</code>`)
-    expect(html).toContain(`studio:publish -- ${'c'.repeat(22)} --free</code>`)
+    const html = renderToStaticMarkup(<Review drafts={drafts} client={{} as StudioClient} onChanged={noop} onRead={noop} stage="prod" />)
+    for (const to of ['dev', 'prod', 'both']) {
+      expect(html).toContain(`studio:publish -- ${'a'.repeat(22)} --stage prod --to ${to}</code>`)
+      expect(html).toContain(`studio:publish -- ${'b'.repeat(22)} --free --stage prod --to ${to}</code>`)
+      expect(html).toContain(`studio:publish -- ${'c'.repeat(22)} --free --stage prod --to ${to}</code>`)
+    }
     expect(html).toContain('AI art: free only')
-    expect(html).toContain('Not asked about AI art: free only')
+    expect(html).toContain('Not asked: free only')
+  })
+
+  it('every draft table sorts by any column, both ways, and says which', async () => {
+    const { DraftTable } = await import('../src/create/DraftTable')
+    const { COLUMNS } = await import('../src/create/draftColumns')
+    const row = (id: string, title: string, problems: number, updated: string) => ({ id, title, status: 'draft' as const, revision: 1, problems, updated })
+    const drafts = [row('1', 'Beta', 2, '2026-12-01T00:00:00Z'), row('2', 'alpha', 0, '2026-12-03T00:00:00Z'), row('3', 'Gamma', 5, '2026-12-02T00:00:00Z')]
+    const order = (html: string) => ['alpha', 'Beta', 'Gamma'].sort((x, y) => html.indexOf(`>${x}<`) - html.indexOf(`>${y}<`))
+    const cols = [COLUMNS.title(noop), COLUMNS.problems, COLUMNS.updated]
+    // Newest first to start with, marked on its header.
+    const first = renderToStaticMarkup(<DraftTable label="t" drafts={drafts} columns={cols} />)
+    expect(order(first)).toEqual(['alpha', 'Gamma', 'Beta'])
+    expect(first).toMatch(/aria-sort="descending"><button[^>]*>Last saved/)
+    // Each header is a button; the click handler flips the order (checked through the initial column).
+    expect(order(renderToStaticMarkup(<DraftTable label="t" drafts={drafts} columns={cols} initial="title" />))).toEqual(['alpha', 'Beta', 'Gamma'])
+    expect(order(renderToStaticMarkup(<DraftTable label="t" drafts={drafts} columns={cols} initial="problems" />))).toEqual(['alpha', 'Beta', 'Gamma'])
+    expect((first.match(/<th [^>]*><button/g) ?? []).length).toBe(3)
+  })
+})
+
+describe('built-in campaigns on the creator page (ADR 0011)', () => {
+  const d = (id: string, title: string, extra: object = {}) => ({ id, title, status: 'draft' as const, revision: 0, problems: 0, updated: '2026-12-14T12:00:00Z', mine: false, ...extra })
+  const html = (drafts: ReturnType<typeof d>[]) =>
+    renderToStaticMarkup(<DraftList list={{ drafts, reviewer: true, creator: true }} client={{} as StudioClient} onOpen={noop} onChanged={noop} />)
+
+  it('lists them on their own, by title, and not as drafts to review until one is sent', () => {
+    const out = html([d('b1', 'The Starwake', { builtIn: 'starwake' }), d('b2', 'Saving Santa', { builtIn: 'santa', revision: 3 }), d('m1', 'My own', { mine: true })])
+    expect(out).toContain('Built-in campaigns')
+    expect(out.indexOf('Saving Santa')).toBeLessThan(out.indexOf('The Starwake'))
+    expect(out).toContain('As in the game')
+    const yours = out.slice(out.indexOf('Your campaigns'), out.indexOf('Built-in campaigns'))
+    expect(yours).toContain('My own')
+    expect(yours).not.toContain('Starwake')
+    // Not sent, so not up for review as well: it's listed once.
+    expect(out.split('The Starwake').length - 1).toBe(1)
+  })
+
+  it('a creator who is not an owner never gets the section', () => {
+    expect(html([d('m1', 'My own', { mine: true })])).not.toContain('Built-in campaigns')
+  })
+})
+
+describe('admins on the creator page', () => {
+  const d = (id: string, title: string, extra: object = {}) => ({ id, title, status: 'draft' as const, revision: 1, problems: 0, updated: '2026-12-14T12:00:00Z', mine: false, ...extra })
+  const html = (drafts: ReturnType<typeof d>[]) =>
+    renderToStaticMarkup(<DraftList list={{ drafts, reviewer: true, liveEditor: true, creator: true }} client={{} as StudioClient} onOpen={noop} onChanged={noop} />)
+
+  it("lists other creators' unsent drafts to open and change; sent ones are up for review", () => {
+    const out = html([d('o1', 'Their work in progress'), d('o2', 'Their finished one', { status: 'submitted' })])
+    const others = out.slice(out.indexOf("Other creators"))
+    expect(out).toContain("Other creators&#x27; drafts")
+    expect(others).toContain('Their work in progress')
+    expect(out.split('Their work in progress').length - 1).toBe(1)
+    expect(out.slice(0, out.indexOf("Other creators"))).not.toContain('Their finished one')
   })
 })
