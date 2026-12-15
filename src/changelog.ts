@@ -14,10 +14,12 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
-    version: '0.71.1',
+    version: '0.72.0',
     date: '2026-12-15',
-    title: 'Books open on any screen',
+    title: 'Drafts on every device',
     changes: [
+      'Campaign drafts in the creator keep up across your devices: edits save the moment you switch away, and a page you come back to shows what you saved on another device.',
+      'Edits that never reached the server (closed or offline mid-save) are sent the next time you open the draft on that device. If the draft changed somewhere else meanwhile, you choose which version to keep.',
       'Opening a book on your Shelf on a smaller screen: the cover now lies open on screen beside the keepsakes instead of swinging out of view. On a phone, the title page opens the book instead.',
     ],
   },

@@ -161,3 +161,7 @@
 .st-check { display: inline-flex; align-items: center; gap: 4px; }
 .st-ok { color: var(--good, #277044); }
 .st-block { display: block; margin: 8px 0; }
+
+/* Edits from this device that clash with a newer save: the writer picks one. */
+.st-conflict { border: 1px solid var(--accent); border-radius: 8px; padding: 10px 14px; margin: 8px 0; background: var(--panel); }
+.st-conflict p { margin: 0 0 8px; }

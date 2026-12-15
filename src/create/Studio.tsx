@@ -43,6 +43,34 @@ type Section = (typeof SECTIONS)[number][0]
 
 const SAVE_DELAY_MS = 1500
 const backupKey = (id: string) => `gerdquest.studio.draft.${id}`
+type Loaded = Awaited<ReturnType<StudioClient['get']>>
+
+/** This device's copy of edits not yet saved, with the revision they were made on. */
+function readBackup(id: string): { revision: number; pack: Record<string, unknown> } | null {
+  try {
+    const raw = localStorage.getItem(backupKey(id))
+    if (!raw) return null
+    const x = JSON.parse(raw) as { revision?: unknown; pack?: Record<string, unknown> }
+    // Older copies are the bare pack, revision unknown: always ask.
+    return typeof x.revision === 'number' && x.pack ? { revision: x.revision, pack: x.pack } : { revision: -1, pack: x }
+  } catch {
+    return null
+  }
+}
+function writeBackup(id: string, revision: number, p: DraftPack) {
+  try {
+    localStorage.setItem(backupKey(id), JSON.stringify({ revision, pack: toSaved(p) }))
+  } catch {
+    /* storage full or off: the server save still runs */
+  }
+}
+function dropBackup(id: string) {
+  try {
+    localStorage.removeItem(backupKey(id))
+  } catch {
+    /* storage off */
+  }
+}
 
 /** The campaign studio: sign in, pick or start a draft, edit it (saved as you go), send it for review. */
 export function Studio() {
@@ -102,6 +130,13 @@ export function Studio() {
 
   useEffect(() => {
     if (ready && signedIn) refresh()
+  }, [ready, signedIn, refresh])
+  // Drafts started or renamed on another device show up when this page comes back.
+  useEffect(() => {
+    if (!ready || !signedIn) return
+    const onVisibility = () => document.visibilityState === 'visible' && refresh()
+    document.addEventListener('visibilitychange', onVisibility)
+    return () => document.removeEventListener('visibilitychange', onVisibility)
   }, [ready, signedIn, refresh])
 
   const cfg = cloudConfig
@@ -287,38 +322,107 @@ function Editor({ client, id, readOnly, onClose }: { client: StudioClient; id: s
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const latest = useRef<DraftPack | null>(null)
 
+  // Edits that haven't reached the server yet, from this device: what to do with them.
+  const [conflict, setConflict] = useState<{ mine: DraftPack; why: 'unsent' | 'changed' } | null>(null)
+  const dirtyRef = useRef(false)
   useEffect(() => {
-    void client.get(id).then(
-      (r) => {
-        revision.current = r.draft.revision
-        const p = asDraftPack(r.pack, today)
-        latest.current = p
-        setPack(p)
-        setDraft(r.draft)
-        setProblems(r.problemList)
-      },
-      (e: Error) => setError(e.message),
-    )
-  }, [client, id, today])
+    dirtyRef.current = dirty
+  }, [dirty])
+
+  /** Show the server's copy of the draft. */
+  const apply = useCallback(
+    (r: Loaded) => {
+      revision.current = r.draft.revision
+      const p = asDraftPack(r.pack, today)
+      latest.current = p
+      setPack(p)
+      setDraft(r.draft)
+      setProblems(r.problemList)
+    },
+    [today],
+  )
 
   const save = useCallback(async () => {
     const p = latest.current
     if (!p) return
+    if (timer.current) clearTimeout(timer.current)
+    timer.current = null
     setSaving(true)
     try {
       const r = await client.save(id, revision.current, toSaved(p))
       revision.current = r.draft.revision
       setDraft(r.draft)
       setProblems(r.problemList)
-      if (latest.current === p) setDirty(false)
-      localStorage.removeItem(backupKey(id))
+      if (latest.current === p) {
+        setDirty(false)
+        dropBackup(id)
+      }
       setError(null)
     } catch (e) {
-      setError(e instanceof ApiError && e.status === 409 ? 'This draft was saved somewhere else (another tab?). Reload to get that version; your changes here are kept in this browser.' : (e as Error).message)
+      if (e instanceof ApiError && e.status === 409) {
+        // Saved on another device (or tab) since this one loaded it: show that version and let the writer choose.
+        try {
+          apply(await client.get(id))
+          setDirty(false)
+          setConflict({ mine: p, why: 'changed' })
+          setError(null)
+        } catch (e2) {
+          setError((e2 as Error).message)
+        }
+      } else setError((e as Error).message)
     } finally {
       setSaving(false)
     }
-  }, [client, id])
+  }, [client, id, apply])
+
+  useEffect(() => {
+    void client.get(id).then(
+      (r) => {
+        apply(r)
+        if (readOnly) return
+        // Edits made on this device that never reached the server (closed or offline before the save).
+        const local = readBackup(id)
+        if (!local) return
+        const mine = asDraftPack(local.pack, today)
+        if (local.revision === r.draft.revision) {
+          // Nobody saved since: send them now.
+          latest.current = mine
+          setPack(mine)
+          setDirty(true)
+          void save()
+        } else setConflict({ mine, why: 'unsent' })
+      },
+      (e: Error) => setError(e.message),
+    )
+    // Only when the draft opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [client, id, today])
+
+  // Another device: save before this page is put away, and pick up newer saves when it comes back.
+  useEffect(() => {
+    if (readOnly) return
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') {
+        if (timer.current) void save()
+      } else if (!dirtyRef.current && !timer.current) {
+        void client.get(id).then(
+          (r) => {
+            if (r.draft.revision > revision.current && !dirtyRef.current) apply(r)
+          },
+          () => {},
+        )
+      }
+    }
+    const onHide = () => {
+      if (timer.current) void save()
+    }
+    document.addEventListener('visibilitychange', onVisibility)
+    addEventListener('pagehide', onHide)
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility)
+      removeEventListener('pagehide', onHide)
+    }
+  }, [client, id, readOnly, save, apply])
 
   const change = (p: DraftPack) => {
     // Reading someone else's draft (review): look and play-test, never save.
@@ -326,13 +430,20 @@ function Editor({ client, id, readOnly, onClose }: { client: StudioClient; id: s
     latest.current = p
     setPack(p)
     setDirty(true)
-    try {
-      localStorage.setItem(backupKey(id), JSON.stringify(toSaved(p)))
-    } catch {
-      /* storage full or off: the server save still runs */
-    }
+    writeBackup(id, revision.current, p)
     if (timer.current) clearTimeout(timer.current)
     timer.current = setTimeout(() => void save(), SAVE_DELAY_MS)
+  }
+
+  const keepMine = () => {
+    if (!conflict) return
+    setConflict(null)
+    // Saved on top of the version now showing, which replaces it.
+    change(conflict.mine)
+  }
+  const keepTheirs = () => {
+    setConflict(null)
+    dropBackup(id)
   }
 
   useEffect(() => {
@@ -372,6 +483,19 @@ function Editor({ client, id, readOnly, onClose }: { client: StudioClient; id: s
         <button type="button" onClick={() => (readOnly ? onClose() : void save().then(onClose))}>Back to your campaigns</button>
       </header>
       {error && <p role="alert" className="st-error">{error}</p>}
+      {conflict && (
+        <div role="alert" className="st-conflict">
+          <p>
+            {conflict.why === 'changed'
+              ? 'This draft was saved on another device since you opened it here. Showing that version now.'
+              : "This device has changes that weren't saved before the draft was changed somewhere else. Showing the saved version now."}
+          </p>
+          <div className="st-row">
+            <button type="button" className="primary" onClick={keepMine}>Use this device's changes</button>
+            <button type="button" onClick={keepTheirs}>Keep the saved version</button>
+          </div>
+        </div>
+      )}
       {draft?.builtIn && (
         <p className="st-hint">
           A built-in campaign. Keep every page on its date and every id, so players' saved runs keep working; "Check and send" lists anything that would break them. Players don't see changes made here yet.
