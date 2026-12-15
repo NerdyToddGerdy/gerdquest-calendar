@@ -16,7 +16,7 @@ import { ConfirmHero } from './ConfirmHero'
 import { HeroCard } from './HeroCard'
 import { blurbOf } from './blurbOf'
 import { Credits } from './Credits'
-import { rewardsLine, useListings, type ShopListing } from '../bookshop'
+import { opensIn, rewardsLine, useListings, type ShopListing } from '../bookshop'
 import { ownedCampaigns } from '../paidCampaigns'
 import { isSignedIn } from '../cloud/auth'
 import type { CampaignEntry } from '@questender/engine/types'
@@ -47,6 +47,20 @@ function Earns({ entry }: { entry: Pick<CampaignEntry, 'rewards'> }) {
 
 const openLabel = (d: ISODate) => `Opens ${formatLong(d).replace(/^\w+, /, '')}`
 
+/** A padlock over a book that can't be started yet; `tip` shows on hover and focus (the button's name says it too). */
+function Lock({ tip }: { tip: string }) {
+  return (
+    <span className="book-lock" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="28" height="28">
+        <path d="M7 10V7a5 5 0 0 1 10 0v3" fill="none" stroke="currentColor" strokeWidth="2.2" />
+        <rect x="4.5" y="10" width="15" height="11" rx="2.5" fill="currentColor" />
+        <circle cx="12" cy="15.5" r="1.7" fill="#0006" />
+      </svg>
+      <span className="book-lock-tip">{tip}</span>
+    </span>
+  )
+}
+
 /**
  * Bookshop listings with no card of their own yet: paid campaigns not on sale
  * (no checkout until the payment provider is chosen), and free server
@@ -74,7 +88,8 @@ function shelfOnly(listings: ShopListing[], signedIn: boolean): { listing: ShopL
 type Later = { entry: Pick<CampaignEntry, 'id' | 'title' | 'blurb' | 'credits' | 'pageCount' | 'rulesetId' | 'rewards' | 'theme'>; badge: string; note?: string }
 
 /** A campaign as a book standing on the shelf: its cover art, title and badge. The details are on the counter. */
-function Book({ entry, badge, selected, later, onClick }: { entry: Pick<CampaignEntry, 'id' | 'title' | 'theme'>; badge: React.ReactNode; selected: boolean; later?: string; onClick: () => void }) {
+/** `later`: can't be started here yet, said in the book's name. `locked`: and it isn't open yet, so a lock covers it, `later` as its tip. */
+function Book({ entry, badge, selected, later, locked, onClick }: { entry: Pick<CampaignEntry, 'id' | 'title' | 'theme'>; badge: React.ReactNode; selected: boolean; later?: string; locked?: boolean; onClick: () => void }) {
   const theme = later !== undefined ? cardTheme((entry as { theme?: CampaignEntry['theme'] }).theme) : campaignTheme(entry.id)
   return (
     <button
@@ -89,6 +104,7 @@ function Book({ entry, badge, selected, later, onClick }: { entry: Pick<Campaign
           <Scene scene={theme.scene} icons={[]} found={[]} disabled onFind={() => {}} />
         </span>
       )}
+      {locked && later && <Lock tip={later} />}
       <span className="cover-title">
         <h3>{entry.title}</h3>
         {badge}
@@ -251,7 +267,7 @@ export function NewCampaign({ today, slots, onShelve, onStart, onCancel, initial
               <Book key={c.id} entry={c} badge={<Badge id={c.id} />} selected={c.id === campaignId && !shown} onClick={() => chooseCampaign(c.id)} />
             ))}
             {extra.map(({ listing, badge }) => (
-              <Book key={listing.entry.id} entry={listing.entry} badge={<span className="shop-badge later">{badge}</span>} later={badge} selected={laterId === listing.entry.id} onClick={() => chooseLater(listing.entry.id)} />
+              <Book key={listing.entry.id} entry={listing.entry} badge={<span className="shop-badge later">{badge}</span>} later={badge} locked={badge === 'Coming soon'} selected={laterId === listing.entry.id} onClick={() => chooseLater(listing.entry.id)} />
             ))}
           </div>
 
@@ -260,8 +276,9 @@ export function NewCampaign({ today, slots, onShelve, onStart, onCancel, initial
               <h2 className="picks-h">Coming up</h2>
               <div className="campaign-picks shop-shelf">
                 {later.map((c) => {
-                  const badge = openLabel(nextSeasonOpen(c, today)!)
-                  return <Book key={c.id} entry={c} badge={<span className="shop-badge later">{badge}</span>} later={badge} selected={laterId === c.id} onClick={() => chooseLater(c.id)} />
+                  // The date is on the counter; the book shows a lock and how many days are left.
+                  const opens = opensIn(today, nextSeasonOpen(c, today)!)
+                  return <Book key={c.id} entry={c} badge={<span className="shop-badge later">Coming soon</span>} later={opens} locked selected={laterId === c.id} onClick={() => chooseLater(c.id)} />
                 })}
               </div>
             </>
