@@ -103,6 +103,10 @@ export class StudioStack extends Stack {
     api.route('/v1/drafts/{id}/return', [HttpMethod.POST], integration);
     api.route('/v1/images/{hash}', [HttpMethod.PUT], integration);
     api.route('/v1/me', [HttpMethod.DELETE], integration);
+    api.route('/v1/creator-requests', [HttpMethod.POST], integration);
+    api.route('/v1/creator-requests/mine', [HttpMethod.GET], integration);
+    api.route('/v1/admin/creator-requests', [HttpMethod.GET], integration);
+    api.route('/v1/admin/creator-requests/{sub}', [HttpMethod.PUT], integration);
 
     const publish = (pid: string, parameterName: string, stringValue: string) => new StringParameter(this, pid, { parameterName, stringValue });
     publish('ApiUrlParam', params.studioApiUrl(config.stage), api.url);

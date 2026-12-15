@@ -25,6 +25,7 @@ export const Tutorial = split(() => import('./Tutorial').then((m) => m.Tutorial)
 export const Journal = split(() => import('./Journal').then((m) => m.Journal))
 export const Notes = split(() => import('./Notes').then((m) => m.Notes))
 export const ImportDialog = split(() => import('./ImportDialog').then((m) => m.ImportDialog))
+export const CreatorRequestDialog = split(() => import('./CreatorRequest').then((m) => m.CreatorRequestDialog))
 export const NewCampaign = split(() => import('./NewCampaign').then((m) => m.NewCampaign))
 export const ClosingCard = split(() => import('./ClosingCard').then((m) => m.ClosingCard))
 // The move to calendar.nerdygerdy.net (ADR 0008): shown at most once a visit.

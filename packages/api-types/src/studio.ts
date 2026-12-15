@@ -181,6 +181,9 @@ export interface ImageResponse {
 }
 
 export type StudioError =
+  | 'already_creator'
+  | 'no_email'
+  | 'too_many_requests'
   | 'unauthorized'
   | 'not_creator'
   | 'not_owner'
@@ -203,3 +206,57 @@ export const imageKey = (hash: string) => `img/${hash}.webp`
 
 /** PUT /v1/images/{hash}: the WebP bytes, base64. The server checks the hash, the size and that it is WebP. */
 export const uploadImageSchema = z.strictObject({ data: z.base64() })
+
+// Creator requests: a signed-in player who isn't a creator yet asks to become
+// one ("Want to be a creator?" in the game's menu). One per account, keyed by
+// its `sub`; the email comes from the account itself, never from the body.
+// Admins see the pending ones on the creator page's Admin tab. Approving is
+// two calls from there: the identity service grants the creators level, then
+// the request is marked approved here (which removes it). Dismissing keeps a
+// bare record (no message) so the same account isn't asked again and again.
+//
+//   POST /v1/creator-requests                 send (or re-read) my request
+//   GET  /v1/creator-requests/mine            my request, if any
+//   GET  /v1/admin/creator-requests           admins: the pending requests
+//   PUT  /v1/admin/creator-requests/{sub}     admins: approve or dismiss one
+
+/** Longest note a player may add to a creator request. */
+export const CREATOR_REQUEST_MESSAGE_MAX = 500
+/** Most pending requests kept at once (a storage bound against floods). */
+export const MAX_PENDING_CREATOR_REQUESTS = 500
+
+export const CREATOR_REQUEST_STATUSES = ['pending', 'dismissed'] as const
+export type CreatorRequestStatus = (typeof CREATOR_REQUEST_STATUSES)[number]
+
+/** POST /v1/creator-requests: an optional note on what they'd like to write. */
+export const sendCreatorRequestSchema = z.strictObject({ message: z.string().trim().max(CREATOR_REQUEST_MESSAGE_MAX).optional() })
+
+/** PUT /v1/admin/creator-requests/{sub}: an admin's decision. */
+export const decideCreatorRequestSchema = z.strictObject({ decision: z.enum(['approved', 'dismissed']) })
+
+/** An account id (Cognito `sub`) in a path. */
+export const accountSubSchema = z.string().regex(/^[A-Za-z0-9_-]{1,128}$/)
+
+/** What the player sees of their own request. */
+export interface MyCreatorRequest {
+  status: CreatorRequestStatus
+  /** ISO time it was sent. */
+  at: string
+}
+
+export interface MyCreatorRequestResponse {
+  request: MyCreatorRequest | null
+}
+
+/** A pending request, as admins see it. */
+export interface CreatorRequest {
+  sub: string
+  email: string
+  message?: string
+  /** ISO time it was sent. */
+  at: string
+}
+
+export interface CreatorRequestsResponse {
+  requests: CreatorRequest[]
+}

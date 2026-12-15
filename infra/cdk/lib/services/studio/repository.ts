@@ -1,12 +1,13 @@
 import { ConditionalCheckFailedException } from '@aws-sdk/client-dynamodb';
 import { DeleteCommand, GetCommand, PutCommand, UpdateCommand, type DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb';
-import type { DraftStatus, RightsConfirmation } from '@gerdquest/api-types/studio';
+import type { CreatorRequestStatus, DraftStatus, RightsConfirmation } from '@gerdquest/api-types/studio';
 import { queryAll } from '../../shared/dynamo.js';
 
 // Studio table (ADR 0005, 0007). Owned by this service alone:
 //
 //   DRAFTS   DRAFT#<id>    owner (sub), title, status, revision, problems, updated, note?, testers?, builtIn?, ownerEmail?
 //   IMAGES   IMG#<hash>    uploader (sub), at
+//   REQUESTS REQ#<sub>     sub, email, message?, at, status (pending | dismissed), decided?
 //
 // Drafts are few (a handful of invited creators, at most MAX_DRAFTS_PER_CREATOR
 // each), so one partition holds them all and lists filter by owner. The pack
@@ -33,6 +34,17 @@ export interface DraftRow {
   ownerEmail?: string;
 }
 
+/** A player's request to become a creator (one per account). */
+export interface CreatorRequestRow {
+  sub: string;
+  email: string;
+  message?: string;
+  at: string;
+  status: CreatorRequestStatus;
+  /** When an admin dismissed it. */
+  decided?: string;
+}
+
 /** The owner of every built-in campaign's draft: no account, so it counts against nobody's limit; owners edit it. */
 export const BUILT_IN_OWNER = 'builtin';
 
@@ -54,9 +66,19 @@ export interface StudioRepository {
   /** Records an uploaded image; false if it was already there. */
   addImage(hash: string, uploader: string, at: string): Promise<boolean>;
   hasImage(hash: string): Promise<boolean>;
+  /** Every creator request (few: pending ones are capped). */
+  listRequests(): Promise<CreatorRequestRow[]>;
+  getRequest(sub: string): Promise<CreatorRequestRow | null>;
+  /** Stores a pending request unless this account has one pending already; false if it had. */
+  putRequest(row: CreatorRequestRow): Promise<boolean>;
+  /** Marks a pending request dismissed, dropping its message; false if it wasn't pending. */
+  dismissRequest(sub: string, decided: string): Promise<boolean>;
+  removeRequest(sub: string): Promise<void>;
 }
 
 const DRAFTS = 'DRAFTS';
+const REQUESTS = 'REQUESTS';
+const requestSk = (sub: string) => `REQ#${sub}`;
 const draftSk = (id: string) => `DRAFT#${id}`;
 
 const failedCondition = (e: unknown) => e instanceof ConditionalCheckFailedException || (e as { name?: string })?.name === 'ConditionalCheckFailedException';
@@ -173,6 +195,56 @@ export function studioRepository(db: DynamoDBDocumentClient, table: string): Stu
         if (failedCondition(e)) return false;
         throw e;
       }
+    },
+
+    async listRequests() {
+      return (await queryAll(db, table, REQUESTS, { prefix: 'REQ#' })).items.map((i) => strip(i) as unknown as CreatorRequestRow);
+    },
+
+    async getRequest(sub) {
+      const item = (await db.send(new GetCommand({ TableName: table, Key: { pk: REQUESTS, sk: requestSk(sub) } }))).Item;
+      return item ? (strip(item) as unknown as CreatorRequestRow) : null;
+    },
+
+    async putRequest(row) {
+      try {
+        await db.send(
+          new PutCommand({
+            TableName: table,
+            Item: { pk: REQUESTS, sk: requestSk(row.sub), ...row },
+            ConditionExpression: 'attribute_not_exists(pk) OR #s <> :pending',
+            ExpressionAttributeNames: { '#s': 'status' },
+            ExpressionAttributeValues: { ':pending': 'pending' },
+          }),
+        );
+        return true;
+      } catch (e) {
+        if (failedCondition(e)) return false;
+        throw e;
+      }
+    },
+
+    async dismissRequest(sub, decided) {
+      try {
+        await db.send(
+          new UpdateCommand({
+            TableName: table,
+            Key: { pk: REQUESTS, sk: requestSk(sub) },
+            UpdateExpression: 'SET #s = :d, decided = :at REMOVE message',
+            ConditionExpression: 'attribute_exists(pk) AND #s = :pending',
+            ExpressionAttributeNames: { '#s': 'status' },
+            ExpressionAttributeValues: { ':d': 'dismissed', ':at': decided, ':pending': 'pending' },
+          }),
+        );
+        return true;
+      } catch (e) {
+        if (failedCondition(e)) return false;
+        throw e;
+      }
+    },
+
+    async removeRequest(sub) {
+      await db.send(new DeleteCommand({ TableName: table, Key: { pk: REQUESTS, sk: requestSk(sub) } }));
     },
 
     async hasImage(hash) {

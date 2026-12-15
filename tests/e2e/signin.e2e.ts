@@ -92,3 +92,65 @@ test('the token menu links the creator page only for accounts with creator acces
   // A new account has no progress yet: the stand-in server's 404 is expected.
   problems.splice(0, problems.length, ...problems.filter((p) => !p.includes('/v1/progress') && !p.includes('status of 404')))
 })
+
+// "Want to be a creator?": signed in without creator access, a player asks
+// once, with an optional note; the studio takes the address from the account.
+test('a signed-in player who is not a creator asks to become one, once', async ({ page, baseURL, problems }) => {
+  const jwt = (c: Record<string, unknown>) => `x.${Buffer.from(JSON.stringify(c)).toString('base64url')}.y`
+  const json = (body: string, status = 200) => ({ status, contentType: 'application/json', headers: { etag: '"1"' }, body })
+  await page.route(/execute-api\.[\w-]+\.amazonaws\.com/, (route) => {
+    const path = new URL(route.request().url()).pathname
+    if (path === '/v1/slots') return route.fulfill(json('{"slots":[]}'))
+    if (path === '/v1/calendar') return route.fulfill(json('{"entries":[]}'))
+    if (path === '/v1/progress' && route.request().method() === 'GET') return route.fulfill(json('{}', 404))
+    return route.fulfill(json('{"rev":1}'))
+  })
+  const sent: unknown[] = []
+  let request: { status: string; at: string } | null = null
+  await page.route('https://studio.e2e.invalid/**', (route) => {
+    const r = route.request()
+    const path = new URL(r.url()).pathname
+    if (path === '/v1/creator-requests/mine') return route.fulfill(json(JSON.stringify({ request })))
+    if (path === '/v1/creator-requests' && r.method() === 'POST') {
+      sent.push(r.postDataJSON())
+      request = { status: 'pending', at: '2026-03-18T09:00:00Z' }
+      return route.fulfill(json(JSON.stringify({ request }), 201))
+    }
+    return route.fulfill(json('{"error":"not_found"}', 404))
+  })
+  const signInAs = async (groups: string[]) => {
+    const session = { accessToken: jwt({ 'cognito:groups': groups }), idToken: jwt({ email: 'reader@example.test' }), refreshToken: 'r', expiresAt: Date.now() + 3_600_000 }
+    await page.evaluate((s) => localStorage.setItem('gerdquest.auth', JSON.stringify(s)), session)
+    await page.goto(`${baseURL}play/?today=2026-03-18`)
+    await page.getByRole('button', { name: /^Your token: / }).click()
+    await expect(page.getByRole('menuitem', { name: /^Sign out/ })).toBeVisible()
+  }
+
+  await page.goto(`${baseURL}play/?today=2026-03-18`)
+  // Signed out: no request item (Sign in comes first).
+  await page.getByRole('button', { name: /^Your token: / }).click()
+  await expect(page.getByRole('menuitem', { name: /creator/i })).toHaveCount(0)
+
+  await signInAs([])
+  await page.getByRole('menuitem', { name: /^Want to be a creator\?/ }).click()
+  const dialog = page.getByRole('dialog', { name: 'Want to be a creator?' })
+  await expect(dialog).toContainText('reader@example.test')
+  await dialog.getByLabel('What would you like to write? (optional)').fill('Short mysteries, one clue a day.')
+  await dialog.getByRole('button', { name: 'Send request' }).click()
+  await expect(dialog).toContainText('Creator request sent.')
+  expect(sent).toEqual([{ message: 'Short mysteries, one clue a day.' }])
+  await dialog.getByRole('button', { name: 'Done' }).click()
+
+  // The menu remembers, and opening it again doesn't send another.
+  await page.getByRole('button', { name: /^Your token: / }).click()
+  await page.getByRole('menuitem', { name: /^Creator request sent/ }).click()
+  await expect(page.getByRole('dialog', { name: 'Want to be a creator?' })).toContainText('Creator request sent.')
+  expect(sent).toHaveLength(1)
+  await page.keyboard.press('Escape')
+
+  // Creators get the Creator page instead.
+  await signInAs(['creators'])
+  await expect(page.getByRole('menuitem', { name: /^Want to be a creator\?|^Creator request sent/ })).toHaveCount(0)
+  await expect(page.getByRole('menuitem', { name: /^Creator page/ })).toBeVisible()
+  problems.splice(0, problems.length, ...problems.filter((p) => !p.includes('/v1/progress') && !p.includes('status of 404')))
+})

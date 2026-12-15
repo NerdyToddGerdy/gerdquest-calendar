@@ -5,7 +5,13 @@ import { S3Client } from '@aws-sdk/client-s3';
 import { DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb';
 import type { APIGatewayProxyEventV2WithJWTAuthorizer } from 'aws-lambda';
 import {
+  accountSubSchema,
   createDraftSchema,
+  decideCreatorRequestSchema,
+  MAX_PENDING_CREATOR_REQUESTS,
+  sendCreatorRequestSchema,
+  type CreatorRequestsResponse,
+  type MyCreatorRequestResponse,
   draftIdSchema,
   studioAccess,
   imageHashSchema,
@@ -56,6 +62,10 @@ import { s3StudioStore, type StudioStore } from '../store.js';
 //   after a submit or approval puts the draft back to `draft`, so an approved
 //   pack is always exactly what was reviewed.
 // - Publishing is not here: an admin runs `npm run studio:publish`.
+// - Creator requests: anyone signed in who isn't a creator may ask to become
+//   one (one pending request per account; the email is the account's own).
+//   Admins list the pending ones and approve (after granting the creators
+//   level through the identity service, from the creator page) or dismiss.
 
 type Event = APIGatewayProxyEventV2WithJWTAuthorizer;
 
@@ -259,6 +269,46 @@ export function makeHandler({ repo, store, emailOf, now = () => new Date(), newI
         return json(created ? 201 : 200, { key, created } satisfies ImageResponse);
       }
 
+      case 'POST /v1/creator-requests': {
+        if (creator) return fail(409, 'already_creator');
+        const body = readBody(event, sendCreatorRequestSchema, 4096);
+        if (!body.ok) return body.result;
+        const mine = await repo.getRequest(sub);
+        // Already asked (or dismissed): say so, without asking again.
+        if (mine) return json(200, { request: { status: mine.status, at: mine.at } } satisfies MyCreatorRequestResponse);
+        const all = await repo.listRequests();
+        if (all.filter((r) => r.status === 'pending').length >= MAX_PENDING_CREATOR_REQUESTS) return fail(429, 'too_many_requests', 'too many requests waiting');
+        const email = await myEmail();
+        if (!email) return fail(422, 'no_email', 'this account has no verified email address');
+        const message = body.value.message || undefined;
+        await repo.putRequest({ sub, email, at: at(), status: 'pending', ...(message ? { message } : {}) });
+        return json(201, { request: { status: 'pending', at: at() } } satisfies MyCreatorRequestResponse);
+      }
+
+      case 'GET /v1/creator-requests/mine': {
+        const mine = await repo.getRequest(sub);
+        return json(200, { request: mine ? { status: mine.status, at: mine.at } : null } satisfies MyCreatorRequestResponse);
+      }
+
+      case 'GET /v1/admin/creator-requests': {
+        if (!admin) return fail(403, 'not_owner');
+        const pending = (await repo.listRequests()).filter((r) => r.status === 'pending').sort((a, b) => a.at.localeCompare(b.at));
+        return json(200, { requests: pending.map(({ sub: s, email, message, at: when }) => ({ sub: s, email, at: when, ...(message ? { message } : {}) })) } satisfies CreatorRequestsResponse);
+      }
+
+      case 'PUT /v1/admin/creator-requests/{sub}': {
+        if (!admin) return fail(403, 'not_owner');
+        const who = accountSubSchema.safeParse(event.pathParameters?.sub);
+        if (!who.success) return fail(400, 'bad_request', 'bad account id');
+        const body = readBody(event, decideCreatorRequestSchema, 1024);
+        if (!body.ok) return body.result;
+        const r = await repo.getRequest(who.data);
+        if (!r || r.status !== 'pending') return fail(404, 'not_found');
+        if (body.value.decision === 'approved') await repo.removeRequest(who.data);
+        else if (!(await repo.dismissRequest(who.data, at()))) return fail(409, 'wrong_status');
+        return { statusCode: 204 };
+      }
+
       case 'DELETE /v1/me': {
         // Account deletion: the creator's drafts go, and their address comes
         // off every draft shared with them. Uploaded images stay (a published
@@ -272,6 +322,8 @@ export function makeHandler({ repo, store, emailOf, now = () => new Date(), newI
         for (const d of all.filter((x) => x.owner !== sub && email && x.testers?.includes(email))) {
           await repo.setTesters(d.id, d.testers!.filter((t) => t !== email));
         }
+        // A creator request carries their address (and maybe a note): it goes too.
+        await repo.removeRequest(sub);
         return { statusCode: 204 };
       }
 
@@ -294,7 +346,7 @@ export function makeHandler({ repo, store, emailOf, now = () => new Date(), newI
 }
 
 /** Routes a signed-in account outside the creators and owners groups may call. */
-const OPEN_TO_ANYONE = new Set(['DELETE /v1/me', 'GET /v1/drafts', 'GET /v1/drafts/{id}']);
+const OPEN_TO_ANYONE = new Set(['DELETE /v1/me', 'GET /v1/drafts', 'GET /v1/drafts/{id}', 'POST /v1/creator-requests', 'GET /v1/creator-requests/mine']);
 
 let live: ReturnType<typeof makeHandler> | undefined;
 

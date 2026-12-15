@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { DraftListResponse, DraftSummary } from '@gerdquest/api-types/studio'
 import { localISO } from '@questender/engine/calendar'
 import { ENEMIES } from '@questender/engine/content/enemies'
@@ -10,7 +10,6 @@ import { Published } from './Published'
 import { BookshopIcon, TopBar } from '../ui/TopBar'
 import { VIEWS } from '../ui/views'
 import { adminClient, analyticsApiUrl, type AdminClient } from './adminClient'
-import { AdminTab } from './AdminTab'
 import { ApiError, SignedOut } from '../cloud/request'
 import { AchievementsSection } from './AchievementsSection'
 import { CampaignSection } from './CampaignSection'
@@ -28,6 +27,9 @@ import { Review } from './Review'
 import { studioClient, type StudioClient } from './studioClient'
 import { rollTagsIn } from './tags'
 import { TestersSection } from './TestersSection'
+
+// Admins only: its people, requests and publishing load when the tab opens.
+const AdminTab = lazy(() => import('./AdminTab').then((m) => ({ default: m.AdminTab })))
 
 const SECTIONS = [
   ['campaign', 'Campaign'],
@@ -214,7 +216,9 @@ export function Studio() {
       {statsError && isAdmin && <p role="alert" className="st-error">{statsError}</p>}
       <div id="st-view" role={isAdmin ? 'tabpanel' : undefined}>
         {isAdmin && admin && view === 'admin' ? (
-          <AdminTab admin={admin} drafts={list?.drafts ?? []} stats={stats} days={days} me={signedInEmail()} onOpen={(id) => openDraft(id)} onRefreshDrafts={refresh} />
+          <Suspense fallback={<output>Loading…</output>}>
+            <AdminTab admin={admin} studio={client} drafts={list?.drafts ?? []} stats={stats} days={days} me={signedInEmail()} onOpen={(id) => openDraft(id)} onRefreshDrafts={refresh} />
+          </Suspense>
         ) : (
           <DraftList list={list} client={client} admin={isAdmin ? (admin ?? undefined) : undefined} onOpen={openDraft} onChanged={() => refresh()} stats={isAdmin ? stats : undefined} />
         )}

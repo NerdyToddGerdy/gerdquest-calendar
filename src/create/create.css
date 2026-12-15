@@ -186,3 +186,7 @@
   .topbar .segmented a { padding: 0 8px; font-size: 0.9rem; }
   .topbar .new-btn { padding: 0 10px; }
 }
+/* Admin: players asking to become creators. */
+.st-requests { list-style: none; padding: 0; margin: 0 0 16px; display: grid; gap: 10px; }
+.st-requests li { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+.st-request-note { white-space: pre-wrap; margin: 6px 0; }

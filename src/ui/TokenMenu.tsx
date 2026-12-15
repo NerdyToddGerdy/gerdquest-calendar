@@ -1,6 +1,8 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react'
 import type { Progress } from '@questender/engine/progress'
 import { account, useAccount } from '../cloud'
+import { creatorRequestSent, creatorRequestsOn } from '../cloud/creatorRequest'
+import { CreatorRequestDialog } from './lazyScreens'
 import { APP_VERSION } from '../appVersion'
 import { Token } from './Token'
 import { avatarName, borderName, tokenLabel } from './tokenNames'
@@ -62,6 +64,11 @@ function Icon({ name }: { name: keyof typeof icons }) {
 export function TokenMenu({ token, news, onCustomize, onSettings, onNews }: Props) {
   const [open, setOpen] = useState(false)
   const acct = useAccount()
+  // "Want to be a creator?": signed in, not a creator yet. The dialog outlives the menu.
+  const [asking, setAsking] = useState(false)
+  const [sentBy, setSentBy] = useState<string | null>(null)
+  const sent = (!!acct.email && sentBy === acct.email) || creatorRequestSent(acct.email)
+  const mayAsk = creatorRequestsOn && !!acct.email && !acct.creator
   const wrap = useRef<HTMLDivElement>(null)
   const button = useRef<HTMLButtonElement>(null)
   const menu = useRef<HTMLDivElement>(null)
@@ -175,6 +182,15 @@ export function TokenMenu({ token, news, onCustomize, onSettings, onNews }: Prop
                 </button>
               ) : (
                 <>
+                  {mayAsk && (
+                    <button role="menuitem" onClick={choose(() => setAsking(true))}>
+                      <Icon name="create" />
+                      <span>
+                        {sent ? 'Creator request sent' : 'Want to be a creator?'}
+                        <small>{sent ? 'We’ll look at it soon' : 'Ask to write campaigns'}</small>
+                      </span>
+                    </button>
+                  )}
                   {acct.creator && (
                     <a role="menuitem" href="../create/" onClick={() => close(false)}>
                       <Icon name="create" />
@@ -197,6 +213,7 @@ export function TokenMenu({ token, news, onCustomize, onSettings, onNews }: Prop
           )}
         </div>
       )}
+      {asking && acct.email && <CreatorRequestDialog email={acct.email} onClose={() => setAsking(false)} onSent={() => setSentBy(acct.email)} />}
     </div>
   )
 }
