@@ -24,6 +24,7 @@ async function studioApi(page: Page, o: { creator?: boolean; sharedPack?: Record
   let testers: string[] = []
   let submitted: unknown = null
   const shared = !!o.sharedPack
+  let puts = 0
   const draft = () => ({ id: DRAFT, title: String(pack.title), status, revision, problems: 0, updated: '2026-03-18T00:00:00Z', ...(shared ? { shared: true } : { testers }) })
   const json = (route: Route, body: unknown, code = 200) => route.fulfill({ status: code, contentType: 'application/json', body: JSON.stringify(body) })
   await page.route('https://studio.e2e.invalid/**', async (route) => {
@@ -34,7 +35,11 @@ async function studioApi(page: Page, o: { creator?: boolean; sharedPack?: Record
     if (path === '/v1/drafts' && r.method() === 'POST') return json(route, { draft: draft(), pack, problemList: ['pages: Invalid input'] }, 201)
     if (path === `/v1/drafts/${DRAFT}` && r.method() === 'GET') return json(route, { draft: draft(), pack, problemList: [] })
     if (path === `/v1/drafts/${DRAFT}` && r.method() === 'PUT') {
-      pack = (r.postDataJSON() as { pack: Record<string, unknown> }).pack
+      const body = r.postDataJSON() as { revision: number; pack: Record<string, unknown> }
+      puts++
+      // Saved elsewhere since the page loaded it.
+      if (body.revision !== revision) return json(route, { error: 'revision_conflict' }, 409)
+      pack = body.pack
       revision++
       return json(route, { draft: draft(), pack, problemList: [] })
     }
@@ -50,7 +55,17 @@ async function studioApi(page: Page, o: { creator?: boolean; sharedPack?: Record
     }
     return json(route, { error: 'not_found' }, 404)
   })
-  return { saved: () => pack, testers: () => testers, submitted: () => submitted }
+  return {
+    saved: () => pack,
+    testers: () => testers,
+    submitted: () => submitted,
+    puts: () => puts,
+    /** Another device saves the draft. */
+    elsewhere: (p: Record<string, unknown>) => {
+      pack = p
+      revision++
+    },
+  }
 }
 
 /**
@@ -518,4 +533,86 @@ test('an admin publishes an approved draft on this page\'s own stage, then archi
   await expect(published.getByRole('row', { name: /Sunken Bells/ })).toContainText('Archived')
   await published.getByRole('button', { name: 'Restore' }).click()
   await expect(published.getByRole('row', { name: /Sunken Bells/ })).toContainText('Offered')
+})
+
+// Drafts across devices: what one device saves, another picks up; edits never
+// stay stuck in one browser.
+const seen = (page: Page, state: 'visible' | 'hidden') =>
+  page.evaluate((v) => {
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => v })
+    document.dispatchEvent(new Event('visibilitychange'))
+  }, state)
+
+/** Expected failures (a clash, a save cut off) aren't browser problems. */
+const expectedDraftFailures = (problems: string[]) => {
+  const expected = (x: string) => x.includes(`studio.e2e.invalid/v1/drafts/${DRAFT}`) || /^console: Failed to load resource: (the server responded with a status of 409|net::ERR_FAILED)/.test(x)
+  const rest = problems.filter((x) => !expected(x))
+  problems.splice(0, problems.length, ...rest)
+}
+
+async function openStarted(page: Page, baseURL: string | undefined) {
+  await page.goto(`${baseURL}create/`)
+  await page.getByLabel('New campaign title').fill('Seven Doors')
+  await page.getByRole('button', { name: 'Start a campaign' }).click()
+  await expect(page.getByLabel('Title', { exact: true })).toHaveValue('Seven Doors')
+}
+
+test('putting the page away saves at once, and coming back shows what another device saved', async ({ page, baseURL }) => {
+  await signedIn(page)
+  const api = await studioApi(page)
+  await openStarted(page, baseURL)
+  await page.getByLabel('Title', { exact: true }).fill('Seven Doors Ajar')
+  await seen(page, 'hidden')
+  // Well inside the usual pause before saving.
+  await expect.poll(() => api.saved().title, { timeout: 800 }).toBe('Seven Doors Ajar')
+
+  api.elsewhere({ ...api.saved(), title: 'Seven Doors, Renamed Elsewhere' })
+  await seen(page, 'visible')
+  await expect(page.getByLabel('Title', { exact: true })).toHaveValue('Seven Doors, Renamed Elsewhere')
+})
+
+test('a draft saved on another device in the meantime asks which version to keep', async ({ page, baseURL, problems }) => {
+  await signedIn(page)
+  const api = await studioApi(page)
+  await openStarted(page, baseURL)
+  api.elsewhere({ ...api.saved(), title: 'From the Phone' })
+  await page.getByLabel('Title', { exact: true }).fill('From the Laptop')
+  const alert = page.getByRole('alert').filter({ hasText: 'saved on another device' })
+  await expect(alert).toBeVisible()
+  await expect(page.getByLabel('Title', { exact: true })).toHaveValue('From the Phone')
+  await alert.getByRole('button', { name: "Use this device's changes" }).click()
+  await expect.poll(() => api.saved().title).toBe('From the Laptop')
+  await expect(alert).toHaveCount(0)
+  await expect(page.getByText('All changes saved')).toBeVisible()
+  expectedDraftFailures(problems)
+})
+
+test('edits that never reached the server are sent when the draft opens again', async ({ page, baseURL, problems }) => {
+  await signedIn(page)
+  const api = await studioApi(page)
+  await openStarted(page, baseURL)
+  await page.getByLabel('Title', { exact: true }).fill('Seven Doors Ajar')
+  await expect.poll(() => api.saved().title).toBe('Seven Doors Ajar')
+  await page.getByLabel('Title', { exact: true }).fill('Typed Before the Train Tunnel')
+  // Gone before the save went out (as a phone put away mid-pause can be).
+  await page.route('https://studio.e2e.invalid/v1/drafts/*', (route) => (route.request().method() === 'PUT' ? route.abort() : route.fallback()))
+  await page.waitForTimeout(2000)
+  expect(api.saved().title).toBe('Seven Doors Ajar')
+  await page.unroute('https://studio.e2e.invalid/v1/drafts/*')
+  await page.reload()
+  await page.getByRole('button', { name: 'Seven Doors Ajar' }).click()
+  await expect.poll(() => api.saved().title).toBe('Typed Before the Train Tunnel')
+  await expect(page.getByRole('alert').filter({ hasText: 'another device' })).toHaveCount(0)
+  expectedDraftFailures(problems)
+})
+
+test('the list of drafts catches up when the page comes back', async ({ page, baseURL }) => {
+  await signedIn(page)
+  const api = await studioApi(page)
+  await page.goto(`${baseURL}create/`)
+  await expect(page.getByLabel('New campaign title')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Started on the Phone' })).toHaveCount(0)
+  api.elsewhere({ title: 'Started on the Phone' })
+  await seen(page, 'visible')
+  await expect(page.getByRole('button', { name: 'Started on the Phone' })).toBeVisible()
 })

@@ -43,19 +43,42 @@ export function KeepsakeList({ state }: { state: GameState }) {
  * book's: the title, who wrote it and who drew it, and the year. Decorative:
  * the dialog's own heading names the book.
  */
-export function BookLid({ title, color, credits, year }: { title: string; color: string; credits?: Credit[]; year?: string }) {
+interface TitleProps {
+  title: string
+  credits?: Credit[]
+  year?: string
+}
+
+/** A book's title page: title, credits and imprint, centred as in a printed book. */
+export function TitlePage({ title, credits, year, className }: TitleProps & { className: string }) {
   return (
-    <span className="book-lid" aria-hidden="true" style={{ ['--camp' as string]: color } as CSSProperties}>
-      <span className="book-lid-title">{title}</span>
-      <span className="title-page">
-        <span className="title-page-title">{title}</span>
-        <span className="title-page-rule" />
-        <Credits credits={credits} className="title-page-credits" />
-        <span className="title-page-imprint">
-          GerdQuest Calendar
-          {year && <span>{year}</span>}
-        </span>
+    <span className={className}>
+      <span className="title-page-title">{title}</span>
+      <span className="title-page-rule" />
+      <Credits credits={credits} className="title-page-credits" />
+      <span className="title-page-imprint">
+        GerdQuest Calendar
+        {year && <span>{year}</span>}
       </span>
     </span>
   )
+}
+
+/** The cover of an opening book; the inside of the cover is its title page. */
+export function BookLid({ title, color, credits, year }: TitleProps & { color: string }) {
+  return (
+    <span className="book-lid" aria-hidden="true" style={{ ['--camp' as string]: color } as CSSProperties}>
+      <span className="book-lid-title">{title}</span>
+      <TitlePage className="title-page" title={title} credits={credits} year={year} />
+    </span>
+  )
+}
+
+/**
+ * On a phone there's no room for the open cover beside the pages, so the
+ * cover turns away and the title page leads the book instead (CSS shows it
+ * only there).
+ */
+export function TitleLeaf(p: TitleProps) {
+  return <TitlePage className="title-leaf" {...p} />
 }

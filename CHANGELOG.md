@@ -9,6 +9,19 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.72.0] — 2026-12-15
+
+- **Creator drafts across devices.** Drafts were already stored by the studio service, per account, but four gaps could leave a draft, or its latest edits, on one device:
+  - **Pending saves:** the editor waits 1.5 s after an edit before saving. It now saves at once when the page is hidden (`visibilitychange` to hidden, `pagehide`), so putting a phone away doesn't strand the edit.
+  - **Stale pages:** coming back to an open draft fetches it, and shows the server's copy when its revision is newer and nothing is unsaved here. The draft list refreshes when the page comes back too.
+  - **Local copies:** the local copy of unsaved edits (`gerdquest.studio.draft.<id>`) was written but never read. It now records the revision it was made on (`{ revision, pack }`). On opening, if the server is still at that revision, the edits are sent. Otherwise, as with older bare-pack copies, the writer is asked.
+  - **Clashes:** a `409` used to say "Reload". Now the editor shows the other device's version and offers **Use this device's changes** (saved on top) or **Keep the saved version**.
+  - Tests: four studio e2e tests (the stand-in API now answers `409` to a stale revision).
+
+- **Opening a book fits any screen.** The two-page spread was laid out only on screens at least 1000 px wide; narrower ones swung the cover off the left edge.
+  - From 700 px up, each page takes at most half the screen (`min(560px, 50vw - 20px)`) and the book slides right as it opens, so the cover lies open on screen.
+  - Below 700 px there's no room beside the pages, so the cover turns away and a `TitleLeaf` (the same title page) leads the book. `Modal` gains a `lead` slot for it.
+
 ## [0.71.0] — 2026-12-14
 
 ### Changed
