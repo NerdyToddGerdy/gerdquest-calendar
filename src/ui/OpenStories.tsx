@@ -4,6 +4,8 @@ import { useState } from 'react'
 import { campaign } from '@questender/engine/campaign'
 import { rewardTheme } from '@questender/engine/rewards'
 import { playedDates } from '@questender/engine/state'
+import { formatShort, type ISODate } from '@questender/engine/calendar'
+import { startingDate } from '@questender/engine/desk'
 import { Cover } from './Bookshelf'
 import { campaignBaseColor } from './colors'
 import type { GameState } from '@questender/engine/types'
@@ -18,7 +20,8 @@ function keepsakeCount(s: GameState): { earned: number; total: number } {
   return { earned: all.filter((k) => days >= k.days).length, total: all.length }
 }
 
-export function OpenStories({ desk }: { desk: DeskSlot[] }) {
+/** Each open story can jump to its own current page: today's, or the earliest it still needs played. */
+export function OpenStories({ desk, today, onGo }: { desk: DeskSlot[]; today: ISODate; onGo: (slotId: string, date: ISODate) => void }) {
   const [openId, setOpenId] = useState<string | null>(null)
   // Where the clicked book sits, so the card grows out of it.
   const [from, setFrom] = useState<DOMRect | null>(null)
@@ -33,6 +36,7 @@ export function OpenStories({ desk }: { desk: DeskSlot[] }) {
           const c = campaign(s.state.campaignId)
           const n = keepsakeCount(s.state)
           const days = playedDates(s.state).length
+          const at = startingDate([s.state], today)
           return (
             <li key={s.id}>
               <button
@@ -52,6 +56,9 @@ export function OpenStories({ desk }: { desk: DeskSlot[] }) {
                 <span className="book-sub">
                   ✦ {n.earned} of {n.total} keepsakes
                 </span>
+              </button>
+              <button className="story-go" aria-label={`${c.title}: ${at === today ? "go to today's page" : `go to its page for ${formatShort(at)}`}`} onClick={() => onGo(s.id, at)}>
+                {at === today ? "Today's page" : `Catch up: ${formatShort(at)}`}
               </button>
             </li>
           )

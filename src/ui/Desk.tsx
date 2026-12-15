@@ -240,7 +240,11 @@ export function Desk(p: Props) {
       )}
 
       {mode === 'shelf' && p.slots.length + p.books.length > 0 ? (
-        <Shelf slots={p.slots} books={p.books} progress={p.progress} today={p.today} onOpenChest={p.onOpenChest} onTakeDown={p.onTakeDown} onShelve={p.onShelve} onDelete={p.onDelete} onExport={exportOne} />
+        <Shelf slots={p.slots} books={p.books} progress={p.progress} today={p.today} onOpenChest={p.onOpenChest} onTakeDown={p.onTakeDown} onShelve={p.onShelve} onDelete={p.onDelete} onExport={exportOne} onGo={(id, d) => {
+          p.onDate(d)
+          p.onSelect(id)
+          setMode('day')
+        }} />
       ) : p.slots.length === 0 ? (
         <main className="title-screen">
           <div className="sealed-page"

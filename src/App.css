@@ -2011,3 +2011,7 @@ fieldset.looks legend { font-family: var(--display); font-size: 1.1rem; padding:
   .modal-frame:has(.book-lid) { max-width: min(560px, 46vw); animation: book-spread 0.8s cubic-bezier(0.45, 0.05, 0.25, 1) 0.45s forwards; }
   @keyframes book-spread { to { transform: translateX(50%); } }
 }
+
+/* Open stories: under each book, a way straight to its current page. */
+.story-books li { display: flex; flex-direction: column; gap: 6px; align-items: stretch; }
+.story-go { font-size: 0.85rem; padding: 4px 10px; }

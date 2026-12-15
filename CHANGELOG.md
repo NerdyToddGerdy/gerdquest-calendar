@@ -42,6 +42,7 @@ Versions before 0.5.0 were reconstructed after the fact from the code.
     - Options are outlined on the page's paper instead of tinted slabs.
     - "Not done yet" is a plain note, not a box inside the page.
     - The Chronicle is a note under the page (a top rule) instead of a second card.
+  - **Open stories:** under each book, a button to that campaign's current page. It reads **Today's page**, or **Catch up: <date>** for the earliest page it still needs. It opens the Day view on that tab and date. The date comes from the engine's `startingDate` for that one run.
   - **Credits:**
     - A new optional `credits` field on campaigns: `{ role: 'writer' | 'artist', name, user? }[]`, at most 8. The optional `user` keeps the maker's studio account, ready for filtering by person later.
     - It's in the pack schema and in Bookshop listings (`LISTING_FIELDS`), shown on the title page and on the Bookshop counter.
