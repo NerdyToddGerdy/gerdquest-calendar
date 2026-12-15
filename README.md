@@ -4,7 +4,7 @@ A browser solo RPG played one page per day. Each campaign is a year of short
 encounters — choices, d20 checks, fights, shops and level-ups — that unlock on
 real calendar dates. You can't peek ahead, but you can always catch up.
 
-**Play:** https://nerdytoddgerdy.github.io/gerdquest-calendar/
+**Play:** https://calendar.nerdygerdy.net/
 
 ## Campaigns
 
@@ -52,9 +52,10 @@ E2E_CHROME_PATH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" n
 
 Failed runs keep a trace (`npx playwright show-trace test-results/<test>/trace.zip`);
 CI uploads `playwright-report/` and `test-results/` as an artifact. The `e2e` job
-in `.github/workflows/ci.yml` runs on pull requests and before every Pages deploy.
+in `.github/workflows/ci.yml` runs on pull requests and before every prod deploy.
 
-Pushing to `main` deploys to GitHub Pages via `.github/workflows/pages.yml`.
+Pushing to `main` deploys calendar.nerdygerdy.net via `.github/workflows/pages.yml`
+(the name is historical; GitHub Pages itself is no longer deployed).
 
 ## Principles
 
