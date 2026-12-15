@@ -3,7 +3,7 @@ import { expect, openDesk, openPanel, startCampaign, test } from './fixtures'
 // Page paper, page edge and dice are chosen once for the whole desk, like the
 // token: a look earned in one campaign dresses every campaign.
 
-test('a look picked in Customize dresses every campaign, and Campaign’s own puts each back', async ({ page }) => {
+test('a look picked in Keepsakes dresses every campaign, and Campaign’s own puts each back', async ({ page }) => {
   // A desk that has already earned the Brightwatch edge (7 days played there).
   await page.addInitScript(() => {
     if (localStorage.getItem('looks-seeded')) return
@@ -16,7 +16,7 @@ test('a look picked in Customize dresses every campaign, and Campaign’s own pu
   const desk = page.locator('.desk')
   await expect(desk).not.toHaveAttribute('data-edge')
 
-  const customize = await openPanel(page, 'Customize')
+  const customize = await openPanel(page, 'Keepsakes')
   const edges = customize.getByRole('radiogroup', { name: 'Page edge' })
   await expect(edges.getByRole('radio', { name: 'Campaign’s own' })).toHaveAttribute('aria-checked', 'true')
   await expect(customize.getByRole('radiogroup', { name: 'Dice' }).getByText('???').first()).toBeVisible()
@@ -34,12 +34,12 @@ test('a look picked in Customize dresses every campaign, and Campaign’s own pu
   await page.reload()
   await expect(page.locator('.desk')).toHaveAttribute('data-edge', 'brightwatch-edge')
 
-  await (await openPanel(page, 'Customize')).getByRole('radiogroup', { name: 'Page edge' }).getByRole('radio', { name: 'Campaign’s own' }).click()
+  await (await openPanel(page, 'Keepsakes')).getByRole('radiogroup', { name: 'Page edge' }).getByRole('radio', { name: 'Campaign’s own' }).click()
   await page.keyboard.press('Escape')
   await expect(page.locator('.desk')).not.toHaveAttribute('data-edge')
 })
 
-test('a page paper picked in Customize repaints the day page', async ({ page }) => {
+test('a page paper picked in Keepsakes repaints the day page', async ({ page }) => {
   await page.addInitScript(() => {
     if (localStorage.getItem('looks-seeded')) return
     localStorage.setItem('looks-seeded', '1')
@@ -51,13 +51,13 @@ test('a page paper picked in Customize repaints the day page', async ({ page }) 
   const paint = () => day.evaluate((e) => getComputedStyle(e).backgroundColor + ' ' + getComputedStyle(e).backgroundImage)
   const plain = await paint()
 
-  const papers = (await openPanel(page, 'Customize')).getByRole('radiogroup', { name: 'Page paper' })
+  const papers = (await openPanel(page, 'Keepsakes')).getByRole('radiogroup', { name: 'Page paper' })
   await papers.getByRole('radio').nth(1).click()
   await page.keyboard.press('Escape')
   await expect(page.locator('.desk')).toHaveAttribute('data-paper', 'desk-worn-map')
   await expect.poll(paint).not.toBe(plain)
 
-  await (await openPanel(page, 'Customize')).getByRole('radiogroup', { name: 'Page paper' }).getByRole('radio', { name: 'Campaign’s own' }).click()
+  await (await openPanel(page, 'Keepsakes')).getByRole('radiogroup', { name: 'Page paper' }).getByRole('radio', { name: 'Campaign’s own' }).click()
   await page.keyboard.press('Escape')
   await expect.poll(paint).toBe(plain)
 })

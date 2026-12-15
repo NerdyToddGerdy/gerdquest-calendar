@@ -42,7 +42,7 @@ test('finishing a page earns First light, shown by a toast and on the shelf, and
   })
 })
 
-test('starting a campaign grants the hero’s token, which sits top right and is picked in Customize', async ({ page }) => {
+test('starting a campaign grants the hero’s token, which sits top right and is picked in Keepsakes', async ({ page }) => {
   await openDesk(page)
   // Before any campaign, the token button holds the plain token.
   const token = page.getByRole('button', { name: /^Your token: plain token, plain border/ })
@@ -57,19 +57,19 @@ test('starting a campaign grants the hero’s token, which sits top right and is
   expect(bar.x + bar.width - (box.x + box.width)).toBeLessThan(40)
   expect(box.width).toBeGreaterThanOrEqual(36)
 
-  // The token opens a menu: Customize, Settings, What's new (with the version), and Sign in last.
+  // The token opens a menu: Keepsakes, Settings, What's new (with the version), and Sign in last.
   await token.click()
   await expect(token).toHaveAttribute('aria-expanded', 'true')
   const menu = page.getByRole('menu', { name: 'Menu' })
-  await expect(menu.getByRole('menuitem')).toHaveText([/^Customize/, /^Settings/, /^What’s new.*Version \d+\.\d+\.\d+/, /^Sign in/])
-  await expect(menu.getByRole('menuitem', { name: /^Customize/ })).toBeFocused()
+  await expect(menu.getByRole('menuitem')).toHaveText([/^Keepsakes/, /^Settings/, /^What’s new.*Version \d+\.\d+\.\d+/, /^Sign in/])
+  await expect(menu.getByRole('menuitem', { name: /^Keepsakes/ })).toBeFocused()
   await page.keyboard.press('ArrowDown')
   await expect(menu.getByRole('menuitem', { name: /^Settings/ })).toBeFocused()
   await page.keyboard.press('Escape')
   await expect(menu).toHaveCount(0)
   await expect(token).toBeFocused()
 
-  const dialog = await openPanel(page, 'Customize')
+  const dialog = await openPanel(page, 'Keepsakes')
   await expect(dialog).toBeVisible()
   await expect(dialog.getByRole('radio', { name: /Wren Ashvale/ })).toBeVisible() // earned by starting with Wren
   await expect(dialog.getByText('???').first()).toBeVisible() // unearned rims and emblems stay hidden

@@ -5,7 +5,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { comingUp, listCatalog, nextSeasonOpen } from '@questender/engine/campaign'
 import type { CampaignEntry } from '@questender/engine/types'
-import { fetchListings, rewardsLine } from '../src/bookshop'
+import { fetchListings, opensIn, rewardsLine } from '../src/bookshop'
 import { NewCampaign } from '../src/ui/NewCampaign'
 
 const seasonal = () => listCatalog().filter((c): c is CampaignEntry & { season: NonNullable<CampaignEntry['season']> } => !!c.season)
@@ -77,11 +77,22 @@ describe('the Bookshop screen', () => {
     expect(page).not.toContain('shop-badge owned')
   })
 
-  it('shows seasonal campaigns out of their month under Coming up, with the day they open', () => {
+  it('locks seasonal campaigns out of their month under Coming up, saying how many days until they open', () => {
     const today = '2027-06-15'
     const page = html(today)
     expect(page).toContain('Coming up')
-    for (const c of comingUp(today)) expect(page, c.id).toContain(`aria-label="${c.title}: Opens`)
+    for (const c of comingUp(today)) expect(page, c.id).toContain(`aria-label="${c.title}: ${opensIn(today, nextSeasonOpen(c, today)!)}"`)
+    const shelf = page.slice(page.indexOf('Coming up'), page.indexOf('campaign-details'))
+    expect(shelf.match(/class="book-lock"/g)?.length).toBe(comingUp(today).length)
+    // The date itself is on the counter, not on the books.
+    expect(shelf).toContain('<span class="shop-badge later">Coming soon</span>')
+    expect(shelf).not.toMatch(/shop-badge later">Opens/)
+  })
+
+  it('counts the days until a locked book opens', () => {
+    expect(opensIn('2027-06-15', '2027-06-16')).toBe('Opens tomorrow')
+    expect(opensIn('2027-06-15', '2027-06-27')).toBe('Opens in 12 days')
+    expect(opensIn('2027-12-31', '2028-01-01')).toBe('Opens tomorrow')
   })
 
   it('shows a campaign in its month under This season instead', () => {

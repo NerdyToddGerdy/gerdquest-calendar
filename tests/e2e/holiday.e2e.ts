@@ -10,8 +10,10 @@ test('outside December there is no event and no festive button', async ({ page }
   const btn = page.getByRole('button', { name: 'Bookshop' })
   await expect(btn).not.toHaveClass(/festive/)
   await btn.click()
+  // Not the event yet: only a locked book on the Coming up shelf, a day to go.
+  await expect(page.getByRole('button', { name: 'Saving Santa: Opens tomorrow' })).toBeVisible()
   await expect(page.locator('.event-highlight')).toHaveCount(0)
-  await expect(page.getByText('Saving Santa')).toHaveCount(0)
+  await expect(page.getByRole('region', { name: /^Holiday event/ })).toHaveCount(0)
 })
 
 test('on December 1 the event is highlighted, starts on the 1st, and the button calms down once started', async ({ page }) => {

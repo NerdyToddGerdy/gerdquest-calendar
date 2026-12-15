@@ -10,7 +10,7 @@ import { makeHandler } from '../lib/services/studio/handlers/api.js';
 import { makeHandler as makeMerge } from '../lib/services/studio/handlers/merge.js';
 import { builtInProblems } from '../lib/services/studio/checks.js';
 import { seedBuiltIns } from '../lib/services/studio/seed.js';
-import { studioRepository, type DraftRow, type StudioRepository } from '../lib/services/studio/repository.js';
+import { studioRepository, type CreatorRequestRow, type DraftRow, type StudioRepository } from '../lib/services/studio/repository.js';
 import type { StudioStore } from '../lib/services/studio/store.js';
 import { byType, synth } from './helpers.js';
 
@@ -25,6 +25,7 @@ const goodPack = () => ({ ...JSON.parse(JSON.stringify(ALL_PACKS.find((p) => p.i
 
 function memory() {
   const drafts = new Map<string, DraftRow>();
+  const requests = new Map<string, CreatorRequestRow>();
   const images = new Set<string>();
   const packs = new Map<string, Record<string, unknown>>();
   const live = new Map<string, Record<string, unknown>>();
@@ -64,6 +65,17 @@ function memory() {
     remove: async (id) => void drafts.delete(id),
     addImage: async (h) => (images.has(h) ? false : (images.add(h), true)),
     hasImage: async (h) => images.has(h),
+    listRequests: async () => [...requests.values()].map((r) => ({ ...r })),
+    getRequest: async (sub) => (requests.has(sub) ? { ...requests.get(sub)! } : null),
+    putRequest: async (r) => (requests.get(r.sub)?.status === 'pending' ? false : (requests.set(r.sub, { ...r }), true)),
+    dismissRequest: async (sub, decided) => {
+      const r = requests.get(sub);
+      if (r?.status !== 'pending') return false;
+      delete r.message;
+      Object.assign(r, { status: 'dismissed', decided });
+      return true;
+    },
+    removeRequest: async (sub) => void requests.delete(sub),
   };
   const store: StudioStore = {
     getPack: async (id) => packs.get(id) ?? null,
@@ -82,14 +94,14 @@ function memory() {
     return addresses[token.replace(/^token-/, '')]?.toLowerCase() ?? null;
   };
   const handler = makeHandler({ repo, store, emailOf, now: () => new Date('2026-12-12T12:00:00Z'), newId: () => `draft${String(++n).padStart(17, '0')}` });
-  const call = async (routeKey: string, o: { sub?: string | null; groups?: string; id?: string; hash?: string; body?: unknown } = {}) => {
+  const call = async (routeKey: string, o: { sub?: string | null; groups?: string; id?: string; hash?: string; who?: string; body?: unknown } = {}) => {
     const sub = o.sub === undefined ? 'maker' : o.sub;
     const claims: Record<string, string> = sub ? { sub } : {};
     const groups = o.groups ?? '[creators]';
     if (groups) claims['cognito:groups'] = groups;
     const event = {
       routeKey,
-      pathParameters: o.id || o.hash ? { ...(o.id ? { id: o.id } : {}), ...(o.hash ? { hash: o.hash } : {}) } : undefined,
+      pathParameters: o.id || o.hash || o.who ? { ...(o.id ? { id: o.id } : {}), ...(o.hash ? { hash: o.hash } : {}), ...(o.who ? { sub: o.who } : {}) } : undefined,
       body: o.body === undefined ? undefined : JSON.stringify(o.body),
       headers: sub ? { authorization: `Bearer token-${sub}` } : {},
       isBase64Encoded: false,
@@ -104,7 +116,7 @@ function memory() {
     await call('PUT /v1/drafts/{id}', { sub, id: body.draft.id, body: { revision: 0, pack } });
     return body.draft.id as string;
   };
-  return { drafts, images, packs, live, put, repo, store, call, draftWith, addresses, asked };
+  return { drafts, requests, images, packs, live, put, repo, store, call, draftWith, addresses, asked };
 }
 
 /** A tiny WebP file (header only is all the server looks at) and its hash. */
@@ -446,6 +458,67 @@ describe('studio: merged accounts', () => {
   });
 });
 
+describe('studio API: creator requests', () => {
+  it('lets a signed-in player who is not a creator ask once, with the email from their account', async () => {
+    const { call, requests } = memory();
+    expect((await call('GET /v1/creator-requests/mine', { sub: 'other', groups: '' })).body).toEqual({ request: null });
+    const sent = await call('POST /v1/creator-requests', { sub: 'other', groups: '', body: { message: '  I write  puzzles. ' } });
+    expect(sent.status).toBe(201);
+    expect(sent.body.request).toEqual({ status: 'pending', at: '2026-12-12T12:00:00.000Z' });
+    expect(requests.get('other')).toMatchObject({ email: 'other@example.test', message: 'I write  puzzles.', status: 'pending' });
+    // Asking again changes nothing.
+    const again = await call('POST /v1/creator-requests', { sub: 'other', groups: '', body: { message: 'Please?' } });
+    expect(again.status).toBe(200);
+    expect(requests.get('other')!.message).toBe('I write  puzzles.');
+    expect((await call('GET /v1/creator-requests/mine', { sub: 'other', groups: '' })).body.request.status).toBe('pending');
+  });
+
+  it('refuses creators, the signed out, accounts with no email, bad bodies and long notes', async () => {
+    const { call, addresses } = memory();
+    expect((await call('POST /v1/creator-requests', { body: {} })).body.error).toBe('already_creator');
+    expect((await call('POST /v1/creator-requests', { sub: null, body: {} })).status).toBe(401);
+    addresses.other = null;
+    expect((await call('POST /v1/creator-requests', { sub: 'other', groups: '', body: {} })).body.error).toBe('no_email');
+    expect((await call('POST /v1/creator-requests', { sub: 'tester', groups: '', body: { email: 'boss@example.test' } })).status).toBe(400);
+    expect((await call('POST /v1/creator-requests', { sub: 'tester', groups: '', body: { message: 'x'.repeat(501) } })).status).toBe(400);
+  });
+
+  it('shows admins the pending requests, oldest first, and lets them approve or dismiss', async () => {
+    const { call, requests } = memory();
+    await call('POST /v1/creator-requests', { sub: 'other', groups: '', body: { message: 'Hi' } });
+    await call('POST /v1/creator-requests', { sub: 'tester', groups: '', body: {} });
+    expect((await call('GET /v1/admin/creator-requests')).status).toBe(403);
+    expect((await call('PUT /v1/admin/creator-requests/{sub}', { who: 'other', body: { decision: 'approved' } })).status).toBe(403);
+    const list = await call('GET /v1/admin/creator-requests', { sub: 'boss', groups: '[owners]' });
+    expect(list.body.requests).toEqual([
+      { sub: 'other', email: 'other@example.test', message: 'Hi', at: '2026-12-12T12:00:00.000Z' },
+      { sub: 'tester', email: 'tester@example.test', at: '2026-12-12T12:00:00.000Z' },
+    ]);
+    expect((await call('PUT /v1/admin/creator-requests/{sub}', { sub: 'boss', groups: '[owners]', who: 'other', body: { decision: 'approved' } })).status).toBe(204);
+    expect(requests.has('other')).toBe(false);
+    expect((await call('PUT /v1/admin/creator-requests/{sub}', { sub: 'boss', groups: '[owners]', who: 'tester', body: { decision: 'dismissed' } })).status).toBe(204);
+    // Dismissed: no note kept, gone from the list, and the player isn't asked again.
+    expect(requests.get('tester')).toMatchObject({ status: 'dismissed', decided: '2026-12-12T12:00:00.000Z' });
+    expect(requests.get('tester')!.message).toBeUndefined();
+    expect((await call('GET /v1/admin/creator-requests', { sub: 'boss', groups: '[owners]' })).body.requests).toEqual([]);
+    expect((await call('POST /v1/creator-requests', { sub: 'tester', groups: '', body: { message: 'Again' } })).body.request.status).toBe('dismissed');
+    // Nothing left to decide, or a bad id.
+    expect((await call('PUT /v1/admin/creator-requests/{sub}', { sub: 'boss', groups: '[owners]', who: 'tester', body: { decision: 'approved' } })).status).toBe(404);
+    expect((await call('PUT /v1/admin/creator-requests/{sub}', { sub: 'boss', groups: '[owners]', who: 'a/b', body: { decision: 'approved' } })).status).toBe(400);
+    expect((await call('PUT /v1/admin/creator-requests/{sub}', { sub: 'boss', groups: '[owners]', who: 'other', body: { decision: 'maybe' } })).status).toBe(400);
+  });
+
+  it('goes with the account, and follows a merged account', async () => {
+    const { call, requests, repo } = memory();
+    await call('POST /v1/creator-requests', { sub: 'other', groups: '', body: { message: 'Hi' } });
+    expect((await call('DELETE /v1/me', { sub: 'other', groups: '' })).status).toBe(204);
+    expect(requests.size).toBe(0);
+    await repo.putRequest({ sub: 'google-acct', email: 'g@example.test', at: '2026-12-01T00:00:00Z', status: 'pending' });
+    await makeMerge(repo)({ detail: { from: 'google-acct', to: 'email-acct' } } as never);
+    expect([...requests.keys()]).toEqual(['email-acct']);
+  });
+});
+
 const studio = (stage: string) => synth({ stage }).find((s) => s.stack.endsWith('-studio'))!;
 const identity = (stage: string) => synth({ stage }).find((s) => s.stack.endsWith('-identity'))!;
 
@@ -482,13 +555,17 @@ describe.each(['dev', 'prod'])('studio stack (%s)', (stage) => {
     expect(routes.map((r) => r.RouteKey).sort()).toEqual([
       'DELETE /v1/drafts/{id}',
       'DELETE /v1/me',
+      'GET /v1/admin/creator-requests',
+      'GET /v1/creator-requests/mine',
       'GET /v1/drafts',
       'GET /v1/drafts/{id}',
       'GET /v1/health',
+      'POST /v1/creator-requests',
       'POST /v1/drafts',
       'POST /v1/drafts/{id}/approve',
       'POST /v1/drafts/{id}/return',
       'POST /v1/drafts/{id}/submit',
+      'PUT /v1/admin/creator-requests/{sub}',
       'PUT /v1/drafts/{id}',
       'PUT /v1/drafts/{id}/testers',
       'PUT /v1/images/{hash}',

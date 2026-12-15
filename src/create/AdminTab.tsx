@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { StudioPerson } from '@gerdquest/api-types/account'
-import { STUDIO_GROUP_LABELS, STUDIO_GROUPS, type DraftSummary, type StudioGroup } from '@gerdquest/api-types/studio'
+import { STUDIO_GROUP_LABELS, STUDIO_GROUPS, type CreatorRequest, type DraftSummary, type StudioGroup } from '@gerdquest/api-types/studio'
 import { peopleRows, type PersonRow } from './adminPeople'
 import { ApiError, SignedOut } from '../cloud/request'
 import type { AdminClient } from './adminClient'
+import type { StudioClient } from './studioClient'
 import { COLUMNS, shortTime, statsColumns, type StatsById } from './draftColumns'
 import { DraftTable } from './DraftTable'
 import { SortTable, type Column } from './SortTable'
@@ -17,7 +18,7 @@ const lastSaved = (r: PersonRow) => r.drafts.reduce((m, d) => (d.updated > m ? d
 const count = (r: PersonRow, s: DraftSummary['status']) => r.drafts.filter((d) => d.status === s).length
 const tick = (on: boolean) => (on ? '✓' : '—')
 
-export function AdminTab({ admin, drafts, stats, days, me, onOpen, onRefreshDrafts }: { admin: AdminClient; drafts: DraftSummary[]; stats: StatsById; days: number; me: string | null; onOpen: (id: string) => void; onRefreshDrafts: () => void }) {
+export function AdminTab({ admin, studio, drafts, stats, days, me, onOpen, onRefreshDrafts }: { admin: AdminClient; studio?: Pick<StudioClient, 'creatorRequests' | 'decideCreatorRequest'>; drafts: DraftSummary[]; stats: StatsById; days: number; me: string | null; onOpen: (id: string) => void; onRefreshDrafts: () => void }) {
   const [people, setPeople] = useState<StudioPerson[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [done, setDone] = useState<string | null>(null)
@@ -70,6 +71,11 @@ export function AdminTab({ admin, drafts, stats, days, me, onOpen, onRefreshDraf
   ]
 
   return (
+    <>
+    {studio && <IncomingRequests studio={studio} people={people} admin={admin} onApproved={() => {
+      load()
+      onRefreshDrafts()
+    }} />}
     <section aria-labelledby="admin-h">
       <h2 id="admin-h">Studio people</h2>
       <p className="st-hint">Everyone with studio access, and anyone who made campaigns here. Choose a person to see their campaigns and change their access. Changes apply the next time they sign in.</p>
@@ -108,6 +114,80 @@ export function AdminTab({ admin, drafts, stats, days, me, onOpen, onRefreshDraf
       <p className="st-hint">They need to have signed in to the game once, so their account exists.</p>
 
       {person && <PersonDetails key={person.key} person={person} me={me} busy={busy} stats={stats} days={days} onOpen={onOpen} onClose={() => setPicked(null)} change={change} admin={admin} />}
+    </section>
+    </>
+  )
+}
+
+/**
+ * Players asking to become creators ("Want to be a creator?" in the game's
+ * menu). Approve grants the creators level (identity service), keeping any
+ * levels they already have, then clears the request (studio service);
+ * Dismiss clears it without access, and they aren't asked again.
+ */
+export function IncomingRequests({ studio, admin, people, onApproved }: { studio: Pick<StudioClient, 'creatorRequests' | 'decideCreatorRequest'>; admin: Pick<AdminClient, 'setLevels'>; people: StudioPerson[] | null; onApproved: () => void }) {
+  const [requests, setRequests] = useState<CreatorRequest[] | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [done, setDone] = useState<string | null>(null)
+  const [busy, setBusy] = useState<string | null>(null)
+
+  const load = useCallback(() => {
+    studio.creatorRequests().then(setRequests, (e: unknown) => setError(e instanceof SignedOut ? 'Your sign-in has expired: sign in again.' : (e as Error).message))
+  }, [studio])
+  useEffect(load, [load])
+
+  async function decide(r: CreatorRequest, approve: boolean) {
+    setBusy(r.sub)
+    setError(null)
+    setDone(null)
+    try {
+      if (approve) {
+        const existing = people?.find((p) => p.email.toLowerCase() === r.email.toLowerCase())
+        await admin.setLevels({ email: r.email, levels: [...new Set<StudioGroup>([...(existing?.levels ?? []), 'creators'])] })
+      }
+      await studio.decideCreatorRequest(r.sub, approve ? 'approved' : 'dismissed')
+      setDone(approve ? `${r.email} is now a Creator. They'll see the Creator page the next time they sign in.` : `Dismissed ${r.email}'s request.`)
+      setRequests((list) => list?.filter((x) => x.sub !== r.sub) ?? null)
+      if (approve) onApproved()
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e))
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  return (
+    <section aria-labelledby="requests-h">
+      <h2 id="requests-h">Incoming requests</h2>
+      {error && <p role="alert" className="st-error">{error}</p>}
+      {done && <output className="st-ok st-block">{done}</output>}
+      {!requests && !error ? (
+        <output>Loading requests…</output>
+      ) : requests && requests.length === 0 ? (
+        <p className="st-hint">No one is waiting. Players ask from "Want to be a creator?" in the game's menu.</p>
+      ) : (
+        requests && (
+          <ul className="st-requests" aria-label="Creator requests">
+            {requests.map((r) => (
+              <li key={r.sub}>
+                <div className="st-row">
+                  <strong>{r.email}</strong>
+                  <span className="st-hint">{shortTime(r.at)}</span>
+                </div>
+                {r.message ? <p className="st-request-note">{r.message}</p> : <p className="st-hint">No note.</p>}
+                <div className="st-row">
+                  <button type="button" disabled={!!busy} onClick={() => void decide(r, true)} aria-label={`Approve ${r.email}`}>
+                    Approve
+                  </button>
+                  <button type="button" disabled={!!busy} onClick={() => void decide(r, false)} aria-label={`Dismiss ${r.email}`}>
+                    Dismiss
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )
+      )}
     </section>
   )
 }

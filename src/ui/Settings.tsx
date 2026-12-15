@@ -21,7 +21,7 @@ interface Props {
 }
 
 
-/** Settings (from the token menu): sound, tips, account and your data. Looks live in Customize; release notes in What's new. */
+/** Settings (from the token menu): sound, tips, account and your data. Looks live in Keepsakes; release notes in What's new. */
 export function Settings({ sound, onToggleSound, campaigns, onImport, onExportAll, onClose }: Props) {
   const tips = useSyncExternalStore(subscribeTutorial, readTutorial, readTutorial)
   const [persisted, setPersisted] = useState<boolean | null>(null)

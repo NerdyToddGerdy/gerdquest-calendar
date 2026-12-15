@@ -24,13 +24,13 @@ const THEMES: { id: ThemePref; label: string; hint: string }[] = [
 ]
 
 /**
- * Customize (from the token menu): how the desk looks: your token and border,
+ * Keepsakes (from the token menu; the component keeps its old name, Customize): how the desk looks: your token and border,
  * light or dark, and the page paper, page edge and dice every campaign uses. All of it is earned by
  * playing; nothing here is ever sold.
  */
 export function Customize({ progress, onToken, onLook, theme, onTheme, onClose }: Props) {
   return (
-    <Panel label="Customize" onClose={onClose} className="customize">
+    <Panel label="Keepsakes" onClose={onClose} className="customize">
       <TokenChooser progress={progress} onChoose={onToken} />
 
       <section className="settings-section">

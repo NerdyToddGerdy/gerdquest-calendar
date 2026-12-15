@@ -76,6 +76,8 @@ async function adminApis(page: Page, people: { sub: string; email: string; level
   const calls: string[] = []
   await page.route(/\/v1\/admin\//, async (route) => {
     const r = route.request()
+    // The studio's own admin routes (creator requests) are the studio stand-in's.
+    if (new URL(r.url()).hostname === 'studio.e2e.invalid') return route.fallback()
     const path = new URL(r.url()).pathname
     const json = (body: unknown, status = 200) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) })
     calls.push(`${r.method()} ${path}`)
@@ -615,4 +617,50 @@ test('the list of drafts catches up when the page comes back', async ({ page, ba
   api.elsewhere({ title: 'Started on the Phone' })
   await seen(page, 'visible')
   await expect(page.getByRole('button', { name: 'Started on the Phone' })).toBeVisible()
+})
+
+test('an admin approves one creator request and dismisses another, under Incoming requests', async ({ page, baseURL }) => {
+  await signedIn(page)
+  const requests = [
+    { sub: 's-ivy', email: 'ivy@example.test', message: 'Ghost stories,\none a night.', at: '2026-12-14T09:00:00Z' },
+    { sub: 's-rex', email: 'rex@example.test', at: '2026-12-14T10:00:00Z' },
+  ]
+  const decided: [string, unknown][] = []
+  await page.route('https://studio.e2e.invalid/**', (route) => {
+    const r = route.request()
+    const path = new URL(r.url()).pathname
+    const json = (body: unknown) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) })
+    if (path === '/v1/admin/creator-requests') return json({ requests })
+    if (path.startsWith('/v1/admin/creator-requests/') && r.method() === 'PUT') {
+      decided.push([decodeURIComponent(path.split('/').pop()!), r.postDataJSON()])
+      return route.fulfill({ status: 204 })
+    }
+    return json({ drafts: [], reviewer: true, liveEditor: true, creator: true })
+  })
+  // Both have signed in to the game, so their accounts exist; neither has studio access yet.
+  const people = [
+    { sub: 's-me', email: 'maker@example.test', levels: ['owners'], enabled: true },
+    { sub: 's-ivy', email: 'ivy@example.test', levels: [] as string[], enabled: true },
+  ]
+  await adminApis(page, people)
+  await page.goto(`${baseURL}create/`)
+  await page.getByRole('tab', { name: 'Admin' }).click()
+
+  const list = page.getByRole('list', { name: 'Creator requests' })
+  await expect(list.getByRole('listitem')).toHaveCount(2)
+  await expect(list.getByRole('listitem').first()).toContainText('ivy@example.test')
+  await expect(list.getByRole('listitem').first()).toContainText('Ghost stories,')
+  await expect(list.getByRole('listitem').nth(1)).toContainText('No note.')
+
+  // Approving grants the creators level first, then clears the request.
+  await page.getByRole('button', { name: 'Approve ivy@example.test' }).click()
+  await expect(page.getByText('ivy@example.test is now a Creator.')).toBeVisible()
+  expect(people[1]!.levels).toEqual(['creators'])
+  await page.getByRole('button', { name: 'Dismiss rex@example.test' }).click()
+  await expect(page.getByText("Dismissed rex@example.test's request.")).toBeVisible()
+  expect(decided).toEqual([
+    ['s-ivy', { decision: 'approved' }],
+    ['s-rex', { decision: 'dismissed' }],
+  ])
+  await expect(page.getByText('No one is waiting.')).toBeVisible()
 })

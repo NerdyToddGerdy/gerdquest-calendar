@@ -15,7 +15,8 @@ this only displays them. Everything runs with your own AWS sign-in.
     npm run admin:tui -- --file report.json       # a saved `--json` report, no AWS
 
 Keys: r refresh · s next stage · d days (7/14/30/90) · 1-7 tabs · f fetch costs now
-· k feedback kind · q quit. Creators tab: a add · c creator on/off · e live
+· k feedback kind · q quit. Feedback tab: w mark viewed · m mark completed
+· u back to new · h hide or show completed. Creators tab: a add · c creator on/off · e live
 editor on/off · o admin on/off · x remove all access · p / P publish the
 highlighted approved draft to dev / prod · v archive or restore the
 highlighted published campaign. Click a column header to sort by it.
@@ -26,7 +27,11 @@ fetch), so a fetch is reused for 6 hours; f fetches now regardless.
 
 The Feedback tab shows messages sent from the game's feedback form, from
 `npm run feedback -- --json` (the stage's DynamoDB table, at most 90 days).
-It loads when first opened; k cycles the kind shown. Messages and emails are
+It loads when first opened; k cycles the kind shown. w, m and u set the
+highlighted message's status (viewed, completed, back to new) with
+`npm run feedback:mark`, kept on the message's own row; h hides completed
+messages (off when the app starts). Marking is the owner's own bookkeeping,
+unseen by players, so on prod too it takes one press. Messages and emails are
 never to be shared outside the project (the privacy page promises it).
 
 The Creators tab lists everyone with campaign-studio access on the stage (the
@@ -216,9 +221,22 @@ def reply_label(m: dict[str, Any]) -> str:
     return f"{m['email']} · OK to reach out" if m.get("contactOk") else f"{m['email']} · don't reach out"
 
 
-def feedback_rows(messages: list[dict[str, Any]], kind: str) -> list[dict[str, Any]]:
-    """Newest first, only the chosen kind ("all" for every kind)."""
-    shown = [m for m in messages if kind == "all" or m.get("kind") == kind]
+STATUS_LABEL = {"new": "New", "viewed": "Viewed", "completed": "Completed"}
+
+
+def status_label(m: dict[str, Any]) -> str:
+    """Where the owner is with a message; no status yet means new."""
+    return STATUS_LABEL.get(m.get("status") or "new", m.get("status", ""))
+
+
+def mark_args(m: dict[str, Any], stage: str, status: str) -> list[str]:
+    """`npm run feedback:mark` arguments for one message."""
+    return ["--pk", m.get("pk", ""), "--sk", m.get("sk", ""), "--status", status, "--stage", stage]
+
+
+def feedback_rows(messages: list[dict[str, Any]], kind: str, hide_completed: bool = False) -> list[dict[str, Any]]:
+    """Newest first, only the chosen kind ("all" for every kind), without completed ones when hidden."""
+    shown = [m for m in messages if (kind == "all" or m.get("kind") == kind) and not (hide_completed and m.get("status") == "completed")]
     return sorted(shown, key=lambda m: m.get("at", ""), reverse=True)
 
 
@@ -299,6 +317,10 @@ class AnalyticsApp(App[None]):
         Binding("7", "tab('creators')", "Creators", show=False),
         Binding("f", "fetch_costs", "Fetch costs"),
         Binding("k", "cycle_kind", "Feedback kind"),
+        Binding("w", "mark('viewed')", "Mark viewed", show=False),
+        Binding("m", "mark('completed')", "Mark completed", show=False),
+        Binding("u", "mark('new')", "Back to new", show=False),
+        Binding("h", "toggle_completed", "Hide completed", show=False),
         Binding("a", "add_creator", "Add creator", show=False),
         Binding("c", "access('c')", "Creator on/off", show=False),
         Binding("e", "access('e')", "Live editor on/off", show=False),
@@ -320,6 +342,7 @@ class AnalyticsApp(App[None]):
         self.costs: Report | None = None
         self.feedback: Report | None = None
         self.kind = "all"
+        self.hide_completed = False
         self.creators: Report | None = None
         self.creators_shown: list[dict[str, Any]] = []
         self.published: Report | None = None
@@ -382,7 +405,7 @@ class AnalyticsApp(App[None]):
         self.query_one("#t-counters", DataTable).add_columns("Counter", "Count")
         self.query_one("#t-services", DataTable).add_columns("Service", "This month", "Last month")
         self.query_one("#t-stages", DataTable).add_columns("Stage", "This month")
-        self.query_one("#t-feedback", DataTable).add_columns("When (UTC)", "Kind", "Version", "Reply", "Message")
+        self.query_one("#t-feedback", DataTable).add_columns("When (UTC)", "Kind", "Status", "Version", "Reply", "Message")
         self.query_one("#t-creators", DataTable).add_columns("Email", "Creator", "Live editor", "Admin", "Drafts", "In review", "Approved", "Last saved (UTC)", "Account")
         self.query_one("#t-live", DataTable).add_columns("Campaign", "Title", "Status", "Saves", "To fix", "Last saved (UTC)")
         self.query_one("#t-ready", DataTable).add_columns("Title", "By", "Price", "Approved (UTC)", "Draft")
@@ -538,20 +561,23 @@ class AnalyticsApp(App[None]):
         if self.feedback is not None:
             self.render_feedback()
 
-    def render_feedback(self) -> None:
+    def render_feedback(self, note: str = "", keep_row: int = 0) -> None:
         f = self.feedback or {}
         messages: list[dict[str, Any]] = f.get("messages", [])
-        shown = feedback_rows(messages, self.kind)
+        shown = feedback_rows(messages, self.kind, self.hide_completed)
         counts = {k: sum(1 for m in messages if m.get("kind") == k) for k in KIND_LABEL}
         reach = sum(1 for m in messages if m.get("email") and m.get("contactOk"))
         lines = [
             f"[b]{len(messages)}[/b] message{'s' if len(messages) != 1 else ''} · {f.get('stage', self.stage)} · last {f.get('days', min(self.days, FEEDBACK_MAX_DAYS))} days · "
             + " · ".join(f"{KIND_LABEL[k]} {n}" for k, n in counts.items())
-            + f" · {reach} OK to reach out",
-            f"[dim]Showing: {self.kind} (k to change) · never share messages or emails outside the project[/dim]",
+            + f" · {reach} OK to reach out · "
+            + " · ".join(f"{label} {sum(1 for m in messages if (m.get('status') or 'new') == key)}" for key, label in STATUS_LABEL.items()),
+            f"[dim]Showing: {self.kind} (k to change), completed {'hidden' if self.hide_completed else 'shown'} (h) · w viewed · m completed · u new · never share messages or emails outside the project[/dim]",
         ]
         if f.get("capped"):
             lines.append(f"[b]Daily limit reached[/b] on {', '.join(f['capped'])}: later messages those days were refused (possible flood).")
+        if note:
+            lines.append(note)
         self.query_one("#feedback-summary", Static).update("\n".join(lines))
 
         t = self.query_one("#t-feedback", DataTable)
@@ -559,10 +585,13 @@ class AnalyticsApp(App[None]):
         self.feedback_shown = shown
         for m in shown:
             first = m.get("message", "").splitlines()[0] if m.get("message") else ""
-            t.add_row(m.get("at", "")[:16].replace("T", " "), KIND_LABEL.get(m.get("kind", ""), m.get("kind", "")), m.get("version", ""), reply_label(m), first[:80] + ("…" if len(first) > 80 or "\n" in m.get("message", "") else ""))
+            t.add_row(m.get("at", "")[:16].replace("T", " "), KIND_LABEL.get(m.get("kind", ""), m.get("kind", "")), status_label(m), m.get("version", ""), reply_label(m), first[:80] + ("…" if len(first) > 80 or "\n" in m.get("message", "") else ""))
         if not shown:
-            t.add_row("(no feedback in this window)", "", "", "", "")
-        self.show_feedback_detail(0)
+            t.add_row("(no feedback in this window)", "", "", "", "", "")
+        row = min(keep_row, max(len(shown) - 1, 0))
+        if shown and row:
+            t.move_cursor(row=row)
+        self.show_feedback_detail(row)
         if self.query_one("#tabs", TabbedContent).active == "feedback":
             t.focus()  # arrow keys move through messages straight away
 
@@ -573,7 +602,41 @@ class AnalyticsApp(App[None]):
             detail.update("")
             return
         m = shown[row]
-        detail.update(f"[b]{KIND_LABEL.get(m.get('kind', ''), m.get('kind', ''))}[/b] · {m.get('at', '')} · v{m.get('version', '')} · {reply_label(m)}\n\n{m.get('message', '')}")
+        detail.update(f"[b]{KIND_LABEL.get(m.get('kind', ''), m.get('kind', ''))}[/b] · {status_label(m)} · {m.get('at', '')} · v{m.get('version', '')} · {reply_label(m)}\n\n{m.get('message', '')}")
+
+    def action_toggle_completed(self) -> None:
+        if self.query_one("#tabs", TabbedContent).active != "feedback" or self.feedback is None:
+            return
+        self.hide_completed = not self.hide_completed
+        self.render_feedback()
+
+    def action_mark(self, status: str) -> None:
+        if self.file or self.query_one("#tabs", TabbedContent).active != "feedback":
+            return
+        shown = getattr(self, "feedback_shown", [])
+        row = self.query_one("#t-feedback", DataTable).cursor_row
+        if not shown or row >= len(shown) or not shown[row].get("pk"):
+            return
+        m = shown[row]
+        if (m.get("status") or "new") == status:
+            return
+        self.mark_feedback(m, status, row)
+
+    @work(exclusive=True, group="feedback")
+    async def mark_feedback(self, m: dict[str, Any], status: str, row: int) -> None:
+        try:
+            out = await run_json("feedback:mark", mark_args(m, self.stage, status), self.profile, "r")
+        except RuntimeError as e:
+            self.render_feedback(f"[b]That didn’t work:[/b] {e}", row)
+            return
+        # Only this message changed: update it here rather than reading the whole table again.
+        if status == "new":
+            m.pop("status", None)
+            m.pop("statusAt", None)
+        else:
+            m["status"] = status
+            m["statusAt"] = out.get("statusAt")
+        self.render_feedback(f"Marked {STATUS_LABEL[status].lower()} on {self.stage}.", row)
 
     def on_data_table_row_highlighted(self, event: DataTable.RowHighlighted) -> None:
         if event.data_table.id == "t-feedback":

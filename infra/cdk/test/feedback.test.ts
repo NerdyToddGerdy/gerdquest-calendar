@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { FEEDBACK_DAILY_CAP, type FeedbackItem } from '@gerdquest/api-types/feedback';
 import { makeHandler, type FeedbackStore } from '../lib/services/feedback/handlers/submit.js';
-import { formatFeedback } from '../scripts/feedback-format.js';
+import { formatFeedback, isFeedbackStatus, statusLabel, statusUpdate, type FeedbackRow } from '../scripts/feedback-format.js';
 import { byType, synth } from './helpers.js';
 
 const ORIGIN = 'https://nerdytoddgerdy.github.io';
@@ -122,13 +122,48 @@ describe('owner feedback report', () => {
   ];
   it('lists newest first, saying whether and how to reply', () => {
     const lines = formatFeedback(rows);
-    expect(lines[0]).toBe('2026-12-11 18:30 UTC  Problem  v0.49.0  (a@example.com — OK to reach out)');
+    expect(lines[0]).toBe('2026-12-11 18:30 UTC  Problem  v0.49.0  [New]  (a@example.com — OK to reach out)');
     expect(lines.slice(1, 3)).toEqual(['  Page froze', '  on day 3.']);
-    expect(lines).toContain('2026-12-11 08:00 UTC  Other  v0.49.0  (b@example.com — please don’t reach out)'.replace('’', "'"));
-    expect(lines).toContain('2026-12-10 09:00 UTC  Idea  v0.49.0  (anonymous)');
+    expect(lines).toContain('2026-12-11 08:00 UTC  Other  v0.49.0  [New]  (b@example.com — please don’t reach out)'.replace('’', "'"));
+    expect(lines).toContain('2026-12-10 09:00 UTC  Idea  v0.49.0  [New]  (anonymous)');
   });
   it('filters by kind, and says when there is nothing', () => {
     expect(formatFeedback(rows, 'idea')[0]).toMatch(/Idea/);
     expect(formatFeedback([], undefined)).toEqual(['(no feedback in this window)']);
+  });
+  it('shows where the owner is with each message, and can leave out completed ones', () => {
+    const marked: FeedbackRow[] = [
+      { ...rows[0]!, status: 'viewed', statusAt: '2026-12-12T00:00:00.000Z' },
+      { ...rows[1]!, status: 'completed', statusAt: '2026-12-12T00:00:00.000Z' },
+      rows[2]!,
+    ];
+    expect(statusLabel(marked[0]!)).toBe('Viewed');
+    expect(statusLabel(marked[1]!)).toBe('Completed');
+    expect(statusLabel(marked[2]!)).toBe('New');
+    expect(formatFeedback(marked).join('\n')).toMatch(/Problem {2}v0\.49\.0 {2}\[Completed\]/);
+    const open = formatFeedback(marked, undefined, true).join('\n');
+    expect(open).not.toMatch(/Page froze/);
+    expect(open).toMatch(/Dragons\./);
+    expect(open).toMatch(/\[Viewed\]/);
+  });
+});
+
+describe('marking feedback (npm run feedback:mark)', () => {
+  it('sets the status and when, only on a message that exists, leaving the rest of it alone', () => {
+    const u = statusUpdate('completed', '2026-12-15T10:00:00.000Z');
+    expect(u.ConditionExpression).toBe('attribute_exists(pk)');
+    expect(u.UpdateExpression).toBe('SET #status = :status, #statusAt = :at');
+    expect(u.ExpressionAttributeValues).toEqual({ ':status': 'completed', ':at': '2026-12-15T10:00:00.000Z' });
+    expect(u.UpdateExpression).not.toMatch(/ttl|message|email/);
+  });
+  it('back to new clears it', () => {
+    const u = statusUpdate('new', '2026-12-15T10:00:00.000Z');
+    expect(u.UpdateExpression).toBe('REMOVE #status, #statusAt');
+    expect('ExpressionAttributeValues' in u).toBe(false);
+  });
+  it('knows the statuses', () => {
+    expect(['new', 'viewed', 'completed'].every(isFeedbackStatus)).toBe(true);
+    expect(isFeedbackStatus('done')).toBe(false);
+    expect(isFeedbackStatus(undefined)).toBe(false);
   });
 });

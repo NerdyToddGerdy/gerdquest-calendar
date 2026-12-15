@@ -8,6 +8,7 @@ import { useEffect, useState } from 'react'
 import type { CatalogResponse } from '@gerdquest/api-types/commerce'
 import type { CampaignRewards } from '@questender/engine/types'
 import type { Listing } from '@questender/engine/packSchema'
+import { daysBetween, type ISODate } from '@questender/engine/calendar'
 import { commerceApiUrl } from './cloud/config'
 
 export interface ShopListing {
@@ -53,4 +54,10 @@ export function rewardsLine(r: CampaignRewards | undefined): string | null {
   if (!r) return null
   const looks = [r.styles.dice.name, r.styles.paper.name, r.styles.edge.name, r.emblem.name]
   return `Earned by playing: ${looks.join(', ')} and ${r.keepsakes.length} keepsakes`
+}
+
+/** How long until a locked book opens, counted in days: "Opens tomorrow", "Opens in 12 days". */
+export const opensIn = (today: ISODate, d: ISODate) => {
+  const n = daysBetween(today, d)
+  return n <= 1 ? 'Opens tomorrow' : `Opens in ${n} days`
 }
