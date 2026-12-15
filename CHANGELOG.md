@@ -31,11 +31,22 @@ Versions before 0.5.0 were reconstructed after the fact from the code.
     - **The counter** is sticky beside the shelves: the cover, mood, tags, blurb, pages, rules and what the campaign earns. Then **Start <campaign>**: the start date, then hero or Begin, with the rules explanation folded below.
     - **Phones:** one column, with the counter below the shelves, a **Back to the shelves** link, and a sticky bar (**Pick a start date and hero**) while the counter is out of sight.
     - A shorter intro.
-  - **Opening a book** (Open stories and the Bookshelf): the front cover swings open on its spine and fades. Then the keepsakes settle onto the page one by one. It's one moment, on the player's click, and coming back from the journal doesn't replay it. Reduced motion shows the open book at once.
+  - **Opening a book** (Open stories and the Bookshelf), at the owner's request:
+    - The card grows out of the book that was clicked (`Modal`'s `growFrom`).
+    - The front cover then swings open on its spine to the left and stays open, showing its endpaper beside the pages. On wide screens the book slides right so the spread is centred.
+    - The keepsakes settle onto the page one by one.
+    - The inside of the cover is a **title page**, centred like a printed book: the title, a rule, "Written by …" and "Art by …", and "GerdQuest Calendar" with the run's year at the foot. The keepsakes are on the facing page.
+    - The cover sits outside the scrolling card (`Modal`'s `overlay`, in a frame that doesn't scroll), so it isn't clipped.
+    - Reduced motion shows the open book at once.
   - **Page clutter:**
     - Options are outlined on the page's paper instead of tinted slabs.
     - "Not done yet" is a plain note, not a box inside the page.
     - The Chronicle is a note under the page (a top rule) instead of a second card.
+  - **Credits:**
+    - A new optional `credits` field on campaigns: `{ role: 'writer' | 'artist', name, user? }[]`, at most 8. The optional `user` keeps the maker's studio account, ready for filtering by person later.
+    - It's in the pack schema and in Bookshop listings (`LISTING_FIELDS`), shown on the title page and on the Bookshop counter.
+    - Every built-in campaign credits **Nerdy Gerdy Games** as writer and artist (`HOUSE_CREDITS`).
+    - The creator's Campaign section has **Written by** and **Art by** multi-selects. You can type new names, and any name already credited can be picked for the other role.
   - **Load budget:** play CSS 18.8 → 20 kB (19.5 kB used), after removing the old campaign-card rules.
   - **Tests:** the Bookshop unit test checks each campaign's rewards on the counter when it's picked (`initialId`), and that each campaign is a book on a shelf.
   - **More menu:** opens above a tutorial tip.

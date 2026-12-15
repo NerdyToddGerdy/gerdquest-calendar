@@ -15,6 +15,7 @@ import { Portrait } from './Portrait'
 import { ConfirmHero } from './ConfirmHero'
 import { HeroCard } from './HeroCard'
 import { blurbOf } from './blurbOf'
+import { Credits } from './Credits'
 import { rewardsLine, useListings, type ShopListing } from '../bookshop'
 import { ownedCampaigns } from '../paidCampaigns'
 import { isSignedIn } from '../cloud/auth'
@@ -70,7 +71,7 @@ function shelfOnly(listings: ShopListing[], signedIn: boolean): { listing: ShopL
  * month, in a highlight at the top, and always begin on the 1st.
  */
 
-type Later = { entry: Pick<CampaignEntry, 'id' | 'title' | 'blurb' | 'pageCount' | 'rulesetId' | 'rewards' | 'theme'>; badge: string; note?: string }
+type Later = { entry: Pick<CampaignEntry, 'id' | 'title' | 'blurb' | 'credits' | 'pageCount' | 'rulesetId' | 'rewards' | 'theme'>; badge: string; note?: string }
 
 /** A campaign as a book standing on the shelf: its cover art, title and badge. The details are on the counter. */
 function Book({ entry, badge, selected, later, onClick }: { entry: Pick<CampaignEntry, 'id' | 'title' | 'theme'>; badge: React.ReactNode; selected: boolean; later?: string; onClick: () => void }) {
@@ -97,7 +98,7 @@ function Book({ entry, badge, selected, later, onClick }: { entry: Pick<Campaign
 }
 
 /** What the counter says about a campaign: its cover, mood, blurb, size, rules and what it earns. */
-function About({ entry, badge, note }: { entry: Pick<CampaignEntry, 'id' | 'title' | 'blurb' | 'pageCount' | 'rulesetId' | 'rewards' | 'theme' | 'chaptersPlanned' | 'chaptersWritten'>; badge: React.ReactNode; note?: string }) {
+function About({ entry, badge, note }: { entry: Pick<CampaignEntry, 'id' | 'title' | 'blurb' | 'credits' | 'pageCount' | 'rulesetId' | 'rewards' | 'theme' | 'chaptersPlanned' | 'chaptersWritten'>; badge: React.ReactNode; note?: string }) {
   const theme = campaignTheme(entry.id) ?? cardTheme(entry.theme)
   return (
     <div className={`shop-about ${theme?.className ?? ''}`} style={theme?.style}>
@@ -109,6 +110,7 @@ function About({ entry, badge, note }: { entry: Pick<CampaignEntry, 'id' | 'titl
         </div>
       )}
       <h2>{entry.title}</h2>
+      <Credits credits={entry.credits} />
       {badge}
       {theme && 'tags' in theme && (
         <div className="campaign-tags">

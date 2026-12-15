@@ -1,4 +1,5 @@
 import type { CampaignEntry } from '../../../engine/types'
+import { HOUSE_CREDITS } from '../../credits'
 
 /**
  * Catalog entry for the February campaign (#128). Seasonal: it can be started
@@ -12,6 +13,7 @@ export const THAW_ENTRY: CampaignEntry = {
   title: 'Letters Before the Thaw',
   blurb:
     'On the last night of February a hard frost will seal Sallow Pass until next winter, and the valley’s post sack was stolen on the way in. You are the winter post-rider: deliver twelve letters of every kind, one page a day, February 1 to 28 (and a secret extra page in leap years). Modern rules.',
+  credits: HOUSE_CREDITS,
   authoredYear: 2027,
   rulesetId: 'modern',
   enemyHealth: 1.1,

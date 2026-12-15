@@ -59,6 +59,8 @@ const shortStatus = (s: GameState, today: ISODate) => {
  */
 export function Bookshelf({ books, desk, progress, today, onTakeDown, onShelve, onDelete, onExport }: Props) {
   const [openId, setOpenId] = useState<string | null>(null)
+  // Where the clicked book sits, so the card grows out of it.
+  const [from, setFrom] = useState<DOMRect | null>(null)
   const [pos, setPos] = useState(0)
   const [dir, setDir] = useState<'next' | 'prev' | null>(null)
   const ordered = shelfOrder(books)
@@ -119,7 +121,10 @@ export function Bookshelf({ books, desk, progress, today, onTakeDown, onShelve, 
               className="book-front"
               style={{ ['--camp' as string]: campaignBaseColor(centre.state.campaignId) }}
               aria-label={`${bookName(centre, today)} Open this book.`}
-              onClick={() => setOpenId(centre.id)}
+              onClick={(e) => {
+                setFrom(e.currentTarget.getBoundingClientRect())
+                setOpenId(centre.id)
+              }}
             >
               <Cover state={centre.state} />
               <span className="book-title">{campaign(centre.state.campaignId).title}</span>
@@ -147,6 +152,7 @@ export function Bookshelf({ books, desk, progress, today, onTakeDown, onShelve, 
       {open && (
         <BookCard
           book={open}
+          from={from}
           desk={desk}
           progress={progress}
           today={today}
@@ -180,6 +186,7 @@ export function Cover({ state }: { state: GameState }) {
 
 interface CardProps {
   book: DeskSlot
+  from: DOMRect | null
   desk: DeskSlot[]
   progress: Progress
   today: ISODate
@@ -190,7 +197,7 @@ interface CardProps {
   onExport: () => void
 }
 
-function BookCard({ book, desk, progress, today, onClose, onTakeDown, onShelve, onDelete, onExport }: CardProps) {
+function BookCard({ book, from, desk, progress, today, onClose, onTakeDown, onShelve, onDelete, onExport }: CardProps) {
   const s = book.state
   const c = campaign(s.campaignId)
   const facts = bookFacts(s, progress.achievements)
@@ -198,10 +205,9 @@ function BookCard({ book, desk, progress, today, onClose, onTakeDown, onShelve, 
   const signedIn = useSignedIn()
   const full = deskFull(s.campaignId, desk.map((d) => d.state))
   const down = canTakeDown(s, today)
-  const lid = <BookLid title={c.title} color={campaignBaseColor(s.campaignId)} />
+  const lid = <BookLid title={c.title} color={campaignBaseColor(s.campaignId)} credits={c.credits} year={s.startDate.slice(0, 4)} />
   return (
-    <Modal label={`${c.title} ${s.startDate.slice(0, 4)}`} onClose={onClose} className="book-card">
-      {!reading && lid}
+    <Modal label={`${c.title} ${s.startDate.slice(0, 4)}`} onClose={onClose} className="book-card" growFrom={from} overlay={lid}>
       {reading ? (
         <>
           <button onClick={() => setReading(false)}>Back to the book</button>

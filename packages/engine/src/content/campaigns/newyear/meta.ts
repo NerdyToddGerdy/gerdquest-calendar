@@ -1,4 +1,5 @@
 import type { CampaignEntry } from '../../../engine/types'
+import { HOUSE_CREDITS } from '../../credits'
 
 /**
  * Catalog entry for the January campaign (#127). Seasonal: it can be started
@@ -10,6 +11,7 @@ export const NEWYEAR_ENTRY: CampaignEntry = {
   title: 'The Stopped Year',
   blurb:
     'At midnight the great clock of Tickwell struck twelve, and then thirteen. Now the town is stuck in the last night of December, and the old year won’t leave. You are the first-footer: carry the new year in, one page a day, January 1 to 31. Modern rules.',
+  credits: HOUSE_CREDITS,
   authoredYear: 2027,
   rulesetId: 'modern',
   pageCount: 31,

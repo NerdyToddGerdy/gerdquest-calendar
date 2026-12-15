@@ -20,6 +20,8 @@ function keepsakeCount(s: GameState): { earned: number; total: number } {
 
 export function OpenStories({ desk }: { desk: DeskSlot[] }) {
   const [openId, setOpenId] = useState<string | null>(null)
+  // Where the clicked book sits, so the card grows out of it.
+  const [from, setFrom] = useState<DOMRect | null>(null)
   const open = desk.find((s) => s.id === openId)
   return (
     <section aria-labelledby="open-h" className="open-stories">
@@ -37,7 +39,10 @@ export function OpenStories({ desk }: { desk: DeskSlot[] }) {
                 className="book-front small-book"
                 style={{ ['--camp' as string]: campaignBaseColor(s.state.campaignId) }}
                 aria-label={`${c.title} ${s.state.startDate.slice(0, 4)}, ${n.earned} of ${n.total} keepsakes. Open this story.`}
-                onClick={() => setOpenId(s.id)}
+                onClick={(e) => {
+                  setFrom(e.currentTarget.getBoundingClientRect())
+                  setOpenId(s.id)
+                }}
               >
                 <Cover state={s.state} />
                 <span className="book-title">{c.title}</span>
@@ -53,9 +58,8 @@ export function OpenStories({ desk }: { desk: DeskSlot[] }) {
         })}
       </ul>
       {open && (
-        <Modal label={`${campaign(open.state.campaignId).title} ${open.state.startDate.slice(0, 4)}`} onClose={() => setOpenId(null)} className="book-card">
+        <Modal label={`${campaign(open.state.campaignId).title} ${open.state.startDate.slice(0, 4)}`} onClose={() => setOpenId(null)} className="book-card" growFrom={from} overlay={<BookLid title={campaign(open.state.campaignId).title} color={campaignBaseColor(open.state.campaignId)} credits={campaign(open.state.campaignId).credits} year={open.state.startDate.slice(0, 4)} />}>
           <div className="book-cover" style={{ ['--camp' as string]: campaignBaseColor(open.state.campaignId) }}>
-            <BookLid title={campaign(open.state.campaignId).title} color={campaignBaseColor(open.state.campaignId)} />
             <h3>Keepsakes</h3>
             <KeepsakeList state={open.state} />
           </div>

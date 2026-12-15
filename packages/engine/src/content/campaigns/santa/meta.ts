@@ -1,4 +1,5 @@
 import type { CampaignEntry } from '../../../engine/types'
+import { HOUSE_CREDITS } from '../../credits'
 
 /**
  * Catalog entry for the December advent campaign. Seasonal: it can be started
@@ -10,6 +11,7 @@ export const SANTA_ENTRY: CampaignEntry = {
   title: 'Saving Santa',
   blurb:
     'Santa’s sleigh has come down empty in the snow outside Pinecrook, and something called the Hush wants this year to end in silence. One door a day, December 1 to Christmas morning. Modern rules.',
+  credits: HOUSE_CREDITS,
   authoredYear: 2026,
   rulesetId: 'modern',
   enemyHealth: 1.25,

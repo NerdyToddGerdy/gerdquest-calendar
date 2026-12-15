@@ -428,10 +428,21 @@ export interface Day {
  * date and a hero, and size the calendar, without shipping any pages. The full
  * `Campaign` (pages + content) is loaded on demand and registered at runtime.
  */
+/** Who made a campaign: shown on its title page and in the Bookshop. */
+export interface Credit {
+  role: 'writer' | 'artist'
+  /** The name as printed ("Written by …"). */
+  name: string
+  /** The maker's studio account, so everything by one person can be found later. */
+  user?: string
+}
+
 export interface CampaignEntry {
   id: string
   title: string
   blurb: string
+  /** Writers and artists, in the order printed. */
+  credits?: Credit[]
   /** The year the pages were written for; page weekdays come from this year. */
   authoredYear: number
   /** Ruleset preset this campaign runs on (see phase 2). */
