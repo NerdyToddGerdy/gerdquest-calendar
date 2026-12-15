@@ -8,7 +8,7 @@ import { Cover } from './Bookshelf'
 import { campaignBaseColor } from './colors'
 import type { GameState } from '@questender/engine/types'
 import type { DeskSlot } from './Desk'
-import { KeepsakeList } from './Keepsakes'
+import { BookLid, KeepsakeList } from './Keepsakes'
 import { Modal } from './Modal'
 
 /** How many of a run's keepsakes are earned, of how many. */
@@ -55,6 +55,7 @@ export function OpenStories({ desk }: { desk: DeskSlot[] }) {
       {open && (
         <Modal label={`${campaign(open.state.campaignId).title} ${open.state.startDate.slice(0, 4)}`} onClose={() => setOpenId(null)} className="book-card">
           <div className="book-cover" style={{ ['--camp' as string]: campaignBaseColor(open.state.campaignId) }}>
+            <BookLid title={campaign(open.state.campaignId).title} color={campaignBaseColor(open.state.campaignId)} />
             <h3>Keepsakes</h3>
             <KeepsakeList state={open.state} />
           </div>

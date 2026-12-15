@@ -409,20 +409,10 @@ a.brand:hover { text-decoration: underline; text-underline-offset: 4px; }
 .slot-card.status-done .status-pill, .slot-card.status-complete .status-pill { color: var(--good); border-color: var(--good); }
 .dev-date { display: flex; gap: 8px; align-items: center; justify-content: center; flex-wrap: wrap; border-top: 1px dashed var(--line); padding-top: 16px; }
 .dev-date input, select { font: inherit; color: var(--text); background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; }
-.campaign-picks { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; width: 100%; }
-.campaign-picks > .campaign-pick { flex: 1 1 240px; max-width: 100%; }
-@media (min-width: 900px) { .campaign-picks > .campaign-pick { flex: 0 1 calc((100% - 24px) / 3); } }
-.campaign-details { display: flex; flex-direction: column; gap: 18px; width: 100%; max-width: 720px; scroll-margin-top: 12px; text-align: left; border-top: 1px solid var(--line); padding-top: 24px; }
-.setup-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-.setup-head h2 { font-size: 1.6rem; color: var(--accent); }
 .campaign-details .pick-portrait { margin: 8px 0; }
 details.rules-explainer summary { cursor: pointer; font-family: var(--display); font-size: 1.1rem; }
-.setup-bar { position: sticky; bottom: 12px; z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: 12px; width: min(720px, 100%); padding: 10px 12px 10px 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); box-shadow: 0 8px 24px var(--shadow); text-align: left; }
+.setup-bar { display: none; position: sticky; bottom: 12px; z-index: 20; align-items: center; justify-content: space-between; gap: 12px; width: min(720px, 100%); padding: 10px 12px 10px 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); box-shadow: 0 8px 24px var(--shadow); text-align: left; }
 .campaign-details:focus { outline: none; }
-.campaign-pick { text-align: left; padding: 14px 16px; background: var(--panel); display: flex; flex-direction: column; gap: 4px; }
-.campaign-pick.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
-.campaign-pick h3 { font-size: 1.4rem; }
-.campaign-pick p { margin: 0; }
 .brand-btn { font-family: var(--display); font-size: 1.3rem; font-weight: 700; color: var(--accent); background: transparent; border: none; padding: 0; }
 .topbar-title { flex: 1; margin-left: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 button.active { border-color: var(--accent); }
@@ -774,12 +764,6 @@ button.active { border-color: var(--accent); }
 .day.notes { padding-bottom: 8px; }
 
 /* ---------- Themed campaign cards (New Campaign) ---------- */
-.campaign-pick { --theme: var(--accent); --theme-deep: var(--panel); padding: 0; overflow: hidden; gap: 0; border-top: 3px solid var(--theme);
-  background: linear-gradient(180deg, var(--theme-deep) 0%, var(--panel) 70%); transition: transform 0.15s ease, box-shadow 0.15s ease; }
-.campaign-pick:hover { transform: translateY(-2px); box-shadow: 0 8px 24px -12px var(--theme); }
-.campaign-pick.selected { border-color: var(--theme); box-shadow: 0 0 0 1px var(--theme), 0 10px 30px -14px var(--theme); }
-.campaign-pick h3 { color: var(--theme); }
-.campaign-body { padding: 12px 16px 14px; display: flex; flex-direction: column; gap: 6px; }
 .campaign-banner { position: relative; aspect-ratio: 3 / 1; overflow: hidden; }
 .campaign-banner .scene { position: absolute; left: 0; right: 0; bottom: 0; aspect-ratio: 2 / 1; max-height: none; }
 .campaign-banner::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 45%, var(--theme-deep) 100%); pointer-events: none; }
@@ -917,13 +901,6 @@ button:disabled { opacity: 1; color: var(--muted); background: transparent; bord
 @media (max-width: 520px) { .shop td { padding: 2px 0; } }
 /* ---- theme pass ---- */
 /* Campaign cards: light/dark values via light-dark() (color-scheme is set per theme on :root). */
-.campaign-pick {
-  --theme-ink: var(--accent);
-  background: linear-gradient(180deg, var(--theme-deep) 0%, var(--panel) 75%);
-}
-.campaign-pick h3 { color: var(--theme-ink); }
-.campaign-pick .small { color: var(--text); }
-.campaign-pick .muted { color: var(--muted); }
 .campaign-mood {
   letter-spacing: 0.01em; text-transform: none; font-size: 0.8rem;
   color: var(--theme-ink-dark, var(--theme)); background: rgba(5, 8, 14, 0.86);
@@ -1583,18 +1560,6 @@ fieldset.looks legend { font-family: var(--display); font-size: 1.1rem; padding:
 .tutorial-pick p { margin: 0 0 4px; }
 .tutorial-pick.selected { border-style: solid; border-color: var(--accent); }
 .picks-h { margin: 8px 0 10px; font-size: 1.15rem; }
-.event-highlight {
-  position: relative; overflow: hidden; display: grid; grid-template-columns: minmax(0, 220px) 1fr; gap: 16px; align-items: center;
-  margin: 4px 0 18px; padding: 14px; border-radius: 14px; text-align: left;
-  border: 2px solid var(--theme); background: var(--theme-deep); color: var(--text);
-}
-.event-highlight .campaign-banner { border-radius: 10px; overflow: hidden; position: relative; aspect-ratio: 2 / 1; }
-.event-highlight .event-kicker { display: inline-block; font-size: 0.78rem; letter-spacing: 0.06em; text-transform: uppercase; font-weight: 600; color: var(--theme-ink); }
-.event-highlight h3 { margin: 2px 0 4px; font-size: 1.5rem; color: var(--theme-ink); }
-.event-highlight p { margin: 0 0 8px; }
-.event-highlight .event-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-.event-highlight.selected { box-shadow: 0 0 0 3px color-mix(in srgb, var(--theme) 40%, transparent); }
-@media (max-width: 600px) { .event-highlight { grid-template-columns: 1fr; } }
 
 /* The New Campaign button while a monthly event is open, until this year's run is started: a bell-swing in the
    event's colour (--fest, set from its theme), and its own dressing where there is one. */
@@ -1924,10 +1889,103 @@ fieldset.looks legend { font-family: var(--display); font-size: 1.1rem; padding:
 
 /* ---------- The Bookshop (#3): badges, what a campaign earns, cards not startable yet ---------- */
 .shop-badge { align-self: flex-start; display: inline-block; margin: 0 0 4px; padding: 1px 8px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.03em; border: 1px solid currentColor; }
-.event-highlight .shop-badge { margin-bottom: 6px; }
 .shop-badge.free { color: var(--good, #2e7d32); }
 .shop-badge.owned { color: var(--accent); }
 .shop-badge.later { color: var(--muted); }
 .shop-earns { display: block; margin-top: 6px; color: var(--muted); font-style: italic; }
-.campaign-pick.shelf-only { cursor: default; }
-.campaign-pick.shelf-only .campaign-banner { filter: saturate(0.6); }
+
+/* ---------- The Bookshop: books on shelves, and the counter beside them ----------
+   Each campaign is a book standing on a wooden shelf (cover art, title, badge).
+   The one you pick comes forward; the counter on the right says what it is and
+   how to start it. Phones: one column, the counter below, a bar leading to it. */
+.bookshop { max-width: 1240px; text-align: left; align-items: stretch; padding-top: 24px; }
+.shop-head h1 { font-size: clamp(2.2rem, 6vw, 3.2rem); text-shadow: none; }
+.shop-head .switch-note { margin: 4px 0 0; }
+.shop-floor { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 32px; align-items: start; }
+.shop-shelves { min-width: 0; }
+.shop-shelves .picks-h { margin: 22px 0 8px; }
+.shop-start {
+  position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto; scroll-margin-top: 12px;
+  display: flex; flex-direction: column; gap: 16px; padding: 18px 20px 22px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+}
+.shop-start:focus { outline: none; }
+.shop-back { display: none; align-self: flex-start; }
+.setup-h { font-size: 1.3rem; color: var(--accent); border-top: 1px solid var(--line); padding-top: 14px; }
+.shop-about { --theme-ink: var(--accent); display: flex; flex-direction: column; gap: 6px; }
+.shop-about .campaign-banner { aspect-ratio: 2 / 1; border-radius: 8px; margin-bottom: 6px; }
+.shop-about h2 { font-size: 1.6rem; color: var(--theme-ink); }
+.shop-about p { margin: 0; line-height: 1.5; }
+.shop-start .start-picks { margin: 0; }
+.shop-start .pick-portrait { margin: 8px 0; }
+
+.shop-shelf {
+  --bw: 128px; --bh: 192px; --plank: 14px; --row: 30px;
+  display: grid; grid-template-columns: repeat(auto-fill, var(--bw)); grid-auto-rows: var(--bh); gap: var(--row) 16px;
+  padding: 0 16px; margin: 18px 0 var(--plank);
+  /* A plank under every row of books. */
+  background: linear-gradient(to bottom, transparent var(--bh), var(--wood) var(--bh), var(--wood-edge) calc(var(--bh) + var(--plank)), transparent calc(var(--bh) + var(--plank)))
+    0 0 / 100% calc(var(--bh) + var(--row)) repeat-y;
+  --wood: light-dark(#b5834b, #6b4724); --wood-edge: light-dark(#7d5427, #3e2914);
+}
+.book {
+  --theme-ink: var(--accent);
+  position: relative; width: var(--bw); height: var(--bh); padding: 0; border: 0; overflow: hidden; text-align: left;
+  border-radius: 3px 7px 7px 3px; background: var(--theme-deep, var(--panel-2)); overflow-wrap: normal; hyphens: auto;
+  box-shadow: inset 7px 0 0 rgb(0 0 0 / 0.22), inset 8px 0 0 rgb(255 255 255 / 0.14), 0 6px 10px -4px var(--shadow);
+  transform-origin: 50% 100%; transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+.book:hover:not(:disabled) { transform: translateY(-4px); background: var(--theme-deep, var(--panel-2)); }
+.book.selected { transform: translateY(-12px); box-shadow: inset 7px 0 0 rgb(0 0 0 / 0.22), 0 0 0 2px var(--theme, var(--accent)), 0 14px 18px -8px var(--shadow); }
+.book:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+.book .campaign-banner { position: absolute; inset: 0 0 42% 0; aspect-ratio: auto; }
+.book .campaign-banner .scene { left: 50%; right: auto; height: 100%; width: auto; transform: translateX(-50%); }
+.book .cover-title { position: absolute; inset: auto 0 0 0; min-height: 46%; padding: 8px 9px 9px 16px; display: flex; flex-direction: column; justify-content: space-between; gap: 4px; }
+.book h3 { font-size: 1.02rem; line-height: 1.15; color: var(--theme-ink); }
+.book .shop-badge { margin: 0; font-size: 0.68rem; padding: 0 6px; }
+.book.shelf-only .campaign-banner { filter: saturate(0.55); }
+.book.shelf-only.selected { box-shadow: inset 7px 0 0 rgb(0 0 0 / 0.22), 0 0 0 2px var(--muted), 0 14px 18px -8px var(--shadow); }
+
+/* This season: the event's book face out on its own stand, with a card beside it. */
+.event-highlight {
+  --bw: 128px; --bh: 192px; --wood: light-dark(#b5834b, #6b4724); --wood-edge: light-dark(#7d5427, #3e2914);
+  display: flex; align-items: flex-end; gap: 18px; padding: 16px 16px 14px; margin: 0;
+  background: linear-gradient(to top, var(--wood-edge), var(--wood) 14px, transparent 14px);
+}
+.event-highlight .book { flex: none; }
+.shelf-talker { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding-bottom: 22px; }
+.event-highlight .event-kicker { font-size: 0.85rem; font-weight: 600; color: var(--theme-ink, var(--accent)); }
+.tutorial-pick { margin: 18px 0 0; padding: 10px 14px; border-width: 1px; }
+.tutorial-pick h2 { font-size: 1.05rem; }
+
+@media (max-width: 900px) {
+  .shop-floor { grid-template-columns: 1fr; }
+  .shop-start { position: static; max-height: none; overflow: visible; }
+  .shop-back { display: inline; }
+  .setup-bar { display: flex; }
+}
+@media (max-width: 600px) {
+  .shop-shelf, .event-highlight { --bw: 100px; --bh: 150px; }
+  .shop-shelf { gap: var(--row) 12px; padding: 0 8px; }
+  .book h3 { font-size: 0.88rem; }
+}
+@media (prefers-reduced-motion: reduce) { .book { transition: none; } }
+
+/* Opening a book (Open stories, the Bookshelf): the cover swings open on its
+   spine, then the keepsakes settle onto the page one by one. One moment, on
+   the player's own click; reduced motion shows the open book at once. */
+.book-card { position: relative; perspective: 1400px; }
+.book-lid {
+  position: absolute; inset: 52px 0 0 0; z-index: 5; pointer-events: none; border-radius: 4px 10px 10px 4px;
+  display: grid; place-items: center; padding: 24px; transform-origin: 0 50%; backface-visibility: hidden;
+  background: linear-gradient(90deg, rgb(0 0 0 / 0.28) 0 14px, rgb(255 255 255 / 0.12) 14px 16px, transparent 16px), var(--camp, var(--accent));
+  box-shadow: 0 10px 30px var(--shadow);
+  animation: book-open 0.85s cubic-bezier(0.45, 0.05, 0.25, 1) 0.15s forwards;
+}
+.book-lid-title { font-family: var(--display); font-size: 1.6rem; font-weight: 700; text-align: center; color: #fffaf0; text-shadow: 0 1px 2px rgb(0 0 0 / 0.4); }
+@keyframes book-open {
+  70% { opacity: 1; }
+  to { transform: rotateY(-115deg); opacity: 0; }
+}
+.book-cover .keepsake { animation: keepsake-in 0.35s ease-out both; animation-delay: calc(0.75s + var(--i, 0) * 0.08s); }
+@keyframes keepsake-in { from { opacity: 0; transform: translateY(6px); } }

@@ -11,7 +11,7 @@ import { campaignTheme } from './campaignThemes'
 import { campaignBaseColor } from './colors'
 import type { DeskSlot } from './Desk'
 import { Journal } from './Journal'
-import { KeepsakeList } from './Keepsakes'
+import { BookLid, KeepsakeList } from './Keepsakes'
 import { Modal } from './Modal'
 import { Portrait } from './Portrait'
 import { Scene } from './Scene'
@@ -198,8 +198,10 @@ function BookCard({ book, desk, progress, today, onClose, onTakeDown, onShelve, 
   const signedIn = useSignedIn()
   const full = deskFull(s.campaignId, desk.map((d) => d.state))
   const down = canTakeDown(s, today)
+  const lid = <BookLid title={c.title} color={campaignBaseColor(s.campaignId)} />
   return (
     <Modal label={`${c.title} ${s.startDate.slice(0, 4)}`} onClose={onClose} className="book-card">
+      {!reading && lid}
       {reading ? (
         <>
           <button onClick={() => setReading(false)}>Back to the book</button>

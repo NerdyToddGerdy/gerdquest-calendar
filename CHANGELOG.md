@@ -23,16 +23,21 @@ Versions before 0.5.0 were reconstructed after the fact from the code.
     - The grid starts about 175 px higher on a phone.
     - Campaign filters are small pills.
     - The key sits under the grid.
-  - **Bookshop flow:**
-    - Choosing a campaign scrolls to a **Start <campaign>** section, now in setup order: start date, then hero or Begin.
-    - The rules explanation is a folded `<details>` after it, and **Back to the shelves** returns to the top.
-    - While the setup is out of sight, a sticky bar shows the pick, with **Pick a start date and hero**.
+  - **The Bookshop is two columns:** shelves on the left, the counter on the right. The owner asked: "Could the bookshop be a 2 column page? with the start on the right? The campaigns look like books. But they should be on a shelf".
+    - **Shelves:** each campaign is a book standing on a wooden plank: cover art, a spine edge, the title and a badge.
+      - The picked book comes forward.
+      - "This season" shows the event's book face out on a stand, with a card for when it starts, how many days are left, and Play this event.
+      - "Coming up" and not-yet-on-sale books open on the counter without a setup, saying when they arrive.
+    - **The counter** is sticky beside the shelves: the cover, mood, tags, blurb, pages, rules and what the campaign earns. Then **Start <campaign>**: the start date, then hero or Begin, with the rules explanation folded below.
+    - **Phones:** one column, with the counter below the shelves, a **Back to the shelves** link, and a sticky bar (**Pick a start date and hero**) while the counter is out of sight.
     - A shorter intro.
+  - **Opening a book** (Open stories and the Bookshelf): the front cover swings open on its spine and fades. Then the keepsakes settle onto the page one by one. It's one moment, on the player's click, and coming back from the journal doesn't replay it. Reduced motion shows the open book at once.
   - **Page clutter:**
     - Options are outlined on the page's paper instead of tinted slabs.
     - "Not done yet" is a plain note, not a box inside the page.
     - The Chronicle is a note under the page (a top rule) instead of a second card.
-  - **Load budget:** play CSS 18.8 → 19.2 kB (18.9 kB used).
+  - **Load budget:** play CSS 18.8 → 20 kB (19.5 kB used), after removing the old campaign-card rules.
+  - **Tests:** the Bookshop unit test checks each campaign's rewards on the counter when it's picked (`initialId`), and that each campaign is a book on a shelf.
   - **More menu:** opens above a tutorial tip.
 
 ## [0.70.0] — 2026-12-14
