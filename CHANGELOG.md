@@ -9,6 +9,34 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.73.0] — 2026-12-15
+
+- **Home page:** the headline is now "Your tabletop adventure, every day".
+- **One header everywhere.** A shared `TopBar` (`src/ui/TopBar.tsx`).
+  - The desk now renders the Bookshop under its own header (`Desk.shop`). Day, Calendar and Shelf leave the shop for that view, and the Bookshop button is marked current (`aria-current="page"`).
+  - The creator page gets the same header as links: `play/?view=day|calendar|shelf` (read once by the game), `play/?bookshop`, and the account with Sign out.
+- **Customize → Keepsakes** in the token menu, its panel and the new-token notes.
+- **Bookshop: locked books.**
+  - Books on the Coming up shelf, and paid books not on sale yet, show a padlock over the cover.
+  - The tip on hover and focus says how long is left ("Opens in 12 days", "Opens tomorrow"), from the new `opensIn` in `src/bookshop.ts`. The book's accessible name says the same.
+  - The badge now reads just "Coming soon"; the full date stays on the counter.
+- **Creator requests.**
+  - A "Want to be a creator?" item in the token menu, for signed-in players without creator access. Its dialog loads lazily and checks `GET /v1/creator-requests/mine` first.
+  - Studio service routes:
+    - `POST /v1/creator-requests`: one per account, email from the account, optional note of up to 500 characters, at most 500 pending.
+    - `GET /v1/creator-requests/mine`.
+    - For admins: `GET /v1/admin/creator-requests`, and `PUT /v1/admin/creator-requests/{sub}` with `approved` or `dismissed`.
+  - Requests are stored as `REQUESTS / REQ#<sub>` rows, deleted with the account and moved on an account merge.
+  - The creator page's Admin tab gains **Incoming requests**. Approve grants the creators level (identity service), then clears the request. Dismiss keeps only that it was declined.
+  - The Admin tab now loads on first use.
+  - Privacy 2.8 and terms 1.7.
+- **Admin tool, Feedback tab.**
+  - Mark a message viewed (`w`), completed (`m`) or back to new (`u`), and hide completed messages (`h`).
+  - The status is kept on the message itself (`status`, `statusAt`) and expires with it after 90 days.
+  - A new owner script, `npm run feedback:mark`. `npm run feedback` shows each message's status and takes `--hide-completed`.
+- **GitHub Pages no longer deployed.** `pages.yml` deploys only calendar.nerdygerdy.net. The old address keeps serving its last deploy (the "moved" notice) until Pages is switched off (ADR 0008 updated). CI no longer uploads a Pages artifact or takes `moved_to`.
+- **Load budget:** creator page css raised to 5 kB (4.5 used); js stays 132.
+
 ## [0.72.0] — 2026-12-15
 
 - **Creator drafts across devices.** Drafts were already stored by the studio service, per account, but four gaps could leave a draft, or its latest edits, on one device:

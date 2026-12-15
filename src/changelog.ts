@@ -14,6 +14,17 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.73.0',
+    date: '2026-12-15',
+    title: 'One header everywhere',
+    changes: [
+      'The game’s header comes with you into the Bookshop and the campaign studio: Day, Calendar and Shelf are always one click away.',
+      'Customize is now called Keepsakes.',
+      'In the Bookshop, books that aren’t open yet have a lock on the cover. Hover over one (or tab to it) to see how many days until it opens.',
+      'Want to write campaigns? Signed in, choose “Want to be a creator?” in your menu to ask, with an optional note about what you’d write.',
+    ],
+  },
+  {
     version: '0.72.0',
     date: '2026-12-15',
     title: 'Drafts on every device',
