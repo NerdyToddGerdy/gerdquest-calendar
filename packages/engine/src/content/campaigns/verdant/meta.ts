@@ -1,4 +1,5 @@
 import type { CampaignEntry } from '../../../engine/types'
+import { HOUSE_CREDITS } from '../../credits'
 
 /** Catalog entry: small enough to ship up front. The pages and content load on demand. */
 export const VERDANT_ENTRY: CampaignEntry = {
@@ -6,6 +7,7 @@ export const VERDANT_ENTRY: CampaignEntry = {
   title: 'The Verdant Accord',
   blurb:
     'The city in the ancient stump must return the Seedcrown to the forest this year, and the Crown is gone. One chapter a month, and every chapter’s ending is remembered. Classic rules.',
+  credits: HOUSE_CREDITS,
   authoredYear: 2022,
   rulesetId: 'classic',
   enemyHealth: 1.25,

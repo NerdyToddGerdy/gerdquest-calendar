@@ -1,6 +1,6 @@
 import { WEEKDAY_NAMES } from '@questender/engine/calendar'
-import type { RulesetId } from '@questender/engine/types'
-import { Area, Check, Field, Num, Pick, Tags, Text } from './fields'
+import type { Credit, RulesetId } from '@questender/engine/types'
+import { Area, Check, Field, MultiSelect, Num, Pick, Tags, Text } from './fields'
 import { datePages, datingOf, slug, type DraftPack } from './model'
 
 const RULESETS: readonly (readonly [RulesetId, string])[] = [
@@ -12,6 +12,14 @@ const RULESETS: readonly (readonly [RulesetId, string])[] = [
 export function CampaignSection({ pack, onChange }: { pack: DraftPack; onChange: (p: DraftPack) => void }) {
   const dating = datingOf(pack)
   const redate = (d: Partial<typeof dating>) => onChange(datePages(pack, { ...dating, ...d }))
+  const credits = pack.credits ?? []
+  // Every name already credited, so a writer can be picked as the artist too (and the other way round).
+  const known = [...new Set(credits.map((c) => c.name))].map((n) => [n, n] as const)
+  const setCredits = (role: Credit['role'], picked: string[]) => {
+    const kept = (n: string) => credits.find((c) => c.role === role && c.name === n) ?? { role, name: n }
+    const next = [...credits.filter((c) => c.role !== role), ...picked.map(kept)].sort((a, b) => (a.role === b.role ? 0 : a.role === 'writer' ? -1 : 1))
+    onChange({ ...pack, credits: next.length ? next : undefined })
+  }
   const theme = pack.theme ?? { scene: 'inn', mood: 'Adventure', tags: [], color: { light: '#8a5300', dark: '#e8b25a' } }
   return (
     <div className="st-section">
@@ -25,6 +33,25 @@ export function CampaignSection({ pack, onChange }: { pack: DraftPack; onChange:
       />
       <Area label="Blurb" value={pack.blurb} onChange={(blurb) => onChange({ ...pack, blurb })} hint="One or two sentences on the New Campaign screen. Don't give away the story." rows={3} />
       <Pick label="Rules" value={pack.rulesetId} options={RULESETS} onChange={(rulesetId) => onChange({ ...pack, rulesetId })} />
+
+      <h3>Credits</h3>
+      <p className="st-hint">Printed on the book's title page and in the Bookshop. Type a name and press Enter to add it.</p>
+      <MultiSelect
+        label="Written by"
+        values={credits.filter((c) => c.role === 'writer').map((c) => c.name)}
+        options={known}
+        create={(typed) => typed.trim().slice(0, 80)}
+        onChange={(v) => setCredits('writer', v)}
+        empty="No names yet: type one."
+      />
+      <MultiSelect
+        label="Art by"
+        values={credits.filter((c) => c.role === 'artist').map((c) => c.name)}
+        options={known}
+        create={(typed) => typed.trim().slice(0, 80)}
+        onChange={(v) => setCredits('artist', v)}
+        empty="No names yet: type one."
+      />
 
       <h3>Calendar</h3>
       <fieldset className="st-weekdays">

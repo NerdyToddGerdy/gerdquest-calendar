@@ -1,4 +1,5 @@
 import type { CampaignEntry } from '../../../engine/types'
+import { HOUSE_CREDITS } from '../../credits'
 
 /** Catalog entry: small enough to ship up front. The pages and content load on demand. */
 export const BRIGHTWATCH_ENTRY: CampaignEntry = {
@@ -6,6 +7,7 @@ export const BRIGHTWATCH_ENTRY: CampaignEntry = {
   title: 'The Lamp at Brightwatch',
   blurb:
     'Six wardens, one week each, and the fog that never quite leaves the Lantern Marches. Then you choose who carries the lamp out to sea.',
+  credits: HOUSE_CREDITS,
   authoredYear: 2024,
   rulesetId: 'modern',
   enemyHealth: 1.25,

@@ -3,7 +3,7 @@ import { addDays, formatLong, parseISO, toISO, weekday, type ISODate } from '@qu
 import { campaign } from '@questender/engine/campaign'
 import { dayStatus, earliestDate, pageIndexOn, type DayStatus } from '@questender/engine/desk'
 import { holidaysOn, moonOn, MOON_GLYPH, MOON_NAME } from '@questender/engine/almanac'
-import { monthCells, MONTHS, shiftCursor, UNIT, viewTitle, weekCells, type CalView } from '@questender/engine/calview'
+import { CAL_VIEWS, monthCells, MONTHS, shiftCursor, UNIT, viewTitle, weekCells, type CalView } from '@questender/engine/calview'
 import { CALENDAR_EVENT, entriesOn, loadEntries, saveEntries, type CalendarEntry } from '../calendarNotes'
 import { campColor } from './colors'
 import { DayPanel, type PanelCampaign } from './DayPanel'
@@ -191,21 +191,30 @@ export function CalendarView({ slots, viewDate, today, onPick, view: viewProp, o
   return (
     <section className={`calendar ${selected ? 'with-panel' : ''}`}>
       <div className="cal-main">
+        {/* One row: step, title, layout, back to today. The key sits under the grid. */}
         <header className="cal-head">
-          <button className="arrow" aria-label={`Previous ${UNIT[view]}`} onClick={() => setCursor(shiftCursor(cursor, view, -1))}>
-            ‹
-          </button>
+          <div className="cal-step">
+            <button className="arrow" aria-label={`Previous ${UNIT[view]}`} onClick={() => setCursor(shiftCursor(cursor, view, -1))}>
+              ‹
+            </button>
+            <button className="arrow" aria-label={`Next ${UNIT[view]}`} onClick={() => setCursor(shiftCursor(cursor, view, 1))}>
+              ›
+            </button>
+          </div>
           <h2>{viewTitle(cursor, view)}</h2>
-          <button className="arrow" aria-label={`Next ${UNIT[view]}`} onClick={() => setCursor(shiftCursor(cursor, view, 1))}>
-            ›
-          </button>
+          <div className="cal-tools">
+            <div className="segmented" role="tablist" aria-label="Calendar layout">
+              {CAL_VIEWS.map((v) => (
+                <button key={v.id} role="tab" aria-selected={view === v.id} className={view === v.id ? 'active' : ''} onClick={() => setView(v.id)}>
+                  {v.label}
+                </button>
+              ))}
+            </div>
+            <button onClick={() => setCursor(today)}>Today</button>
+          </div>
         </header>
 
-        <div className="cal-tools row center">
-          <button onClick={() => setCursor(today)}>Today</button>
-        </div>
-
-        <div className="cal-filters row center">
+        <div className="cal-filters row">
           <button className={only === null ? 'active' : ''} onClick={() => setOnly(null)}>
             All campaigns
           </button>
@@ -219,15 +228,6 @@ export function CalendarView({ slots, viewDate, today, onPick, view: viewProp, o
               <span className="swatch" /> {campaign(s.state.campaignId).title} · {s.state.hero?.name.split(' ')[0]}
             </button>
           ))}
-        </div>
-
-        <div className="cal-legend row center small">
-          <span className="legend-item"><i className="cal-mark completed legend-mark" aria-hidden="true">✓</i>Completed ({totals.completed})</span>
-          <span className="legend-item"><i className="cal-mark available legend-mark" aria-hidden="true" />Available now ({totals.available})</span>
-          <span className="legend-item"><i className="cal-mark locked legend-mark" aria-hidden="true" />Locked until its day ({totals.locked})</span>
-          <span className="legend-item noted">✎ Note taken</span>
-          <span className="legend-item"><i className="legend-today" aria-hidden="true">{parseISO(today).day}</i>Today</span>
-          <span className="legend-item"><i className="legend-viewing" aria-hidden="true">{parseISO(viewDate).day}</i>Date you are viewing</span>
         </div>
 
         {view === 'year' ? (
@@ -286,7 +286,15 @@ export function CalendarView({ slots, viewDate, today, onPick, view: viewProp, o
             {monthCells(cur.year, cur.month).map((d) => renderCell(d, view, parseISO(d).month === cur.month))}
           </div>
         )}
-        <p className="muted small center-text">Pick a date to read or write on it. Future dates take your own notes; their pages stay sealed until the day.</p>
+        <div className="cal-legend row small">
+          <span className="legend-item"><i className="cal-mark completed legend-mark" aria-hidden="true">✓</i>Completed ({totals.completed})</span>
+          <span className="legend-item"><i className="cal-mark available legend-mark" aria-hidden="true" />Available now ({totals.available})</span>
+          <span className="legend-item"><i className="cal-mark locked legend-mark" aria-hidden="true" />Locked until its day ({totals.locked})</span>
+          <span className="legend-item noted">✎ Note taken</span>
+          <span className="legend-item"><i className="legend-today" aria-hidden="true">{parseISO(today).day}</i>Today</span>
+          <span className="legend-item"><i className="legend-viewing" aria-hidden="true">{parseISO(viewDate).day}</i>Date you are viewing</span>
+        </div>
+        <p className="muted small">Pick a date to read or write on it. Future dates take your own notes; their pages stay sealed until the day.</p>
       </div>
 
       {selected && (

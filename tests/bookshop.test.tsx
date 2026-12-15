@@ -56,7 +56,7 @@ describe('the public catalog', () => {
 })
 
 describe('the Bookshop screen', () => {
-  const html = (today: string) => renderToStaticMarkup(<NewCampaign today={today} slots={[]} onShelve={() => {}} onStart={() => {}} onCancel={() => {}} />)
+  const html = (today: string, initialId?: string) => renderToStaticMarkup(<NewCampaign today={today} slots={[]} onShelve={() => {}} onStart={() => {}} onCancel={() => {}} initialId={initialId} />)
 
   it('is called the Bookshop, and says looks are earned, never sold', () => {
     const page = html('2027-06-15')
@@ -64,11 +64,15 @@ describe('the Bookshop screen', () => {
     expect(page).toContain('earned by playing, never sold')
   })
 
-  it('marks every year-round campaign Free, with what it earns by playing', () => {
+  it('marks every year-round campaign Free on its book, and the counter says what the picked one earns by playing', () => {
     const page = html('2027-06-15')
     for (const c of listCatalog().filter((e) => !e.season && !e.tutorial && e.rewards)) {
-      expect(page, c.id).toContain(rewardsLine(c.rewards)!.replaceAll('&', '&amp;'))
+      const picked = html('2027-06-15', c.id)
+      expect(picked, c.id).toMatch(new RegExp(`<aside[^>]*aria-label="${c.title}: details"`))
+      expect(picked, c.id).toContain(rewardsLine(c.rewards)!.replaceAll('&', '&amp;'))
     }
+    // Each book stands on a shelf: a button with the title on its cover.
+    expect(page.match(/class="campaign-pick book /g)!.length).toBeGreaterThanOrEqual(listCatalog().filter((e) => !e.season && !e.tutorial).length)
     expect(page).toContain('class="shop-badge free"')
     expect(page).not.toContain('shop-badge owned')
   })

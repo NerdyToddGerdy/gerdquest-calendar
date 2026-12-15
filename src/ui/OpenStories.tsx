@@ -4,11 +4,13 @@ import { useState } from 'react'
 import { campaign } from '@questender/engine/campaign'
 import { rewardTheme } from '@questender/engine/rewards'
 import { playedDates } from '@questender/engine/state'
+import { formatShort, type ISODate } from '@questender/engine/calendar'
+import { startingDate } from '@questender/engine/desk'
 import { Cover } from './Bookshelf'
 import { campaignBaseColor } from './colors'
 import type { GameState } from '@questender/engine/types'
 import type { DeskSlot } from './Desk'
-import { KeepsakeList } from './Keepsakes'
+import { BookLid, KeepsakeList } from './Keepsakes'
 import { Modal } from './Modal'
 
 /** How many of a run's keepsakes are earned, of how many. */
@@ -18,8 +20,11 @@ function keepsakeCount(s: GameState): { earned: number; total: number } {
   return { earned: all.filter((k) => days >= k.days).length, total: all.length }
 }
 
-export function OpenStories({ desk }: { desk: DeskSlot[] }) {
+/** Each open story can jump to its own current page: today's, or the earliest it still needs played. */
+export function OpenStories({ desk, today, onGo }: { desk: DeskSlot[]; today: ISODate; onGo: (slotId: string, date: ISODate) => void }) {
   const [openId, setOpenId] = useState<string | null>(null)
+  // Where the clicked book sits, so the card grows out of it.
+  const [from, setFrom] = useState<DOMRect | null>(null)
   const open = desk.find((s) => s.id === openId)
   return (
     <section aria-labelledby="open-h" className="open-stories">
@@ -31,13 +36,17 @@ export function OpenStories({ desk }: { desk: DeskSlot[] }) {
           const c = campaign(s.state.campaignId)
           const n = keepsakeCount(s.state)
           const days = playedDates(s.state).length
+          const at = startingDate([s.state], today)
           return (
             <li key={s.id}>
               <button
                 className="book-front small-book"
                 style={{ ['--camp' as string]: campaignBaseColor(s.state.campaignId) }}
                 aria-label={`${c.title} ${s.state.startDate.slice(0, 4)}, ${n.earned} of ${n.total} keepsakes. Open this story.`}
-                onClick={() => setOpenId(s.id)}
+                onClick={(e) => {
+                  setFrom(e.currentTarget.getBoundingClientRect())
+                  setOpenId(s.id)
+                }}
               >
                 <Cover state={s.state} />
                 <span className="book-title">{c.title}</span>
@@ -48,12 +57,15 @@ export function OpenStories({ desk }: { desk: DeskSlot[] }) {
                   ✦ {n.earned} of {n.total} keepsakes
                 </span>
               </button>
+              <button className="story-go" aria-label={`${c.title}: ${at === today ? "go to today's page" : `go to its page for ${formatShort(at)}`}`} onClick={() => onGo(s.id, at)}>
+                {at === today ? "Today's page" : `Catch up: ${formatShort(at)}`}
+              </button>
             </li>
           )
         })}
       </ul>
       {open && (
-        <Modal label={`${campaign(open.state.campaignId).title} ${open.state.startDate.slice(0, 4)}`} onClose={() => setOpenId(null)} className="book-card">
+        <Modal label={`${campaign(open.state.campaignId).title} ${open.state.startDate.slice(0, 4)}`} onClose={() => setOpenId(null)} className="book-card" growFrom={from} overlay={<BookLid title={campaign(open.state.campaignId).title} color={campaignBaseColor(open.state.campaignId)} credits={campaign(open.state.campaignId).credits} year={open.state.startDate.slice(0, 4)} />}>
           <div className="book-cover" style={{ ['--camp' as string]: campaignBaseColor(open.state.campaignId) }}>
             <h3>Keepsakes</h3>
             <KeepsakeList state={open.state} />

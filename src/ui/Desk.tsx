@@ -10,7 +10,7 @@ import { hasClosingCard } from '@questender/engine/shelf'
 import { allPayload, singlePayload } from '../save'
 import { useSignedIn } from '../cloud'
 import { markSeen, seenLatest } from '../appVersion'
-import { CAL_VIEWS, shortDate, type CalView } from '@questender/engine/calview'
+import { shortDate, type CalView } from '@questender/engine/calview'
 import type { ThemePref } from '../theme'
 import { campColor } from './colors'
 import { DayView } from './DayView'
@@ -156,15 +156,6 @@ export function Desk(p: Props) {
                 Shelf
               </button>
             </div>
-            {mode === 'calendar' && (
-              <div className="segmented" role="tablist" aria-label="Calendar layout">
-                {CAL_VIEWS.map((v) => (
-                  <button key={v.id} role="tab" aria-selected={calView === v.id} className={calView === v.id ? 'active' : ''} onClick={() => setCalView(v.id)}>
-                    {v.label}
-                  </button>
-                ))}
-              </div>
-            )}
           </div>
         )}
         <div className="row">
@@ -249,7 +240,11 @@ export function Desk(p: Props) {
       )}
 
       {mode === 'shelf' && p.slots.length + p.books.length > 0 ? (
-        <Shelf slots={p.slots} books={p.books} progress={p.progress} today={p.today} onOpenChest={p.onOpenChest} onTakeDown={p.onTakeDown} onShelve={p.onShelve} onDelete={p.onDelete} onExport={exportOne} />
+        <Shelf slots={p.slots} books={p.books} progress={p.progress} today={p.today} onOpenChest={p.onOpenChest} onTakeDown={p.onTakeDown} onShelve={p.onShelve} onDelete={p.onDelete} onExport={exportOne} onGo={(id, d) => {
+          p.onDate(d)
+          p.onSelect(id)
+          setMode('day')
+        }} />
       ) : p.slots.length === 0 ? (
         <main className="title-screen">
           <div className="sealed-page"

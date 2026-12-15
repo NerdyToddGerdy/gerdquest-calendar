@@ -1,4 +1,5 @@
 import type { CampaignEntry } from '../../../engine/types'
+import { HOUSE_CREDITS } from '../../credits'
 
 /** Catalog entry: small enough to ship up front. The pages and content load on demand. */
 export const STARWAKE_ENTRY: CampaignEntry = {
@@ -6,6 +7,7 @@ export const STARWAKE_ENTRY: CampaignEntry = {
   title: 'The Starwake',
   blurb:
     'The star that held the night sky in place has fallen into the sea. Sail the Saltreach for its shards before a corsair-prince cages it. Classic rules.',
+  credits: HOUSE_CREDITS,
   authoredYear: 2022,
   rulesetId: 'classic',
   enemyHealth: 1.3,

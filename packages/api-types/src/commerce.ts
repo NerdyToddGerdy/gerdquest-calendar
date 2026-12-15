@@ -43,7 +43,7 @@ export const MAX_RUNS_PER_CAMPAIGN = 50
  * needs, and never anything from inside the story (no heroes, start items,
  * loot or pages).
  */
-export const LISTING_FIELDS = ['id', 'title', 'blurb', 'rulesetId', 'pageCount', 'chaptersWritten', 'chaptersPlanned', 'season', 'rewards', 'theme'] as const
+export const LISTING_FIELDS = ['id', 'title', 'blurb', 'credits', 'rulesetId', 'pageCount', 'chaptersWritten', 'chaptersPlanned', 'season', 'rewards', 'theme'] as const
 
 /** One campaign in the public catalog (GET /v1/catalog). */
 export interface CatalogListing {
