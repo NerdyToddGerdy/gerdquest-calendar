@@ -9,6 +9,23 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.71.0] — 2026-12-14
+
+### Changed
+- **Design pass: less clunk.**
+  - **Buttons** come in three weights:
+    - primary (filled);
+    - the default, a quiet outline on the page's own paper instead of a tan fill;
+    - frameless, for the top bar's icons, the date arrows and the page toolbar (Journal, Notes, More).
+  - **Desk:** only the campaign tabs stick under the top bar while reading. The date bar scrolls away, as it already did on phones, and is smaller. The sticky header drops from about 200 px to about 100 px on desktop, and the hero sheet sticks just under the tabs.
+  - **Calendar:** one header row holds ‹ ›, the title, the layout switch and Today; the switch moved there from the top bar.
+    - On phones the top bar no longer grows a second row in calendar mode.
+    - The grid starts about 175 px higher on a phone.
+    - Campaign filters are small pills.
+    - The key sits under the grid.
+  - **Bookshop:** a shorter intro.
+  - **More menu:** opens above a tutorial tip.
+
 ## [0.70.0] — 2026-12-14
 
 ### Added

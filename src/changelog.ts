@@ -14,6 +14,16 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.71.0',
+    date: '2026-12-14',
+    title: 'A lighter desk',
+    changes: [
+      'More room for the story: only the campaign tabs stay at the top as you read; the date scrolls away with the page.',
+      'Quieter buttons: toolbar and arrow buttons lose their boxes, so the button that matters stands out.',
+      'The calendar fits on one line at the top: arrows, the month, the layout switch (Month, Wall, Week, Year) and Today. The key moved under the grid.',
+    ],
+  },
+  {
     version: '0.70.0',
     date: '2026-12-14',
     title: 'Behind the scenes',

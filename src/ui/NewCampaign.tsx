@@ -144,9 +144,8 @@ export function NewCampaign({ today, slots, onShelve, onStart, onCancel }: Props
       </button>
       <h1>Bookshop</h1>
       <p className="switch-note">
-        Not sure? Pick whichever sounds fun. This isn’t a permanent choice: you can start another campaign any time from
-        the <b>Bookshop</b> button at the top of the desk, and play several side by side. Each one saves separately.
-        Looks and keepsakes are earned by playing, never sold.
+        Pick whichever sounds fun. You can come back for another any time and play several side by side; each saves
+        separately. Looks and keepsakes are earned by playing, never sold.
       </p>
 
       {events.length > 0 && <h2 className="picks-h">This season</h2>}

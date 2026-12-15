@@ -455,9 +455,10 @@ button.active { border-color: var(--accent); }
 
 /* ---------- Desk: date bar + campaign tabs ---------- */
 .desk { min-height: 100vh; }
+.arrow:hover:not(:disabled) { border-color: transparent; color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
 .datebar {
   display: grid;
-  grid-template-columns: 56px 1fr 56px;
+  grid-template-columns: 48px 1fr 48px;
   align-items: center;
   gap: 12px;
   max-width: 1200px;
@@ -465,12 +466,16 @@ button.active { border-color: var(--accent); }
   padding: 0 20px;
 }
 .datebar-date { text-align: center; }
-.datebar-date h2 { font-size: clamp(1.5rem, 4vw, 2.2rem); color: var(--accent); }
+.datebar-date h2 { font-size: clamp(1.35rem, 3vw, 1.75rem); color: var(--accent); }
+/* Step arrows: frameless, so the date reads first. */
 .arrow {
-  width: 52px;
-  height: 52px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
-  font-size: 2rem;
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted);
+  font-size: 1.8rem;
   line-height: 1;
   padding: 0 0 4px;
   display: grid;
@@ -489,7 +494,7 @@ button.active { border-color: var(--accent); }
   display: flex;
   gap: 4px;
   max-width: 1200px;
-  margin: 16px auto 0;
+  margin: 8px auto 0;
   padding: 0 20px;
   overflow-x: auto;
   border-bottom: 1px solid var(--line);
@@ -529,12 +534,14 @@ button.active { border-color: var(--accent); }
 .mark.none { color: var(--muted); }
 .panel-tools { align-items: center; }
 .panel-tools .spacer { flex: 1; }
-.panel-tools button { padding: 4px 10px; font-size: 0.85rem; }
+.panel-tools button { padding: 4px 10px; font-size: 0.85rem; background: transparent; border-color: transparent; color: var(--muted); }
+.panel-tools button:hover:not(:disabled), .panel-tools button[aria-expanded='true'] { border-color: transparent; color: var(--text); background: color-mix(in srgb, var(--accent) 12%, transparent); }
 .panel-tools { flex-wrap: nowrap; }
 .panel-tools > .muted { min-width: 0; }
 .more-menu-wrap { position: relative; display: inline-flex; }
 .more-menu {
-  position: absolute; top: calc(100% + 6px); right: 0; z-index: 60; min-width: 190px;
+  /* Above a tutorial tip: a menu you just opened is what you're using. */
+  position: absolute; top: calc(100% + 6px); right: 0; z-index: 70; min-width: 190px;
   background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
   box-shadow: 0 12px 30px var(--shadow); padding: 5px; display: flex; flex-direction: column;
 }
@@ -558,17 +565,13 @@ button.active { border-color: var(--accent); }
 .past-lines { margin: 0 22px 22px; padding-left: 18px; font-size: 0.9rem; }
 .past-lines li.indent { list-style: none; margin-left: 12px; }
 .tab-hero { font-size: 0.78rem; color: var(--muted); }
-.desk-head {
-  position: sticky;
-  top: 57px;
-  z-index: 9;
-  background: var(--bg);
-  padding-bottom: 0;
-  box-shadow: 0 6px 12px -8px rgba(0, 0, 0, 0.6);
-}
-.desk-head .datebar { margin-top: 0; padding-top: 12px; }
-.desk .sheet-wrap { top: 200px; }
-.desk .sheet { max-height: calc(100vh - 220px); }
+/* Only the campaign tabs stay under the top bar as you read: the date scrolls
+   away with the page, so the story gets the height. */
+.desk-head { display: contents; }
+.desk-head .datebar { margin-top: 0; padding-top: 6px; }
+.tabs-bar { position: sticky; top: var(--topbar-h); z-index: 9; background: var(--bg); }
+.desk .sheet-wrap { top: calc(var(--topbar-h) + 64px); }
+.desk .sheet { max-height: calc(100vh - var(--topbar-h) - 84px); }
 
 /* ---------- Day | Calendar toggle ---------- */
 .segmented { display: flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
@@ -579,12 +582,14 @@ button.active { border-color: var(--accent); }
 /* ---------- Calendar view ---------- */
 .calendar { max-width: 1280px; margin: 0 auto; padding: 18px 20px 40px; display: flex; gap: 20px; align-items: flex-start; }
 .cal-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
-.cal-head { display: grid; grid-template-columns: 52px 1fr 52px; align-items: center; text-align: center; }
-.cal-head h2 { font-size: 2rem; color: var(--accent); }
-.cal-filters button { font-size: 0.85rem; display: inline-flex; gap: 6px; align-items: center; }
+.cal-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.cal-step { display: flex; }
+.cal-head h2 { font-size: 1.75rem; color: var(--accent); flex: 1 1 auto; }
+.cal-filters { gap: 6px; }
+.cal-filters button { font-size: 0.85rem; display: inline-flex; gap: 6px; align-items: center; border-radius: 999px; padding: 3px 12px; }
 .cal-filters button.active { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--panel-2)); }
 .swatch { width: 10px; height: 10px; border-radius: 50%; background: var(--camp); display: inline-block; }
-.cal-legend { gap: 16px; }
+.cal-legend { gap: 6px 16px; color: var(--muted); flex-wrap: wrap; }
 .legend-item.completed { color: var(--good); }
 .legend-item.available { color: var(--accent); }
 .legend-item.locked { color: var(--muted); }
@@ -649,7 +654,7 @@ button.active { border-color: var(--accent); }
 .cal-grid.wall { gap: 6px; }
 .cal-grid.week .cal-cell.week { min-height: 220px; }
 .cal-grid.week .cal-cell.week .cal-num { font-family: var(--display); font-size: 1.6rem; line-height: 1; padding: 0 4px; }
-.cal-tools { gap: 12px; flex-wrap: wrap; }
+.cal-tools { display: flex; gap: 8px; align-items: center; }
 .cal-year { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; }
 .mini-month { background: var(--panel); border-radius: 8px; padding: 8px; display: flex; flex-direction: column; gap: 4px; }
 .mini-title { border: none; background: transparent; color: var(--accent); font-family: var(--display); font-size: 1.2rem; text-align: left; padding: 2px 4px; cursor: pointer; }
@@ -939,7 +944,8 @@ button:disabled { opacity: 1; color: var(--muted); background: transparent; bord
 .topbar .segmented button { min-height: calc(var(--ctl) - 2px); }
 .topbar > .row { display: flex; align-items: center; gap: 8px; }
 .icon-btn, .new-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; line-height: 1; }
-.icon-btn { position: relative; width: 40px; padding: 0; font-size: inherit; }
+.icon-btn { position: relative; width: 40px; padding: 0; font-size: inherit; background: transparent; border-color: transparent; }
+.icon-btn:hover:not(:disabled) { border-color: transparent; background: color-mix(in srgb, var(--accent) 12%, transparent); }
 .icon-btn[aria-pressed='false'] { color: var(--muted); }
 .new-btn { padding: 0 14px; }
 .news-dot { top: 6px; right: 6px; }
@@ -964,13 +970,7 @@ button:disabled { opacity: 1; color: var(--muted); background: transparent; bord
   .topbar .segmented button { padding: 0 11px; font-size: 0.9rem; white-space: nowrap; }
   .new-btn { width: 40px; padding: 0 !important; }
   .new-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  /* Calendar mode adds a second switch; let it take its own row (no tabs to stick there). */
-  .topbar:has(.view-switch .segmented + .segmented) { height: auto; flex-wrap: wrap; }
-  .topbar:has(.view-switch .segmented + .segmented) .view-switch { flex-wrap: wrap; overflow: visible; }
-  .topbar:has(.view-switch .segmented + .segmented) > .row { order: 1; }
-  .topbar:has(.view-switch .segmented + .segmented) .view-switch { order: 2; flex-basis: 100%; }
-  .desk-head { display: contents; }
-  .desk-head .datebar { margin-top: 10px; padding-top: 0; }
+    .desk-head .datebar { margin-top: 10px; padding-top: 0; }
   .datebar { grid-template-columns: 44px 1fr 44px; gap: 6px; }
   .arrow { width: 44px; height: 44px; font-size: 1.7rem; }
   .tabs-bar {
@@ -1301,7 +1301,6 @@ body {
 }
 @media (max-width: 600px) {
   .topbar { height: calc(var(--topbar-h) + var(--safe-top)); }
-  .topbar:has(.view-switch .segmented + .segmented) { height: auto; }
   .tabs-bar { top: calc(var(--topbar-h) + var(--safe-top)); }
   .hero-modal-backdrop { padding-left: 0; padding-right: 0; }
   .hero-modal { padding-left: max(10px, env(safe-area-inset-left, 0px)); padding-right: max(10px, env(safe-area-inset-right, 0px)); }
