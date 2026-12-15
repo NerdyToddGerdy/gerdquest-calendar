@@ -24,10 +24,12 @@ interface Props {
   progress: Progress
   today: ISODate
   onOpenChest: (week: ISODate, slotId: string) => void
+  /** Open a campaign's day view on this date. */
+  onGo: (slotId: string, date: ISODate) => void
 }
 
 /** The desk's shelf: the weekly chest, each campaign's keepsakes, and the achievements. */
-export function Shelf({ slots: desk, books, progress, today, onOpenChest, onTakeDown, onShelve, onDelete, onExport }: Props) {
+export function Shelf({ slots: desk, books, progress, today, onOpenChest, onTakeDown, onShelve, onDelete, onExport, onGo }: Props) {
   const earned = new Map(progress.achievements.map((a) => [a.id, a.date]))
   // Only the desk-wide ones and those of campaigns on the desk, plus anything already earned.
   const achievements = shownAchievements(desk.map((s) => s.state.campaignId), new Set(earned.keys()))
@@ -41,7 +43,7 @@ export function Shelf({ slots: desk, books, progress, today, onOpenChest, onTake
 
       <Bookshelf books={books} desk={desk} progress={progress} today={today} onTakeDown={onTakeDown} onShelve={onShelve} onDelete={onDelete} onExport={onExport} />
 
-      <OpenStories desk={desk} />
+      <OpenStories desk={desk} today={today} onGo={onGo} />
 
       <section aria-labelledby="ach-h">
         <h3 id="ach-h">Achievements</h3>

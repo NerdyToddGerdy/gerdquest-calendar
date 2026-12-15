@@ -1,4 +1,5 @@
 import type { CampaignEntry } from '../../../engine/types'
+import { HOUSE_CREDITS } from '../../credits'
 
 /** Catalog entry: small enough to ship up front. The pages and content load on demand. */
 export const EMBER_ROAD_ENTRY: CampaignEntry = {
@@ -6,6 +7,7 @@ export const EMBER_ROAD_ENTRY: CampaignEntry = {
   title: 'The Ember Road',
   blurb:
     'Someone is snuffing the waystones that light the frozen north road. Classic rules: followers, spell points, and a gods-or-gold death table.',
+  credits: HOUSE_CREDITS,
   authoredYear: 2022,
   rulesetId: 'classic',
   enemyHealth: 1.4,

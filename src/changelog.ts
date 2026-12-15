@@ -14,6 +14,21 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.71.0',
+    date: '2026-12-14',
+    title: 'A lighter desk',
+    changes: [
+      'More room for the story: only the campaign tabs stay at the top as you read; the date scrolls away with the page.',
+      'Quieter buttons: toolbar and arrow buttons lose their boxes, so the button that matters stands out.',
+      'The calendar fits on one line at the top: arrows, the month, the layout switch (Month, Wall, Week, Year) and Today. The key moved under the grid.',
+      'The Bookshop is a real shop now: campaigns stand as books on wooden shelves, and the one you pick comes forward. Beside the shelves, the counter shows what it is, what it earns, and how to start it: the start date, then your hero and Begin. On a phone the counter sits below, and a bar at the bottom leads to it.',
+      'Opening a book on your Shelf: it grows out of the book you clicked and its cover swings open to the left. The inside of the cover is a title page, with who wrote and drew it; the keepsakes settle onto the facing page one by one.',
+      'Open stories on your Shelf each have a button straight to that campaign’s current page: today’s, or the one to catch up on.',
+      'Every campaign now credits its writer and artist (Nerdy Gerdy Games for all of ours), on its title page and in the Bookshop. Campaign writers set them in the creator.',
+      'Calmer pages: choices are outlined on the page instead of sitting in tinted blocks, "Not done yet" is a plain note, and the Chronicle reads as a note under the page rather than another card.',
+    ],
+  },
+  {
     version: '0.70.0',
     date: '2026-12-14',
     title: 'Behind the scenes',

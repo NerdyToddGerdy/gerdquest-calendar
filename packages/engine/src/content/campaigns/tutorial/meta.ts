@@ -1,4 +1,5 @@
 import type { CampaignEntry } from '../../../engine/types'
+import { HOUSE_CREDITS } from '../../credits'
 
 /**
  * Catalog entry for the tutorial (#149): a week of seven short pages that
@@ -12,6 +13,7 @@ export const TUTORIAL_ENTRY: CampaignEntry = {
   title: 'A Week at the Desk',
   blurb:
     'A practice week with Tack, a drawing-pin who keeps the Calendar. Seven pages, one of every kind, all open so you can play them in one sitting. Modern rules.',
+  credits: HOUSE_CREDITS,
   authoredYear: 2027,
   rulesetId: 'modern',
   pageCount: 7,

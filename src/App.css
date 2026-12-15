@@ -378,11 +378,10 @@ a.brand:hover { text-decoration: underline; text-underline-offset: 4px; }
 .toggle { display: flex; gap: 6px; align-items: center; color: var(--muted); }
 
 /* ---------- Log ---------- */
+/* The chronicle is the desk's running note, not another card: plain text under the page. */
 .log {
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  padding: 14px 18px;
+  border-top: 1px solid var(--line);
+  padding: 12px 4px 0;
 }
 .log h3 { font-size: 1.2rem; margin-bottom: 6px; }
 .log ol { list-style: none; margin: 0; padding: 0; max-height: 260px; overflow-y: auto; font-size: 0.85rem; }
@@ -410,15 +409,10 @@ a.brand:hover { text-decoration: underline; text-underline-offset: 4px; }
 .slot-card.status-done .status-pill, .slot-card.status-complete .status-pill { color: var(--good); border-color: var(--good); }
 .dev-date { display: flex; gap: 8px; align-items: center; justify-content: center; flex-wrap: wrap; border-top: 1px dashed var(--line); padding-top: 16px; }
 .dev-date input, select { font: inherit; color: var(--text); background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; }
-.campaign-picks { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; width: 100%; }
-.campaign-picks > .campaign-pick { flex: 1 1 240px; max-width: 100%; }
-@media (min-width: 900px) { .campaign-picks > .campaign-pick { flex: 0 1 calc((100% - 24px) / 3); } }
-.campaign-details { display: flex; flex-direction: column; gap: 18px; width: 100%; scroll-margin-top: 12px; }
+.campaign-details .pick-portrait { margin: 8px 0; }
+details.rules-explainer summary { cursor: pointer; font-family: var(--display); font-size: 1.1rem; }
+.setup-bar { display: none; position: sticky; bottom: 12px; z-index: 20; align-items: center; justify-content: space-between; gap: 12px; width: min(720px, 100%); padding: 10px 12px 10px 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); box-shadow: 0 8px 24px var(--shadow); text-align: left; }
 .campaign-details:focus { outline: none; }
-.campaign-pick { text-align: left; padding: 14px 16px; background: var(--panel); display: flex; flex-direction: column; gap: 4px; }
-.campaign-pick.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
-.campaign-pick h3 { font-size: 1.4rem; }
-.campaign-pick p { margin: 0; }
 .brand-btn { font-family: var(--display); font-size: 1.3rem; font-weight: 700; color: var(--accent); background: transparent; border: none; padding: 0; }
 .topbar-title { flex: 1; margin-left: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 button.active { border-color: var(--accent); }
@@ -455,9 +449,10 @@ button.active { border-color: var(--accent); }
 
 /* ---------- Desk: date bar + campaign tabs ---------- */
 .desk { min-height: 100vh; }
+.arrow:hover:not(:disabled) { border-color: transparent; color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
 .datebar {
   display: grid;
-  grid-template-columns: 56px 1fr 56px;
+  grid-template-columns: 48px 1fr 48px;
   align-items: center;
   gap: 12px;
   max-width: 1200px;
@@ -465,12 +460,16 @@ button.active { border-color: var(--accent); }
   padding: 0 20px;
 }
 .datebar-date { text-align: center; }
-.datebar-date h2 { font-size: clamp(1.5rem, 4vw, 2.2rem); color: var(--accent); }
+.datebar-date h2 { font-size: clamp(1.35rem, 3vw, 1.75rem); color: var(--accent); }
+/* Step arrows: frameless, so the date reads first. */
 .arrow {
-  width: 52px;
-  height: 52px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
-  font-size: 2rem;
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted);
+  font-size: 1.8rem;
   line-height: 1;
   padding: 0 0 4px;
   display: grid;
@@ -489,7 +488,7 @@ button.active { border-color: var(--accent); }
   display: flex;
   gap: 4px;
   max-width: 1200px;
-  margin: 16px auto 0;
+  margin: 8px auto 0;
   padding: 0 20px;
   overflow-x: auto;
   border-bottom: 1px solid var(--line);
@@ -529,12 +528,14 @@ button.active { border-color: var(--accent); }
 .mark.none { color: var(--muted); }
 .panel-tools { align-items: center; }
 .panel-tools .spacer { flex: 1; }
-.panel-tools button { padding: 4px 10px; font-size: 0.85rem; }
+.panel-tools button { padding: 4px 10px; font-size: 0.85rem; background: transparent; border-color: transparent; color: var(--muted); }
+.panel-tools button:hover:not(:disabled), .panel-tools button[aria-expanded='true'] { border-color: transparent; color: var(--text); background: color-mix(in srgb, var(--accent) 12%, transparent); }
 .panel-tools { flex-wrap: nowrap; }
 .panel-tools > .muted { min-width: 0; }
 .more-menu-wrap { position: relative; display: inline-flex; }
 .more-menu {
-  position: absolute; top: calc(100% + 6px); right: 0; z-index: 60; min-width: 190px;
+  /* Above a tutorial tip: a menu you just opened is what you're using. */
+  position: absolute; top: calc(100% + 6px); right: 0; z-index: 70; min-width: 190px;
   background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
   box-shadow: 0 12px 30px var(--shadow); padding: 5px; display: flex; flex-direction: column;
 }
@@ -558,17 +559,13 @@ button.active { border-color: var(--accent); }
 .past-lines { margin: 0 22px 22px; padding-left: 18px; font-size: 0.9rem; }
 .past-lines li.indent { list-style: none; margin-left: 12px; }
 .tab-hero { font-size: 0.78rem; color: var(--muted); }
-.desk-head {
-  position: sticky;
-  top: 57px;
-  z-index: 9;
-  background: var(--bg);
-  padding-bottom: 0;
-  box-shadow: 0 6px 12px -8px rgba(0, 0, 0, 0.6);
-}
-.desk-head .datebar { margin-top: 0; padding-top: 12px; }
-.desk .sheet-wrap { top: 200px; }
-.desk .sheet { max-height: calc(100vh - 220px); }
+/* Only the campaign tabs stay under the top bar as you read: the date scrolls
+   away with the page, so the story gets the height. */
+.desk-head { display: contents; }
+.desk-head .datebar { margin-top: 0; padding-top: 6px; }
+.tabs-bar { position: sticky; top: var(--topbar-h); z-index: 9; background: var(--bg); }
+.desk .sheet-wrap { top: calc(var(--topbar-h) + 64px); }
+.desk .sheet { max-height: calc(100vh - var(--topbar-h) - 84px); }
 
 /* ---------- Day | Calendar toggle ---------- */
 .segmented { display: flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
@@ -579,12 +576,14 @@ button.active { border-color: var(--accent); }
 /* ---------- Calendar view ---------- */
 .calendar { max-width: 1280px; margin: 0 auto; padding: 18px 20px 40px; display: flex; gap: 20px; align-items: flex-start; }
 .cal-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
-.cal-head { display: grid; grid-template-columns: 52px 1fr 52px; align-items: center; text-align: center; }
-.cal-head h2 { font-size: 2rem; color: var(--accent); }
-.cal-filters button { font-size: 0.85rem; display: inline-flex; gap: 6px; align-items: center; }
+.cal-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.cal-step { display: flex; }
+.cal-head h2 { font-size: 1.75rem; color: var(--accent); flex: 1 1 auto; }
+.cal-filters { gap: 6px; }
+.cal-filters button { font-size: 0.85rem; display: inline-flex; gap: 6px; align-items: center; border-radius: 999px; padding: 3px 12px; }
 .cal-filters button.active { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--panel-2)); }
 .swatch { width: 10px; height: 10px; border-radius: 50%; background: var(--camp); display: inline-block; }
-.cal-legend { gap: 16px; }
+.cal-legend { gap: 6px 16px; color: var(--muted); flex-wrap: wrap; }
 .legend-item.completed { color: var(--good); }
 .legend-item.available { color: var(--accent); }
 .legend-item.locked { color: var(--muted); }
@@ -649,7 +648,7 @@ button.active { border-color: var(--accent); }
 .cal-grid.wall { gap: 6px; }
 .cal-grid.week .cal-cell.week { min-height: 220px; }
 .cal-grid.week .cal-cell.week .cal-num { font-family: var(--display); font-size: 1.6rem; line-height: 1; padding: 0 4px; }
-.cal-tools { gap: 12px; flex-wrap: wrap; }
+.cal-tools { display: flex; gap: 8px; align-items: center; }
 .cal-year { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; }
 .mini-month { background: var(--panel); border-radius: 8px; padding: 8px; display: flex; flex-direction: column; gap: 4px; }
 .mini-title { border: none; background: transparent; color: var(--accent); font-family: var(--display); font-size: 1.2rem; text-align: left; padding: 2px 4px; cursor: pointer; }
@@ -765,12 +764,6 @@ button.active { border-color: var(--accent); }
 .day.notes { padding-bottom: 8px; }
 
 /* ---------- Themed campaign cards (New Campaign) ---------- */
-.campaign-pick { --theme: var(--accent); --theme-deep: var(--panel); padding: 0; overflow: hidden; gap: 0; border-top: 3px solid var(--theme);
-  background: linear-gradient(180deg, var(--theme-deep) 0%, var(--panel) 70%); transition: transform 0.15s ease, box-shadow 0.15s ease; }
-.campaign-pick:hover { transform: translateY(-2px); box-shadow: 0 8px 24px -12px var(--theme); }
-.campaign-pick.selected { border-color: var(--theme); box-shadow: 0 0 0 1px var(--theme), 0 10px 30px -14px var(--theme); }
-.campaign-pick h3 { color: var(--theme); }
-.campaign-body { padding: 12px 16px 14px; display: flex; flex-direction: column; gap: 6px; }
 .campaign-banner { position: relative; aspect-ratio: 3 / 1; overflow: hidden; }
 .campaign-banner .scene { position: absolute; left: 0; right: 0; bottom: 0; aspect-ratio: 2 / 1; max-height: none; }
 .campaign-banner::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 45%, var(--theme-deep) 100%); pointer-events: none; }
@@ -908,13 +901,6 @@ button:disabled { opacity: 1; color: var(--muted); background: transparent; bord
 @media (max-width: 520px) { .shop td { padding: 2px 0; } }
 /* ---- theme pass ---- */
 /* Campaign cards: light/dark values via light-dark() (color-scheme is set per theme on :root). */
-.campaign-pick {
-  --theme-ink: var(--accent);
-  background: linear-gradient(180deg, var(--theme-deep) 0%, var(--panel) 75%);
-}
-.campaign-pick h3 { color: var(--theme-ink); }
-.campaign-pick .small { color: var(--text); }
-.campaign-pick .muted { color: var(--muted); }
 .campaign-mood {
   letter-spacing: 0.01em; text-transform: none; font-size: 0.8rem;
   color: var(--theme-ink-dark, var(--theme)); background: rgba(5, 8, 14, 0.86);
@@ -939,7 +925,8 @@ button:disabled { opacity: 1; color: var(--muted); background: transparent; bord
 .topbar .segmented button { min-height: calc(var(--ctl) - 2px); }
 .topbar > .row { display: flex; align-items: center; gap: 8px; }
 .icon-btn, .new-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; line-height: 1; }
-.icon-btn { position: relative; width: 40px; padding: 0; font-size: inherit; }
+.icon-btn { position: relative; width: 40px; padding: 0; font-size: inherit; background: transparent; border-color: transparent; }
+.icon-btn:hover:not(:disabled) { border-color: transparent; background: color-mix(in srgb, var(--accent) 12%, transparent); }
 .icon-btn[aria-pressed='false'] { color: var(--muted); }
 .new-btn { padding: 0 14px; }
 .news-dot { top: 6px; right: 6px; }
@@ -964,19 +951,10 @@ button:disabled { opacity: 1; color: var(--muted); background: transparent; bord
   .topbar .segmented button { padding: 0 11px; font-size: 0.9rem; white-space: nowrap; }
   .new-btn { width: 40px; padding: 0 !important; }
   .new-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  /* Calendar mode adds a second switch; let it take its own row (no tabs to stick there). */
-  .topbar:has(.view-switch .segmented + .segmented) { height: auto; flex-wrap: wrap; }
-  .topbar:has(.view-switch .segmented + .segmented) .view-switch { flex-wrap: wrap; overflow: visible; }
-  .topbar:has(.view-switch .segmented + .segmented) > .row { order: 1; }
-  .topbar:has(.view-switch .segmented + .segmented) .view-switch { order: 2; flex-basis: 100%; }
-  .desk-head { display: contents; }
-  .desk-head .datebar { margin-top: 10px; padding-top: 0; }
+    .desk-head .datebar { margin-top: 10px; padding-top: 0; }
   .datebar { grid-template-columns: 44px 1fr 44px; gap: 6px; }
-  .arrow { width: 44px; height: 44px; font-size: 1.7rem; }
-  .tabs-bar {
-    position: sticky; top: var(--topbar-h); z-index: 9; background: var(--bg);
-    margin-top: 10px; box-shadow: 0 6px 10px -8px var(--shadow);
-  }
+  .arrow { font-size: 1.7rem; }
+  .tabs-bar { margin-top: 10px; box-shadow: 0 6px 10px -8px var(--shadow); }
 }
 /* ---- calendar pass ---- */
 :root {
@@ -1163,11 +1141,12 @@ button:disabled { opacity: 1; color: var(--muted); background: transparent; bord
   to { transform: none; }
 }
 
-/* Options: chosen stays at full strength; only alternatives recede */
+/* Options: an outline on the page's own paper (no tinted slab), so the page
+   reads as one sheet. Chosen stays at full strength; only alternatives recede. */
 .option {
   border: 1px solid var(--line);
   border-radius: 8px;
-  background: var(--panel-2);
+  background: transparent;
   overflow: hidden;
 }
 .option-btn { border: 0; border-radius: 0; background: transparent; }
@@ -1301,7 +1280,6 @@ body {
 }
 @media (max-width: 600px) {
   .topbar { height: calc(var(--topbar-h) + var(--safe-top)); }
-  .topbar:has(.view-switch .segmented + .segmented) { height: auto; }
   .tabs-bar { top: calc(var(--topbar-h) + var(--safe-top)); }
   .hero-modal-backdrop { padding-left: 0; padding-right: 0; }
   .hero-modal { padding-left: max(10px, env(safe-area-inset-left, 0px)); padding-right: max(10px, env(safe-area-inset-right, 0px)); }
@@ -1334,7 +1312,7 @@ body {
   button:not(.linkish):not(.hidden-icon):not(.tab):not(.cal-cell):not(.mini-title) { min-width: 44px; }
   .topbar { --ctl: 44px; }
   .icon-btn { width: 44px; }
-  .arrow, .dp-head .arrow { width: 44px; height: 44px; }
+  .dp-head .arrow { width: 44px; height: 44px; }
   .linkish { padding: 14px 6px; margin: -14px -6px; }
   .hidden-icon { width: 44px; height: 44px; padding: 9px; }
   .start-pick, label.toggle, .dp-form label { min-height: 44px; }
@@ -1497,7 +1475,7 @@ fieldset.looks legend { font-family: var(--display); font-size: 1.1rem; padding:
 
 /* ---------- End of a page ---------- */
 .day-footer { justify-content: stretch; }
-.page-end { width: 100%; border-radius: 10px; padding: 14px 18px; border: 1px solid var(--line); }
+.page-end { width: 100%; }
 .page-end h3 { margin: 0 0 6px; }
 .page-end p { margin: 0 0 10px; }
 .page-end ul { margin: 0; padding-left: 1.2em; line-height: 1.5; }
@@ -1582,18 +1560,6 @@ fieldset.looks legend { font-family: var(--display); font-size: 1.1rem; padding:
 .tutorial-pick p { margin: 0 0 4px; }
 .tutorial-pick.selected { border-style: solid; border-color: var(--accent); }
 .picks-h { margin: 8px 0 10px; font-size: 1.15rem; }
-.event-highlight {
-  position: relative; overflow: hidden; display: grid; grid-template-columns: minmax(0, 220px) 1fr; gap: 16px; align-items: center;
-  margin: 4px 0 18px; padding: 14px; border-radius: 14px; text-align: left;
-  border: 2px solid var(--theme); background: var(--theme-deep); color: var(--text);
-}
-.event-highlight .campaign-banner { border-radius: 10px; overflow: hidden; position: relative; aspect-ratio: 2 / 1; }
-.event-highlight .event-kicker { display: inline-block; font-size: 0.78rem; letter-spacing: 0.06em; text-transform: uppercase; font-weight: 600; color: var(--theme-ink); }
-.event-highlight h3 { margin: 2px 0 4px; font-size: 1.5rem; color: var(--theme-ink); }
-.event-highlight p { margin: 0 0 8px; }
-.event-highlight .event-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-.event-highlight.selected { box-shadow: 0 0 0 3px color-mix(in srgb, var(--theme) 40%, transparent); }
-@media (max-width: 600px) { .event-highlight { grid-template-columns: 1fr; } }
 
 /* The New Campaign button while a monthly event is open, until this year's run is started: a bell-swing in the
    event's colour (--fest, set from its theme), and its own dressing where there is one. */
@@ -1923,10 +1889,129 @@ fieldset.looks legend { font-family: var(--display); font-size: 1.1rem; padding:
 
 /* ---------- The Bookshop (#3): badges, what a campaign earns, cards not startable yet ---------- */
 .shop-badge { align-self: flex-start; display: inline-block; margin: 0 0 4px; padding: 1px 8px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.03em; border: 1px solid currentColor; }
-.event-highlight .shop-badge { margin-bottom: 6px; }
 .shop-badge.free { color: var(--good, #2e7d32); }
 .shop-badge.owned { color: var(--accent); }
 .shop-badge.later { color: var(--muted); }
 .shop-earns { display: block; margin-top: 6px; color: var(--muted); font-style: italic; }
-.campaign-pick.shelf-only { cursor: default; }
-.campaign-pick.shelf-only .campaign-banner { filter: saturate(0.6); }
+
+/* ---------- The Bookshop: books on shelves, and the counter beside them ----------
+   Each campaign is a book standing on a wooden shelf (cover art, title, badge).
+   The one you pick comes forward; the counter on the right says what it is and
+   how to start it. Phones: one column, the counter below, a bar leading to it. */
+.bookshop { max-width: 1240px; text-align: left; align-items: stretch; padding-top: 24px; }
+.shop-head h1 { font-size: clamp(2.2rem, 6vw, 3.2rem); text-shadow: none; }
+.shop-head .switch-note { margin: 4px 0 0; }
+.shop-floor { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 32px; align-items: start; }
+.shop-shelves { min-width: 0; }
+.shop-shelves .picks-h { margin: 22px 0 8px; }
+.shop-start {
+  position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto; scroll-margin-top: 12px;
+  display: flex; flex-direction: column; gap: 16px; padding: 18px 20px 22px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+}
+.shop-start:focus { outline: none; }
+.shop-back { display: none; align-self: flex-start; }
+.setup-h { font-size: 1.3rem; color: var(--accent); border-top: 1px solid var(--line); padding-top: 14px; }
+.shop-about { --theme-ink: var(--accent); display: flex; flex-direction: column; gap: 6px; }
+.shop-about .campaign-banner { aspect-ratio: 2 / 1; border-radius: 8px; margin-bottom: 6px; }
+.shop-about h2 { font-size: 1.6rem; color: var(--theme-ink); }
+.shop-about p { margin: 0; line-height: 1.5; }
+.shop-start .start-picks { margin: 0; }
+.shop-start .pick-portrait { margin: 8px 0; }
+
+.shop-shelf {
+  --bw: 128px; --bh: 192px; --plank: 14px; --row: 30px;
+  display: grid; grid-template-columns: repeat(auto-fill, var(--bw)); grid-auto-rows: var(--bh); gap: var(--row) 16px;
+  padding: 0 16px; margin: 18px 0 var(--plank);
+  /* A plank under every row of books. */
+  background: linear-gradient(to bottom, transparent var(--bh), var(--wood) var(--bh), var(--wood-edge) calc(var(--bh) + var(--plank)), transparent calc(var(--bh) + var(--plank)))
+    0 0 / 100% calc(var(--bh) + var(--row)) repeat-y;
+  --wood: light-dark(#b5834b, #6b4724); --wood-edge: light-dark(#7d5427, #3e2914);
+}
+.book {
+  --theme-ink: var(--accent);
+  position: relative; width: var(--bw); height: var(--bh); padding: 0; border: 0; overflow: hidden; text-align: left;
+  border-radius: 3px 7px 7px 3px; background: var(--theme-deep, var(--panel-2)); overflow-wrap: normal; hyphens: auto;
+  box-shadow: inset 7px 0 0 rgb(0 0 0 / 0.22), inset 8px 0 0 rgb(255 255 255 / 0.14), 0 6px 10px -4px var(--shadow);
+  transform-origin: 50% 100%; transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+.book:hover:not(:disabled) { transform: translateY(-4px); background: var(--theme-deep, var(--panel-2)); }
+.book.selected { transform: translateY(-12px); box-shadow: inset 7px 0 0 rgb(0 0 0 / 0.22), 0 0 0 2px var(--theme, var(--accent)), 0 14px 18px -8px var(--shadow); }
+.book:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+.book .campaign-banner { position: absolute; inset: 0 0 42% 0; aspect-ratio: auto; }
+.book .campaign-banner .scene { left: 50%; right: auto; height: 100%; width: auto; transform: translateX(-50%); }
+.book .cover-title { position: absolute; inset: auto 0 0 0; min-height: 46%; padding: 8px 9px 9px 16px; display: flex; flex-direction: column; justify-content: space-between; gap: 4px; }
+.book h3 { font-size: 1.02rem; line-height: 1.15; color: var(--theme-ink); }
+.book .shop-badge { margin: 0; font-size: 0.68rem; padding: 0 6px; }
+.book.shelf-only .campaign-banner { filter: saturate(0.55); }
+.book.shelf-only.selected { box-shadow: inset 7px 0 0 rgb(0 0 0 / 0.22), 0 0 0 2px var(--muted), 0 14px 18px -8px var(--shadow); }
+
+/* This season: the event's book face out on its own stand, with a card beside it. */
+.event-highlight {
+  --bw: 128px; --bh: 192px; --wood: light-dark(#b5834b, #6b4724); --wood-edge: light-dark(#7d5427, #3e2914);
+  display: flex; align-items: flex-end; gap: 18px; padding: 16px 16px 14px; margin: 0;
+  background: linear-gradient(to top, var(--wood-edge), var(--wood) 14px, transparent 14px);
+}
+.event-highlight .book { flex: none; }
+.shelf-talker { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding-bottom: 22px; }
+.event-highlight .event-kicker { font-size: 0.85rem; font-weight: 600; color: var(--theme-ink, var(--accent)); }
+.tutorial-pick { margin: 18px 0 0; padding: 10px 14px; border-width: 1px; }
+.tutorial-pick h2 { font-size: 1.05rem; }
+
+@media (max-width: 900px) {
+  .shop-floor { grid-template-columns: 1fr; }
+  .shop-start { position: static; max-height: none; overflow: visible; }
+  .shop-back { display: inline; }
+  .setup-bar { display: flex; }
+}
+@media (max-width: 600px) {
+  .shop-shelf, .event-highlight { --bw: 100px; --bh: 150px; }
+  .shop-shelf { gap: var(--row) 12px; padding: 0 8px; }
+  .book h3 { font-size: 0.88rem; }
+}
+@media (prefers-reduced-motion: reduce) { .book { transition: none; } }
+
+/* Opening a book (Open stories, the Bookshelf): the cover swings open on its
+   spine, then the keepsakes settle onto the page one by one. One moment, on
+   the player's own click; reduced motion shows the open book at once. */
+.modal-frame { position: relative; display: flex; width: 100%; max-width: 720px; perspective: 1600px; }
+.book-lid {
+  position: absolute; inset: 0; z-index: 5; pointer-events: none; border-radius: 4px 10px 10px 4px;
+  transform-origin: 0 50%; transform-style: preserve-3d;
+  animation: book-open 0.8s cubic-bezier(0.45, 0.05, 0.25, 1) 0.45s forwards;
+}
+/* The inside of the cover (endpaper), seen once it has swung past upright. */
+/* The inside of the cover is the title page: centred, as in a printed book. Turned so it reads once the cover lies open. */
+.title-page {
+  position: absolute; inset: 0; border-radius: 10px 4px 4px 10px; transform: rotateY(180deg); backface-visibility: hidden;
+  background: var(--panel-2); box-shadow: inset -10px 0 14px -8px rgb(0 0 0 / 0.3); color: var(--text);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 32px 28px; text-align: center;
+}
+.title-page-title { font-family: var(--display); font-size: clamp(1.6rem, 3vw, 2.3rem); font-weight: 700; line-height: 1.15; max-width: 16ch; }
+.title-page-rule { width: 48px; border-top: 1px solid var(--muted); }
+.title-page-credits, .credits { display: flex; flex-direction: column; gap: 2px; margin: 0; }
+.title-page-credits { font-family: var(--display); font-size: 1.1rem; font-style: italic; }
+.credit-names { font-style: normal; font-weight: 600; }
+.title-page-imprint { position: absolute; bottom: 28px; display: flex; flex-direction: column; font-size: 0.8rem; color: var(--muted); letter-spacing: 0.02em; }
+.shop-about .credits { font-size: 0.9rem; color: var(--muted); }
+.shop-about .credit-names { color: var(--text); }
+.book-lid-title {
+  position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; border-radius: inherit; backface-visibility: hidden;
+  background: linear-gradient(90deg, rgb(0 0 0 / 0.28) 0 14px, rgb(255 255 255 / 0.12) 14px 16px, transparent 16px), var(--camp, var(--accent));
+  box-shadow: 0 10px 30px var(--shadow);
+  font-family: var(--display); font-size: 1.6rem; font-weight: 700; text-align: center; color: #fffaf0; text-shadow: 0 1px 2px rgb(0 0 0 / 0.4); }
+/* Hinged on the spine (the left edge), the cover swings over to the left and lies open, then fades. */
+@keyframes book-open {
+  to { transform: rotateY(-180deg); }
+}
+.book-cover .keepsake { animation: keepsake-in 0.35s ease-out both; animation-delay: calc(0.95s + var(--i, 0) * 0.08s); }
+@keyframes keepsake-in { from { opacity: 0; transform: translateY(6px); } }
+/* Wide screens: the open book slides right as it opens, so cover and pages sit together as a centred spread. */
+@media (min-width: 1000px) {
+  .modal-frame:has(.book-lid) { max-width: min(560px, 46vw); animation: book-spread 0.8s cubic-bezier(0.45, 0.05, 0.25, 1) 0.45s forwards; }
+  @keyframes book-spread { to { transform: translateX(50%); } }
+}
+
+/* Open stories: under each book, a way straight to its current page. */
+.story-books li { display: flex; flex-direction: column; gap: 6px; align-items: stretch; }
+.story-go { font-size: 0.85rem; padding: 4px 10px; }

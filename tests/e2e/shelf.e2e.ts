@@ -153,3 +153,16 @@ test('Open stories shows each campaign on the desk as a small book that opens to
   await page.keyboard.press('Escape')
   await expect(dialog).toHaveCount(0)
 })
+
+test('an open story on the Shelf goes straight to its current page', async ({ page }) => {
+  await openDesk(page)
+  await startCampaign(page, 'The Lamp at Brightwatch')
+  await shelfTab(page).click()
+  // Begun a week and a half back, nothing played: its current page is the first, not today.
+  const go = page.getByRole('button', { name: /^The Lamp at Brightwatch: go to its page for / })
+  await expect(go).toHaveText(/^Catch up: /)
+  await go.click()
+  await expect(page.getByRole('tab', { name: /The Lamp at Brightwatch/ })).toHaveAttribute('aria-selected', 'true')
+  await expect(page.locator('article.day').first()).toBeVisible()
+  await expect(page.getByText(/page 1 of \d+, begun/)).toBeVisible()
+})

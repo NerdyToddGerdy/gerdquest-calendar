@@ -95,11 +95,13 @@ describe('calendar layout from the header', () => {
   const c = campaign('brightwatch')
   const s = reduce(initialState(), { type: 'NEW_GAME', heroId: c.heroIds?.[0] ?? 'wren', seed: 1, campaignId: 'brightwatch', startDate: '2026-01-05' })
 
-  it('a controlled view wins over the starting layout, and the switch is not repeated inside', () => {
+  it('a controlled view wins over the starting layout, and the layout switch sits once in the calendar header', () => {
     const out = renderToStaticMarkup(
       <CalendarView slots={[{ id: 'a', state: s }]} viewDate="2026-01-05" today="2026-01-05" onPick={() => {}} view="year" onView={() => {}} initialView="month" initialEntries={[]} />,
     )
     expect(out.match(/class="mini-month"/g)).toHaveLength(12)
-    expect(out).not.toContain('Calendar layout')
+    expect(out.match(/aria-label="Calendar layout"/g)).toHaveLength(1)
+    expect(out).toMatch(/<header class="cal-head">.*aria-label="Calendar layout".*<\/header>/)
+    expect(out).toMatch(/role="tab" aria-selected="true" class="active">Year</)
   })
 })

@@ -1,4 +1,5 @@
 import type { CampaignEntry } from '../../../engine/types'
+import { HOUSE_CREDITS } from '../../credits'
 
 /** Catalog entry: small enough to ship up front. The pages and content load on demand. */
 export const HALCYON_ENTRY: CampaignEntry = {
@@ -6,6 +7,7 @@ export const HALCYON_ENTRY: CampaignEntry = {
   title: 'The Halcyon Debt',
   blurb:
     'A courier, a stolen data core, and a dented long-hauler racing a pirate captain across the Shoal.',
+  credits: HOUSE_CREDITS,
   authoredYear: 2023,
   rulesetId: 'frontier',
   enemyHealth: 1.22,

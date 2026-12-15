@@ -1,4 +1,5 @@
 import type { CampaignEntry } from '../../../engine/types'
+import { HOUSE_CREDITS } from '../../credits'
 
 /**
  * Catalog entry for the March campaign (#129). Seasonal: it can be started
@@ -11,6 +12,7 @@ export const BOTTLEDWIND_ENTRY: CampaignEntry = {
   title: 'The Bottled Wind',
   blurb:
     'Spring has come to Tetherby, the kite-makers’ town, and not a breath of wind came with it: a nervous giant has bottled every breeze in the hills. You are the wind-caller. Find the seven jars, uncork them one page a day, March 1 to 31, and fly the first kite of spring. Modern rules.',
+  credits: HOUSE_CREDITS,
   authoredYear: 2027,
   rulesetId: 'modern',
   packFormat: 2,
