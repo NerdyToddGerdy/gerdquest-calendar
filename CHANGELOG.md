@@ -9,6 +9,12 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.71.1] — 2026-12-15
+
+- **Opening a book fits any screen.** The two-page spread was laid out only on screens at least 1000 px wide; narrower ones swung the cover off the left edge.
+  - From 700 px up, each page takes at most half the screen (`min(560px, 50vw - 20px)`) and the book slides right as it opens, so the cover lies open on screen.
+  - Below 700 px there's no room beside the pages, so the cover turns away and a `TitleLeaf` (the same title page) leads the book. `Modal` gains a `lead` slot for it.
+
 ## [0.71.0] — 2026-12-14
 
 ### Changed

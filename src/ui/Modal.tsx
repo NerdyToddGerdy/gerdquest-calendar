@@ -8,7 +8,7 @@ interface Props {
 }
 
 /** An accessible dialog: Esc closes, Tab stays inside, focus returns to where it came from. */
-export function Modal({ label, onClose, children, className = 'code-dialog', growFrom, overlay }: Props & { className?: string; growFrom?: DOMRect | null; overlay?: ReactNode }) {
+export function Modal({ label, onClose, children, className = 'code-dialog', growFrom, overlay, lead }: Props & { className?: string; growFrom?: DOMRect | null; overlay?: ReactNode; lead?: ReactNode }) {
   const box = useRef<HTMLDivElement>(null)
   // With an overlay (a book's cover), box and overlay share a frame that doesn't scroll, so the cover can swing outside the box.
   const frame = useRef<HTMLDivElement>(null)
@@ -42,6 +42,7 @@ export function Modal({ label, onClose, children, className = 'code-dialog', gro
           ✕
         </button>
       </div>
+      {lead}
       {children}
     </div>
   )

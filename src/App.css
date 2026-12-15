@@ -2006,10 +2006,22 @@ fieldset.looks legend { font-family: var(--display); font-size: 1.1rem; padding:
 }
 .book-cover .keepsake { animation: keepsake-in 0.35s ease-out both; animation-delay: calc(0.95s + var(--i, 0) * 0.08s); }
 @keyframes keepsake-in { from { opacity: 0; transform: translateY(6px); } }
-/* Wide screens: the open book slides right as it opens, so cover and pages sit together as a centred spread. */
-@media (min-width: 1000px) {
-  .modal-frame:has(.book-lid) { max-width: min(560px, 46vw); animation: book-spread 0.8s cubic-bezier(0.45, 0.05, 0.25, 1) 0.45s forwards; }
+/* Room for two pages: each page takes at most half the screen, and the book
+   slides right as it opens, so the cover lands on screen beside the pages. */
+.title-leaf { display: none; }
+@media (min-width: 700px) {
+  .modal-frame:has(.book-lid) { max-width: min(560px, calc(50vw - 20px)); animation: book-spread 0.8s cubic-bezier(0.45, 0.05, 0.25, 1) 0.45s forwards; }
   @keyframes book-spread { to { transform: translateX(50%); } }
+}
+/* Phones: no room beside the pages, so the cover turns away and the title page leads the book. */
+@media (max-width: 699.98px) {
+  .book-lid { animation-name: book-turn-away; }
+  @keyframes book-turn-away { 99% { transform: rotateY(-180deg); visibility: visible; } to { transform: rotateY(-180deg); visibility: hidden; } }
+  .title-leaf {
+    display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center;
+    padding: 28px 16px 24px; margin-bottom: 12px; border-bottom: 1px solid var(--line);
+  }
+  .title-leaf .title-page-imprint { position: static; margin-top: 6px; }
 }
 
 /* Open stories: under each book, a way straight to its current page. */

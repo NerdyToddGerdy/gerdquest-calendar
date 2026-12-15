@@ -14,6 +14,14 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.71.1',
+    date: '2026-12-15',
+    title: 'Books open on any screen',
+    changes: [
+      'Opening a book on your Shelf on a smaller screen: the cover now lies open on screen beside the keepsakes instead of swinging out of view. On a phone, the title page opens the book instead.',
+    ],
+  },
+  {
     version: '0.71.0',
     date: '2026-12-14',
     title: 'A lighter desk',
