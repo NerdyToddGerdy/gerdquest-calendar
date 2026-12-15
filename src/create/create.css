@@ -37,7 +37,7 @@
 .st-page legend { font-weight: 600; padding: 0 4px; }
 .st-weekdays label { display: inline-flex; gap: 4px; margin-right: 14px; }
 .st-body { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 24px; align-items: start; }
-.st-nav { position: sticky; top: 12px; }
+.st-nav { position: sticky; top: calc(var(--topbar-h) + 12px); }
 .st-nav ul, .st-drafts, .st-calendar { list-style: none; padding: 0; margin: 0; }
 .st-nav button { width: 100%; text-align: left; margin-bottom: 6px; }
 .st-nav button[aria-current='page'] { border-color: var(--accent); background: var(--panel); }
@@ -165,3 +165,24 @@
 /* Edits from this device that clash with a newer save: the writer picks one. */
 .st-conflict { border: 1px solid var(--accent); border-radius: 8px; padding: 10px 14px; margin: 8px 0; background: var(--panel); }
 .st-conflict p { margin: 0 0 8px; }
+
+/* The game's header (src/ui/TopBar.tsx), as links; the game's own styles are in App.css. */
+:root { --topbar-h: 56px; }
+.topbar { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: var(--topbar-h); padding: 6px 20px; box-sizing: border-box; border-bottom: 1px solid var(--line); background: var(--panel); font-family: var(--body); }
+.topbar .brand { font-family: var(--display); font-size: 1.5rem; font-weight: 700; color: var(--accent); text-decoration: none; }
+.topbar .home-link { display: none; color: var(--accent); }
+.topbar .segmented { display: flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.topbar .segmented a, .topbar .new-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 0 14px; color: var(--muted); text-decoration: none; }
+.topbar .segmented a:hover { color: var(--text); background: var(--panel-2); }
+.topbar .row { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.topbar .new-btn { color: var(--text); border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel-2); }
+.topbar .new-btn:hover { border-color: var(--accent); }
+.st-account { display: flex; align-items: baseline; gap: 8px; min-width: 0; font-size: 0.86rem; color: var(--muted); }
+.st-email { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 28ch; }
+@media (max-width: 600px) {
+  .topbar { gap: 8px; padding: 6px 12px; }
+  .topbar .brand, .new-label, .st-email { display: none; }
+  .topbar .home-link { display: inline-flex; }
+  .topbar .segmented a { padding: 0 8px; font-size: 0.9rem; }
+  .topbar .new-btn { padding: 0 10px; }
+}

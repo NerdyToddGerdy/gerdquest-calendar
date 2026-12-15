@@ -94,8 +94,8 @@ export async function pageLines(page: Page): Promise<string[]> {
   })
 }
 
-/** Open Customize or Settings from the menu under the player's token, top right. */
-export async function openPanel(page: Page, name: 'Customize' | 'Settings') {
+/** Open Keepsakes or Settings from the menu under the player's token, top right. */
+export async function openPanel(page: Page, name: 'Keepsakes' | 'Settings') {
   await page.getByRole('button', { name: /^Your token: / }).click()
   await page.getByRole('menuitem', { name: new RegExp(`^${name}`) }).click()
   return page.getByRole('dialog', { name })

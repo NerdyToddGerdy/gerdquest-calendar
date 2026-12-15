@@ -1,5 +1,7 @@
-import { useState, type CSSProperties } from 'react'
+import { useState, type CSSProperties, type ReactNode } from 'react'
 import { MoreMenu } from './MoreMenu'
+import { BookshopIcon, TopBar } from './TopBar'
+import { VIEWS, type View } from './views'
 import { formatCompactSpan } from './format'
 import { formatLong, formatShort, formatSpan, parseISO, type ISODate } from '@questender/engine/calendar'
 import { campaign, eventsToStart, pageTotal } from '@questender/engine/campaign'
@@ -64,6 +66,29 @@ interface Props {
   onToken: (token: Progress['token']) => void
   /** Choose a look for every campaign (null: each campaign's own). */
   onLook: (category: string, id: string | null) => void
+  /** The Bookshop, shown under the desk's own header in place of the desk. */
+  shop?: ReactNode
+  /** Leave the Bookshop (the header's Day, Calendar or Shelf). */
+  onCloseShop?: () => void
+}
+
+/**
+ * The view asked for in the address (`?view=calendar`, from the creator
+ * page's header), once; the address drops it.
+ */
+let viewAsked: View | null | undefined
+function initialView(): View {
+  if (typeof location === 'undefined') return 'day'
+  if (viewAsked === undefined) {
+    const url = new URL(location.href)
+    const v = url.searchParams.get('view')
+    viewAsked = VIEWS.some(([m]) => m === v) ? (v as View) : null
+    if (url.searchParams.has('view')) {
+      url.searchParams.delete('view')
+      history.replaceState(history.state, '', url)
+    }
+  }
+  return viewAsked ?? 'day'
 }
 
 /**
@@ -74,7 +99,19 @@ interface Props {
 export function Desk(p: Props) {
   // A chosen look's CSS ships with its campaign's chunk (sceneArt.ts).
   useCampaignArt(Object.values(p.progress.lookChoice ?? {}).map((id) => (id ? lookCampaign(id) : undefined)))
-  const [mode, setMode] = useState<'day' | 'calendar' | 'shelf'>('day')
+  const [mode, setMode] = useState<View>(initialView)
+  // From the Bookshop, a view in the header leaves the shop for that view.
+  const go = (m: View) => {
+    setMode(m)
+    if (p.shop) p.onCloseShop?.()
+  }
+  // A campaign started in the Bookshop opens on its first page.
+  const shopping = !!p.shop
+  const [wasShopping, setWasShopping] = useState(shopping)
+  if (shopping !== wasShopping) {
+    setWasShopping(shopping)
+    if (shopping) setMode('day')
+  }
   // Signed-in players' saves live in their account: no export or import.
   const signedIn = useSignedIn()
   const [calView, setCalView] = useState<CalView>('month')
@@ -131,34 +168,22 @@ export function Desk(p: Props) {
   return (
     // The desk-wide looks (paper, edge, dice) sit on the whole desk: page, tabs and calendar.
     <div className="desk" {...styleAttrs(p.progress.lookChoice)}>
-      <nav className="topbar">
-        {/* The game lives in play/; ?stay keeps the start page from sending a returning player straight back. */}
-        <a className="brand" href="../?stay" title="Back to the start page">
-          GerdQuest Calendar
-        </a>
-        <a className="home-link" href="../?stay" aria-label="Back to the start page" title="Back to the start page">
-          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M3 11.5 12 4l9 7.5" />
-            <path d="M5.5 10v9.5h13V10" />
-            <path d="M10 19.5v-5h4v5" />
-          </svg>
-        </a>
-        {p.slots.length + p.books.length > 0 && (
-          <div className="view-switch">
+      {/* The game lives in play/; ?stay keeps the start page from sending a returning player straight back. */}
+      <TopBar
+        home="../?stay"
+        views={
+          p.slots.length + p.books.length > 0 && (
             <div className="segmented" role="tablist" aria-label="View">
-              <button role="tab" aria-selected={mode === 'day'} className={mode === 'day' ? 'active' : ''} onClick={() => setMode('day')}>
-                Day
-              </button>
-              <button role="tab" aria-selected={mode === 'calendar'} className={mode === 'calendar' ? 'active' : ''} onClick={() => setMode('calendar')}>
-                Calendar
-              </button>
-              <button role="tab" aria-selected={mode === 'shelf'} className={mode === 'shelf' ? 'active' : ''} onClick={() => setMode('shelf')}>
-                Shelf
-              </button>
+              {VIEWS.map(([m, label]) => (
+                <button key={m} role="tab" aria-selected={!p.shop && mode === m} className={!p.shop && mode === m ? 'active' : ''} onClick={() => go(m)}>
+                  {label}
+                </button>
+              ))}
             </div>
-          </div>
-        )}
-        <div className="row">
+          )
+        }
+        actions={
+          <>
           <button
             className="icon-btn sound-toggle"
             aria-pressed={p.sound}
@@ -190,20 +215,19 @@ export function Desk(p: Props) {
             className={festive ? `new-btn festive festive-${festive.id}` : 'new-btn'}
             style={festive?.theme ? ({ '--fest': festive.theme.color.light } as CSSProperties) : undefined}
             onClick={p.onNew}
+            aria-current={p.shop ? 'page' : undefined}
             aria-label={festive ? `Bookshop (${festive.title} is here)` : 'Bookshop'}
             title={festive ? `Bookshop · ${festive.title} is here` : 'Bookshop: start a campaign'}
           >
             {festive && <FestiveMark id={festive.id} />}
             {/* An open book: every campaign, free and paid, starts from the Bookshop. */}
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5z" />
-              <path d="M12 6.5v13" />
-            </svg>
+            <BookshopIcon />
             <span className="new-label">Bookshop</span>
           </button>
           <TokenMenu token={p.progress.token} news={news} onCustomize={() => setPanel('customize')} onSettings={() => setPanel('settings')} onNews={openNews} />
-        </div>
-      </nav>
+          </>
+        }
+      />
 
       {panel === 'customize' && (
         <Customize progress={p.progress} onToken={p.onToken} onLook={p.onLook} theme={p.theme} onTheme={p.onTheme} onClose={() => setPanel(null)} />
@@ -229,6 +253,8 @@ export function Desk(p: Props) {
         />
       )}
 
+      {p.shop ?? (
+        <>
       {p.slots.length > 0 && !signedIn && (
         <BackupNotice
           campaigns={p.slots.length}
@@ -396,6 +422,8 @@ export function Desk(p: Props) {
       )}
 
       {p.slots.length > 0 && mode === 'day' && !campaign(active.state.campaignId).tutorial && <Tutorial today={p.today} veteran={p.progress.days.length > 10} />}
+        </>
+      )}
 
       {import.meta.env.DEV && <DevDate today={p.today} onChanged={p.onTodayChanged} />}
     </div>

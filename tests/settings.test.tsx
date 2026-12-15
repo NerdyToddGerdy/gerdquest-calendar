@@ -44,7 +44,7 @@ describe('changelog', () => {
 describe('Settings panel', () => {
   const html = (campaigns = 1) => renderToStaticMarkup(<Settings sound onToggleSound={() => {}} campaigns={campaigns} onImport={() => {}} onExportAll={() => {}} onClose={() => {}} />)
 
-  it('offers sound and import/export, but no looks or release notes (Customize and What’s new have those)', () => {
+  it('offers sound and import/export, but no looks or release notes (Keepsakes and What’s new have those)', () => {
     const out = html()
     for (const label of ['Dice sounds', 'Export all campaigns', 'Import a save…', `v${APP_VERSION}`]) expect(out).toContain(label)
     expect(out).not.toContain(CHANGELOG[0].title)
@@ -76,7 +76,7 @@ describe('Customize panel', () => {
     const out = html()
     for (const label of ['Your token', 'Tokens', 'Borders', 'System', 'Light', 'Dark']) expect(out).toContain(label)
     expect(out).toMatch(/aria-checked="true"[^>]*>Light</)
-    expect(out).toContain('aria-label="Customize"')
+    expect(out).toContain('aria-label="Keepsakes"')
   })
 
   it('offers paper, edge and dice for every campaign: earned ones by name, the rest as ??? with where to earn them', () => {

@@ -1905,7 +1905,7 @@ fieldset.looks legend { font-family: var(--display); font-size: 1.1rem; padding:
 .shop-shelves { min-width: 0; }
 .shop-shelves .picks-h { margin: 22px 0 8px; }
 .shop-start {
-  position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto; scroll-margin-top: 12px;
+  position: sticky; top: calc(var(--topbar-h) + 16px); max-height: calc(100vh - var(--topbar-h) - 32px); overflow-y: auto; scroll-margin-top: calc(var(--topbar-h) + 12px);
   display: flex; flex-direction: column; gap: 16px; padding: 18px 20px 22px;
   background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
 }
@@ -2031,3 +2031,6 @@ fieldset.looks legend { font-family: var(--display); font-size: 1.1rem; padding:
 /* Open stories: under each book, a way straight to its current page. */
 .story-books li { display: flex; flex-direction: column; gap: 6px; align-items: stretch; }
 .story-go { font-size: 0.85rem; padding: 4px 10px; }
+
+/* The Bookshop open under the header: its button shows where you are. */
+.new-btn[aria-current='page'] { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent); }
