@@ -9,6 +9,75 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.70.0] — 2026-12-14
+
+### Added
+- **Publishing and archiving on the creator page** (ADR 0012), for admins.
+  - **Publish buttons:** each approved draft in "To review" has **Publish free on <stage>** and **Publish for sale on <stage>**. "For sale" is disabled, with the reason, when the creator said it has AI art or was never asked. Built-in campaigns say they ship with the game.
+  - **Problems:** a pack the server refuses lists every problem.
+  - **The other stage:** still the admin tool's (a "Publish on <other> too" note with the command).
+  - **Published on <stage> table:** title, campaign id, price, published, state. Archive needs a second click, and Restore offers it again (`src/create/Published.tsx`).
+- **Commerce:** `GET`/`POST /v1/admin/packs` and `POST /v1/admin/packs/{campaignId}/archive`, admin group only.
+  - **Checks:** the shared `publishCampaign` checks the pack as the game would, refuses updates that move or drop pages, refuses a bundled campaign id from the page, and keeps archived campaigns archived. Failures return `422 pack_problems` with the list.
+  - **Permissions:** the function gains `PutObject` on `packs/*`; it still can't delete.
+
+### Changed
+- **One publish code path:** `scripts/publish-pack.ts` and `pack-archive.ts` use the commerce service's own `publishCampaign` and `setArchived` (`lib/services/commerce/publish.ts`), so the scripts and the page publish the same way.
+- **The Published list** moved to `lib/services/commerce/published.ts`; `scripts/published-data.ts` re-exports it.
+
+### Tests
+- **Infra:** commerce admin routes (admins only, publish and list, pack problems, layout and bundled-id refusals, archive, restore, a new version stays archived). The stack test allows `PutObject` and the new JWT routes.
+- **Unit:** the review table's Publish buttons and the free-only rule.
+- **E2E:** "an admin publishes an approved draft on this page's own stage, then archives and restores it".
+
+## [0.69.0] — 2026-12-14
+
+### Added
+- **Admin tab on the creator page** (ADR 0012), for the admin group only.
+  - **Tabs:** "Campaigns" (the draft tables) and "Admin".
+  - **People table:** sortable, with columns Person, Creator, Live editor, Admin, Campaigns, In review, Approved, Last saved and Account. It includes ex-creators who still have drafts here, marked "No access".
+  - **Add a person:** by email, at a level.
+  - **Person details:** access checkboxes (your own Admin level is locked), "Remove from the studio" with a second click to confirm, and their campaigns.
+  - Files: `src/create/AdminTab.tsx`, `adminPeople.ts`, `adminClient.ts`.
+- **Campaign analytics for admins:** every campaign table gains Started, Finished, Pages played and Rating columns (`statsColumns`), over 7, 30, 90 or 365 days.
+- **Identity:** `GET`/`PUT /v1/admin/studio/people` and `DELETE /v1/admin/studio/people/{sub}` (`lib/services/identity/studioPeople.ts`).
+  - **Access:** admins only, and an admin can't remove their own Admin level.
+  - **Account API:** now exists without Google too, with unchanged construct ids. Throttle 5/10.
+- **Analytics:** `GET /v1/admin/campaigns?days=N`, on its own read-only function (`handlers/admin.ts`), behind a JWT authorizer. Posting events stays public, and the counter function stays write-only. The counting moved to `lib/services/analytics/stats.ts`; `scripts/campaign-report.ts` re-exports it.
+- **Studio:** an admin's draft list carries `owner` (account id) and `campaignId`. The campaign id is the pack's id, recorded on save, or a built-in campaign's own id.
+
+### Changed
+- **`groupsOf`** moved to `lib/shared/groups.ts`, since identity and analytics use it too.
+- **`DraftTable`** is now a `SortTable<T>` (`src/create/SortTable.tsx`), and `DraftColumn` is `Column<DraftSummary>`.
+
+### Tests
+- **Infra:** `test/studio-admin.test.ts` (people routes, self-lockout, stats sums and access). The analytics stack tests now check the reader and writer functions separately. New studio test for owner and campaign id.
+- **Unit:** `tests/studio-admin.test.ts`.
+- **E2E:** "an admin sees who made what, changes access, and reads each campaign's numbers".
+
+## [0.68.0] — 2026-12-14
+
+### Added
+- **The Bookshop (#3).** The New Campaign screen is now the store; the owner chose the name and the layout.
+  - **Shelves:** This season (in-season events), the tutorial, Campaigns, and **Coming up**: seasonal campaigns out of their month, soonest first (`comingUp` and `nextSeasonOpen` in `engine/campaign.ts`).
+  - **Badges:** every card has one. Free and Owned can be started. Coming soon (paid, no checkout yet) and Opens <date> can't yet (`ShelfCard`).
+  - **Earned rewards:** each card lists the looks and keepsakes the campaign earns by playing (`rewardsLine` in `src/bookshop.ts`). The page says they're never sold (docs/PRINCIPLES.md).
+  - **Desk button:** now "Bookshop", with an open-book icon. It keeps its festive look in event months.
+- **Public catalog: `GET /v1/catalog`** on the commerce service, with no sign-in.
+  - **Contents:** every campaign that isn't archived, free and paid, cut down to `LISTING_FIELDS` (`@gerdquest/api-types/commerce`: id, title, blurb, rules, page count, chapters, season, rewards, theme). Never heroes, start items, loot or pages.
+  - **Caching:** `cache-control: public, max-age=600`, and the game asks at most once per visit, so it costs about one Lambda call per visit.
+  - **In the game:** listings are checked with `listingSchema` (engine `packSchema.ts`). Paid campaigns the player doesn't own show as Coming soon. Free server campaigns show "sign in to play" to signed-out players.
+- **`/store/`** (new page `store/index.html`, in the sitemap) opens the game at `play/?bookshop`, which opens the Bookshop and takes `?bookshop` off the address. It's a shareable link, and the address payment providers will review.
+
+### Changed
+- **Commerce on for prod.** `.env.production` gains `VITE_COMMERCE_API_URL` (SSM `/gerdquest/prod/commerce/api-url`), so prod players get their library after sign-in, as on dev.
+- **`campaignTheme`** builds on the new `cardTheme(theme)`, so listings bring their own card look.
+- **In-season event titles** are `h3` under the new "This season" heading.
+
+### Tests
+- **New:** `tests/bookshop.test.tsx` (shelves by data traits, catalog checks, the screen); commerce API tests for the public catalog; the stack test allows the new public route; e2e "the store address opens the Bookshop".
+- **Renamed:** the e2e tests use the Bookshop button and heading.
+
 ## [0.67.1] — 2026-12-14
 
 ### Fixed

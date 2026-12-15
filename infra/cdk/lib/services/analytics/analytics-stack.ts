@@ -1,5 +1,5 @@
 import { fileURLToPath } from 'node:url';
-import { Stack, type StackProps } from 'aws-cdk-lib';
+import { Duration, Stack, type StackProps } from 'aws-cdk-lib';
 import { HttpMethod } from 'aws-cdk-lib/aws-apigatewayv2';
 import { HttpLambdaIntegration } from 'aws-cdk-lib/aws-apigatewayv2-integrations';
 import { StringParameter } from 'aws-cdk-lib/aws-ssm';
@@ -36,9 +36,22 @@ export class AnalyticsStack extends Stack {
     // Write-only: the function can add to counters but never read them back.
     table.grant(fn, 'dynamodb:UpdateItem');
 
+    // The creator page's Admin tab (ADR 0012): campaign totals, for admins only.
+    // Its own function: it may only read, while the public counter may only add.
+    const admin = new ServiceFunction(this, 'Admin', {
+      entry: fileURLToPath(new URL('./handlers/admin.ts', import.meta.url)),
+      description: 'Analytics: campaign totals for admins (creator page)',
+      memorySize: 256,
+      timeout: Duration.seconds(10),
+      environment: { TABLE_NAME: table.tableName },
+    });
+    table.grant(admin, 'dynamodb:Query');
+
     // 5 requests/s sustained caps the worst case (an abuser) at a few dollars a month.
-    const api = new ServiceApi(this, 'Http', { config, service: 'analytics', publicOnly: true, rateLimit: 5, burstLimit: 10 });
+    // Posting events stays public; the admin route needs a signed-in admin.
+    const api = new ServiceApi(this, 'Http', { config, service: 'analytics', rateLimit: 5, burstLimit: 10 });
     api.publicRoute('/v1/events', [HttpMethod.POST], new HttpLambdaIntegration('Lambda', fn));
+    api.route('/v1/admin/campaigns', [HttpMethod.GET], new HttpLambdaIntegration('AdminLambda', admin));
 
     new StringParameter(this, 'ApiUrlParam', { parameterName: params.analyticsApiUrl(config.stage), stringValue: api.url });
   }

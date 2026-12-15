@@ -35,8 +35,8 @@ test('after one visit, the desk and a started campaign open offline', async ({ p
   await expect(page.locator('article.day .narrative').first()).not.toBeEmpty()
   await expect(page.locator('.option-btn').first()).toBeVisible()
   // Still a full game offline: a lazily loaded screen opens too.
-  await page.getByRole('button', { name: 'New campaign' }).click()
-  await expect(page.getByRole('heading', { name: 'New campaign' })).toBeVisible()
+  await page.getByRole('button', { name: 'Bookshop' }).click()
+  await expect(page.getByRole('heading', { name: 'Bookshop' })).toBeVisible()
   await context.setOffline(false)
 })
 

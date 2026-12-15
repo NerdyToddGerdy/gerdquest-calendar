@@ -9,6 +9,7 @@
 // new version keeps it archived.
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
 import { DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb';
+import { setArchived } from '../lib/services/commerce/publish.js';
 import { commerceRepository } from '../lib/services/commerce/repository.js';
 import { params } from '../lib/shared/contracts.js';
 import { awsTarget, cli, die, ssmReader } from './cli.js';
@@ -22,9 +23,6 @@ if (!campaignId || extra.length || !target) die('Usage: npm run pack:archive -- 
 const { stage, region, profile } = target;
 
 const repo = commerceRepository(DynamoDBDocumentClient.from(new DynamoDBClient({ region, profile })), await ssmReader(target)(params.commerceTable(stage)));
-const row = await repo.getCatalog(campaignId);
-if (!row) die(`✗ ${campaignId} isn't published on ${stage}`);
-const { archived: _was, ...offered } = row;
-await repo.putCatalog(restore ? offered : { ...row, archived: row.archived ?? Date.now() });
+if (!(await setArchived(repo, campaignId, !restore))) die(`✗ ${campaignId} isn't published on ${stage}`);
 if (asJson) console.log(JSON.stringify({ ok: true, campaignId, archived: !restore, stage }));
 else console.log(restore ? `✓ ${campaignId} is offered again on ${stage}` : `✓ Archived ${campaignId} on ${stage}: no longer offered; players who have it keep it`);

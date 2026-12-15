@@ -1,7 +1,7 @@
 import { CAMPAIGNS, expect, finishPage, openDesk, startCampaign, test } from './fixtures'
 
 for (const { id, title } of CAMPAIGNS) {
-  test(`start ${title} from New campaign`, async ({ page }) => {
+  test(`start ${title} from the Bookshop`, async ({ page }) => {
     const packRequests: string[] = []
     page.on('request', (r) => r.url().includes('/packs/') && packRequests.push(r.url()))
 
@@ -27,7 +27,7 @@ for (const { id, title } of CAMPAIGNS) {
 
 test('picking a hero asks first; Go back and Esc start nothing', async ({ page }) => {
   await openDesk(page)
-  await page.getByRole('button', { name: 'New campaign' }).click()
+  await page.getByRole('button', { name: 'Bookshop' }).click()
   await page.getByRole('button', { name: /^The Lamp at Brightwatch/ }).click()
   const choose = page.getByRole('button', { name: /^Choose / }).first()
   const begin = page.getByRole('button', { name: 'Begin', exact: true })
@@ -115,7 +115,7 @@ for (const theme of ['light', 'dark'] as const) {
     await page.setViewportSize({ width: 390, height: 780 })
     await page.emulateMedia({ colorScheme: theme })
     await openDesk(page)
-    await page.getByRole('button', { name: 'New campaign' }).click()
+    await page.getByRole('button', { name: 'Bookshop' }).click()
     await page.getByRole('button', { name: /^The Lamp at Brightwatch/ }).click()
     const begin = page.getByRole('button', { name: 'Begin', exact: true })
     const choose = page.getByRole('button', { name: /^Choose / }).first()

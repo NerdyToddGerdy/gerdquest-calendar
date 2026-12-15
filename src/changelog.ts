@@ -14,6 +14,29 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.70.0',
+    date: '2026-12-14',
+    title: 'Behind the scenes',
+    changes: ['Behind the scenes: new campaigns can be published, and old ones retired, straight from the campaign workshop. Nothing changes in the game.'],
+  },
+  {
+    version: '0.69.0',
+    date: '2026-12-14',
+    title: 'Behind the scenes',
+    changes: ['Behind the scenes: tools for the people who look after the campaign workshop. Nothing changes in the game.'],
+  },
+  {
+    version: '0.68.0',
+    date: '2026-12-14',
+    title: 'The Bookshop',
+    changes: [
+      'New campaign is now the Bookshop: every campaign on shelves, with this season’s event first, then the campaigns, then what’s coming up.',
+      'Each campaign is marked Free (or Owned, for one you have), and says which looks and keepsakes you earn by playing it. Those are only ever earned, never sold.',
+      'Coming up shows the monthly events out of season, with the day each one opens.',
+      'The Bookshop has its own address to share: calendar.nerdygerdy.net/store.',
+    ],
+  },
+  {
     version: '0.67.1',
     date: '2026-12-14',
     title: 'Behind the scenes',

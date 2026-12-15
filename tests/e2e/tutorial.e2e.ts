@@ -7,14 +7,14 @@ test('a fresh desk offers the tutorial, with a way to skip it', async ({ page })
   await openDesk(page)
   await expect(page.getByRole('button', { name: 'Play the tutorial' })).toBeVisible()
   await page.getByRole('button', { name: 'Skip to choosing a campaign' }).click()
-  await expect(page.getByRole('heading', { name: 'New campaign' })).toBeVisible()
-  // It stays in New campaign for anyone who wants it later, in its own section apart from the campaigns.
+  await expect(page.getByRole('heading', { name: 'Bookshop' })).toBeVisible()
+  // It stays in the Bookshop for anyone who wants it later, in its own section apart from the campaigns.
   const section = page.getByRole('region', { name: 'Tutorial: A Week at the Desk' })
   await expect(section.getByRole('button', { name: 'Play the tutorial' })).toBeVisible()
   await expect(page.locator('.campaign-pick').filter({ hasText: 'A Week at the Desk' })).toHaveCount(0)
   // And there's a way back to the desk at the top.
   await page.getByRole('button', { name: '‹ Back to desk' }).click()
-  await expect(page.getByRole('heading', { name: 'New campaign' })).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: 'Bookshop' })).toHaveCount(0)
 })
 
 test('plays all seven pages in one sitting, then Congratulations leads to the picker', async ({ page }) => {
@@ -68,7 +68,7 @@ test('plays all seven pages in one sitting, then Congratulations leads to the pi
   for (let i = 0; i < 6 && !(await practice.isVisible()); i++) await page.getByRole('button', { name: /^Dismiss / }).first().click()
   await expect(practice).toBeVisible()
   await page.getByRole('button', { name: 'Choose your first campaign' }).click()
-  await expect(page.getByRole('heading', { name: 'New campaign' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Bookshop' })).toBeVisible()
 
   // The practice week left the desk for the Bookshelf: starting a campaign works and the desk shows only that.
   await page.getByRole('button', { name: /^The Lamp at Brightwatch/ }).click()

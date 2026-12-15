@@ -68,3 +68,28 @@ export function counterKey(e: AnalyticsEvent): string {
 }
 
 export const dayKey = (isoDate: string) => `DAY#${isoDate}`
+
+// ---------- Campaign stats (ADR 0012): admins only, for the creator page ----------
+
+/** Most days the stats may cover (counters expire after about 400). */
+export const MAX_STATS_DAYS = 365
+
+/** GET /v1/admin/campaigns?days=N (admin access token): each campaign's summed counters. */
+export const statsQuerySchema = z.object({ days: z.coerce.number().int().min(1).max(MAX_STATS_DAYS).default(30) })
+
+/** One campaign's counts over the days asked for. Counters are anonymous: these are runs and pages, not people. */
+export interface CampaignStats {
+  campaign: string
+  started: number
+  finished: number
+  /** Pages played in those days, by any run of it, however old. */
+  pages: number
+  /** How many runs were rated, and their mean stars (1–5, one decimal; null when none). */
+  ratings: number
+  stars: number | null
+}
+
+export interface CampaignStatsResponse {
+  days: number
+  campaigns: CampaignStats[]
+}

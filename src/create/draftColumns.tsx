@@ -1,17 +1,11 @@
-import type { ReactNode } from 'react'
+import type { CampaignStats } from '@gerdquest/api-types/analytics'
 import type { DraftSummary } from '@gerdquest/api-types/studio'
+import type { Column } from './SortTable'
 
 // The columns of the creator page's draft tables (DraftTable.tsx).
 
 /** One column of a draft table: how to show a draft, and how to sort by it. */
-export interface DraftColumn {
-  key: string
-  label: string
-  /** What the column sorts by. */
-  sort: (d: DraftSummary) => string | number
-  /** What the cell shows (default: the sort value). */
-  cell?: (d: DraftSummary) => ReactNode
-}
+export type DraftColumn = Column<DraftSummary>
 
 export const STATUS_LABEL: Record<DraftSummary['status'], string> = { draft: 'Draft', submitted: 'Sent for review', approved: 'Approved' }
 
@@ -42,6 +36,32 @@ export const COLUMNS = {
   updated: { key: 'updated', label: 'Last saved', sort: (d) => d.updated, cell: (d) => shortTime(d.updated) } satisfies DraftColumn,
 }
 
+
+/** Campaign totals by campaign id (the Admin tab's analytics, ADR 0012). */
+export type StatsById = Map<string, CampaignStats>
+
+/**
+ * Analytics columns for admins: runs started, pages played and the mean
+ * rating, over the days chosen. Counted by the campaign id the draft is
+ * published under, so a draft never published shows nothing.
+ */
+export function statsColumns(stats: StatsById): DraftColumn[] {
+  const of = (d: DraftSummary) => (d.campaignId ? stats.get(d.campaignId) : undefined)
+  return [
+    { key: 'started', label: 'Started', sort: (d) => of(d)?.started ?? -1, cell: (d) => of(d)?.started ?? '—' },
+    { key: 'finished', label: 'Finished', sort: (d) => of(d)?.finished ?? -1, cell: (d) => of(d)?.finished ?? '—' },
+    { key: 'pages', label: 'Pages played', sort: (d) => of(d)?.pages ?? -1, cell: (d) => of(d)?.pages ?? '—' },
+    {
+      key: 'rating',
+      label: 'Rating',
+      sort: (d) => of(d)?.stars ?? -1,
+      cell: (d) => {
+        const s = of(d)
+        return s?.stars != null ? `${s.stars} ★ (${s.ratings})` : '—'
+      },
+    },
+  ]
+}
 
 /** The stage this creator page talks to: the dev site is built with --mode development (.env.development). */
 export const PAGE_STAGE: 'dev' | 'prod' = import.meta.env.MODE === 'production' ? 'prod' : 'dev'

@@ -199,14 +199,16 @@ export function Desk(p: Props) {
             className={festive ? `new-btn festive festive-${festive.id}` : 'new-btn'}
             style={festive?.theme ? ({ '--fest': festive.theme.color.light } as CSSProperties) : undefined}
             onClick={p.onNew}
-            aria-label={festive ? `New campaign (${festive.title} is here)` : 'New campaign'}
-            title={festive ? `New campaign · ${festive.title} is here` : 'New campaign'}
+            aria-label={festive ? `Bookshop (${festive.title} is here)` : 'Bookshop'}
+            title={festive ? `Bookshop · ${festive.title} is here` : 'Bookshop: start a campaign'}
           >
             {festive && <FestiveMark id={festive.id} />}
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-              <path d="M12 5v14M5 12h14" />
+            {/* An open book: every campaign, free and paid, starts from the Bookshop. */}
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5z" />
+              <path d="M12 6.5v13" />
             </svg>
-            <span className="new-label">New campaign</span>
+            <span className="new-label">Bookshop</span>
           </button>
           <TokenMenu token={p.progress.token} news={news} onCustomize={() => setPanel('customize')} onSettings={() => setPanel('settings')} onNews={openNews} />
         </div>
@@ -432,7 +434,7 @@ interface PanelProps {
   onDelete: () => void
   /** Put the run on the Bookshelf. */
   onShelve?: (why: ShelvedWhy) => void
-  /** Open the New campaign picker (the tutorial's Congratulations card leads there). */
+  /** Open the Bookshop (the tutorial's Congratulations card leads there). */
   onNew?: () => void
   /** Absent for signed-in players (their account keeps the save). */
   onExport?: () => void

@@ -84,3 +84,17 @@ test('on a phone the desk still has a way back to the start page', async ({ page
   await expect(page).toHaveURL(/\/gerdquest-calendar\/\?stay$/)
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
 })
+
+test('the store address opens the Bookshop in the game, and the address tidies itself', async ({ page }) => {
+  await page.goto('store/')
+  await expect(page.getByRole('heading', { level: 1, name: 'Bookshop' })).toBeVisible()
+  await expect(page).toHaveURL(/\/play\/$/)
+  // Every campaign is on a shelf, with a badge; looks are earned, never sold.
+  await expect(page.getByRole('heading', { name: 'Campaigns' })).toBeVisible()
+  await expect(page.locator('.shop-badge.free').first()).toBeVisible()
+  await expect(page.getByText('earned by playing, never sold')).toBeVisible()
+  // Back to the desk, and the Bookshop button opens it again.
+  await page.getByRole('button', { name: /Back to desk/ }).click()
+  await page.getByRole('button', { name: /^Bookshop/ }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Bookshop' })).toBeVisible()
+})

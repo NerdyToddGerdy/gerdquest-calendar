@@ -143,7 +143,9 @@ export class IdentityStack extends Stack {
       managedLoginVersion: ManagedLoginVersion.CLASSIC_HOSTED_UI,
     });
 
-    if (google) this.addLinking(config, pool, web.userPoolClientId);
+    if (google) this.addLinking(pool);
+    // The account API: Google linking (when Google is on) and the creator page's Admin tab (ADR 0012).
+    this.addAccountApi(config, pool, web.userPoolClientId);
 
     // Campaign studio (ADR 0007): who may make campaigns, edit the live ones, and run it all.
     // Membership is set only by the owner (`npm run studio:invite`); the groups
@@ -161,8 +163,8 @@ export class IdentityStack extends Stack {
     publish('LoginUrlParam', params.identityLoginUrl(config.stage), domain.baseUrl());
   }
 
-  /** Google ↔ email account linking: the pre sign-up trigger and the account API. */
-  private addLinking(config: Config, pool: UserPool, webClientId: string) {
+  /** Google ↔ email account linking: the pre sign-up trigger. */
+  private addLinking(pool: UserPool) {
     const trigger = new ServiceFunction(this, 'PreSignUp', {
       entry: fileURLToPath(new URL('./handlers/pre-sign-up.ts', import.meta.url)),
       description: 'Links Google to the email account with the same verified address',
@@ -174,26 +176,42 @@ export class IdentityStack extends Stack {
       roles: [trigger.role!],
       statements: [new PolicyStatement({ actions: ['cognito-idp:ListUsers', 'cognito-idp:AdminLinkProviderForUser'], resources: [pool.userPoolArn] })],
     });
+  }
+
+  /** The account API (construct ids unchanged since it was Google-only, so nothing deployed is replaced). */
+  private addAccountApi(config: Config, pool: UserPool, webClientId: string) {
 
     const bus = EventBus.fromEventBusName(this, 'Bus', StringParameter.valueForStringParameter(this, params.eventBusName(config.stage)));
     const fn = new ServiceFunction(this, 'Api', {
       entry: fileURLToPath(new URL('./handlers/api.ts', import.meta.url)),
-      description: 'Account API: link Google to an email account',
+      description: 'Account API: link Google to an email account; studio people for admins',
       environment: { POOL_ID: pool.userPoolId, BUS_NAME: bus.eventBusName },
     });
     fn.addToRolePolicy(
       new PolicyStatement({
-        actions: ['cognito-idp:AdminGetUser', 'cognito-idp:AdminDeleteUser', 'cognito-idp:AdminLinkProviderForUser'],
+        actions: [
+          'cognito-idp:AdminGetUser',
+          'cognito-idp:AdminDeleteUser',
+          'cognito-idp:AdminLinkProviderForUser',
+          // The creator page's Admin tab (ADR 0012): studio levels are this pool's groups.
+          'cognito-idp:ListUsers',
+          'cognito-idp:ListUsersInGroup',
+          'cognito-idp:AdminListGroupsForUser',
+          'cognito-idp:AdminAddUserToGroup',
+          'cognito-idp:AdminRemoveUserFromGroup',
+        ],
         resources: [pool.userPoolArn],
       }),
     );
     bus.grantPutEventsTo(fn);
 
-    // Linking happens about once per player: a low rate is plenty.
-    const api = new ServiceApi(this, 'Http', { config, service: 'identity', rateLimit: 2, burstLimit: 5, jwt: { issuer: pool.userPoolProviderUrl, audience: webClientId } });
+    // Linking happens about once per player, and admins change studio levels now and then: a low rate is plenty.
+    const api = new ServiceApi(this, 'Http', { config, service: 'identity', rateLimit: 5, burstLimit: 10, jwt: { issuer: pool.userPoolProviderUrl, audience: webClientId } });
     const integration = new HttpLambdaIntegration('Lambda', fn);
     api.publicRoute('/v1/health', [HttpMethod.GET], integration);
     api.route('/v1/account/link', [HttpMethod.POST], integration);
+    api.route('/v1/admin/studio/people', [HttpMethod.GET, HttpMethod.PUT], integration);
+    api.route('/v1/admin/studio/people/{sub}', [HttpMethod.DELETE], integration);
     new StringParameter(this, 'ApiUrlParam', { parameterName: params.identityApiUrl(config.stage), stringValue: api.url });
     new CfnOutput(this, 'ApiUrl', { value: api.url, description: 'Account API (public); the game reads it as VITE_IDENTITY_API_URL' });
   }
