@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { daysBetween, formatLong, WEEKDAY_NAMES, type ISODate } from '@questender/engine/calendar'
 import { campaignTheme, cardTheme } from './campaignThemes'
 import { Scene } from './Scene'
@@ -125,10 +125,8 @@ export function NewCampaign({ today, slots, onShelve, onStart, onCancel }: Props
   const extra = shelfOnly(listings, isSignedIn())
   // Choosing a card moves the details (rules, start date, hero, Begin) into view, which on a phone are far below the grid.
   const detailsRef = useRef<HTMLDivElement>(null)
-  const chooseCampaign = (id: string) => {
-    setCampaignId(id)
-    setPicked(null)
-    const el = detailsRef.current
+  const topRef = useRef<HTMLButtonElement>(null)
+  const scrollTo = (el: HTMLElement | null) => {
     if (!el) return
     requestAnimationFrame(() => {
       const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
@@ -136,10 +134,24 @@ export function NewCampaign({ today, slots, onShelve, onStart, onCancel }: Props
       el.focus({ preventScroll: true })
     })
   }
+  const chooseCampaign = (id: string) => {
+    setCampaignId(id)
+    setPicked(null)
+    scrollTo(detailsRef.current)
+  }
+  // While the setup is out of sight, a bar along the bottom keeps the choice in view and leads to it.
+  const [setupInView, setSetupInView] = useState(true)
+  useEffect(() => {
+    const el = detailsRef.current
+    if (!el || typeof IntersectionObserver === 'undefined') return
+    const io = new IntersectionObserver(([e]) => setSetupInView(e.isIntersecting || e.boundingClientRect.top < 0))
+    io.observe(el)
+    return () => io.disconnect()
+  }, [])
 
   return (
     <main className="title-screen">
-      <button className="back-to-desk linkish" onClick={onCancel}>
+      <button ref={topRef} className="back-to-desk linkish" onClick={onCancel}>
         ‹ Back to desk
       </button>
       <h1>Bookshop</h1>
@@ -250,18 +262,12 @@ export function NewCampaign({ today, slots, onShelve, onStart, onCancel }: Props
       )}
 
       <div className="campaign-details" ref={detailsRef} tabIndex={-1} aria-label={`${entry.title}: details`}>
-      <section className="rules-explainer" aria-label={`${ruleset.name} rules`}>
-        <h2>
-          What “{ruleset.name} rules” means for {entry.title}
-        </h2>
-        <p>{ruleset.summary}</p>
-        <ul>
-          {ruleset.points.map((pt) => (
-            <li key={pt}>{pt}</li>
-          ))}
-        </ul>
-        <p className="muted small">Each page tells you what to roll and what to add, so you don’t need to learn the rules up front.</p>
-      </section>
+      <div className="setup-head">
+        <h2>Start {entry.title}</h2>
+        <button className="linkish small" onClick={() => topRef.current && scrollTo(topRef.current)}>
+          Back to the shelves
+        </button>
+      </div>
 
       {camp ? (
         <>
@@ -378,6 +384,19 @@ export function NewCampaign({ today, slots, onShelve, onStart, onCancel }: Props
       ) : (
         <Opening what={entry.title} status={packs} />
       )}
+      <details className="rules-explainer">
+        <summary>
+          What “{ruleset.name} rules” means for {entry.title}
+        </summary>
+        <p>{ruleset.summary}</p>
+        <ul>
+          {ruleset.points.map((pt) => (
+            <li key={pt}>{pt}</li>
+          ))}
+        </ul>
+        <p className="muted small">Each page tells you what to roll and what to add, so you don’t need to learn the rules up front.</p>
+      </details>
+
       {confirming && camp && (
         <ConfirmHero
           heroId={confirming.heroId ?? camp.startHero!}
@@ -389,6 +408,17 @@ export function NewCampaign({ today, slots, onShelve, onStart, onCancel }: Props
         />
       )}
       </div>
+      {!setupInView && (
+        <div className="setup-bar">
+          <span>
+            <b>{entry.title}</b>
+            <span className="muted small"> is selected</span>
+          </span>
+          <button className="primary" onClick={() => scrollTo(detailsRef.current)}>
+            Pick a start date and hero
+          </button>
+        </div>
+      )}
     </main>
   )
 }

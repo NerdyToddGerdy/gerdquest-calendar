@@ -378,11 +378,10 @@ a.brand:hover { text-decoration: underline; text-underline-offset: 4px; }
 .toggle { display: flex; gap: 6px; align-items: center; color: var(--muted); }
 
 /* ---------- Log ---------- */
+/* The chronicle is the desk's running note, not another card: plain text under the page. */
 .log {
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  padding: 14px 18px;
+  border-top: 1px solid var(--line);
+  padding: 12px 4px 0;
 }
 .log h3 { font-size: 1.2rem; margin-bottom: 6px; }
 .log ol { list-style: none; margin: 0; padding: 0; max-height: 260px; overflow-y: auto; font-size: 0.85rem; }
@@ -413,7 +412,12 @@ a.brand:hover { text-decoration: underline; text-underline-offset: 4px; }
 .campaign-picks { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; width: 100%; }
 .campaign-picks > .campaign-pick { flex: 1 1 240px; max-width: 100%; }
 @media (min-width: 900px) { .campaign-picks > .campaign-pick { flex: 0 1 calc((100% - 24px) / 3); } }
-.campaign-details { display: flex; flex-direction: column; gap: 18px; width: 100%; scroll-margin-top: 12px; }
+.campaign-details { display: flex; flex-direction: column; gap: 18px; width: 100%; max-width: 720px; scroll-margin-top: 12px; text-align: left; border-top: 1px solid var(--line); padding-top: 24px; }
+.setup-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.setup-head h2 { font-size: 1.6rem; color: var(--accent); }
+.campaign-details .pick-portrait { margin: 8px 0; }
+details.rules-explainer summary { cursor: pointer; font-family: var(--display); font-size: 1.1rem; }
+.setup-bar { position: sticky; bottom: 12px; z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: 12px; width: min(720px, 100%); padding: 10px 12px 10px 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); box-shadow: 0 8px 24px var(--shadow); text-align: left; }
 .campaign-details:focus { outline: none; }
 .campaign-pick { text-align: left; padding: 14px 16px; background: var(--panel); display: flex; flex-direction: column; gap: 4px; }
 .campaign-pick.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
@@ -1160,11 +1164,12 @@ button:disabled { opacity: 1; color: var(--muted); background: transparent; bord
   to { transform: none; }
 }
 
-/* Options: chosen stays at full strength; only alternatives recede */
+/* Options: an outline on the page's own paper (no tinted slab), so the page
+   reads as one sheet. Chosen stays at full strength; only alternatives recede. */
 .option {
   border: 1px solid var(--line);
   border-radius: 8px;
-  background: var(--panel-2);
+  background: transparent;
   overflow: hidden;
 }
 .option-btn { border: 0; border-radius: 0; background: transparent; }
@@ -1493,7 +1498,7 @@ fieldset.looks legend { font-family: var(--display); font-size: 1.1rem; padding:
 
 /* ---------- End of a page ---------- */
 .day-footer { justify-content: stretch; }
-.page-end { width: 100%; border-radius: 10px; padding: 14px 18px; border: 1px solid var(--line); }
+.page-end { width: 100%; }
 .page-end h3 { margin: 0 0 6px; }
 .page-end p { margin: 0 0 10px; }
 .page-end ul { margin: 0; padding-left: 1.2em; line-height: 1.5; }

@@ -23,7 +23,16 @@ Versions before 0.5.0 were reconstructed after the fact from the code.
     - The grid starts about 175 px higher on a phone.
     - Campaign filters are small pills.
     - The key sits under the grid.
-  - **Bookshop:** a shorter intro.
+  - **Bookshop flow:**
+    - Choosing a campaign scrolls to a **Start <campaign>** section, now in setup order: start date, then hero or Begin.
+    - The rules explanation is a folded `<details>` after it, and **Back to the shelves** returns to the top.
+    - While the setup is out of sight, a sticky bar shows the pick, with **Pick a start date and hero**.
+    - A shorter intro.
+  - **Page clutter:**
+    - Options are outlined on the page's paper instead of tinted slabs.
+    - "Not done yet" is a plain note, not a box inside the page.
+    - The Chronicle is a note under the page (a top rule) instead of a second card.
+  - **Load budget:** play CSS 18.8 → 19.2 kB (18.9 kB used).
   - **More menu:** opens above a tutorial tip.
 
 ## [0.70.0] — 2026-12-14
