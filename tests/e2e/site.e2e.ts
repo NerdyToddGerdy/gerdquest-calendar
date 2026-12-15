@@ -6,7 +6,7 @@ test.describe('landing without JavaScript', () => {
   test('renders its content, metadata and a call to action that leads to play/', async ({ page, baseURL }) => {
     await page.goto('')
     await expect(page).toHaveTitle(/^GerdQuest Calendar/)
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('One page of adventure, every day')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Your tabletop adventure, every day')
     await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', /one page per real day/)
     await expect(page.locator('meta[property="og:title"]')).toHaveAttribute('content', /GerdQuest Calendar/)
     await expect(page.locator('meta[property="og:description"]')).toHaveAttribute('content', /.+/)
@@ -30,7 +30,7 @@ test.describe('landing with JavaScript', () => {
 
     await page.goto('?stay')
     await expect(page).toHaveURL(/\/gerdquest-calendar\/\?stay$/)
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('One page of adventure, every day')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Your tabletop adventure, every day')
   })
 
   test('a first-time visitor stays on the landing page and the CTA opens the desk', async ({ page }) => {
