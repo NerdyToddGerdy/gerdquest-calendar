@@ -81,9 +81,9 @@ h4 {
   letter-spacing: 0.01em;
 }
 
-/* Three weights of button, so the one that matters stands out:
-   primary (filled, one per place), the default (a quiet outline on the page's
-   own paper), and .ghost (no frame at all: toolbars, arrows, icons). */
+/* Three weights of button, so the one that matters stands out: primary
+   (filled), the default (a quiet outline on the page's own paper), and
+   frameless (top-bar icons, arrows, the page toolbar; set where they live). */
 button {
   font: inherit;
   color: var(--text);
@@ -97,14 +97,6 @@ button {
 button:hover:not(:disabled) {
   border-color: color-mix(in srgb, var(--accent) 60%, var(--line));
   background: color-mix(in srgb, var(--accent) 7%, var(--panel));
-}
-button.ghost {
-  background: transparent;
-  border-color: transparent;
-}
-button.ghost:hover:not(:disabled) {
-  border-color: transparent;
-  background: color-mix(in srgb, var(--accent) 12%, transparent);
 }
 button:disabled {
   opacity: 0.4;
