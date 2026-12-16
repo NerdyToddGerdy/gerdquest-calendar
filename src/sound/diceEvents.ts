@@ -11,6 +11,11 @@ export interface DiceSound {
   crit: boolean
   /** A natural 1 landed. */
   fumble: boolean
+  /**
+   * Dice shown in the roll panel were (re)rolled. Where they're thrown as 3D
+   * dice, those dice make their own sound as they land (src/ui/dice3d.ts).
+   */
+  onTable: boolean
 }
 
 function pendingSlots(s: GameState): RollSlot[] {
@@ -41,8 +46,8 @@ export function diceSoundFor(prev: GameState, next: GameState): DiceSound | null
 
   if (dice === 0) {
     // Something random happened without a roll on screen (loot, lottery, healing dice…).
-    if (next.rng !== prev.rng) return { kind: 'roll', dice: 1, crit: false, fumble: false }
-    if (next.deck.length < prev.deck.length) return { kind: 'card', dice: 0, crit: false, fumble: false }
+    if (next.rng !== prev.rng) return { kind: 'roll', dice: 1, crit: false, fumble: false, onTable: false }
+    if (next.deck.length < prev.deck.length) return { kind: 'card', dice: 0, crit: false, fumble: false, onTable: false }
     return null
   }
   return {
@@ -50,5 +55,6 @@ export function diceSoundFor(prev: GameState, next: GameState): DiceSound | null
     dice: Math.min(6, dice),
     crit: landed.some(isNat20),
     fumble: landed.some(isNat1),
+    onTable: landed.length > 0,
   }
 }

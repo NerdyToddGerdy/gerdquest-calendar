@@ -20,11 +20,20 @@ const keepLocal = (context: BrowserContext) =>
  * any off-site request gets an empty answer; fonts are self-hosted), and the page logs no console
  * errors, page errors or failed requests.
  */
-export const test = base.extend<{ problems: string[] }>({
+export const test = base.extend<{ problems: string[]; dice3d: boolean }>({
+  /**
+   * Throw rolls as 3D dice (Settings, src/ui/dice3d.ts). Off unless a test opts
+   * in with test.use({ dice3d: true }): the browsers here draw 3D in software,
+   * and many at once slow every other test down.
+   */
+  dice3d: [false, { option: true }],
   problems: [
-    async ({ context, page }, use) => {
+    async ({ context, page, dice3d }, use) => {
       const problems: string[] = []
       await keepLocal(context)
+      await context.addInitScript((on) => {
+        if (localStorage.getItem('questender.dice3d') === null) localStorage.setItem('questender.dice3d', on ? 'on' : 'off')
+      }, dice3d)
       page.on('console', (m) => m.type() === 'error' && !m.location().url.includes('/definitely-not-a-page') && problems.push(`console: ${m.text()}`))
       page.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`))
       // Aborted requests are just navigations interrupting a load.
@@ -94,8 +103,8 @@ export async function pageLines(page: Page): Promise<string[]> {
   })
 }
 
-/** Open Customize or Settings from the menu under the player's token, top right. */
-export async function openPanel(page: Page, name: 'Customize' | 'Settings') {
+/** Open Keepsakes or Settings from the menu under the player's token, top right. */
+export async function openPanel(page: Page, name: 'Keepsakes' | 'Settings') {
   await page.getByRole('button', { name: /^Your token: / }).click()
   await page.getByRole('menuitem', { name: new RegExp(`^${name}`) }).click()
   return page.getByRole('dialog', { name })

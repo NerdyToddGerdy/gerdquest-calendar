@@ -8,4 +8,4 @@
 [data-paper='starwake-paper'] { --paper: color-mix(in srgb, var(--camp-starwake) 12%, var(--panel));
   --paper-art: repeating-radial-gradient(ellipse 60px 14px at 50% 100%, color-mix(in srgb, var(--camp-starwake) 12%, transparent) 0 1px, transparent 1px 12px); }
 [data-edge='starwake-edge'] { --edge: #d8ae3c; }
-[data-dice='starwake-dice'] { --die-fill: color-mix(in srgb, var(--text) 12%, var(--panel)); --die-stroke: var(--camp-starwake); }
+[data-dice='starwake-dice'] { --die-fill: color-mix(in srgb, var(--text) 12%, var(--panel)); --die-stroke: var(--camp-starwake); --die3d-body: #efeaf4; --die3d-numbers: #24305e; --die3d-material: glass; }

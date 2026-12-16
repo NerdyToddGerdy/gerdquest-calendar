@@ -1,11 +1,11 @@
 # FE: the static site (the game, the creator page, landing and legal pages).
-# Only `main` deploys it here; the dev site (dev.calendar.nerdygerdy.net) is
-# site-dev.yml. Two copies of the same game (ADR 0008):
-#   - calendar.nerdygerdy.net, the site's own address (S3 + CloudFront, the
-#     prod site stack), uploaded by the `site` job;
-#   - the old GitHub Pages address, which keeps working while players move.
-#     Its build gets `moved_to`, so it shows a "moved" notice that carries
-#     the player's campaigns over to the new address.
+# Only `main` deploys it here, to calendar.nerdygerdy.net (S3 + CloudFront,
+# the prod site stack); the dev site (dev.calendar.nerdygerdy.net) is
+# site-dev.yml.
+#
+# The old GitHub Pages address (ADR 0008) is no longer deployed. It keeps
+# serving its last deploy, the "moved" notice that carries a player's
+# campaigns over to calendar.nerdygerdy.net, until Pages is switched off.
 name: FE deploy · prod
 
 on:
@@ -21,28 +21,10 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Reuse the CI workflow; its build job uploads the Pages artifact.
+  # Reuse the CI workflow: the same checks as a pull request, once, before uploading.
   ci:
     name: FE · test and build
     uses: ./.github/workflows/ci.yml
-    with:
-      # The old address's "moved" notice (ADR 0008): calendar.nerdygerdy.net is live.
-      # The site job builds its own copy without it.
-      moved_to: https://calendar.nerdygerdy.net/play/
-
-  deploy:
-    name: FE · deploy prod (old address, GitHub Pages)
-    needs: ci
-    runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - id: deployment
-        uses: actions/deploy-pages@v5
 
   # calendar.nerdygerdy.net (ADR 0008). Keyless like the backend deploys: a
   # GitHub OIDC token is traded for the site stack's deploy role, which trusts

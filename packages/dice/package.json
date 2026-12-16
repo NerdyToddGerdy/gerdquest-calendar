@@ -1,0 +1,15 @@
+{
+  "name": "@gerdquest/dice",
+  "version": "0.73.3",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "3D physics dice for the game: a vendored copy of dice-box-threejs (MIT, see README.md and LICENSE) behind a small typed API. The game decides every number; the dice only show it.",
+  "exports": {
+    ".": "./src/dice.ts"
+  },
+  "dependencies": {
+    "cannon-es": "^0.20.0",
+    "three": "^0.187.0"
+  }
+}

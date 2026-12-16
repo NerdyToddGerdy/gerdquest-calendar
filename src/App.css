@@ -258,7 +258,7 @@ a.brand:hover { text-decoration: underline; text-underline-offset: 4px; }
   background: var(--bg);
   border: 1px solid var(--line);
   position: relative;
-  animation: tumble 0.35s ease-out;
+  animation: tumble 0.7s ease-out;
 }
 .slot .die::after {
   content: attr(data-die);
@@ -1195,7 +1195,7 @@ button:disabled { opacity: 1; color: var(--muted); background: transparent; bord
   height: 120px;
   display: grid;
   place-items: center;
-  animation: die-tumble 0.5s cubic-bezier(0.2, 0.7, 0.3, 1);
+  animation: die-tumble 1s cubic-bezier(0.2, 0.7, 0.3, 1);
 }
 .die-face svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .die-body { fill: var(--die-fill, var(--panel)); stroke: var(--die-stroke, var(--accent)); stroke-width: 3; }
@@ -1208,10 +1208,10 @@ button:disabled { opacity: 1; color: var(--muted); background: transparent; bord
 .die-face[data-die='d100'] .die-num { font-size: 2.4rem; }
 .die-face.nat20 .die-body { fill: color-mix(in srgb, var(--accent) 22%, var(--panel)); stroke: var(--accent); stroke-width: 4; }
 .die-face.nat20 .die-num { color: var(--accent); }
-.die-face.nat20 { animation: die-tumble 0.5s cubic-bezier(0.2, 0.7, 0.3, 1), flare 0.9s 0.45s ease-out; }
+.die-face.nat20 { animation: die-tumble 1s cubic-bezier(0.2, 0.7, 0.3, 1), flare 0.9s 0.95s ease-out; }
 .die-face.nat1 .die-body { fill: color-mix(in srgb, var(--bad) 14%, var(--panel)); stroke: var(--bad); }
 .die-face.nat1 .die-num { color: var(--bad); }
-.die-face.nat1 { animation: die-tumble 0.5s cubic-bezier(0.2, 0.7, 0.3, 1), thud 0.3s 0.45s ease-out; }
+.die-face.nat1 { animation: die-tumble 1s cubic-bezier(0.2, 0.7, 0.3, 1), thud 0.3s 0.95s ease-out; }
 @keyframes die-tumble {
   0% { transform: translateY(-26px) rotate(-200deg) scale(0.55); opacity: 0; }
   55% { transform: translateY(4px) rotate(14deg) scale(1.06); opacity: 1; }
@@ -1238,6 +1238,17 @@ button:disabled { opacity: 1; color: var(--muted); background: transparent; bord
 .slot.nat20, .slot.nat1 { background: transparent; }
 .slot.selected:not(:only-child) { border-color: var(--accent); }
 .slots:has(.slot:only-child) .slot.selected { background: transparent; border-color: transparent; }
+
+/* The starter 3D dice: ivory with dark-brown numbers. Dice styles
+   set their own --die3d-body / --die3d-numbers / --die3d-material. */
+.desk { --die3d-body: #f3ecdd; --die3d-numbers: #5b3a10; }
+/* 3D dice (src/ui/dice3d.ts) are thrown on a click-through layer over the page.
+   The result stays hidden until they land, then the flat die simply appears. */
+.dice-layer { position: fixed; z-index: 60; pointer-events: none; opacity: 0; transition: opacity 0.3s; }
+.dice-layer.on { opacity: 1; }
+.roll-panel.thrown .die-face { animation: none; }
+.roll-panel.thrown .slot > * { transition: opacity 0.25s; }
+.roll-panel.rolling .slot > :not(.slot-label) { opacity: 0; }
 
 @media (prefers-reduced-motion: reduce) {
   .die-face, .die-face.nat20, .die-face.nat1, .tear-clone, .day.settle { animation: none !important; }
@@ -1392,9 +1403,9 @@ ul.legacy { list-style: none; padding: 0; margin: 0 0 12px; display: grid; gap: 
 [data-edge] .day { border: 2px solid var(--edge); box-shadow: inset 0 4px 0 var(--edge), var(--edge-glow, 0 0 0 transparent); }
 [data-edge] .tab.selected { border-color: var(--edge); border-width: 2px; box-shadow: inset 0 4px 0 var(--edge), var(--edge-glow, 0 0 0 transparent); }
 
-[data-dice='desk-brass-pin'] { --die-fill: color-mix(in srgb, #c9a227 24%, var(--panel)); --die-stroke: #a8841c; }
-[data-dice='brightwatch-dice'] { --die-fill: color-mix(in srgb, #4fc3a1 26%, var(--panel)); --die-stroke: #2f9c84; }
-[data-dice='halcyon-dice'] { --die-fill: color-mix(in srgb, var(--camp-halcyon) 22%, var(--panel)); --die-stroke: var(--camp-halcyon); }
+[data-dice='desk-brass-pin'] { --die-fill: color-mix(in srgb, #c9a227 24%, var(--panel)); --die-stroke: #a8841c; --die3d-body: #c9a227; --die3d-numbers: #3b2a06; --die3d-material: metal; }
+[data-dice='brightwatch-dice'] { --die-fill: color-mix(in srgb, #4fc3a1 26%, var(--panel)); --die-stroke: #2f9c84; --die3d-body: #7fd6bd; --die3d-numbers: #0e3f35; --die3d-material: glass; }
+[data-dice='halcyon-dice'] { --die-fill: color-mix(in srgb, var(--camp-halcyon) 22%, var(--panel)); --die-stroke: var(--camp-halcyon); --die3d-body: #8ef3ff, #c59bff, #ff9ee0; --die3d-numbers: #1a1330; --die3d-material: glass; }
 
 /* ---------- Shelf, chest, looks picker, toast ---------- */
 .shelf { max-width: 1100px; margin: 0 auto; padding: 18px 20px 48px; display: flex; flex-direction: column; gap: 18px; }
@@ -1905,7 +1916,7 @@ fieldset.looks legend { font-family: var(--display); font-size: 1.1rem; padding:
 .shop-shelves { min-width: 0; }
 .shop-shelves .picks-h { margin: 22px 0 8px; }
 .shop-start {
-  position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto; scroll-margin-top: 12px;
+  position: sticky; top: calc(var(--topbar-h) + 16px); max-height: calc(100vh - var(--topbar-h) - 32px); overflow-y: auto; scroll-margin-top: calc(var(--topbar-h) + 12px);
   display: flex; flex-direction: column; gap: 16px; padding: 18px 20px 22px;
   background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
 }
@@ -1942,8 +1953,12 @@ fieldset.looks legend { font-family: var(--display); font-size: 1.1rem; padding:
 .book .campaign-banner .scene { left: 50%; right: auto; height: 100%; width: auto; transform: translateX(-50%); }
 .book .cover-title { position: absolute; inset: auto 0 0 0; min-height: 46%; padding: 8px 9px 9px 16px; display: flex; flex-direction: column; justify-content: space-between; gap: 4px; }
 .book h3 { font-size: 1.02rem; line-height: 1.15; color: var(--theme-ink); }
-.book .shop-badge { margin: 0; font-size: 0.68rem; padding: 0 6px; }
+.book .shop-badge { margin: 0; font-size: 0.68rem; padding: 0 6px; white-space: nowrap; }
 .book.shelf-only .campaign-banner { filter: saturate(0.55); }
+/* Not open yet: a lock on the cover; its tip (days to go) shows on hover and focus. */
+.book-lock { position: absolute; inset: 0 0 42% 0; display: grid; place-items: center; color: #fffaf0; filter: drop-shadow(0 1px 3px rgb(0 0 0 / 0.6)); }
+.book-lock-tip { position: absolute; top: 6px; padding: 2px 7px; border-radius: 4px; background: rgb(0 0 0 / 0.78); font-size: 0.72rem; font-weight: 600; white-space: nowrap; opacity: 0; }
+.book:is(:hover, :focus-visible) .book-lock-tip { opacity: 1; }
 .book.shelf-only.selected { box-shadow: inset 7px 0 0 rgb(0 0 0 / 0.22), 0 0 0 2px var(--muted), 0 14px 18px -8px var(--shadow); }
 
 /* This season: the event's book face out on its own stand, with a card beside it. */
@@ -2027,3 +2042,6 @@ fieldset.looks legend { font-family: var(--display); font-size: 1.1rem; padding:
 /* Open stories: under each book, a way straight to its current page. */
 .story-books li { display: flex; flex-direction: column; gap: 6px; align-items: stretch; }
 .story-go { font-size: 0.85rem; padding: 4px 10px; }
+
+/* The Bookshop open under the header: its button shows where you are. */
+.new-btn[aria-current='page'] { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent); }

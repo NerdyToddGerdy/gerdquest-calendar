@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { DraftListResponse, DraftSummary } from '@gerdquest/api-types/studio'
 import { localISO } from '@questender/engine/calendar'
 import { ENEMIES } from '@questender/engine/content/enemies'
@@ -7,8 +7,9 @@ import { ITEMS } from '@questender/engine/content/items'
 import { completeSignIn, isSignedIn, signIn, signOut, signedInEmail, subscribeAuth, takeSignInError } from '../cloud/auth'
 import { cloudConfig, commerceApiUrl, identityApiUrl, studioApiUrl } from '../cloud/config'
 import { Published } from './Published'
+import { BookshopIcon, TopBar } from '../ui/TopBar'
+import { VIEWS } from '../ui/views'
 import { adminClient, analyticsApiUrl, type AdminClient } from './adminClient'
-import { AdminTab } from './AdminTab'
 import { ApiError, SignedOut } from '../cloud/request'
 import { AchievementsSection } from './AchievementsSection'
 import { CampaignSection } from './CampaignSection'
@@ -26,6 +27,9 @@ import { Review } from './Review'
 import { studioClient, type StudioClient } from './studioClient'
 import { rollTagsIn } from './tags'
 import { TestersSection } from './TestersSection'
+
+// Admins only: its people, requests and publishing load when the tab opens.
+const AdminTab = lazy(() => import('./AdminTab').then((m) => ({ default: m.AdminTab })))
 
 const SECTIONS = [
   ['campaign', 'Campaign'],
@@ -140,7 +144,13 @@ export function Studio() {
   }, [ready, signedIn, refresh])
 
   const cfg = cloudConfig
-  if (!ready) return <main className="st-page"><output>Loading…</output></main>
+  if (!ready)
+    return (
+      <>
+        <StudioBar />
+        <main className="st-page"><output>Loading…</output></main>
+      </>
+    )
   if (!client || !cfg)
     return (
       <Shell>
@@ -206,27 +216,69 @@ export function Studio() {
       {statsError && isAdmin && <p role="alert" className="st-error">{statsError}</p>}
       <div id="st-view" role={isAdmin ? 'tabpanel' : undefined}>
         {isAdmin && admin && view === 'admin' ? (
-          <AdminTab admin={admin} drafts={list?.drafts ?? []} stats={stats} days={days} me={signedInEmail()} onOpen={(id) => openDraft(id)} onRefreshDrafts={refresh} />
+          <Suspense fallback={<output>Loading…</output>}>
+            <AdminTab admin={admin} studio={client} drafts={list?.drafts ?? []} stats={stats} days={days} me={signedInEmail()} onOpen={(id) => openDraft(id)} onRefreshDrafts={refresh} />
+          </Suspense>
         ) : (
           <DraftList list={list} client={client} admin={isAdmin ? (admin ?? undefined) : undefined} onOpen={openDraft} onChanged={() => refresh()} stats={isAdmin ? stats : undefined} />
         )}
       </div>
-      <p className="st-hint">
-        Signed in as {signedInEmail()}. <button type="button" className="st-link" onClick={() => void signOut(cfg)}>Sign out</button>
-      </p>
     </Shell>
+  )
+}
+
+/**
+ * The game's header, as links: the views and the Bookshop open in the game
+ * (play/), and the account sits on the right.
+ */
+function StudioBar() {
+  const cfg = cloudConfig
+  const email = isSignedIn() ? signedInEmail() : null
+  return (
+    <TopBar
+      home="../?stay"
+      views={
+        <div className="segmented">
+          {VIEWS.map(([m, label]) => (
+            <a key={m} href={`../play/?view=${m}`}>
+              {label}
+            </a>
+          ))}
+        </div>
+      }
+      actions={
+        <>
+          <a className="new-btn" href="../play/?bookshop" title="Bookshop: start a campaign">
+            <BookshopIcon />
+            <span className="new-label">Bookshop</span>
+          </a>
+          {email && cfg && (
+            <span className="st-account">
+              <span className="st-email" title={`Signed in as ${email}`}>
+                Signed in as {email}
+              </span>
+              <button type="button" className="st-link" onClick={() => void signOut(cfg)}>
+                Sign out
+              </button>
+            </span>
+          )}
+        </>
+      }
+    />
   )
 }
 
 function Shell({ children }: { children: React.ReactNode }) {
   return (
-    <main className="st-page">
-      <header className="st-top">
-        <h1>Campaign studio</h1>
-        <a href="../play/">Back to the game</a>
-      </header>
-      {children}
-    </main>
+    <>
+      <StudioBar />
+      <main className="st-page">
+        <header className="st-top">
+          <h1>Campaign studio</h1>
+        </header>
+        {children}
+      </main>
+    </>
   )
 }
 
@@ -476,6 +528,8 @@ function Editor({ client, id, readOnly, onClose }: { client: StudioClient; id: s
 
   const status = readOnly ? 'Reading: changes here are not saved' : saving ? 'Saving…' : dirty ? 'Unsaved changes' : 'All changes saved'
   return (
+    <>
+    <StudioBar />
     <main className="st-page st-editor">
       <header className="st-top">
         <h1>{pack.title}</h1>
@@ -543,5 +597,6 @@ function Editor({ client, id, readOnly, onClose }: { client: StudioClient; id: s
         </div>
       </div>
     </main>
+    </>
   )
 }

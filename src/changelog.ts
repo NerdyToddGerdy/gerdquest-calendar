@@ -14,6 +14,43 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.73.3',
+    date: '2026-12-16',
+    title: 'Dice in your colours',
+    changes: [
+      'Every dice style you earn now has its own 3D dice: Brass-pin and Brass-button dice in brass, Acorn dice in wood, Sea-glass and Frost dice in glass, Candy-cane dice in red and white, Hologram dice in shifting colours, and more.',
+      'The first roll is quicker: the dice get ready in the background while you read the page.',
+    ],
+  },
+  {
+    version: '0.73.2',
+    date: '2026-12-16',
+    title: '3D dice',
+    changes: [
+      'Rolls are thrown as real 3D dice: d4, d6, d8, d10, d12 and d20 (and a percentile pair for d100). They tumble across the page, bounce off each other and land showing your roll.',
+      'Your dice style comes with them: dice earned in play are thrown in their own colours.',
+      'The result appears as the dice land. They clack as they hit the table, and a natural 20 chimes only once it has landed.',
+      'Prefer the flat die? Turn off “Throw dice in 3D” in Settings. With reduced motion on, rolls show at once.',
+    ],
+  },
+  {
+    version: '0.73.1',
+    date: '2026-12-16',
+    title: 'Slower dice',
+    changes: ['Dice take twice as long to tumble and land, so every roll has a moment of suspense.'],
+  },
+  {
+    version: '0.73.0',
+    date: '2026-12-15',
+    title: 'One header everywhere',
+    changes: [
+      'The game’s header comes with you into the Bookshop and the campaign studio: Day, Calendar and Shelf are always one click away.',
+      'Customize is now called Keepsakes.',
+      'In the Bookshop, books that aren’t open yet have a lock on the cover. Hover over one (or tab to it) to see how many days until it opens.',
+      'Want to write campaigns? Signed in, choose “Want to be a creator?” in your menu to ask, with an optional note about what you’d write.',
+    ],
+  },
+  {
     version: '0.72.0',
     date: '2026-12-15',
     title: 'Drafts on every device',

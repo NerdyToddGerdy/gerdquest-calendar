@@ -9,6 +9,97 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.73.3] — 2026-12-16
+
+- **Dice styles designed for the 3D dice.** New CSS variables, read by `lookAt` in `src/ui/dice3d.ts`:
+  - `--die3d-body`: a colour, or a list (each die gets one at random);
+  - `--die3d-numbers`: a colour, or a list paired with the bodies;
+  - `--die3d-material`: plastic, metal, wood or glass.
+- **Each style has its own look:**
+
+  | Style | Look |
+  |---|---|
+  | Starter | ivory with dark-brown numbers |
+  | Brass-pin, Brass-button | brass metal |
+  | Sea-glass | glass |
+  | Hologram | cyan, violet or pink glass |
+  | Tide-pearl | pearl glass |
+  | Frost | ice glass |
+  | Frost-silver | silver metal |
+  | Candy-cane | red or white, numbers in the other colour |
+  | Sealing-wax | wax red with gold numbers |
+  | Acorn | walnut wood |
+
+  - **Tint-only styles** (a campaign that arrives as data) get the tint as the body, with light or dark numbers picked for contrast (`styleAttrs`).
+  - **Fallback:** without the variables, the flat die's colours are used.
+  - **New test:** `pack-rewards.test.tsx` checks that every `[data-dice]` style sets hex body and number colours, number lists that match the bodies, and a known material.
+- **Neutral lighting.** The library's sky and spotlight were warm yellow, which turned blues green. They're now configurable (`color_sky` / `color_ground`, a `GerdQuest:` change) and set neutral.
+- **First roll without the lag.**
+  - `prepareDice(where)` runs in idle time once the day page shows: it loads the code, sets up the 3D table, then draws each die shape once, unseen, in the player's look. It takes one shape per idle callback, d20 first.
+  - **Reuse:** faces are cached by colour, so the real throw reuses them. `DiceTray.prepare(look, shapes)`; `warmUp(types)` now takes the shapes.
+  - **Measured** in a software-rendered test browser: the first throw is on screen in about 0.7s instead of 1.8s, and later rolls in about 0.17s.
+
+## [0.73.2] — 2026-12-16
+
+- **3D physics dice.** A new workspace package, `packages/dice` (`@gerdquest/dice`).
+  - **Origin:** a vendored copy of [dice-box-threejs](https://github.com/3d-dice/dice-box-threejs) (MIT, Frank Ali / 3D Dice), from upstream commit `6945e00`. It's also forked to [NerdyToddGerdy/dice-box-threejs](https://github.com/NerdyToddGerdy/dice-box-threejs) so the history survives upstream.
+  - **API:** a small typed entry point, `src/dice.ts`.
+  - **Changes to the copied code** are marked `GerdQuest:`. Some update it for three.js r187: sRGB face textures, physical light units, `PCFShadowMap`. Others are new options: `destroy`, `warmUp`, configurable settling, a playback `timeScale`, recovery after a stalled frame, capped 512px face textures, and an `onImpact` callback.
+  - **Not shipped:** the upstream sounds and textures, whose license is unknown.
+  - **Licenses:** the MIT notices for the copied code, three.js and cannon-es ship in `public/licenses/`.
+- **The game decides every roll.**
+  - **Forced results:** the throw uses the library's forced-result notation (`1d20+1d8@17,5`). It simulates the physics, then relabels the faces so the landing die shows the game's number. A d100 is thrown as a percentile die plus a d10.
+  - **Saves, rerolls and tests** work as before.
+- **`src/ui/dice3d.ts`:** a click-through canvas over the roll panel (plus a margin).
+  - **Loading:** the dice code (three.js and cannon-es, 170 kB gzipped) is fetched while the day page is idle, outside the load budget. The service worker caches it for offline play.
+  - **Colours:** each throw reads the player's dice colours (`--die-fill`, `--die-stroke`).
+  - **Time limit:** a throw shows its result within 6 seconds, however slow the device or the download.
+- **`RollPanel`:** hides the result (the die, sum, total and outcome band) until the dice land.
+  - **New rolls only:** each seed is thrown once, so a re-render or an added modifier isn't thrown again, but a reroll is.
+  - **Fallback:** without WebGL, with reduced motion, or with the new Settings → Dice → "Throw dice in 3D" off, the flat die shows at once.
+- **Sound.** Thrown dice clack on each physics impact (`playClack`), and the natural 20 or 1 sound plays on landing (`playLanding`). The button no longer gives it away.
+  - `DiceSound.onTable` marks rolls the 3D dice voice. Hidden randomness and added dice still use the old sound.
+- **Earlier in this release:**
+  - The flat die's throw time is doubled (0.73.1).
+  - The game's CSS budget goes from 20 to 21 kB (20.1 now) for the dice layer.
+- **Tests:**
+  - `tests/dice3d.test.ts`: the notation, d100 round-trips.
+  - `tests/e2e/dice3d.e2e.ts`: the throw, reduced motion, the setting.
+  - `dicesound.test.ts`: `onTable`.
+  - **e2e fixture:** a `dice3d` option, off by default, because software WebGL slows parallel runs.
+
+## [0.73.1] — 2026-12-16
+
+- **Slower dice.** The roll animations run twice as long: `die-tumble` 0.5s → 1s (the natural 20 flare and natural 1 thud now start at 0.95s, as the die lands) and the small `tumble` 0.35s → 0.7s. Reduced motion still turns them off.
+
+## [0.73.0] — 2026-12-15
+
+- **Home page:** the headline is now "Your tabletop adventure, every day".
+- **One header everywhere.** A shared `TopBar` (`src/ui/TopBar.tsx`).
+  - The desk now renders the Bookshop under its own header (`Desk.shop`). Day, Calendar and Shelf leave the shop for that view, and the Bookshop button is marked current (`aria-current="page"`).
+  - The creator page gets the same header as links: `play/?view=day|calendar|shelf` (read once by the game), `play/?bookshop`, and the account with Sign out.
+- **Customize → Keepsakes** in the token menu, its panel and the new-token notes.
+- **Bookshop: locked books.**
+  - Books on the Coming up shelf, and paid books not on sale yet, show a padlock over the cover.
+  - The tip on hover and focus says how long is left ("Opens in 12 days", "Opens tomorrow"), from the new `opensIn` in `src/bookshop.ts`. The book's accessible name says the same.
+  - The badge now reads just "Coming soon"; the full date stays on the counter.
+- **Creator requests.**
+  - A "Want to be a creator?" item in the token menu, for signed-in players without creator access. Its dialog loads lazily and checks `GET /v1/creator-requests/mine` first.
+  - Studio service routes:
+    - `POST /v1/creator-requests`: one per account, email from the account, optional note of up to 500 characters, at most 500 pending.
+    - `GET /v1/creator-requests/mine`.
+    - For admins: `GET /v1/admin/creator-requests`, and `PUT /v1/admin/creator-requests/{sub}` with `approved` or `dismissed`.
+  - Requests are stored as `REQUESTS / REQ#<sub>` rows, deleted with the account and moved on an account merge.
+  - The creator page's Admin tab gains **Incoming requests**. Approve grants the creators level (identity service), then clears the request. Dismiss keeps only that it was declined.
+  - The Admin tab now loads on first use.
+  - Privacy 2.8 and terms 1.7.
+- **Admin tool, Feedback tab.**
+  - Mark a message viewed (`w`), completed (`m`) or back to new (`u`), and hide completed messages (`h`).
+  - The status is kept on the message itself (`status`, `statusAt`) and expires with it after 90 days.
+  - A new owner script, `npm run feedback:mark`. `npm run feedback` shows each message's status and takes `--hide-completed`.
+- **GitHub Pages no longer deployed.** `pages.yml` deploys only calendar.nerdygerdy.net. The old address keeps serving its last deploy (the "moved" notice) until Pages is switched off (ADR 0008 updated). CI no longer uploads a Pages artifact or takes `moved_to`.
+- **Load budget:** creator page css raised to 5 kB (4.5 used); js stays 132.
+
 ## [0.72.0] — 2026-12-15
 
 - **Creator drafts across devices.** Drafts were already stored by the studio service, per account, but four gaps could leave a draft, or its latest edits, on one device:

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ability, item, member } from '@questender/engine/content'
 import { isD20, isNat1, isNat20, pickBand, slotTotal } from '@questender/engine/dice'
 import { usesLeft } from '@questender/engine/hero'
@@ -11,6 +11,8 @@ import { hasRerollKeepsake, rewardTheme } from '@questender/engine/rewards'
 import { playedDates } from '@questender/engine/state'
 import { weekStart } from '@questender/engine/calendar'
 import { BandScale } from './BandScale'
+import { can3d, throwDice } from './dice3d'
+import type { Sides } from '@gerdquest/dice'
 
 interface Props {
   state: GameState
@@ -52,12 +54,52 @@ function DieFace({ slot }: { slot: RollSlot }) {
   )
 }
 
+/** One roll of one die, as text: a new roll (or a reroll) gives a new seed. */
+const seedOf = (s: RollSlot) => `${s.id}:${s.die}:${s.natural}`
+
+/**
+ * Throws each new roll as 3D dice and reports whether they are still in the
+ * air (the result stays hidden until they land). A seed is thrown once, so a
+ * re-render, an added modifier or React's double effects in development
+ * never throw it again; a reroll is a new seed and is thrown.
+ */
+function useThrow(slots: RollSlot[], panel: React.RefObject<HTMLDivElement | null>): { thrown: boolean; rolling: boolean } {
+  const [thrown] = useState(can3d)
+  const key = slots.map(seedOf).join('|')
+  const [landed, setLanded] = useState(thrown ? '' : key)
+  const started = useRef(new Map<string, Promise<void>>())
+  useEffect(() => {
+    if (!thrown) return
+    let live = true
+    let run = started.current.get(key)
+    if (!run) {
+      const seen = new Set([...started.current.keys()].flatMap((k) => k.split('|')))
+      const dice = key.split('|').filter((seed) => !seen.has(seed)).map((seed) => {
+        // The id may contain ':' itself, so read the die and number from the end.
+        const [die, natural] = seed.split(':').slice(-2)
+        return { sides: Number(die) as Sides, value: Number(natural) }
+      })
+      run = panel.current ? throwDice(dice, panel.current) : Promise.resolve()
+      started.current.set(key, run)
+    }
+    run.finally(() => {
+      if (live) setLanded(key)
+    })
+    return () => {
+      live = false
+    }
+  }, [key, thrown, panel])
+  return { thrown, rolling: thrown && landed !== key }
+}
+
 /**
  * Shows rolled dice and lets the player apply abilities, a Boon, items or
  * party members after seeing the result — then confirm.
  */
 export function RollPanel({ state, slots, dispatch, confirmLabel, bands, today }: Props) {
   const [selected, setSelected] = useState(slots[0]?.id)
+  const panel = useRef<HTMLDivElement>(null)
+  const { thrown, rolling } = useThrow(slots, panel)
   const hero = state.hero!
   const slot = slots.find((s) => s.id === selected) ?? slots[0]
 
@@ -81,7 +123,7 @@ export function RollPanel({ state, slots, dispatch, confirmLabel, bands, today }
     state.party.some((p) => !isFollower(member(p.defId)))
 
   return (
-    <div className="roll-panel">
+    <div ref={panel} className={`roll-panel${thrown ? ' thrown' : ''}${rolling ? ' rolling' : ''}`} aria-busy={rolling || undefined}>
       <div className="slots">
         {slots.map((s) => (
           <button
@@ -122,7 +164,7 @@ export function RollPanel({ state, slots, dispatch, confirmLabel, bands, today }
       </div>
 
       {bands && slots.length === 1 && (
-        <BandScale bands={bands} active={bands.indexOf(pickBand(bands, slotTotal(slot), isNat1(slot)))} />
+        <BandScale bands={bands} active={rolling ? undefined : bands.indexOf(pickBand(bands, slotTotal(slot), isNat1(slot)))} />
       )}
 
       {hasModifiers && (

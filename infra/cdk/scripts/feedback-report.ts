@@ -1,12 +1,13 @@
 // Owner's feedback inbox: messages sent from Settings → Feedback over the last
 // N days, read straight from the feedback table with your own AWS login.
-// Read-only (Query). Messages are deleted by DynamoDB after 90 days, and are
+// Read-only (Query); `npm run feedback:mark` sets a message's status. Messages are deleted by DynamoDB after 90 days, and are
 // never to be shared outside the project (see the privacy page).
 //
 //   aws sso login --profile gerdquest-dev
 //   npm run feedback                          # from the repo root: dev, last 14 days
 //   npm run feedback -- --days 90 --stage prod
 //   npm run feedback -- --kind problem        # only one kind: idea, problem or other
+//   npm run feedback -- --hide-completed      # leave out messages marked completed
 //   npm run feedback -- --json
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
 import { DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb';
@@ -19,6 +20,7 @@ const { opt, flag } = cli();
 const asJson = flag('json');
 const days = Math.min(90, Math.max(1, Number(opt('days', '14')) || 14));
 const kind = opt('kind');
+const hideCompleted = flag('hide-completed');
 const target = awsTarget(opt) ?? die('--stage must be dev or prod', 2);
 const { stage, region, profile } = target;
 
@@ -41,6 +43,6 @@ if (asJson) {
   console.log(JSON.stringify({ table, stage, days, capped, messages: rows }));
 } else {
   console.log(`Feedback, ${table}, last ${days} days (UTC), ${rows.length} message${rows.length === 1 ? '' : 's'}\n`);
-  for (const line of formatFeedback(rows, kind)) console.log(line);
+  for (const line of formatFeedback(rows, kind, hideCompleted)) console.log(line);
   if (capped.length) console.log(`Daily cap of ${FEEDBACK_DAILY_CAP} reached on ${capped.join(', ')}: later messages those days were refused (possible flood).`);
 }

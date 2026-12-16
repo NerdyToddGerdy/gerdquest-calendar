@@ -9,4 +9,4 @@
   --paper-art: radial-gradient(circle at 20% 30%, color-mix(in srgb, var(--text) 9%, transparent) 1.5px, transparent 2.5px) 0 0 / 38px 38px,
     radial-gradient(circle at 70% 70%, color-mix(in srgb, var(--text) 7%, transparent) 1px, transparent 2px) 0 0 / 27px 27px; }
 [data-edge='emberroad-edge'] { --edge: var(--camp-emberroad); --edge-glow: 0 0 16px -6px var(--camp-emberroad); }
-[data-dice='emberroad-dice'] { --die-fill: color-mix(in srgb, #9fd8f2 26%, var(--panel)); --die-stroke: #4f9fc9; }
+[data-dice='emberroad-dice'] { --die-fill: color-mix(in srgb, #9fd8f2 26%, var(--panel)); --die-stroke: #4f9fc9; --die3d-body: #cdeefb; --die3d-numbers: #2a6f99; --die3d-material: glass; }

@@ -2,6 +2,14 @@ import type { CSSProperties } from 'react'
 import { styleLook } from '@questender/engine/rewards'
 import type { Progress } from '@questender/engine/progress'
 
+/** Near-white numbers on a dark #rrggbb tint, near-black on a light one (or any other colour). */
+function contrastOn(tint: string): string {
+  const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(tint)
+  if (!m) return '#1f1a12'
+  const [r, g, b] = m.slice(1).map((h) => parseInt(h, 16) / 255)
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b < 0.5 ? '#fbf6ea' : '#1f1a12'
+}
+
 /** CSS variables for a look that has a `tint` instead of hand-written CSS (a campaign that arrived as data). */
 function tintVars(category: string, tint: string): Record<string, string> {
   switch (category) {
@@ -10,7 +18,8 @@ function tintVars(category: string, tint: string): Record<string, string> {
     case 'edge':
       return { '--edge': tint }
     case 'dice':
-      return { '--die-fill': `color-mix(in srgb, ${tint} 24%, var(--panel))`, '--die-stroke': tint }
+      // The 3D die is the tint itself, with numbers that stand out on it.
+      return { '--die-fill': `color-mix(in srgb, ${tint} 24%, var(--panel))`, '--die-stroke': tint, '--die3d-body': tint, '--die3d-numbers': contrastOn(tint) }
     default:
       return {}
   }

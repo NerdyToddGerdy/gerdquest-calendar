@@ -11,4 +11,4 @@
   --paper-art: repeating-linear-gradient(135deg, color-mix(in srgb, var(--camp-thaw) 14%, transparent) 0 8px, transparent 8px 16px, color-mix(in srgb, #3a5a8a 12%, transparent) 16px 24px, transparent 24px 32px); }
 [data-edge='thaw-edge'] { --edge: #c8dcee; --edge-glow: 0 0 14px -5px #ffffff; }
 /* Dice are SVG: --die-fill must be a plain colour (a gradient paints them black). */
-[data-dice='thaw-dice'] { --die-fill: color-mix(in srgb, #b8323f 38%, var(--panel)); --die-stroke: #7a1f2c; }
+[data-dice='thaw-dice'] { --die-fill: color-mix(in srgb, #b8323f 38%, var(--panel)); --die-stroke: #7a1f2c; --die3d-body: #9e2232; --die3d-numbers: #f3d9a4; }

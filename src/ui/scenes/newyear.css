@@ -12,4 +12,4 @@
     linear-gradient(90deg, transparent 0 28px, color-mix(in srgb, #c8463a 18%, transparent) 28px 29px, transparent 29px); }
 [data-edge='newyear-edge'] { --edge: #1c2a5a; --edge-glow: 0 0 14px -5px #d9a93a; }
 /* Dice are SVG: --die-fill must be a plain colour (a gradient paints them black). */
-[data-dice='newyear-dice'] { --die-fill: color-mix(in srgb, #c8d4e8 34%, var(--panel)); --die-stroke: #7a8aa8; }
+[data-dice='newyear-dice'] { --die-fill: color-mix(in srgb, #c8d4e8 34%, var(--panel)); --die-stroke: #7a8aa8; --die3d-body: #d5dde9; --die3d-numbers: #3d4c6b; --die3d-material: metal; }

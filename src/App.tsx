@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { playDiceSound, setSoundEnabled, soundEnabled } from './sound/audio'
 import { diceSoundFor } from './sound/diceEvents'
+import { can3d } from './ui/dice3d'
 import { addDays, type ISODate } from '@questender/engine/calendar'
 import { deskSpanStart, earliestDate, nextDeskDate, pickTab, startingDate, tabView, turnThrough } from '@questender/engine/desk'
 import { achievementDef, newlyEarned } from '@questender/engine/achievements'
@@ -88,8 +89,8 @@ function settleProgress(progress: Progress, slots: DeskSlot[], today: ISODate): 
   // Earning an achievement can unlock a token, border or look, so settle again once it's recorded.
   const next = earned.length ? syncProgress(recordAchievements(synced, earned, today), states, today) : synced
   const fresh: ToastItem[] = earned.map((id) => ({ id: `a-${id}`, title: achievementDef(id)!.name, text: achievementDef(id)!.text, label: 'Achievement earned' }))
-  for (const a of next.avatars) if (!progress.avatars.some((x) => x.id === a.id)) fresh.push({ id: `t-${a.id}`, title: avatarName(a.id), text: 'A new token for your corner of the desk. Pick it in Customize, from your token at the top right.', label: 'New token' })
-  for (const b of next.borders) if (!progress.borders.some((x) => x.id === b.id)) fresh.push({ id: `b-${b.id}`, title: borderName(b.id), text: 'A new border for your token. Pick it in Customize, from your token at the top right.', label: 'New border' })
+  for (const a of next.avatars) if (!progress.avatars.some((x) => x.id === a.id)) fresh.push({ id: `t-${a.id}`, title: avatarName(a.id), text: 'A new token for your corner of the desk. Pick it in Keepsakes, from your token at the top right.', label: 'New token' })
+  for (const b of next.borders) if (!progress.borders.some((x) => x.id === b.id)) fresh.push({ id: `b-${b.id}`, title: borderName(b.id), text: 'A new border for your token. Pick it in Keepsakes, from your token at the top right.', label: 'New border' })
   return { next, fresh }
 }
 
@@ -186,6 +187,12 @@ function Game({ initial }: { initial: DeskSlot[] }) {
   const [selected, setSelected] = useState<string | null>(() => pickTab(slots.filter((s) => !isShelved(s.state)), viewDate, readTab()))
   // `?bookshop` (the /store/ address) opens the Bookshop straight away.
   const [screen, setScreen] = useState<'desk' | 'new'>(() => (openBookshop() ? 'new' : 'desk'))
+  // The Bookshop and the desk share the header: each starts at its top.
+  const shown = useRef(screen)
+  useEffect(() => {
+    if (shown.current !== screen) scrollTo(0, 0)
+    shown.current = screen
+  }, [screen])
   const [importOpen, setImportOpen] = useState(false)
   const dirty = useRef(new Set<string>())
 
@@ -309,7 +316,7 @@ function Game({ initial }: { initial: DeskSlot[] }) {
       const had = new Set(keepsakesEarned(old.state.campaignId, oldDays).map((k) => k.id))
       for (const k of keepsakesEarned(s.state.campaignId, days)) if (!had.has(k.id)) fresh.push({ id: `k-${s.id}-${k.id}`, title: k.name, text: k.text, label: `New keepsake in ${title}` })
       const looked = new Set(stylesUnlocked(old.state.campaignId, oldDays).map((x) => x.id))
-      for (const x of stylesUnlocked(s.state.campaignId, days)) if (!looked.has(x.id)) fresh.push({ id: `s-${s.id}-${x.id}`, title: x.name, text: 'Use it in every campaign: Customize, from your token at the top right.', label: `New look from ${title}` })
+      for (const x of stylesUnlocked(s.state.campaignId, days)) if (!looked.has(x.id)) fresh.push({ id: `s-${s.id}-${x.id}`, title: x.name, text: 'Use it in every campaign: Keepsakes, from your token at the top right.', label: `New look from ${title}` })
     }
     if (fresh.length) setToasts((q) => [...q, ...fresh.filter((f) => !q.some((x) => x.id === f.id))])
   }
@@ -364,7 +371,8 @@ function Game({ initial }: { initial: DeskSlot[] }) {
     const now = slots.find((s) => s.id === a.id)?.state
     if (now) progressEvents(a.before, now).forEach(track)
     const sfx = now && now !== a.before ? diceSoundFor(a.before, now) : null
-    if (sfx) playDiceSound(sfx)
+    // Dice thrown in 3D sound as they land instead (src/ui/dice3d.ts).
+    if (sfx && !(sfx.onTable && can3d())) playDiceSound(sfx)
   }, [slots])
 
   const dispatch = useCallback(
@@ -525,16 +533,20 @@ function Game({ initial }: { initial: DeskSlot[] }) {
       {carried && <CarriedOver code={carried} onImport={onImport} onClose={() => setCarried(null)} />}
       <Toasts items={toasts} onDismiss={(id) => setToasts((q) => q.filter((x) => x.id !== id))} />
       <MonthsNotice error={months.error} onRetry={retryMonths} />
-      {screen === 'new' ? (
-        <NewCampaign
-          today={today}
-          slots={slots}
-          onShelve={(id) => shelve(id, 'setAside')}
-          onCancel={() => setScreen('desk')}
-          onStart={start}
-        />
-      ) : (
-        <Desk
+      {/* The Bookshop sits under the desk's own header, in place of the desk. */}
+      <Desk
+          shop={
+            screen === 'new' ? (
+              <NewCampaign
+                today={today}
+                slots={slots}
+                onShelve={(id) => shelve(id, 'setAside')}
+                onCancel={() => setScreen('desk')}
+                onStart={start}
+              />
+            ) : undefined
+          }
+          onCloseShop={() => setScreen('desk')}
           slots={deskSlots}
           books={books}
           onShelve={shelve}
@@ -563,7 +575,6 @@ function Game({ initial }: { initial: DeskSlot[] }) {
           onToken={(token) => setProgress((p) => ({ ...p, token }))}
           onLook={(category, id) => setProgress((p) => ({ ...p, lookChoice: { ...p.lookChoice, [category]: id } }))}
         />
-      )}
     </>
   )
 }

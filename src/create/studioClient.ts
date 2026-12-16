@@ -1,7 +1,7 @@
 // The creator page's calls to the studio API (ADR 0007). The server decides
 // everything from the caller's access token: its `cognito:groups`, and for
 // testers the verified email address behind it.
-import { RIGHTS_STATEMENT_VERSION, type DraftListResponse, type DraftResponse, type DraftSummary, type ImageResponse, type TestersResponse } from '@gerdquest/api-types/studio'
+import { RIGHTS_STATEMENT_VERSION, type CreatorRequestsResponse, type DraftListResponse, type DraftResponse, type DraftSummary, type ImageResponse, type TestersResponse } from '@gerdquest/api-types/studio'
 import type { CloudConfig } from '../cloud/config'
 import { signedInRequest } from '../cloud/request'
 
@@ -20,6 +20,10 @@ export function studioClient(cfg: CloudConfig, base: string) {
     approve: async (id: string) => void (await request('POST', `/v1/drafts/${id}/approve`)),
     sendBack: async (id: string, note: string) => void (await request('POST', `/v1/drafts/${id}/return`, { body: { note } })),
     uploadImage: async (hash: string, data: string) => json<ImageResponse>(await request('PUT', `/v1/images/${hash}`, { body: { data } })),
+    /** Admins: players asking to become creators, oldest first. */
+    creatorRequests: async () => (await json<CreatorRequestsResponse>(await request('GET', '/v1/admin/creator-requests'))).requests ?? [],
+    /** Admins: answer one (approve only after granting the creators level). */
+    decideCreatorRequest: async (sub: string, decision: 'approved' | 'dismissed') => void (await request('PUT', `/v1/admin/creator-requests/${encodeURIComponent(sub)}`, { body: { decision } })),
   }
 }
 

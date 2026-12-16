@@ -55,5 +55,8 @@ account as the backend; its landing page is GitHub Pages
 - Prod's FE now depends on the site stack; `npm run dev` still runs the site locally.
 - The old GitHub Pages deploy stays until the old address is retired, then
   goes (with its origin in `config.ts`).
+- Update, 2026-12-15 (0.73.0): the old address is no longer deployed. Its last
+  deploy, the "moved" notice that carries campaigns over, stays served until
+  GitHub Pages is switched off; its origin stays in `config.ts` until then.
 - Very large desks (codes over a million characters) can't travel in a link;
   the notice then points to Export all and Import.
