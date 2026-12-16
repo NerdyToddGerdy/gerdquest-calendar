@@ -110,11 +110,40 @@ export function playDiceSound(s: DiceSound) {
     end = Math.max(end, t)
   }
 
-  if (s.crit) {
+  landing(ac, out, end + 0.05, s.crit, s.fumble)
+}
+
+/** The natural 20 chime or the natural 1 groan, at `at`. */
+function landing(ac: AudioContext, out: AudioNode, at: number, crit: boolean, fumble: boolean) {
+  if (crit) {
     // Natural 20: a bright rising chime.
-    ;[523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(ac, out, end + 0.05 + i * 0.07, f, 0.35, 'sine', 0.18))
-  } else if (s.fumble) {
+    ;[523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(ac, out, at + i * 0.07, f, 0.35, 'sine', 0.18))
+  } else if (fumble) {
     // Natural 1: a low, sagging groan.
-    tone(ac, out, end + 0.05, 220, 0.5, 'sawtooth', 0.07, 98)
+    tone(ac, out, at, 220, 0.5, 'sawtooth', 0.07, 98)
   }
+}
+
+/** Output for the 3D dice's sounds, made on first use. */
+function output(ac: AudioContext): AudioNode {
+  const out = ac.createGain()
+  out.gain.value = 0.5
+  out.connect(ac.destination)
+  return out
+}
+
+/** One 3D die knocking the table or another die, as hard as `strength` (0–1). */
+export function playClack(strength: number) {
+  if (!soundEnabled()) return
+  const ac = audio()
+  if (!ac) return
+  clack(ac, output(ac), ac.currentTime + 0.005, 0.15 + 0.6 * strength)
+}
+
+/** The 3D dice have landed: the natural 20 or natural 1 sound, if one did. */
+export function playLanding(crit: boolean, fumble: boolean) {
+  if (!soundEnabled() || (!crit && !fumble)) return
+  const ac = audio()
+  if (!ac) return
+  landing(ac, output(ac), ac.currentTime + 0.05, crit, fumble)
 }

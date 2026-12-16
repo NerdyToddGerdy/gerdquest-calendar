@@ -16,8 +16,13 @@ export const CHANGELOG: Release[] = [
   {
     version: '0.73.2',
     date: '2026-12-16',
-    title: 'Thrown dice',
-    changes: ['Dice are thrown onto the page: each one flies in from its own direction, tumbles end over end, bounces twice and settles, with a shadow on the table. Every roll lands a little differently.'],
+    title: '3D dice',
+    changes: [
+      'Rolls are thrown as real 3D dice: d4, d6, d8, d10, d12 and d20 (and a percentile pair for d100). They tumble across the page, bounce off each other and land showing your roll.',
+      'Your dice style comes with them: dice earned in play are thrown in their own colours.',
+      'The result appears as the dice land. They clack as they hit the table, and a natural 20 chimes only once it has landed.',
+      'Prefer the flat die? Turn off “Throw dice in 3D” in Settings. With reduced motion on, rolls show at once.',
+    ],
   },
   {
     version: '0.73.1',

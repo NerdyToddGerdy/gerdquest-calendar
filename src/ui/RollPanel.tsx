@@ -1,4 +1,4 @@
-import { Fragment, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ability, item, member } from '@questender/engine/content'
 import { isD20, isNat1, isNat20, pickBand, slotTotal } from '@questender/engine/dice'
 import { usesLeft } from '@questender/engine/hero'
@@ -11,6 +11,8 @@ import { hasRerollKeepsake, rewardTheme } from '@questender/engine/rewards'
 import { playedDates } from '@questender/engine/state'
 import { weekStart } from '@questender/engine/calendar'
 import { BandScale } from './BandScale'
+import { can3d, lookAt, throwDice } from './dice3d'
+import type { Sides } from '@gerdquest/dice'
 
 interface Props {
   state: GameState
@@ -33,56 +35,61 @@ const SHAPES: Record<number, string> = {
   100: '50,4 90,27 90,73 50,96 10,73 10,27',
 }
 
-/** A number in [0, 1) from a string: the same roll always throws the same way, a new roll differently. */
-function unit(seed: string): number {
-  let h = 2166136261
-  for (let i = 0; i < seed.length; i++) h = Math.imul(h ^ seed.charCodeAt(i), 16777619)
-  return ((h >>> 0) % 10007) / 10007
-}
-
-/**
- * How this die is thrown: where it comes in from (left or right, high or
- * low), how far it spins, how high it hops and how long it takes, as CSS
- * custom properties for the die-tumble animation.
- */
-function throwStyle(seed: string): React.CSSProperties {
-  const r = (k: string) => unit(`${seed}:${k}`)
-  const side = r('side') < 0.5 ? -1 : 1
-  return {
-    '--from-x': `${Math.round(side * (90 + r('x') * 130))}px`,
-    '--from-y': `${Math.round(-(70 + r('y') * 90))}px`,
-    '--hop': `${Math.round(18 + r('hop') * 26)}px`,
-    '--spin': `${Math.round(-side * (360 + r('spin') * 360))}deg`,
-    '--wobble': `${Math.round(side * (6 + r('wob') * 10))}deg`,
-    '--flip-x': `${(r('fx') < 0.5 ? -1 : 1) * (1 + Math.floor(r('fxn') * 2)) * 360}deg`,
-    '--flip-y': `${(r('fy') < 0.5 ? -1 : 1) * 360}deg`,
-    '--roll-dur': `${(0.9 + r('t') * 0.35).toFixed(2)}s`,
-  } as React.CSSProperties
-}
-
 function DieFace({ slot }: { slot: RollSlot }) {
   const pts = SHAPES[slot.die] ?? SHAPES[20]
-  const seed = `${slot.id}-${slot.natural}`
-  const style = throwStyle(seed)
   return (
-    <Fragment key={seed}>
-      <span className="die-shadow" aria-hidden="true" style={style} />
-      <span className={`die-face ${isNat20(slot) ? 'nat20' : ''} ${isNat1(slot) ? 'nat1' : ''}`} data-die={`d${slot.die}`}
-        style={style}
-        // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a labelled non-image (glyph or composed markup) with no image source
-        role="img" aria-label={`d${slot.die} showing ${slot.natural}`}>
-        <svg viewBox="0 0 100 100" aria-hidden="true" focusable="false">
-          <polygon points={pts} className="die-body" strokeLinejoin="round" />
-          {slot.die === 20 && <polygon points="50,24 74,66 26,66" className="die-facet" strokeLinejoin="round" />}
-          {slot.die === 12 && <polygon points="50,28 70,42 62,66 38,66 30,42" className="die-facet" strokeLinejoin="round" />}
-          {slot.die === 8 && <line x1="10" y1="50" x2="90" y2="50" className="die-facet" />}
-          {isNat1(slot) && <path d="M52 14 L44 40 L56 52 L46 80" className="die-crack" />}
-        </svg>
-        <span className="die-num">{slot.natural}</span>
-        <span className="die-kind">d{slot.die}</span>
-      </span>
-    </Fragment>
+    <span className={`die-face ${isNat20(slot) ? 'nat20' : ''} ${isNat1(slot) ? 'nat1' : ''}`} data-die={`d${slot.die}`}
+      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a labelled non-image (glyph or composed markup) with no image source
+      role="img" aria-label={`d${slot.die} showing ${slot.natural}`} key={`${slot.id}-${slot.natural}`}>
+      <svg viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+        <polygon points={pts} className="die-body" strokeLinejoin="round" />
+        {slot.die === 20 && <polygon points="50,24 74,66 26,66" className="die-facet" strokeLinejoin="round" />}
+        {slot.die === 12 && <polygon points="50,28 70,42 62,66 38,66 30,42" className="die-facet" strokeLinejoin="round" />}
+        {slot.die === 8 && <line x1="10" y1="50" x2="90" y2="50" className="die-facet" />}
+        {isNat1(slot) && <path d="M52 14 L44 40 L56 52 L46 80" className="die-crack" />}
+      </svg>
+      <span className="die-num">{slot.natural}</span>
+      <span className="die-kind">d{slot.die}</span>
+    </span>
   )
+}
+
+/** One roll of one die, as text: a new roll (or a reroll) gives a new seed. */
+const seedOf = (s: RollSlot) => `${s.id}:${s.die}:${s.natural}`
+
+/**
+ * Throws each new roll as 3D dice and reports whether they are still in the
+ * air (the result stays hidden until they land). A seed is thrown once, so a
+ * re-render, an added modifier or React's double effects in development
+ * never throw it again; a reroll is a new seed and is thrown.
+ */
+function useThrow(slots: RollSlot[], panel: React.RefObject<HTMLDivElement | null>): { thrown: boolean; rolling: boolean } {
+  const [thrown] = useState(can3d)
+  const key = slots.map(seedOf).join('|')
+  const [landed, setLanded] = useState(thrown ? '' : key)
+  const started = useRef(new Map<string, Promise<void>>())
+  useEffect(() => {
+    if (!thrown) return
+    let live = true
+    let run = started.current.get(key)
+    if (!run) {
+      const seen = new Set([...started.current.keys()].flatMap((k) => k.split('|')))
+      const dice = key.split('|').filter((seed) => !seen.has(seed)).map((seed) => {
+        // The id may contain ':' itself, so read the die and number from the end.
+        const [die, natural] = seed.split(':').slice(-2)
+        return { sides: Number(die) as Sides, value: Number(natural) }
+      })
+      run = panel.current ? throwDice(dice, lookAt(panel.current), panel.current) : Promise.resolve()
+      started.current.set(key, run)
+    }
+    run.finally(() => {
+      if (live) setLanded(key)
+    })
+    return () => {
+      live = false
+    }
+  }, [key, thrown, panel])
+  return { thrown, rolling: thrown && landed !== key }
 }
 
 /**
@@ -91,6 +98,8 @@ function DieFace({ slot }: { slot: RollSlot }) {
  */
 export function RollPanel({ state, slots, dispatch, confirmLabel, bands, today }: Props) {
   const [selected, setSelected] = useState(slots[0]?.id)
+  const panel = useRef<HTMLDivElement>(null)
+  const { thrown, rolling } = useThrow(slots, panel)
   const hero = state.hero!
   const slot = slots.find((s) => s.id === selected) ?? slots[0]
 
@@ -114,7 +123,7 @@ export function RollPanel({ state, slots, dispatch, confirmLabel, bands, today }
     state.party.some((p) => !isFollower(member(p.defId)))
 
   return (
-    <div className="roll-panel">
+    <div ref={panel} className={`roll-panel${thrown ? ' thrown' : ''}${rolling ? ' rolling' : ''}`} aria-busy={rolling || undefined}>
       <div className="slots">
         {slots.map((s) => (
           <button
@@ -155,7 +164,7 @@ export function RollPanel({ state, slots, dispatch, confirmLabel, bands, today }
       </div>
 
       {bands && slots.length === 1 && (
-        <BandScale bands={bands} active={bands.indexOf(pickBand(bands, slotTotal(slot), isNat1(slot)))} />
+        <BandScale bands={bands} active={rolling ? undefined : bands.indexOf(pickBand(bands, slotTotal(slot), isNat1(slot)))} />
       )}
 
       {hasModifiers && (

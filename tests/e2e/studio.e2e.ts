@@ -189,7 +189,8 @@ test('a creator builds a week from a Wednesday, adds a fight and an achievement,
   await expect(game.getByRole('tab', { name: /Seven Doors/ })).toBeVisible()
   if (process.env.SHOT) await pt.screenshot({ path: process.env.SHOT })
   // The creator's own desk on this site is untouched: the frame keeps nothing.
-  expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('questender.') || k.includes('studio-playtest')))).toEqual([])
+  // (questender.dice3d is the test fixture's own setting, written before the page loads.)
+  expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => (k.startsWith('questender.') && k !== 'questender.dice3d') || k.includes('studio-playtest')))).toEqual([])
 
   // Sending asks the creator to confirm they own it or have the rights to publish it: Esc or Cancel sends nothing.
   const send = page.getByRole('button', { name: 'Send for review' })

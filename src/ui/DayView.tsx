@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { prepareDice } from './dice3d'
 import { legacyLabel } from './legacyLabel'
 import { WEEKDAY_NAMES, daysBetween, formatShort, parseISO, weekday } from '@questender/engine/calendar'
 import type { ISODate } from '@questender/engine/calendar'
@@ -53,6 +54,8 @@ interface Props {
 }
 
 export function DayView({ state, day, dispatch, today, onNext, nextHint }: Props) {
+  // Fetch the 3D dice code while the page is read, before the first roll.
+  useEffect(prepareDice, [])
   const camp = campaign(state.campaignId)
   const realDate = pageDate(camp, state.dayIndex, state.startDate)
   const realEnd = pageEndDate(camp, state.dayIndex, state.startDate)

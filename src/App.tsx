@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { playDiceSound, setSoundEnabled, soundEnabled } from './sound/audio'
 import { diceSoundFor } from './sound/diceEvents'
+import { can3d } from './ui/dice3d'
 import { addDays, type ISODate } from '@questender/engine/calendar'
 import { deskSpanStart, earliestDate, nextDeskDate, pickTab, startingDate, tabView, turnThrough } from '@questender/engine/desk'
 import { achievementDef, newlyEarned } from '@questender/engine/achievements'
@@ -370,7 +371,8 @@ function Game({ initial }: { initial: DeskSlot[] }) {
     const now = slots.find((s) => s.id === a.id)?.state
     if (now) progressEvents(a.before, now).forEach(track)
     const sfx = now && now !== a.before ? diceSoundFor(a.before, now) : null
-    if (sfx) playDiceSound(sfx)
+    // Dice thrown in 3D sound as they land instead (src/ui/dice3d.ts).
+    if (sfx && !(sfx.onTable && can3d())) playDiceSound(sfx)
   }, [slots])
 
   const dispatch = useCallback(
