@@ -1239,6 +1239,9 @@ button:disabled { opacity: 1; color: var(--muted); background: transparent; bord
 .slot.selected:not(:only-child) { border-color: var(--accent); }
 .slots:has(.slot:only-child) .slot.selected { background: transparent; border-color: transparent; }
 
+/* The starter 3D dice: ivory with dark-brown numbers. Dice styles
+   set their own --die3d-body / --die3d-numbers / --die3d-material. */
+.desk { --die3d-body: #f3ecdd; --die3d-numbers: #5b3a10; }
 /* 3D dice (src/ui/dice3d.ts) are thrown on a click-through layer over the page.
    The result stays hidden until they land, then the flat die simply appears. */
 .dice-layer { position: fixed; z-index: 60; pointer-events: none; opacity: 0; transition: opacity 0.3s; }
@@ -1400,9 +1403,9 @@ ul.legacy { list-style: none; padding: 0; margin: 0 0 12px; display: grid; gap: 
 [data-edge] .day { border: 2px solid var(--edge); box-shadow: inset 0 4px 0 var(--edge), var(--edge-glow, 0 0 0 transparent); }
 [data-edge] .tab.selected { border-color: var(--edge); border-width: 2px; box-shadow: inset 0 4px 0 var(--edge), var(--edge-glow, 0 0 0 transparent); }
 
-[data-dice='desk-brass-pin'] { --die-fill: color-mix(in srgb, #c9a227 24%, var(--panel)); --die-stroke: #a8841c; }
-[data-dice='brightwatch-dice'] { --die-fill: color-mix(in srgb, #4fc3a1 26%, var(--panel)); --die-stroke: #2f9c84; }
-[data-dice='halcyon-dice'] { --die-fill: color-mix(in srgb, var(--camp-halcyon) 22%, var(--panel)); --die-stroke: var(--camp-halcyon); }
+[data-dice='desk-brass-pin'] { --die-fill: color-mix(in srgb, #c9a227 24%, var(--panel)); --die-stroke: #a8841c; --die3d-body: #c9a227; --die3d-numbers: #3b2a06; --die3d-material: metal; }
+[data-dice='brightwatch-dice'] { --die-fill: color-mix(in srgb, #4fc3a1 26%, var(--panel)); --die-stroke: #2f9c84; --die3d-body: #7fd6bd; --die3d-numbers: #0e3f35; --die3d-material: glass; }
+[data-dice='halcyon-dice'] { --die-fill: color-mix(in srgb, var(--camp-halcyon) 22%, var(--panel)); --die-stroke: var(--camp-halcyon); --die3d-body: #8ef3ff, #c59bff, #ff9ee0; --die3d-numbers: #1a1330; --die3d-material: glass; }
 
 /* ---------- Shelf, chest, looks picker, toast ---------- */
 .shelf { max-width: 1100px; margin: 0 auto; padding: 18px 20px 48px; display: flex; flex-direction: column; gap: 18px; }

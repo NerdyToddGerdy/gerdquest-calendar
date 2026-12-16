@@ -10,7 +10,7 @@
  * in Settings, there is no throw and
  * the roll panel shows its flat die straight away.
  */
-import type { DiceLook, DiceTray, DieThrow } from '@gerdquest/dice'
+import type { DiceTray, DieThrow } from '@gerdquest/dice'
 import { playClack, playLanding } from '../sound/audio'
 import { readString, writeString } from '../storage'
 
@@ -65,22 +65,49 @@ function ensureLayer(): HTMLDivElement {
   return layer
 }
 
-let diceModule: Promise<typeof import('@gerdquest/dice') | null> | undefined
+type Loaded = typeof import('@gerdquest/dice') & typeof import('./diceLook')
+let diceModule: Promise<Loaded | null> | undefined
+/** The dice code and the look reader, fetched together on first use. */
 const loadModule = () =>
-  (diceModule ??= import('@gerdquest/dice').catch(() => {
-    webgl = false
-    return null
-  }))
+  (diceModule ??= Promise.all([import('@gerdquest/dice'), import('./diceLook')])
+    .then(([dice, look]) => ({ ...dice, ...look }))
+    .catch(() => {
+      webgl = false
+      return null
+    }))
+
+const idle = (f: () => void) => {
+  // Called on window: requestIdleCallback throws when detached from it.
+  if ('requestIdleCallback' in window) window.requestIdleCallback(f, { timeout: 4000 })
+  else setTimeout(f, 200)
+}
+
+let prepared = ''
 
 /**
- * Fetches the dice code in the background (call when a page with rolls is
- * shown), so the first roll needn't wait for the download.
+ * Gets the dice ready in the background while the page is read, so the first
+ * roll starts at once: fetches the code, sets up the 3D table, then draws each
+ * die shape once, unseen, in the player's dice look at `where`. One step per
+ * idle moment (d20 first), so the page never stutters. Call again after the
+ * look may have changed; a look already prepared is skipped.
  */
-export function prepareDice() {
+export function prepareDice(where: Element) {
   if (!can3d()) return
-  // Called on window: requestIdleCallback throws when detached from it.
-  if ('requestIdleCallback' in window) window.requestIdleCallback(() => void loadModule())
-  else setTimeout(() => void loadModule(), 1500)
+  idle(() => {
+    void (async () => {
+      const m = await loadModule()
+      if (!m || !where.isConnected) return
+      const look = m.lookAt(where)
+      const key = JSON.stringify(look)
+      if (key === prepared) return
+      prepared = key
+      const el = ensureLayer()
+      if (!el.style.width) sizeLayer(el, where)
+      const t = await ensureTray(el)
+      if (!t) return
+      for (const shape of m.SHAPES) await new Promise<void>((done) => idle(() => void t.prepare(look, [shape]).finally(done)))
+    })()
+  })
 }
 
 function ensureTray(el: HTMLDivElement): Promise<DiceTray | null> {
@@ -96,12 +123,12 @@ function ensureTray(el: HTMLDivElement): Promise<DiceTray | null> {
 let current = 0
 
 /**
- * Throws `dice` across the roll panel `over`; resolves when they have landed,
+ * Throws `dice` across the roll panel `over`, in the dice look set there; resolves when they have landed,
  * or at once if they can't be drawn. They rest a moment, then fade away.
  * However slow the device or the download, it resolves within MAX_THROW_MS,
  * so the result is never held back for long.
  */
-export function throwDice(all: DieThrow[], look: DiceLook, over: Element): Promise<void> {
+export function throwDice(all: DieThrow[], over: Element): Promise<void> {
   const dice = all.filter((d) => SIDES.has(d.sides))
   if (dice.length === 0) return Promise.resolve()
   const id = ++current
@@ -114,24 +141,31 @@ export function throwDice(all: DieThrow[], look: DiceLook, over: Element): Promi
       done()
     }, MAX_THROW_MS),
   )
-  return Promise.race([run(dice, look, over, () => late || id !== current), deadline])
+  return Promise.race([run(dice, over, () => late || id !== current), deadline])
 }
 
-async function run(dice: DieThrow[], look: DiceLook, over: Element, stale: () => boolean): Promise<void> {
-  const el = ensureLayer()
-  clearTimeout(fadeTimer)
-  clearTimeout(clearTimer)
-  // The table: the roll panel plus a margin, kept on screen. Sized before the
-  // first tray is made, which needs a size to warm up in.
+/** Lays the dice layer over `over` and a margin around it, kept on screen. */
+function sizeLayer(el: HTMLDivElement, over: Element) {
   const r = over.getBoundingClientRect()
   const left = Math.max(0, r.left - MARGIN)
   const top = Math.max(0, r.top - MARGIN)
-  const right = Math.min(window.innerWidth, r.right + MARGIN)
-  const bottom = Math.min(window.innerHeight, r.bottom + MARGIN)
+  const right = Math.min(window.innerWidth, Math.max(left + 1, r.right + MARGIN))
+  const bottom = Math.min(window.innerHeight, Math.max(top + 1, r.bottom + MARGIN))
   Object.assign(el.style, { left: `${left}px`, top: `${top}px`, width: `${right - left}px`, height: `${bottom - top}px` })
+}
+
+async function run(dice: DieThrow[], over: Element, stale: () => boolean): Promise<void> {
+  const el = ensureLayer()
+  clearTimeout(fadeTimer)
+  clearTimeout(clearTimer)
+  // The table: the roll panel plus a margin. Sized before the first tray is
+  // made, which needs a size to start in.
+  sizeLayer(el, over)
   const t = await ensureTray(el)
+  const m = await loadModule()
   // Not ready in time (the result is already showing), or a newer roll took over.
-  if (!t || stale()) return
+  if (!t || !m || stale()) return
+  const look = m.lookAt(over)
   t.clear()
   t.resize()
   el.classList.add('on')
@@ -155,40 +189,4 @@ async function run(dice: DieThrow[], look: DiceLook, over: Element, stale: () =>
     dice.some((d) => d.sides === 20 && d.value === 1),
   )
   fadeTimer = setTimeout(away, REST_MS)
-}
-
-/** A CSS colour as rgb(), via a 1×1 canvas, so the dice can paint it (color-mix included). */
-function solid(css: string, fallback: string): string {
-  const c = document.createElement('canvas')
-  c.width = c.height = 1
-  const ctx = c.getContext('2d')
-  if (!ctx) return fallback
-  ctx.fillStyle = fallback
-  ctx.fillStyle = css
-  ctx.fillRect(0, 0, 1, 1)
-  const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data
-  return `rgb(${r}, ${g}, ${b})`
-}
-
-/**
- * The dice look the player has on at `where`: the same colours the flat die
- * uses (--die-fill and --die-stroke, set by the chosen or campaign dice), so
- * dice earned in play are thrown in their own colours.
- */
-export function lookAt(where: Element): DiceLook {
-  const probe = document.createElement('span')
-  probe.style.cssText =
-    'position:absolute;visibility:hidden;color:var(--die-fill, var(--panel));background-color:var(--die-stroke, var(--accent));font-family:var(--display)'
-  where.append(probe)
-  const cs = getComputedStyle(probe)
-  const look: DiceLook = {
-    body: solid(cs.color, '#f6efe0'),
-    numbers: solid(cs.backgroundColor, '#7a4a12'),
-    // Outlined in the same colour, so the numbers read boldly on the faces.
-    outline: solid(cs.backgroundColor, '#7a4a12'),
-    material: 'plastic',
-    font: cs.fontFamily.split(',')[0]?.trim().replace(/^["']|["']$/g, '') || 'Georgia',
-  }
-  probe.remove()
-  return look
 }

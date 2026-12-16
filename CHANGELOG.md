@@ -9,6 +9,36 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.73.3] — 2026-12-16
+
+- **Dice styles designed for the 3D dice.** New CSS variables, read by `lookAt` in `src/ui/dice3d.ts`:
+  - `--die3d-body`: a colour, or a list (each die gets one at random);
+  - `--die3d-numbers`: a colour, or a list paired with the bodies;
+  - `--die3d-material`: plastic, metal, wood or glass.
+- **Each style has its own look:**
+
+  | Style | Look |
+  |---|---|
+  | Starter | ivory with dark-brown numbers |
+  | Brass-pin, Brass-button | brass metal |
+  | Sea-glass | glass |
+  | Hologram | cyan, violet or pink glass |
+  | Tide-pearl | pearl glass |
+  | Frost | ice glass |
+  | Frost-silver | silver metal |
+  | Candy-cane | red or white, numbers in the other colour |
+  | Sealing-wax | wax red with gold numbers |
+  | Acorn | walnut wood |
+
+  - **Tint-only styles** (a campaign that arrives as data) get the tint as the body, with light or dark numbers picked for contrast (`styleAttrs`).
+  - **Fallback:** without the variables, the flat die's colours are used.
+  - **New test:** `pack-rewards.test.tsx` checks that every `[data-dice]` style sets hex body and number colours, number lists that match the bodies, and a known material.
+- **Neutral lighting.** The library's sky and spotlight were warm yellow, which turned blues green. They're now configurable (`color_sky` / `color_ground`, a `GerdQuest:` change) and set neutral.
+- **First roll without the lag.**
+  - `prepareDice(where)` runs in idle time once the day page shows: it loads the code, sets up the 3D table, then draws each die shape once, unseen, in the player's look. It takes one shape per idle callback, d20 first.
+  - **Reuse:** faces are cached by colour, so the real throw reuses them. `DiceTray.prepare(look, shapes)`; `warmUp(types)` now takes the shapes.
+  - **Measured** in a software-rendered test browser: the first throw is on screen in about 0.7s instead of 1.8s, and later rolls in about 0.17s.
+
 ## [0.73.2] — 2026-12-16
 
 - **3D physics dice.** A new workspace package, `packages/dice` (`@gerdquest/dice`).

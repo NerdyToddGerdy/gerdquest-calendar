@@ -11,4 +11,4 @@
     repeating-linear-gradient(-45deg, color-mix(in srgb, #2f8a4a 8%, transparent) 0 2px, transparent 2px 22px); }
 [data-edge='santa-edge'] { --edge: #d8b040; --edge-glow: 0 0 14px -6px #ffd860; }
 /* Dice are SVG: --die-fill must be a plain colour (a gradient paints them black). */
-[data-dice='santa-dice'] { --die-fill: color-mix(in srgb, #e0303a 28%, var(--panel)); --die-stroke: #c8262e; }
+[data-dice='santa-dice'] { --die-fill: color-mix(in srgb, #e0303a 28%, var(--panel)); --die-stroke: #c8262e; --die3d-body: #f7f3ee, #d7262f; --die3d-numbers: #d7262f, #f7f3ee; }

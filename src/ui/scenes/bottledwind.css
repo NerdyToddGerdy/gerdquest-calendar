@@ -12,4 +12,4 @@
   --paper-art: linear-gradient(45deg, transparent 49.6%, color-mix(in srgb, var(--camp-bottledwind) 16%, transparent) 50%, transparent 50.4%), linear-gradient(-45deg, transparent 49.6%, color-mix(in srgb, #d0503a 12%, transparent) 50%, transparent 50.4%); }
 [data-edge='bottledwind-edge'] { --edge: #f2d27a; --edge-glow: 0 0 14px -5px #d0503a; }
 /* Dice are SVG: --die-fill must be a plain colour (a gradient paints them black). */
-[data-dice='bottledwind-dice'] { --die-fill: color-mix(in srgb, #c8a24a 45%, var(--panel)); --die-stroke: #7a5a1a; }
+[data-dice='bottledwind-dice'] { --die-fill: color-mix(in srgb, #c8a24a 45%, var(--panel)); --die-stroke: #7a5a1a; --die3d-body: #b98d34; --die3d-numbers: #2e2008; --die3d-material: metal; }

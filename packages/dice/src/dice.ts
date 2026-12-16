@@ -15,14 +15,18 @@ export interface DieThrow {
   value: number
 }
 
-/** How the dice look: any CSS colours the browser's canvas understands. */
+/**
+ * How the dice look: colours the browser's canvas understands. Give a list
+ * of bodies to throw each die in one of them (picked at random); a numbers
+ * list of the same length pairs up with it (body i gets numbers i).
+ */
 export interface DiceLook {
   /** The body of the die. */
-  body: string
+  body: string | string[]
   /** The numbers on its faces. */
-  numbers: string
-  /** A thin outline around the numbers, or 'none'. */
-  outline?: string
+  numbers: string | string[]
+  /** A thin outline around the numbers, or 'none'; a list pairs up like numbers. */
+  outline?: string | string[]
   material?: 'plastic' | 'metal' | 'wood' | 'glass'
   /** A font family for the numbers, already loaded on the page. */
   font?: string
@@ -31,6 +35,11 @@ export interface DiceLook {
 export interface DiceTray {
   /** Throws the dice; resolves once every die has come to rest. */
   throw(dice: DieThrow[], look: DiceLook): Promise<void>
+  /**
+   * Draws `shapes` (default: every die) once, unseen, in `look`, so a later
+   * throw in that look starts at once. Call in idle time, a shape at a time.
+   */
+  prepare(look: DiceLook, shapes?: Shape[]): Promise<void>
   /** Call after the container changes size, before throwing. */
   resize(): void
   /** Removes the dice from the table. */
@@ -78,14 +87,16 @@ const MATERIAL: Record<NonNullable<DiceLook['material']>, string> = {
   glass: 'glass',
 }
 
-const SHAPES = ['d4', 'd6', 'd8', 'd10', 'd100', 'd12', 'd20']
+/** The library's die types, d100 being the percentile die. */
+export type Shape = 'd4' | 'd6' | 'd8' | 'd10' | 'd100' | 'd12' | 'd20'
+export const SHAPES: Shape[] = ['d20', 'd6', 'd8', 'd10', 'd12', 'd4', 'd100']
 
 export interface TrayOptions {
   /** Called as a die knocks the table or another die, with how hard (0–1). */
   onImpact?: (strength: number) => void
 }
 
-/** Sets up a tray filling `container`. Give it a size first: the dice are drawn once, unseen, to warm up. */
+/** Sets up a tray filling `container` (give it a size first). Call prepare() to warm it up. */
 export async function createTray(container: HTMLElement, options: TrayOptions = {}): Promise<DiceTray> {
   const box = new DiceBox(container, {
     sounds: false,
@@ -93,6 +104,10 @@ export async function createTray(container: HTMLElement, options: TrayOptions = 
     // No textures or sounds ship with the game: plain colours only.
     theme_customColorset: colorset({ body: '#ffffff', numbers: '#222222' }),
     light_intensity: 0.8,
+    // Neutral light, so each style's colours come through true (the library's lights are warm yellow).
+    color_spotlight: 0xfffaf2,
+    color_sky: 0xffffff,
+    color_ground: 0x8a8a92,
     gravity_multiplier: 800,
     // A gentler toss than the library's 1, so dice settle in a second or two.
     strength: 0.6,
@@ -110,21 +125,26 @@ export async function createTray(container: HTMLElement, options: TrayOptions = 
   // Faces drawn at most 512px square: sharp at the game's size, quick to make.
   box.DiceFactory.maxTextureSize = 512
   await box.initialize()
-  box.warmUp()
   let lookKey = ''
+  const applyLook = async (look: DiceLook) => {
+    const key = JSON.stringify(look)
+    if (key === lookKey) return
+    if (look.font) for (const s of SHAPES) {
+      const preset = box.DiceFactory.get(s)
+      if (preset) preset.font = look.font
+    }
+    await box.updateConfig({ theme_customColorset: colorset(look) })
+    lookKey = key
+  }
   return {
     async throw(dice, look) {
       if (dice.length === 0) return
-      const key = JSON.stringify(look)
-      if (key !== lookKey) {
-        if (look.font) for (const s of SHAPES) {
-          const preset = box.DiceFactory.get(s)
-          if (preset) preset.font = look.font
-        }
-        await box.updateConfig({ theme_customColorset: colorset(look) })
-        lookKey = key
-      }
+      await applyLook(look)
       await box.roll(notation(dice))
+    },
+    async prepare(look, shapes = SHAPES) {
+      await applyLook(look)
+      box.warmUp(shapes)
     },
     resize: () => box.setDimensions({ x: container.clientWidth, y: container.clientHeight }),
     clear: () => box.clearDice(),

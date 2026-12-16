@@ -126,7 +126,11 @@ describe('a campaign that exists only as data', () => {
       '--paper': 'color-mix(in srgb, #3a9ad9 10%, var(--panel))',
       '--die-fill': 'color-mix(in srgb, #d9a03a 24%, var(--panel))',
       '--die-stroke': '#d9a03a',
+      // The 3D die is the tint itself, with numbers that stand out on it (dark on this light gold).
+      '--die3d-body': '#d9a03a',
+      '--die3d-numbers': '#1f1a12',
     })
+    expect(styleAttrs({ dice: 'lantern-isle-dice' }).style).toMatchObject({ '--die3d-body': '#d9a03a' })
     // Bundled looks have hand-written CSS, so they get no inline variables.
     expect(styleAttrs({ paper: 'brightwatch-paper' }).style).toBeUndefined()
     // "Each campaign's own" sets nothing, so the campaign's usual look shows.
@@ -171,5 +175,26 @@ describe('dice looks', () => {
     const fills = [...css.matchAll(/--die-fill:\s*([^;]+);/g)].map((m) => m[1])
     expect(fills.length).toBeGreaterThan(4)
     for (const f of fills) expect(f, f).not.toMatch(/gradient|url\(/)
+  })
+
+  it('each dice style is designed for the 3D dice too: body, numbers and a known material', async () => {
+    const { readFileSync, readdirSync } = await import('node:fs')
+    const dir = new URL('../src/ui/scenes/', import.meta.url)
+    const css = [new URL('../src/App.css', import.meta.url), ...readdirSync(dir).filter((n) => n.endsWith('.css')).map((n) => new URL(n, dir))].map((u) => readFileSync(u, 'utf8')).join('\n')
+    const rules = [...css.matchAll(/\[data-dice='([^']+)'\]\s*\{([^}]*)\}/g)]
+    expect(rules.length).toBeGreaterThan(8)
+    const hexList = /^#[0-9a-f]{6}(\s*,\s*#[0-9a-f]{6})*$/i
+    for (const [, id, body] of rules) {
+      const v = (name: string) => new RegExp(`--die3d-${name}:\\s*([^;]+);`).exec(body)?.[1].trim()
+      // Plain hex colours (or a list of them): the canvas that paints the faces needs real colours.
+      expect(v('body'), id).toMatch(hexList)
+      expect(v('numbers'), id).toMatch(hexList)
+      const bodies = v('body')!.split(',').length
+      const numbers = v('numbers')!.split(',').length
+      // A list of numbers colours pairs with the bodies, so it must match their count.
+      if (numbers > 1) expect(numbers, id).toBe(bodies)
+      const material = v('material')
+      if (material) expect(['plastic', 'metal', 'wood', 'glass'], id).toContain(material)
+    }
   })
 })
