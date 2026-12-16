@@ -14,6 +14,12 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.73.1',
+    date: '2026-12-16',
+    title: 'Slower dice',
+    changes: ['Dice take twice as long to tumble and land, so every roll has a moment of suspense.'],
+  },
+  {
     version: '0.73.0',
     date: '2026-12-15',
     title: 'One header everywhere',

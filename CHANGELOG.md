@@ -9,6 +9,10 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.73.1] — 2026-12-16
+
+- **Slower dice.** The roll animations run twice as long: `die-tumble` 0.5s → 1s (the natural 20 flare and natural 1 thud now start at 0.95s, as the die lands) and the small `tumble` 0.35s → 0.7s. Reduced motion still turns them off.
+
 ## [0.73.0] — 2026-12-15
 
 - **Home page:** the headline is now "Your tabletop adventure, every day".
