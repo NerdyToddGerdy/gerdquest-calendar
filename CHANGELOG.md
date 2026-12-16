@@ -9,6 +9,35 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.73.2] — 2026-12-16
+
+- **3D physics dice.** A new workspace package, `packages/dice` (`@gerdquest/dice`).
+  - **Origin:** a vendored copy of [dice-box-threejs](https://github.com/3d-dice/dice-box-threejs) (MIT, Frank Ali / 3D Dice), from upstream commit `6945e00`. It's also forked to [NerdyToddGerdy/dice-box-threejs](https://github.com/NerdyToddGerdy/dice-box-threejs) so the history survives upstream.
+  - **API:** a small typed entry point, `src/dice.ts`.
+  - **Changes to the copied code** are marked `GerdQuest:`. Some update it for three.js r187: sRGB face textures, physical light units, `PCFShadowMap`. Others are new options: `destroy`, `warmUp`, configurable settling, a playback `timeScale`, recovery after a stalled frame, capped 512px face textures, and an `onImpact` callback.
+  - **Not shipped:** the upstream sounds and textures, whose license is unknown.
+  - **Licenses:** the MIT notices for the copied code, three.js and cannon-es ship in `public/licenses/`.
+- **The game decides every roll.**
+  - **Forced results:** the throw uses the library's forced-result notation (`1d20+1d8@17,5`). It simulates the physics, then relabels the faces so the landing die shows the game's number. A d100 is thrown as a percentile die plus a d10.
+  - **Saves, rerolls and tests** work as before.
+- **`src/ui/dice3d.ts`:** a click-through canvas over the roll panel (plus a margin).
+  - **Loading:** the dice code (three.js and cannon-es, 170 kB gzipped) is fetched while the day page is idle, outside the load budget. The service worker caches it for offline play.
+  - **Colours:** each throw reads the player's dice colours (`--die-fill`, `--die-stroke`).
+  - **Time limit:** a throw shows its result within 6 seconds, however slow the device or the download.
+- **`RollPanel`:** hides the result (the die, sum, total and outcome band) until the dice land.
+  - **New rolls only:** each seed is thrown once, so a re-render or an added modifier isn't thrown again, but a reroll is.
+  - **Fallback:** without WebGL, with reduced motion, or with the new Settings → Dice → "Throw dice in 3D" off, the flat die shows at once.
+- **Sound.** Thrown dice clack on each physics impact (`playClack`), and the natural 20 or 1 sound plays on landing (`playLanding`). The button no longer gives it away.
+  - `DiceSound.onTable` marks rolls the 3D dice voice. Hidden randomness and added dice still use the old sound.
+- **Earlier in this release:**
+  - The flat die's throw time is doubled (0.73.1).
+  - The game's CSS budget goes from 20 to 21 kB (20.1 now) for the dice layer.
+- **Tests:**
+  - `tests/dice3d.test.ts`: the notation, d100 round-trips.
+  - `tests/e2e/dice3d.e2e.ts`: the throw, reduced motion, the setting.
+  - `dicesound.test.ts`: `onTable`.
+  - **e2e fixture:** a `dice3d` option, off by default, because software WebGL slows parallel runs.
+
 ## [0.73.1] — 2026-12-16
 
 - **Slower dice.** The roll animations run twice as long: `die-tumble` 0.5s → 1s (the natural 20 flare and natural 1 thud now start at 0.95s, as the die lands) and the small `tumble` 0.35s → 0.7s. Reduced motion still turns them off.

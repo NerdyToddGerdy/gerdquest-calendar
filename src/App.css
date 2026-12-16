@@ -1239,6 +1239,14 @@ button:disabled { opacity: 1; color: var(--muted); background: transparent; bord
 .slot.selected:not(:only-child) { border-color: var(--accent); }
 .slots:has(.slot:only-child) .slot.selected { background: transparent; border-color: transparent; }
 
+/* 3D dice (src/ui/dice3d.ts) are thrown on a click-through layer over the page.
+   The result stays hidden until they land, then the flat die simply appears. */
+.dice-layer { position: fixed; z-index: 60; pointer-events: none; opacity: 0; transition: opacity 0.3s; }
+.dice-layer.on { opacity: 1; }
+.roll-panel.thrown .die-face { animation: none; }
+.roll-panel.thrown .slot > * { transition: opacity 0.25s; }
+.roll-panel.rolling .slot > :not(.slot-label) { opacity: 0; }
+
 @media (prefers-reduced-motion: reduce) {
   .die-face, .die-face.nat20, .die-face.nat1, .tear-clone, .day.settle { animation: none !important; }
   .tear-clone { display: none; }

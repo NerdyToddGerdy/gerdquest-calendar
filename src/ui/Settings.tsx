@@ -7,6 +7,7 @@ import { useSignedIn } from '../cloud'
 import { AccountSection } from './AccountSection'
 import { FeedbackBody } from './Feedback'
 import { Panel } from './Modal'
+import { dice3dEnabled, setDice3dEnabled } from './dice3d'
 import { TUTORIAL_DAYS, readTutorial, restartTutorial, skipTutorial, subscribeTutorial } from './tutorialPrefs'
 
 interface Props {
@@ -31,10 +32,26 @@ export function Settings({ sound, onToggleSound, campaigns, onImport, onExportAl
   }, [])
 
   const [optOut, setOptOut] = useState(readAnalyticsOptOut)
+  const [dice3d, setDice3d] = useState(dice3dEnabled)
   const signedIn = useSignedIn()
 
   return (
     <Panel label="Settings" onClose={onClose} className="settings">
+        <section className="settings-section" aria-label="Dice">
+          <h3>Dice</h3>
+          <label className="small toggle">
+            <input
+              type="checkbox"
+              checked={dice3d}
+              onChange={(e) => {
+                setDice3dEnabled(e.target.checked)
+                setDice3d(e.target.checked)
+              }}
+            />
+            Throw dice in 3D
+          </label>
+        </section>
+
         <section className="settings-section" aria-label="Sound">
           <h3>Sound</h3>
           <label className="small toggle">

@@ -1,5 +1,6 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "ignorePatterns": ["packages/dice/src/*.js", "packages/dice/src/const/*.js"],
   "plugins": ["react", "typescript", "oxc", "jsx-a11y"],
   "rules": {
     "jsx-a11y/alt-text": "error",
