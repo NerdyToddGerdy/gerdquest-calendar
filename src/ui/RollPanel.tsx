@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import { ability, item, member } from '@questender/engine/content'
 import { isD20, isNat1, isNat20, pickBand, slotTotal } from '@questender/engine/dice'
 import { usesLeft } from '@questender/engine/hero'
@@ -33,22 +33,55 @@ const SHAPES: Record<number, string> = {
   100: '50,4 90,27 90,73 50,96 10,73 10,27',
 }
 
+/** A number in [0, 1) from a string: the same roll always throws the same way, a new roll differently. */
+function unit(seed: string): number {
+  let h = 2166136261
+  for (let i = 0; i < seed.length; i++) h = Math.imul(h ^ seed.charCodeAt(i), 16777619)
+  return ((h >>> 0) % 10007) / 10007
+}
+
+/**
+ * How this die is thrown: where it comes in from (left or right, high or
+ * low), how far it spins, how high it hops and how long it takes, as CSS
+ * custom properties for the die-tumble animation.
+ */
+function throwStyle(seed: string): React.CSSProperties {
+  const r = (k: string) => unit(`${seed}:${k}`)
+  const side = r('side') < 0.5 ? -1 : 1
+  return {
+    '--from-x': `${Math.round(side * (90 + r('x') * 130))}px`,
+    '--from-y': `${Math.round(-(70 + r('y') * 90))}px`,
+    '--hop': `${Math.round(18 + r('hop') * 26)}px`,
+    '--spin': `${Math.round(-side * (360 + r('spin') * 360))}deg`,
+    '--wobble': `${Math.round(side * (6 + r('wob') * 10))}deg`,
+    '--flip-x': `${(r('fx') < 0.5 ? -1 : 1) * (1 + Math.floor(r('fxn') * 2)) * 360}deg`,
+    '--flip-y': `${(r('fy') < 0.5 ? -1 : 1) * 360}deg`,
+    '--roll-dur': `${(0.9 + r('t') * 0.35).toFixed(2)}s`,
+  } as React.CSSProperties
+}
+
 function DieFace({ slot }: { slot: RollSlot }) {
   const pts = SHAPES[slot.die] ?? SHAPES[20]
+  const seed = `${slot.id}-${slot.natural}`
+  const style = throwStyle(seed)
   return (
-    <span className={`die-face ${isNat20(slot) ? 'nat20' : ''} ${isNat1(slot) ? 'nat1' : ''}`} data-die={`d${slot.die}`}
-      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a labelled non-image (glyph or composed markup) with no image source
-      role="img" aria-label={`d${slot.die} showing ${slot.natural}`} key={`${slot.id}-${slot.natural}`}>
-      <svg viewBox="0 0 100 100" aria-hidden="true" focusable="false">
-        <polygon points={pts} className="die-body" strokeLinejoin="round" />
-        {slot.die === 20 && <polygon points="50,24 74,66 26,66" className="die-facet" strokeLinejoin="round" />}
-        {slot.die === 12 && <polygon points="50,28 70,42 62,66 38,66 30,42" className="die-facet" strokeLinejoin="round" />}
-        {slot.die === 8 && <line x1="10" y1="50" x2="90" y2="50" className="die-facet" />}
-        {isNat1(slot) && <path d="M52 14 L44 40 L56 52 L46 80" className="die-crack" />}
-      </svg>
-      <span className="die-num">{slot.natural}</span>
-      <span className="die-kind">d{slot.die}</span>
-    </span>
+    <Fragment key={seed}>
+      <span className="die-shadow" aria-hidden="true" style={style} />
+      <span className={`die-face ${isNat20(slot) ? 'nat20' : ''} ${isNat1(slot) ? 'nat1' : ''}`} data-die={`d${slot.die}`}
+        style={style}
+        // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a labelled non-image (glyph or composed markup) with no image source
+        role="img" aria-label={`d${slot.die} showing ${slot.natural}`}>
+        <svg viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+          <polygon points={pts} className="die-body" strokeLinejoin="round" />
+          {slot.die === 20 && <polygon points="50,24 74,66 26,66" className="die-facet" strokeLinejoin="round" />}
+          {slot.die === 12 && <polygon points="50,28 70,42 62,66 38,66 30,42" className="die-facet" strokeLinejoin="round" />}
+          {slot.die === 8 && <line x1="10" y1="50" x2="90" y2="50" className="die-facet" />}
+          {isNat1(slot) && <path d="M52 14 L44 40 L56 52 L46 80" className="die-crack" />}
+        </svg>
+        <span className="die-num">{slot.natural}</span>
+        <span className="die-kind">d{slot.die}</span>
+      </span>
+    </Fragment>
   )
 }
 

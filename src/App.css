@@ -1195,8 +1195,21 @@ button:disabled { opacity: 1; color: var(--muted); background: transparent; bord
   height: 120px;
   display: grid;
   place-items: center;
-  animation: die-tumble 1s cubic-bezier(0.2, 0.7, 0.3, 1);
+  /* Each roll sets its own throw (RollPanel throwStyle); these are the fallbacks. */
+  --from-x: -140px;
+  --from-y: -110px;
+  --hop: 30px;
+  --spin: 540deg;
+  --wobble: -10deg;
+  --roll-dur: 1s;
+  --flip-x: 720deg;
+  --flip-y: -360deg;
+  z-index: 2;
+  animation: die-tumble var(--roll-dur) cubic-bezier(0.2, 0.7, 0.3, 1);
 }
+.slot:has(.die-face) { perspective: 520px; }
+.die-face { transform-style: preserve-3d; }
+.die-num, .die-kind { backface-visibility: hidden; }
 .die-face svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .die-body { fill: var(--die-fill, var(--panel)); stroke: var(--die-stroke, var(--accent)); stroke-width: 3; }
 .die-facet { fill: none; stroke: color-mix(in srgb, var(--accent) 45%, transparent); stroke-width: 1.5; }
@@ -1208,15 +1221,45 @@ button:disabled { opacity: 1; color: var(--muted); background: transparent; bord
 .die-face[data-die='d100'] .die-num { font-size: 2.4rem; }
 .die-face.nat20 .die-body { fill: color-mix(in srgb, var(--accent) 22%, var(--panel)); stroke: var(--accent); stroke-width: 4; }
 .die-face.nat20 .die-num { color: var(--accent); }
-.die-face.nat20 { animation: die-tumble 1s cubic-bezier(0.2, 0.7, 0.3, 1), flare 0.9s 0.95s ease-out; }
+.die-face.nat20 { animation: die-tumble var(--roll-dur) cubic-bezier(0.2, 0.7, 0.3, 1), flare 0.9s calc(var(--roll-dur) - 0.05s) ease-out; }
 .die-face.nat1 .die-body { fill: color-mix(in srgb, var(--bad) 14%, var(--panel)); stroke: var(--bad); }
 .die-face.nat1 .die-num { color: var(--bad); }
-.die-face.nat1 { animation: die-tumble 1s cubic-bezier(0.2, 0.7, 0.3, 1), thud 0.3s 0.95s ease-out; }
+.die-face.nat1 { animation: die-tumble var(--roll-dur) cubic-bezier(0.2, 0.7, 0.3, 1), thud 0.3s calc(var(--roll-dur) - 0.05s) ease-out; }
+/* Thrown in from the side: tumbles end over end in 3D as it falls, bounces
+   twice while drifting home, and settles face up. The flips are whole turns,
+   so it always lands showing its number. */
 @keyframes die-tumble {
-  0% { transform: translateY(-26px) rotate(-200deg) scale(0.55); opacity: 0; }
-  55% { transform: translateY(4px) rotate(14deg) scale(1.06); opacity: 1; }
-  80% { transform: rotate(-4deg) scale(0.98); }
+  0% { transform: translate(var(--from-x), var(--from-y)) rotate(var(--spin)) rotateX(var(--flip-x)) rotateY(var(--flip-y)) scale(0.75); opacity: 0; animation-timing-function: ease-in; }
+  8% { opacity: 1; }
+  30% { transform: translate(calc(var(--from-x) * 0.55), 0) rotate(calc(var(--spin) * 0.5)) rotateX(calc(var(--flip-x) * 0.5)) rotateY(calc(var(--flip-y) * 0.5)) scale(1); animation-timing-function: ease-out; }
+  46% { transform: translate(calc(var(--from-x) * 0.3), calc(var(--hop) * -1)) rotate(calc(var(--spin) * 0.25)) rotateX(calc(var(--flip-x) * 0.25)) rotateY(calc(var(--flip-y) * 0.2)) scale(1.04); animation-timing-function: ease-in; }
+  62% { transform: translate(calc(var(--from-x) * 0.1), 0) rotate(calc(var(--spin) * 0.08)) rotateX(calc(var(--flip-x) * 0.06)) rotateY(0deg) scale(1.02); animation-timing-function: ease-out; }
+  74% { transform: translate(calc(var(--from-x) * 0.03), calc(var(--hop) * -0.3)) rotate(var(--wobble)) rotateX(8deg) rotateY(0deg); animation-timing-function: ease-in; }
+  86% { transform: translate(0, 0) rotate(calc(var(--wobble) * -0.4)) rotateX(-3deg) rotateY(0deg) scale(0.99); }
   100% { transform: none; }
+}
+/* The die's shadow on the table: faint and small while it's in the air,
+   dark and full each time it lands. */
+.die-shadow {
+  grid-area: die;
+  align-self: end;
+  justify-self: center;
+  width: 92px;
+  height: 14px;
+  margin-bottom: -4px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--text) 28%, transparent), transparent);
+  opacity: 0;
+  pointer-events: none;
+  animation: die-shadow var(--roll-dur) cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
+}
+@keyframes die-shadow {
+  0% { transform: translateX(var(--from-x)) scale(0.3); opacity: 0; animation-timing-function: ease-in; }
+  30% { transform: translateX(calc(var(--from-x) * 0.55)) scale(1); opacity: 1; animation-timing-function: ease-out; }
+  46% { transform: translateX(calc(var(--from-x) * 0.3)) scale(0.7); opacity: 0.55; animation-timing-function: ease-in; }
+  62% { transform: translateX(calc(var(--from-x) * 0.1)) scale(1); opacity: 1; animation-timing-function: ease-out; }
+  74% { transform: translateX(calc(var(--from-x) * 0.03)) scale(0.9); opacity: 0.8; }
+  100% { transform: none; opacity: 0; }
 }
 @keyframes flare {
   0% { filter: drop-shadow(0 0 0 transparent); }
@@ -1241,6 +1284,7 @@ button:disabled { opacity: 1; color: var(--muted); background: transparent; bord
 
 @media (prefers-reduced-motion: reduce) {
   .die-face, .die-face.nat20, .die-face.nat1, .tear-clone, .day.settle { animation: none !important; }
+  .die-shadow { display: none; }
   .tear-clone { display: none; }
 }
 .day:not(.notice) { padding-top: 14px; }

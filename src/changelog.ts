@@ -14,6 +14,12 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.73.2',
+    date: '2026-12-16',
+    title: 'Thrown dice',
+    changes: ['Dice are thrown onto the page: each one flies in from its own direction, tumbles end over end, bounces twice and settles, with a shadow on the table. Every roll lands a little differently.'],
+  },
+  {
     version: '0.73.1',
     date: '2026-12-16',
     title: 'Slower dice',
