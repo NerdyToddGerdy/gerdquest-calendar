@@ -374,7 +374,8 @@ class DiceBox {
 		this.light.shadow.mapSize.height = 1024;
 		this.scene.add(this.light);
 
-		this.light_amb = new THREE.HemisphereLight( 0xffffbb, 0x676771, this.light_intensity * Math.PI );
+		// GerdQuest: the sky and ground colours are configurable (the defaults tint every die yellow).
+		this.light_amb = new THREE.HemisphereLight( this.color_sky ?? 0xffffbb, this.color_ground ?? 0x676771, this.light_intensity * Math.PI );
 		this.scene.add(this.light_amb);
 
 		if (this.desk) this.scene.remove(this.desk);
@@ -404,10 +405,11 @@ class DiceBox {
 		this.removeResize = () => window.removeEventListener("resize", debounceResize)
 	}
 
-	// GerdQuest: draw one die of each shape once, unseen, so the first real
-	// throw doesn't stall while the browser prepares its shaders.
-	warmUp() {
-		const meshes = ['d4', 'd6', 'd8', 'd10', 'd100', 'd12', 'd20']
+	// GerdQuest: draw one die of each shape (or of `types`) once, unseen, so the
+	// first real throw doesn't stall while the browser prepares its shaders and
+	// the faces in the current colours (cached by colour, so a throw reuses them).
+	warmUp(types = ['d4', 'd6', 'd8', 'd10', 'd100', 'd12', 'd20']) {
+		const meshes = types
 			.map(type => this.DiceFactory.create(type, this.colorData))
 			.filter(Boolean)
 		meshes.forEach(mesh => { mesh.castShadow = this.shadows; this.scene.add(mesh) })

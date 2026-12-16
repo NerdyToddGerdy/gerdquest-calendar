@@ -14,6 +14,15 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.73.3',
+    date: '2026-12-16',
+    title: 'Dice in your colours',
+    changes: [
+      'Every dice style you earn now has its own 3D dice: Brass-pin and Brass-button dice in brass, Acorn dice in wood, Sea-glass and Frost dice in glass, Candy-cane dice in red and white, Hologram dice in shifting colours, and more.',
+      'The first roll is quicker: the dice get ready in the background while you read the page.',
+    ],
+  },
+  {
     version: '0.73.2',
     date: '2026-12-16',
     title: '3D dice',

@@ -8,4 +8,4 @@
 [data-paper='verdant-paper'] { --paper: color-mix(in srgb, var(--camp-verdant) 11%, var(--panel));
   --paper-art: repeating-linear-gradient(115deg, color-mix(in srgb, var(--camp-verdant) 10%, transparent) 0 1px, transparent 1px 22px); }
 [data-edge='verdant-edge'] { --edge: var(--camp-verdant); }
-[data-dice='verdant-dice'] { --die-fill: color-mix(in srgb, #a06a34 26%, var(--panel)); --die-stroke: #8a5a2b; }
+[data-dice='verdant-dice'] { --die-fill: color-mix(in srgb, #a06a34 26%, var(--panel)); --die-stroke: #8a5a2b; --die3d-body: #8a5a2b; --die3d-numbers: #f6e7c8; --die3d-material: wood; }

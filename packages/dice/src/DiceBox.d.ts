@@ -2,9 +2,9 @@
 
 export interface CustomColorset {
   name: string
-  foreground: string
+  foreground: string | string[]
   background: string | string[]
-  outline: string
+  outline: string | string[]
   texture: string
   material: string
 }
@@ -21,6 +21,9 @@ export interface DiceBoxOptions {
   theme_material?: string
   gravity_multiplier?: number
   light_intensity?: number
+  color_spotlight?: number
+  color_sky?: number
+  color_ground?: number
   baseScale?: number
   strength?: number
   sleepTimeLimit?: number
@@ -37,7 +40,7 @@ export declare class DiceBox {
   roll(notation: string): Promise<unknown>
   clearDice(): void
   setDimensions(size: { x: number; y: number }): void
-  warmUp(): void
+  warmUp(types?: string[]): void
   destroy(): void
   DiceFactory: { get(type: string): DicePresetLike | undefined; maxTextureSize?: number }
 }

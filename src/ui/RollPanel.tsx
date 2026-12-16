@@ -11,7 +11,7 @@ import { hasRerollKeepsake, rewardTheme } from '@questender/engine/rewards'
 import { playedDates } from '@questender/engine/state'
 import { weekStart } from '@questender/engine/calendar'
 import { BandScale } from './BandScale'
-import { can3d, lookAt, throwDice } from './dice3d'
+import { can3d, throwDice } from './dice3d'
 import type { Sides } from '@gerdquest/dice'
 
 interface Props {
@@ -79,7 +79,7 @@ function useThrow(slots: RollSlot[], panel: React.RefObject<HTMLDivElement | nul
         const [die, natural] = seed.split(':').slice(-2)
         return { sides: Number(die) as Sides, value: Number(natural) }
       })
-      run = panel.current ? throwDice(dice, lookAt(panel.current), panel.current) : Promise.resolve()
+      run = panel.current ? throwDice(dice, panel.current) : Promise.resolve()
       started.current.set(key, run)
     }
     run.finally(() => {
