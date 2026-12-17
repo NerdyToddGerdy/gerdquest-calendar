@@ -1,6 +1,6 @@
 /**
- * The 3D physics dice layer: one click-through canvas, laid over the roll
- * panel (and a margin around it) for each throw, that the dice tumble across. The dice code (@gerdquest/dice: three.js and cannon-es)
+ * The 3D physics dice layer: one click-through canvas over the whole screen,
+ * that the dice tumble across, drawn at a size to suit the screen (dieScale). The dice code (@gerdquest/dice: three.js and cannon-es)
  * loads on the first roll, never with the game.
  *
  * The game has already decided every number; a throw only shows it. The
@@ -26,8 +26,12 @@ export function setDice3dEnabled(on: boolean) {
   writeString(PREF_KEY, on ? 'on' : 'off')
 }
 
-/** How far past the roll panel the dice may roll. */
-const MARGIN = 72
+/**
+ * Dice are sized to the screen: full size (1) on a screen whose short side is
+ * REF_SIDE px or more, shrinking with smaller screens down to MIN_DIE.
+ */
+const REF_SIDE = 1250
+const MIN_DIE = 0.42
 /** The fade when the dice leave the table. */
 const FADE_MS = 300
 /** The result never waits longer than this, however slow the device. */
@@ -102,7 +106,6 @@ export function prepareDice(where: Element) {
       if (key === prepared) return
       prepared = key
       const el = ensureLayer()
-      if (!el.style.width) sizeLayer(el, where)
       const t = await ensureTray(el)
       if (!t) return
       for (const shape of m.SHAPES) await new Promise<void>((done) => idle(() => void t.prepare(look, [shape]).finally(done)))
@@ -123,7 +126,7 @@ function ensureTray(el: HTMLDivElement): Promise<DiceTray | null> {
 let current = 0
 
 /**
- * Throws `dice` across the roll panel `over`, in the dice look set there; resolves when they have landed,
+ * Throws `dice` across the whole screen, in the dice look set on the roll panel `over`; resolves when they have landed,
  * or at once if they can't be drawn. They stay on the table until the player
  * clicks, presses a key or scrolls, or the next roll is thrown.
  * However slow the device or the download, it resolves within MAX_THROW_MS,
@@ -148,30 +151,23 @@ export function throwDice(all: DieThrow[], over: Element): Promise<void> {
   return Promise.race([landed, deadline])
 }
 
-/** Lays the dice layer over `over` and a margin around it, kept on screen. */
-function sizeLayer(el: HTMLDivElement, over: Element) {
-  const r = over.getBoundingClientRect()
-  const left = Math.max(0, r.left - MARGIN)
-  const top = Math.max(0, r.top - MARGIN)
-  const right = Math.min(window.innerWidth, Math.max(left + 1, r.right + MARGIN))
-  const bottom = Math.min(window.innerHeight, Math.max(top + 1, r.bottom + MARGIN))
-  Object.assign(el.style, { left: `${left}px`, top: `${top}px`, width: `${right - left}px`, height: `${bottom - top}px` })
+/** How big the dice are drawn on this screen (1 is full size). */
+export function dieScale(width = window.innerWidth, height = window.innerHeight): number {
+  return Math.min(1, Math.max(MIN_DIE, Math.min(width, height) / REF_SIDE))
 }
 
 async function run(dice: DieThrow[], over: Element, stale: () => boolean): Promise<void> {
   const el = ensureLayer()
   dismiss?.()
   clearTimeout(clearTimer)
-  // The table: the roll panel plus a margin. Sized before the first tray is
-  // made, which needs a size to start in.
-  sizeLayer(el, over)
+  // The table is the whole screen (the layer is fixed to it in CSS).
   const t = await ensureTray(el)
   const m = await loadModule()
   // Not ready in time (the result is already showing), or a newer roll took over.
   if (!t || !m || stale()) return
   const look = m.lookAt(over)
   t.clear()
-  t.resize()
+  t.resize(dieScale())
   el.classList.add('on')
   const away = () => {
     el.classList.remove('on')

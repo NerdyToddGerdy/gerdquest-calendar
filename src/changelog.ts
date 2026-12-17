@@ -14,6 +14,12 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.73.5',
+    date: '2026-12-16',
+    title: 'Room to roll',
+    changes: ['The 3D dice now roll across the whole screen, and on tablets and phones they are smaller, so they have room to tumble.'],
+  },
+  {
     version: '0.73.4',
     date: '2026-12-16',
     title: 'Dice stay where they land',
