@@ -1084,7 +1084,6 @@ button:disabled { opacity: 1; color: var(--muted); background: transparent; bord
     var(--paper-art, repeating-linear-gradient(0deg, transparent 0 27px, color-mix(in srgb, var(--line) 18%, transparent) 27px 28px)),
     var(--paper, var(--panel));
   border-radius: 4px 4px var(--radius) var(--radius);
-  box-shadow: 0 1px 0 var(--line), 0 10px 24px -14px var(--shadow);
   overflow: hidden;
   transform-origin: 50% 0;
 }
@@ -2045,3 +2044,38 @@ fieldset.looks legend { font-family: var(--display); font-size: 1.1rem; padding:
 
 /* The Bookshop open under the header: its button shows where you are. */
 .new-btn[aria-current='page'] { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent); }
+
+/* ---- One lamp ----
+   The page is lit like the 3D dice: one lamp up and to the left. The desk is
+   brightest under it, pages are raised sheets in a frame whose rim catches the
+   light on its top-left edge, the roll panel is a tray sunk into the page, and
+   every shadow falls down and to the right, as the dice's do. */
+:root {
+  --lamp: radial-gradient(130% 90% at 12% -10%, color-mix(in srgb, #fff 9%, transparent), transparent 62%),
+    radial-gradient(90% 70% at 105% 110%, color-mix(in srgb, var(--shadow) 45%, transparent), transparent 70%);
+  --rim: color-mix(in srgb, var(--panel-2) 50%, var(--line));
+  --lift: 2px 4px 4px -1px color-mix(in srgb, var(--shadow) 65%, transparent), 8px 16px 30px -10px var(--shadow);
+}
+html, body, .tabs-bar { background: var(--lamp), var(--bg); background-attachment: fixed; }
+/* A page: paper in a frame that stands a little proud of it. */
+.day, .sheet {
+  box-shadow:
+    inset 1px 1px 0 color-mix(in srgb, #fff 35%, transparent),
+    0 0 0 4px var(--rim),
+    -1px -1px 0 4px color-mix(in srgb, #fff 25%, var(--rim)),
+    1px 1px 0 4px color-mix(in srgb, #000 15%, var(--rim)),
+    var(--lift);
+}
+.sheet { margin: 5px; }
+/* The roll tray: sunk into the page, its shadow on the top-left inner wall. */
+.roll-panel {
+  background: color-mix(in srgb, var(--panel-2) 55%, var(--inset));
+  box-shadow: inset 2px 4px 7px -3px var(--shadow), inset -1px -1px 0 color-mix(in srgb, #fff 18%, transparent);
+}
+.die-face { filter: drop-shadow(2px 4px 3px color-mix(in srgb, var(--shadow) 80%, transparent)); }
+/* Raised buttons that press down into the page. */
+button.primary {
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 28%, transparent), 1px 2px 0 color-mix(in srgb, #000 30%, var(--accent)), 2px 5px 8px -3px var(--shadow);
+  transition: transform 0.08s, box-shadow 0.08s;
+}
+button.primary:active:not(:disabled) { transform: translate(1px, 2px); box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 18%, transparent), 0 0 0 color-mix(in srgb, #000 30%, var(--accent)); }

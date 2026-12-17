@@ -1,6 +1,6 @@
 {
   "name": "@questender/engine",
-  "version": "0.73.5",
+  "version": "0.73.6",
   "private": true,
   "type": "module",
   "description": "Pure GerdQuest Calendar game engine and bundled original (free) campaign content. No React, DOM or storage dependencies.",
