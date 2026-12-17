@@ -559,13 +559,16 @@ button.active { border-color: var(--accent); }
 .past-lines { margin: 0 22px 22px; padding-left: 18px; font-size: 0.9rem; }
 .past-lines li.indent { list-style: none; margin-left: 12px; }
 .tab-hero { font-size: 0.78rem; color: var(--muted); }
-/* Only the campaign tabs stay under the top bar as you read: the date scrolls
-   away with the page, so the story gets the height. */
+/* The date stays under the top bar as you read; the campaign tabs scroll
+   away with the page, so they never sit over the page or the sheet. */
 .desk-head { display: contents; }
 .desk-head .datebar { margin-top: 0; padding-top: 6px; }
-.tabs-bar { position: sticky; top: var(--topbar-h); z-index: 9; background: var(--bg); }
-.desk .sheet-wrap { top: calc(var(--topbar-h) + 64px); }
-.desk .sheet { max-height: calc(100vh - var(--topbar-h) - 84px); }
+.desk-head .datebar { position: sticky; top: calc(var(--topbar-h) + var(--safe-top, 0px)); z-index: 9; }
+/* Desk behind the pinned date, the full width of the screen, so the page
+   never shows around it as it scrolls under. */
+.desk-head .datebar::before { content: ''; position: absolute; z-index: -1; inset: -8px calc(50% - 50vw) -6px; background: var(--lamp, none), var(--bg); background-attachment: fixed; box-shadow: 0 8px 12px -10px var(--lo, var(--shadow)); }
+.desk .sheet-wrap { top: calc(var(--topbar-h) + 84px); }
+.desk .sheet { max-height: calc(100vh - var(--topbar-h) - 104px); }
 
 /* ---------- Day | Calendar toggle ---------- */
 .segmented { display: flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
@@ -954,7 +957,7 @@ button:disabled { opacity: 1; color: var(--muted); background: transparent; bord
     .desk-head .datebar { margin-top: 10px; padding-top: 0; }
   .datebar { grid-template-columns: 44px 1fr 44px; gap: 6px; }
   .arrow { font-size: 1.7rem; }
-  .tabs-bar { margin-top: 10px; box-shadow: 0 6px 10px -8px var(--shadow); }
+  .tabs-bar { margin-top: 10px; }
 }
 /* ---- calendar pass ---- */
 :root {
@@ -1084,7 +1087,6 @@ button:disabled { opacity: 1; color: var(--muted); background: transparent; bord
     var(--paper-art, repeating-linear-gradient(0deg, transparent 0 27px, color-mix(in srgb, var(--line) 18%, transparent) 27px 28px)),
     var(--paper, var(--panel));
   border-radius: 4px 4px var(--radius) var(--radius);
-  box-shadow: 0 1px 0 var(--line), 0 10px 24px -14px var(--shadow);
   overflow: hidden;
   transform-origin: 50% 0;
 }
@@ -1400,7 +1402,6 @@ ul.legacy { list-style: none; padding: 0; margin: 0 0 12px; display: grid; gap: 
 /* A page edge frames the whole page (a band along the top, a line all round)
    and the selected campaign tab, which joins the page like a folder tab. The
    look's attributes sit on the desk, so tabs, calendar and page all see them. */
-[data-edge] .day { border: 2px solid var(--edge); box-shadow: inset 0 4px 0 var(--edge), var(--edge-glow, 0 0 0 transparent); }
 [data-edge] .tab.selected { border-color: var(--edge); border-width: 2px; box-shadow: inset 0 4px 0 var(--edge), var(--edge-glow, 0 0 0 transparent); }
 
 [data-dice='desk-brass-pin'] { --die-fill: color-mix(in srgb, #c9a227 24%, var(--panel)); --die-stroke: #a8841c; --die3d-body: #c9a227; --die3d-numbers: #3b2a06; --die3d-material: metal; }
@@ -2045,3 +2046,118 @@ fieldset.looks legend { font-family: var(--display); font-size: 1.1rem; padding:
 
 /* The Bookshop open under the header: its button shows where you are. */
 .new-btn[aria-current='page'] { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent); }
+
+/* ---- One lamp ----
+   The page is lit like the 3D dice: one lamp up and to the left. The desk is
+   brightest under it, pages are raised sheets in a frame whose rim catches the
+   light on its top-left edge, the roll panel is a tray sunk into the page, and
+   every shadow falls down and to the right, as the dice's do. */
+:root {
+  --lamp: radial-gradient(130% 90% at 12% -10%, color-mix(in srgb, #fff 9%, transparent), transparent 62%),
+    radial-gradient(90% 70% at 105% 110%, color-mix(in srgb, var(--shadow) 45%, transparent), transparent 70%);
+  --rim: color-mix(in srgb, var(--panel-2) 50%, var(--line));
+  --lift: 2px 4px 4px -1px color-mix(in srgb, var(--shadow) 65%, transparent), 8px 16px 30px -10px var(--shadow);
+}
+html, body { background: var(--lamp), var(--bg); background-attachment: fixed; }
+/* The hero sheet: paper in a slim rim that stands a little proud of it. */
+.sheet {
+  box-shadow:
+    inset 1px 1px 0 color-mix(in srgb, #fff 35%, transparent),
+    0 0 0 4px var(--rim),
+    -1px -1px 0 4px color-mix(in srgb, #fff 25%, var(--rim)),
+    1px 1px 0 4px color-mix(in srgb, #000 15%, var(--rim)),
+    var(--lift);
+}
+.sheet { margin: 5px; }
+/* The day page: a picture frame around the paper, in the campaign's colour
+   (or the page edge the player chose). Its face is lit from the top left, its
+   inner lip shades the paper, and it casts the dice's shadow. */
+.desk .day {
+  --frame-w: 10px;
+  --frame: var(--edge, color-mix(in srgb, var(--camp, var(--accent)) 60%, var(--rim)));
+  border: var(--frame-w) solid var(--frame);
+  border-color: color-mix(in srgb, #fff 30%, var(--frame)) color-mix(in srgb, #000 14%, var(--frame)) color-mix(in srgb, #000 26%, var(--frame)) color-mix(in srgb, #fff 14%, var(--frame));
+  border-radius: 14px;
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, #000 28%, var(--frame)),
+    inset 3px 4px 6px -2px color-mix(in srgb, var(--shadow) 90%, transparent),
+    -1px -1px 0 color-mix(in srgb, #fff 30%, transparent),
+    1px 1px 0 color-mix(in srgb, #000 30%, var(--frame)),
+    var(--edge-glow, 0 0 0 transparent),
+    var(--lift);
+}
+@media (max-width: 600px) { .desk .day { --frame-w: 6px; } }
+/* The roll tray: sunk into the page, its shadow on the top-left inner wall. */
+.roll-panel {
+  background: color-mix(in srgb, var(--panel-2) 55%, var(--inset));
+  box-shadow: inset 2px 4px 7px -3px var(--shadow), inset -1px -1px 0 color-mix(in srgb, #fff 18%, transparent);
+}
+.die-face { filter: drop-shadow(2px 4px 3px color-mix(in srgb, var(--shadow) 80%, transparent)); }
+/* Raised buttons that press down into the page. */
+button.primary {
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 28%, transparent), 1px 2px 0 color-mix(in srgb, #000 30%, var(--accent)), 2px 5px 8px -3px var(--shadow);
+  transition: transform 0.08s, box-shadow 0.08s;
+}
+button.primary:active:not(:disabled) { transform: translate(1px, 2px); box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 18%, transparent), 0 0 0 color-mix(in srgb, #000 30%, var(--accent)); }
+
+/* ---- One lamp, the rest of the table ----
+   Depth only where there's a real object: tabs, calendar pages, books,
+   stamped stats, index cards, buttons and notes. Text stays flat. */
+:root {
+  --hi: color-mix(in srgb, #fff 32%, transparent);
+  --lo: color-mix(in srgb, var(--shadow) 85%, transparent);
+  --raise: inset 0 1px 0 var(--hi), 1px 2px 3px -1px var(--lo);
+  --sink: inset 1px 2px 3px -1px var(--lo), inset -1px -1px 0 var(--hi);
+}
+/* Campaign tabs: the open one is a folder tab framed like its page, lit from
+   the top left; the others sit back, behind it. */
+.tab:not(.selected) { box-shadow: inset 0 -6px 8px -6px var(--lo); }
+.desk .tab.selected {
+  --frame: var(--edge, color-mix(in srgb, var(--camp, var(--accent)) 60%, var(--rim)));
+  border: 5px solid var(--frame);
+  border-bottom: 0;
+  border-color: color-mix(in srgb, #fff 30%, var(--frame)) color-mix(in srgb, #000 14%, var(--frame)) transparent color-mix(in srgb, #fff 14%, var(--frame));
+  border-radius: 10px 10px 0 0;
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: inset 2px 3px 4px -2px var(--lo), 2px -1px 4px -2px var(--lo), var(--edge-glow, 0 0 0 transparent);
+}
+/* The calendar: pages pinned to a board in a frame. */
+.cal-grid:not(.week) {
+  padding: 8px;
+  background: color-mix(in srgb, var(--panel-2) 70%, var(--line));
+  border: 8px solid var(--rim);
+  border-color: color-mix(in srgb, #fff 30%, var(--rim)) color-mix(in srgb, #000 14%, var(--rim)) color-mix(in srgb, #000 26%, var(--rim)) color-mix(in srgb, #fff 14%, var(--rim));
+  border-radius: 14px;
+  box-shadow: var(--sink), var(--lift);
+}
+.cal-cell { box-shadow: var(--raise); transition: transform 0.12s, box-shadow 0.12s; }
+.cal-cell:hover { transform: translate(-1px, -1px); box-shadow: inset 0 1px 0 var(--hi), 3px 4px 6px -2px var(--lo); }
+.cal-cell.today { transform: translate(-1px, -2px); box-shadow: inset 0 0 0 1px var(--accent), 3px 5px 8px -2px var(--lo); }
+.cal-cell.other-month { box-shadow: var(--sink); }
+@media (max-width: 600px) { .cal-grid:not(.week) { padding: 3px; border-width: 4px; } }
+/* Books: a spine with a curve to it, and a wooden shelf under them. */
+.book-front { box-shadow: inset 9px 0 0 -2px rgb(0 0 0 / 0.2), inset 10px 0 0 -2px rgb(255 255 255 / 0.16), 2px 5px 8px -3px var(--lo); }
+.book-spine {
+  background: linear-gradient(90deg, color-mix(in srgb, #000 14%, var(--panel)), var(--panel) 30% 65%, color-mix(in srgb, #000 20%, var(--panel)));
+  box-shadow: 2px 3px 5px -2px var(--lo);
+}
+.shelf-stage, .shop-shelf { --wood: light-dark(#b5834b, #6b4724); --wood-edge: light-dark(#7d5427, #3e2914); }
+.shelf-stage { border-bottom-color: var(--wood); box-shadow: 0 1px 0 var(--wood-edge), 0 8px 10px -6px var(--lo); }
+/* Stats are stamped into the sheet; health fills a groove. */
+.stat-grid div, .traits div { background: color-mix(in srgb, var(--panel-2) 80%, var(--panel)); box-shadow: var(--sink); border-color: transparent; }
+.hp-bar { box-shadow: var(--sink); }
+.hp-bar div { box-shadow: inset 0 1px 0 var(--hi); }
+/* Choices are index cards on the page; the one you pick is pressed down. */
+.option { background: color-mix(in srgb, var(--panel) 80%, transparent); box-shadow: var(--raise); }
+.option.chosen { box-shadow: var(--sink); }
+.option-btn:active:not(:disabled) { transform: translate(1px, 1px); }
+.actions button, .sheet li button, .story-go, .cal-tools button { box-shadow: var(--raise); }
+.actions button:active:not(:disabled), .sheet li button:active:not(:disabled) { transform: translate(1px, 1px); box-shadow: var(--sink); }
+/* Top bar: a rail the chosen view is pressed into, and a coin for your token. */
+.topbar { box-shadow: 0 1px 0 var(--hi), 0 6px 14px -10px var(--lo); }
+.segmented { box-shadow: var(--sink); background: color-mix(in srgb, var(--panel-2) 60%, var(--panel)); }
+.segmented button.active { box-shadow: inset 1px 2px 4px rgb(0 0 0 / 0.35); }
+.token-btn { box-shadow: 0 0 0 2px var(--rim), -1px -1px 0 2px color-mix(in srgb, #fff 30%, var(--rim)), 1px 2px 0 2px color-mix(in srgb, #000 25%, var(--rim)), 2px 4px 6px -2px var(--lo); }
+/* Notes lift off the desk, above everything else. */
+.toast, .tour-tip { box-shadow: inset 0 1px 0 var(--hi), 3px 6px 8px -3px var(--lo), 14px 28px 48px -14px var(--shadow); }
