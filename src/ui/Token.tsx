@@ -1,4 +1,6 @@
 import { useId } from 'react'
+import { nearCosmetic, splitLocked } from './lockedNear'
+import { MoreToFind } from './MoreToFind'
 import { heroDef } from '@questender/engine/content'
 import {
   DEFAULT_AVATAR,
@@ -281,7 +283,12 @@ export function TokenChooser({ progress, onChoose }: ChooserProps) {
   const lockedAvatars = all.filter((c) => c.category === 'avatar' && (c.days !== null || c.achievement || c.rank) && !ownedAvatars.includes(c.id))
   const lockedBorders = all.filter((c) => c.category === 'border' && !ownedBorders.includes(c.id) && c.id !== DEFAULT_BORDER)
   const { avatar, border } = progress.token
-  const frame = useRank()?.record.frame ?? null
+  const rank = useRank()
+  const frame = rank?.record.frame ?? null
+  // Show what's within reach; fold the rest (campaigns not started, far ranks) into one tile.
+  const near = (c: TokenCosmetic) => nearCosmetic(c, progress.started ?? [], rank?.status.rank ?? 1)
+  const avatarsLocked = splitLocked(lockedAvatars, near)
+  const bordersLocked = splitLocked(lockedBorders, near)
 
   const locked = (c: TokenCosmetic) => (
     <li key={c.id} className="token-opt locked">
@@ -309,11 +316,12 @@ export function TokenChooser({ progress, onChoose }: ChooserProps) {
             </button>
           </li>
         ))}
-        {lockedAvatars.map(locked)}
+        {avatarsLocked.near.map(locked)}
         <li className="token-opt locked">
           <span className="token-q" aria-label="Not yet earned">???</span>
           <small>Play as a hero to earn their token.</small>
         </li>
+        <MoreToFind count={avatarsLocked.far.length}>{avatarsLocked.far.map(locked)}</MoreToFind>
       </ul>
       <h4>Borders</h4>
       <ul className="token-grid" role="radiogroup" aria-label="Border">
@@ -327,7 +335,8 @@ export function TokenChooser({ progress, onChoose }: ChooserProps) {
             </button>
           </li>
         ))}
-        {lockedBorders.map(locked)}
+        {bordersLocked.near.map(locked)}
+        <MoreToFind count={bordersLocked.far.length}>{bordersLocked.far.map(locked)}</MoreToFind>
       </ul>
     </section>
   )

@@ -18,6 +18,7 @@ Versions before 0.5.0 were reconstructed after the fact from the code.
   - **Web:** `src/rank/` (clock seam, run adapter, context); `src/ui/rank/` (ring and badge, seals and sound, XP toasts, reveal and welcome, pause controls, lazy share card editor).
   - **Server time** comes from `src/rank/clock.ts`, the device clock until the backend supplies one.
   - `npm run rank:days` prints days-to-rank for 1, 2 and 5 campaigns.
+  - **Keepsakes fold locked items** (`src/ui/lockedNear.ts`, `src/ui/MoreToFind.tsx`): tokens, borders, looks, Rank and each campaign book's keepsakes show only what's within reach (campaigns started, desk-wide achievements, the next two ranks, a book's next keepsake). The rest sit behind one toggle tile, "+N more to find" / "Show fewer".
 
 ## [0.73.6] — 2026-12-17
 

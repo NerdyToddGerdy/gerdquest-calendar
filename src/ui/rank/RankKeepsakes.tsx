@@ -4,6 +4,8 @@ import { titleFor } from '@questender/engine/rank'
 import { useRank } from '../../rank/RankContext'
 import { CLASSIC_SEAL, listedUnlocks, type Wearer } from './rankHelpers'
 import { UnlockRow } from './Unlocks'
+import { nextRanks } from '../lockedNear'
+import { MoreToFind } from '../MoreToFind'
 import './rank-avatar.css'
 
 export function RankKeepsakes({ wearer }: { wearer: Wearer }) {
@@ -12,6 +14,11 @@ export function RankKeepsakes({ wearer }: { wearer: Wearer }) {
   const { record, status } = rank
   const earned = new Set(record.high.unlocks)
   const left = Math.max(1, Math.ceil(status.next - status.xp))
+  // Earned, then the next two ranks' rewards; the rest fold into one row.
+  const soon = Math.max(...nextRanks(status.rank))
+  const all = listedUnlocks()
+  const shown = all.filter((u) => earned.has(u.id) || u.rank <= soon)
+  const later = all.filter((u) => !earned.has(u.id) && u.rank > soon)
   return (
     <section className="settings-section rank-keepsakes" aria-label="Rank">
       <h3>Rank</h3>
@@ -35,9 +42,14 @@ export function RankKeepsakes({ wearer }: { wearer: Wearer }) {
             <button onClick={() => rank.setFrame(null)}>Remove frame</button>
           </li>
         )}
-        {listedUnlocks().map((u) => (
+        {shown.map((u) => (
           <UnlockRow key={u.id} u={u} earned={earned.has(u.id)} w={wearer} />
         ))}
+        <MoreToFind count={later.length} className="unlock locked">
+          {later.map((u) => (
+            <UnlockRow key={u.id} u={u} earned={false} w={wearer} />
+          ))}
+        </MoreToFind>
       </ul>
     </section>
   )

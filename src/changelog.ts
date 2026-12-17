@@ -22,7 +22,8 @@ export const CHANGELOG: Release[] = [
       'Seal every campaign you’re playing on the same day for a gold seal and bonus XP. Pick its design in Keepsakes.',
       'The calendar shows your seals. Going away? Pause your seal run for up to two weeks in Settings, or pause one campaign; pages stay open and just show as behind.',
       'Make a share card from your token menu: your rank, this month’s seals and stickers you’ve earned, ready to share.',
-      'Pages you played before today count too: they earn XP and show as faint seals on the calendar.'],
+      'Pages you played before today count too: they earn XP and show as faint seals on the calendar.',
+      'Keepsakes are tidier: each list shows what you have and what’s within reach, and the rest folds into one “more to find” tile you can open and close.'],
   },
   {
     version: '0.73.6',

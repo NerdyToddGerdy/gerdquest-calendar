@@ -5,37 +5,45 @@ import { earnedOn, rewardTheme } from '@questender/engine/rewards'
 import { playedDates } from '@questender/engine/state'
 import type { Credit, GameState } from '@questender/engine/types'
 import { Credits } from './Credits'
+import { MoreToFind } from './MoreToFind'
 
 /** A run's keepsakes, earned (with the day) and still locked. */
 export function KeepsakeList({ state }: { state: GameState }) {
   const days = playedDates(state)
   const theme = rewardTheme(state.campaignId)
   if (theme.keepsakes.length === 0) return <p className="muted small">This story has no keepsakes.</p>
+  // Earned keepsakes, then the next one to earn; the rest fold into one row.
+  const next = theme.keepsakes.findIndex((k) => days.length < k.days)
+  const item = (k: (typeof theme.keepsakes)[number], i: number, unfolded = false) => {
+    const on = days.length >= k.days ? earnedOn(days, k.days) : null
+    // --i staggers them settling onto the page as the book opens.
+    const order = { ['--i' as string]: i } as CSSProperties
+    return on ? (
+      <li key={k.id} className="keepsake earned" style={order}>
+        <strong>{k.name}</strong>
+        <p>{k.text}</p>
+        <small className="muted">
+          {k.perk ? 'Once a week: one free reroll of a d20. ' : ''}Earned {formatShort(on)}
+        </small>
+      </li>
+    ) : (
+      <li key={k.id} className={unfolded ? 'keepsake locked unfolded' : 'keepsake locked'} style={order}>
+        <strong aria-label="Not yet earned">???</strong>
+        <p>Play {k.days} days in this campaign.</p>
+      </li>
+    )
+  }
+  const shown = next < 0 ? theme.keepsakes : theme.keepsakes.slice(0, next + 1)
+  const later = next < 0 ? [] : theme.keepsakes.slice(next + 1)
   return (
     <ul className="keepsake-list">
-      {theme.keepsakes.map((k, i) => {
-        const on = days.length >= k.days ? earnedOn(days, k.days) : null
-        // --i staggers them settling onto the page as the book opens.
-        const order = { ['--i' as string]: i } as CSSProperties
-        return on ? (
-          <li key={k.id} className="keepsake earned" style={order}>
-            <strong>{k.name}</strong>
-            <p>{k.text}</p>
-            <small className="muted">
-              {k.perk ? 'Once a week: one free reroll of a d20. ' : ''}Earned {formatShort(on)}
-            </small>
-          </li>
-        ) : (
-          <li key={k.id} className="keepsake locked" style={order}>
-            <strong aria-label="Not yet earned">???</strong>
-            <p>Play {k.days} days in this campaign.</p>
-          </li>
-        )
-      })}
+      {shown.map((k, i) => item(k, i))}
+      <MoreToFind count={later.length} className="keepsake locked">
+        {later.map((k, j) => item(k, j, true))}
+      </MoreToFind>
     </ul>
   )
 }
-
 
 /**
  * The book's front cover: it swings open on its spine to the left when the book

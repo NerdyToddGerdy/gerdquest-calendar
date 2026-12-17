@@ -1419,7 +1419,7 @@ ul.legacy { list-style: none; padding: 0; margin: 0 0 12px; display: grid; gap: 
 .story-books { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; }
 .small-book .book-title { font-size: 1rem; }
 .small-book .book-sub { font-size: 0.85rem; }
-.keepsake-list, ul.achievements { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.keepsake-list, ul.achievements { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; align-content: start; }
 .keepsake, .ach { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; background: var(--inset); }
 .keepsake strong, .ach strong { font-family: var(--display); font-size: 1.15rem; }
 .keepsake p, .ach p { font-size: 0.9rem; margin: 2px 0; }
@@ -1469,6 +1469,15 @@ fieldset.looks legend { font-family: var(--display); font-size: 1.1rem; padding:
 .token-opt.locked { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 8px 4px; border: 1px dashed var(--line); border-radius: 8px; text-align: center; min-height: 92px; }
 .token-opt.locked .token-q { font-family: var(--display); font-size: 1.3rem; letter-spacing: 0.2em; color: var(--muted); }
 .token-opt.locked small { color: var(--muted); font-size: 0.72rem; line-height: 1.25; }
+/* The "+N more to find" tile folds far-off locked items away; pressing it toggles them. */
+.more-to-find { padding: 0 !important; }
+.more-to-find button { all: unset; box-sizing: border-box; cursor: pointer; width: 100%; height: 100%; min-height: inherit; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 8px 4px; border-radius: 8px; color: var(--muted); }
+.more-to-find button:hover { color: var(--text); background: color-mix(in srgb, var(--accent) 6%, transparent); }
+.more-to-find button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.more-to-find button small { color: inherit !important; font-weight: 600; }
+.keepsake.more-to-find button { align-items: flex-start; padding: 10px 12px; }
+.unlock.more-to-find button { flex-direction: row; justify-content: flex-start; gap: 10px; padding: 6px 8px; }
+.unlock.more-to-find .token-q { width: 40px; text-align: center; }
 
 /* ---------- New campaign: switching and rules ---------- */
 .switch-note { max-width: 60ch; margin: -8px 0 0; color: var(--muted); line-height: 1.5; }
@@ -2021,6 +2030,8 @@ fieldset.looks legend { font-family: var(--display); font-size: 1.1rem; padding:
   to { transform: rotateY(-180deg); }
 }
 .book-cover .keepsake { animation: keepsake-in 0.35s ease-out both; animation-delay: calc(0.95s + var(--i, 0) * 0.08s); }
+/* Unfolded with "more to find": they settle in at once, not after the book opens. */
+.book-cover .keepsake.unfolded { animation-delay: calc(var(--i, 0) * 0.04s); }
 @keyframes keepsake-in { from { opacity: 0; transform: translateY(6px); } }
 /* Room for two pages: each page takes at most half the screen, and the book
    slides right as it opens, so the cover lands on screen beside the pages. */
