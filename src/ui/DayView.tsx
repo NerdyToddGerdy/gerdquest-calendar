@@ -87,7 +87,7 @@ function SealRow({ state, today, slotId, lockedUntil }: { state: GameState; toda
         <div className="seals">
           {kind === 'late' && <Seal kind="late" size={Math.round(big * 0.7)} label="Page completed after its day" />}
           {kind === 'sealed' && <Seal kind="sealed" color={campaignBaseColor(state.campaignId)} mark={mark} size={big} press={pressed === key} label="Sealed on its day" />}
-          {gold && <Seal kind="gold" design={rank.record.goldSealDesign} size={Math.round(big * 0.75)} press={goldPressed} delay={pressed === key ? 0.9 : 0} label="Gold seal: every campaign sealed today" />}
+          {gold && <Seal kind="gold" design={rank.record.goldSealDesign} size={Math.round(big * 0.75)} press={goldPressed} delay={pressed === key ? 1.35 : 0} label="Gold seal: every campaign sealed today" />}
         </div>
         <XpToast slotId={slotId} />
       </div>

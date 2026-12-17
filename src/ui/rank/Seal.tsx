@@ -4,9 +4,9 @@ import { sealSvg, STAMP_SVG, type SealKind } from './sealArt'
 import './rank-seals.css'
 
 /** When the stamp lands, in seconds after the press starts (matches .seal-press in rank-seals.css). */
-const IMPACT = 0.4
+const IMPACT = 0.66
 /** How long it rests on the wax before lifting. */
-const LIFT = 0.3
+const LIFT = 0.43
 
 interface Props {
   kind: SealKind
