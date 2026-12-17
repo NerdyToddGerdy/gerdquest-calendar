@@ -37,5 +37,8 @@ test('a page finished on its day is sealed and pays more XP; a caught-up page ge
   // The seal is saved: the calendar shows it after a reload.
   await page.reload()
   await page.getByRole('tab', { name: 'Calendar', exact: true }).click()
-  await expect(page.getByRole('button', { name: /Sealed on the day/ }).or(page.locator('[aria-label*="Sealed on the day"]')).first()).toBeVisible()
+  // One seal per campaign replaces the checkmark: the first page on its day, the second late.
+  await expect(page.getByRole('gridcell', { name: /: Completed on its day/ }).first()).toBeVisible()
+  await expect(page.getByRole('gridcell', { name: /: Completed late/ }).first()).toBeVisible()
+  await expect(page.locator('.cal-grid')).not.toContainText('✓')
 })

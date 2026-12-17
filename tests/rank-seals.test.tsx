@@ -95,8 +95,18 @@ describe('calendar seals', () => {
     r.pauses = [{ from: '2026-01-08', until: '2026-01-09' }]
     expect(html(r)).toContain('cal-pause')
   })
-  it('renders without rank', () => {
-    expect(html(null)).not.toContain('class="seal')
+  it('without a Rank record, finished pages still show (as grey seals, never as sealed)', () => {
+    const out = html(null)
+    expect(out).toContain('data-seal="late"')
+    expect(out).not.toMatch(/<span class="seal seal-sealed[^"]*cal-seal/)
+  })
+  it('seals replace checkmarks: one seal per campaign, labelled per campaign', () => {
+    const r = emptyRank()
+    r.completions = [comp(0, '2026-01-05', '2026-01-05')]
+    const out = html(r)
+    expect(out).not.toContain('✓')
+    expect(out).toMatch(/aria-label="Monday, Jan 5, 2026\. The Lamp at Brightwatch \(Wren\): Completed on its day"/)
+    expect(out).toContain('Completed on its day (1)')
   })
 })
 

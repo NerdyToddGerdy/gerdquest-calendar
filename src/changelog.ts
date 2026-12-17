@@ -14,6 +14,12 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.74.1',
+    date: '2026-12-17',
+    title: 'Seals on the calendar',
+    changes: ['The calendar shows a seal for every finished page, one per campaign: in the campaign’s colour if you finished it on its day, grey if you caught it up later. The checkmarks are gone. Pages waiting to be played are now hollow rings, so they can’t be mistaken for seals.'],
+  },
+  {
     version: '0.74.0',
     date: '2026-12-17',
     title: 'Wax seals and Rank',
