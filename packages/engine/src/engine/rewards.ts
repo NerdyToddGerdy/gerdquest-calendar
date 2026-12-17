@@ -134,6 +134,8 @@ export interface DeskStyle extends StyleDef {
 export const DESK_STYLES: DeskStyle[] = [
   { id: 'desk-worn-map', campaignId: '', category: 'paper', name: 'Worn-map paper', days: 0, hint: 'Start a new run of a campaign you have already finished.', achievement: 'full-circle' },
   { id: 'desk-brass-pin', campaignId: '', category: 'dice', name: 'Brass-pin dice', days: 0, hint: 'Finish the tutorial, A Week at the Desk.', achievement: 'practice-week' },
+  // Earned by avatar Rank: `achievement` is the rank unlock id (see engine/rank.ts).
+  { id: 'rank-vellum', campaignId: '', category: 'paper', name: 'Ranked vellum paper', days: 0, hint: 'Reach rank 15.', achievement: 'rank-vellum', tint: '#efe6cf' },
 ]
 
 export function deskStylesFor(achievementIds: string[]): DeskStyle[] {

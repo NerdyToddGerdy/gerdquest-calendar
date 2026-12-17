@@ -20,6 +20,7 @@
     "typecheck": "tsc -b",
     "test": "vitest run",
     "sim": "vitest run --config vitest.sim.config.ts",
+    "rank:days": "RANK_TABLE=1 vitest run tests/rank-curve.test.ts",
     "test:e2e": "playwright test -c tests/e2e/playwright.config.ts",
     "budget": "node scripts/load-budget.mjs",
     "scan:secrets": "node scripts/scan-secrets.mjs dist",
