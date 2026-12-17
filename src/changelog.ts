@@ -14,6 +14,12 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.74.2',
+    date: '2026-12-17',
+    title: 'Tack explains seals',
+    changes: ['The tutorial now covers Rank and wax seals. Tack explains XP, seals and the holiday pause on the last practice page, and new tips explain your first plain seal, your first wax seal and your first XP the moment they appear.'],
+  },
+  {
     version: '0.74.1',
     date: '2026-12-17',
     title: 'Seals on the calendar',

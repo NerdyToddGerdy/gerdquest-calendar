@@ -9,6 +9,11 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.74.2] — 2026-12-17
+
+### Changed
+- **Tutorial covers Rank and seals** (`Tutorial.tsx`, tutorial `days/index.ts`, `ClosingCard.tsx`): three new one-time tips, shown in this order: "A plain seal" (`.seal-mark .seal-late`), "Sealed on its day" (`.seal-mark .seal-sealed`, which also mentions the multiplier and gold seals) and "XP for your Rank" (`.seal-mark .xp-toast`). The see-you-tomorrow tip now mentions account saves and the holiday pause. In the practice week, page 1's note says practice pages get plain seals (they're all dated last week), and on page 7 Tack explains XP, ranks, wax seals, forgiving catch-up and the pause. The tutorial's closing card says a new campaign starts a week back. Tests: `tutorial-campaign.test.ts` checks the practice week mentions XP, wax and plain seals and the pause; `rank.e2e.ts` checks the seal and XP tips appear in order.
+
 ## [0.74.1] — 2026-12-17
 
 ### Changed
