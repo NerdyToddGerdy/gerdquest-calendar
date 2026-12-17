@@ -25,10 +25,10 @@ test('a look picked in Keepsakes dresses every campaign, and Campaign’s own pu
 
   // Both campaigns, not just Brightwatch, wear the edge: round the whole page and on the selected tab.
   await expect(desk).toHaveAttribute('data-edge', 'brightwatch-edge')
-  const gold = 'rgb(217, 164, 65)'
-  await expect(page.locator('.day').first()).toHaveCSS('border-left-color', gold)
-  await expect(page.locator('.day').first()).toHaveCSS('border-bottom-color', gold)
-  await expect(page.locator('.tab.selected')).toHaveCSS('border-left-color', gold)
+  // The frame is drawn in the edge's colour (each side shaded for the lamp).
+  const frame = (sel: string) => page.locator(sel).first().evaluate((e) => getComputedStyle(e).getPropertyValue('--frame').trim())
+  await expect.poll(() => frame('.day')).toBe('#d9a441')
+  await expect.poll(() => frame('.tab.selected')).toBe('#d9a441')
   await page.getByRole('tab', { name: /The Lamp at Brightwatch/ }).click()
   await expect(desk).toHaveAttribute('data-edge', 'brightwatch-edge')
   await page.reload()

@@ -3,7 +3,7 @@
 // it can land on, the d100 included (thrown as a percentile die and a d10).
 import { describe, expect, it } from 'vitest'
 import { notation } from '@gerdquest/dice'
-import { can3d } from '../src/ui/dice3d'
+import { can3d, dieScale } from '../src/ui/dice3d'
 
 describe('3D dice notation', () => {
   it('forces each die to land on the rolled number, in order', () => {
@@ -32,5 +32,20 @@ describe('3D dice notation', () => {
 describe('3D dice availability', () => {
   it('is off without a browser window, so the roll panel shows its flat die', () => {
     expect(can3d()).toBe(false)
+  })
+})
+
+describe('3D dice size', () => {
+  it('shrinks the dice with the screen, within limits', () => {
+    const desktop = dieScale(1440, 900)
+    const tablet = dieScale(768, 1024)
+    const phone = dieScale(390, 844)
+    expect(desktop).toBeGreaterThan(tablet)
+    expect(tablet).toBeGreaterThan(phone)
+    // Portrait or landscape, a tablet gets the same dice.
+    expect(dieScale(1024, 768)).toBe(tablet)
+    // Never larger than full size, never too small to read.
+    expect(dieScale(3840, 2160)).toBe(1)
+    expect(dieScale(320, 568)).toBeGreaterThanOrEqual(0.4)
   })
 })

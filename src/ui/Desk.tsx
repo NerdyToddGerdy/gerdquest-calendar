@@ -14,7 +14,7 @@ import { useSignedIn } from '../cloud'
 import { markSeen, seenLatest } from '../appVersion'
 import { shortDate, type CalView } from '@questender/engine/calview'
 import type { ThemePref } from '../theme'
-import { campColor } from './colors'
+import { campColor, campaignBaseColor } from './colors'
 import { DayView } from './DayView'
 import { turnPage } from './pageTurn'
 import { HeroSheet } from './HeroSheet'
@@ -539,7 +539,7 @@ export function CampaignPanel({ slot, viewDate, today, dispatch, onDate, onDelet
   }
 
   return (
-    <div className="layout skin">
+    <div className="layout skin" style={{ ['--camp' as string]: campaignBaseColor(state.campaignId) }}>
       <div className="main-col">
         <div className="panel-tools row">
           <span className="muted small">

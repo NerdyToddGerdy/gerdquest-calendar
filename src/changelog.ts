@@ -14,6 +14,26 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.73.6',
+    date: '2026-12-17',
+    title: 'One lamp over the table',
+    changes: ['The page now has depth to match the 3D dice: each day page sits in a frame in its campaign’s colour (or the page edge you chose), the roll sits in a sunken tray, buttons press down, and all the shadows fall the same way as the dice’s.',
+      'The calendar, books, campaign tab, stats, choices, top bar and notes have the same depth.',
+      'The date stays at the top as you scroll; the campaign tabs scroll away with the page.'],
+  },
+  {
+    version: '0.73.5',
+    date: '2026-12-16',
+    title: 'Room to roll',
+    changes: ['The 3D dice now roll across the whole screen, and on tablets and phones they are smaller, so they have room to tumble.'],
+  },
+  {
+    version: '0.73.4',
+    date: '2026-12-16',
+    title: 'Dice stay where they land',
+    changes: ['The 3D dice now stay on the table after they land, so you can look at them, until you click, press a key or scroll.'],
+  },
+  {
     version: '0.73.3',
     date: '2026-12-16',
     title: 'Dice in your colours',
