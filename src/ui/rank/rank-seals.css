@@ -1,19 +1,66 @@
 /* Wax seals, the XP toast and the day-page nudge. Lit from the top left like the dice. */
-.seal { display: inline-flex; line-height: 0; filter: drop-shadow(1px 2px 2px color-mix(in srgb, var(--shadow) 75%, transparent)); }
+.seal { position: relative; display: inline-block; line-height: 0; filter: drop-shadow(1px 2px 2px color-mix(in srgb, var(--shadow) 75%, transparent)); }
 .seal-late { filter: none; opacity: 0.8; }
 .seal svg { display: block; }
-.seal-press { animation: seal-press 0.45s cubic-bezier(0.3, 1.4, 0.5, 1) both; transform-origin: 50% 60%; }
-@keyframes seal-press {
-  0% { transform: translateY(-14px) scale(1.5); opacity: 0; }
-  45% { transform: translateY(0) scale(0.88, 0.8); opacity: 1; }
-  70% { transform: scale(1.06, 1.08); }
-  100% { transform: none; }
-}
-@media (prefers-reduced-motion: reduce) { .seal-press { animation: none; } }
+.seal-wax { display: block; width: 100%; height: 100%; }
+.seal-wax svg { width: 100%; height: 100%; }
 
-.seal-strip { flex: 1 1 100%; width: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.25rem; margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px dashed var(--line); }
-.day-seal { display: flex; align-items: center; gap: 0.75rem; }
-.day-seal .seal-note { font-size: 0.9rem; color: var(--muted); }
+/* The press, 1.1s: the stamp drops (0–36%), lands at 40% (the sound's impact), rests, lifts away
+   (68–100%); the wax spreads out from under it on impact, squishes and settles, then catches the light. */
+.seal-press .seal-wax { animation: wax-press 1.1s var(--seal-delay, 0s) both; transform-origin: 50% 55%; }
+.seal-press .seal-stamp {
+  position: absolute; left: 6%; width: 88%; bottom: 46%; aspect-ratio: 64 / 104; pointer-events: none; z-index: 1;
+  transform-origin: 50% 100%; animation: stamp-press 1.1s var(--seal-delay, 0s) both;
+  filter: drop-shadow(3px 6px 4px rgb(0 0 0 / 0.35));
+}
+.seal-press .seal-stamp svg { width: 100%; height: 100%; }
+.seal-press::after {
+  content: ''; position: absolute; inset: 8%; border-radius: 50%; pointer-events: none;
+  background: linear-gradient(115deg, transparent 35%, rgb(255 255 255 / 0.55) 50%, transparent 65%) no-repeat;
+  background-size: 250% 100%; background-position: 120% 0; mix-blend-mode: soft-light;
+  animation: wax-glint 1.5s var(--seal-delay, 0s) both;
+}
+@keyframes stamp-press {
+  0% { transform: translateY(-90%) rotate(-8deg); opacity: 0; }
+  14% { opacity: 1; }
+  34% { transform: translateY(-6%) rotate(-2deg); }
+  40% { transform: translateY(44%) scaleY(0.94); }
+  46% { transform: translateY(44%) scaleY(0.98); }
+  66% { transform: translateY(44%); opacity: 1; }
+  88% { transform: translateY(-70%) rotate(4deg); opacity: 1; }
+  100% { transform: translateY(-110%) rotate(6deg); opacity: 0; }
+}
+@keyframes wax-press {
+  0%, 38% { transform: scale(0.35); opacity: 0; }
+  40% { transform: scale(0.8, 0.72); opacity: 1; }
+  50% { transform: scale(1.14, 1.08); }
+  62% { transform: scale(0.96, 1.02); }
+  74%, 100% { transform: none; opacity: 1; }
+}
+@keyframes wax-glint {
+  0%, 72% { background-position: 120% 0; opacity: 0; }
+  76% { opacity: 1; }
+  100% { background-position: -20% 0; opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .seal-press .seal-wax { animation: none; }
+  .seal-press .seal-stamp, .seal-press::after { display: none; }
+}
+
+/* The day page: the seal sits beside "Page complete", large and a little askew like a seal on a letter. */
+.day-footer:has(.seal-mark) { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 1.5rem; }
+.day-footer:has(.seal-mark) .page-end { grid-column: 1; grid-row: 1; }
+.seal-mark { grid-column: 2; grid-row: 1; display: flex; flex-direction: column; align-items: center; gap: 0.35rem; padding: 0.5rem 0.4rem 0; }
+.seal-mark .seals { display: flex; align-items: center; }
+.seal-mark .seals > .seal { transform: rotate(-7deg); }
+.seal-mark .seals > .seal-gold { margin-left: -22px; transform: rotate(9deg) translateY(10px); }
+.seal-after { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.25rem; margin-top: 0.75rem; }
+.seal-mark .xp-toast { font-family: var(--display); font-size: 1rem; text-align: center; }
+@media (max-width: 600px) {
+  .day-footer:has(.seal-mark) { column-gap: 0.75rem; }
+  .seal-mark .seal { width: 92px !important; height: 92px !important; }
+  .seal-mark .seal-late, .seal-mark .seal-gold { width: 66px !important; height: 66px !important; }
+}
 .seal-nudge { margin: 0; font-size: 0.9rem; color: var(--muted); }
 .xp-toast { font-size: 0.9rem; font-weight: 600; min-height: 1.2em; }
 .xp-toast p { margin: 0.1rem 0; }
@@ -26,4 +73,3 @@
 .cal-seals.faint { opacity: 0.55; }
 .cal-pause { font-size: 0.7rem; color: var(--muted); opacity: 0.7; }
 .tab-paused { font-size: 0.7rem; opacity: 0.65; margin-right: 2px; }
-.day-footer:has(.seal-strip) { flex-wrap: wrap; }

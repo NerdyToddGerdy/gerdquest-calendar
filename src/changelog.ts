@@ -23,7 +23,9 @@ export const CHANGELOG: Release[] = [
       'The calendar shows your seals. Going away? Pause your seal run for up to two weeks in Settings, or pause one campaign; pages stay open and just show as behind.',
       'Make a share card from your token menu: your rank, this month’s seals and stickers you’ve earned, ready to share.',
       'Pages you played before today count too: they earn XP and show as faint seals on the calendar.',
-      'Keepsakes are tidier: each list shows what you have and what’s within reach, and the rest folds into one “more to find” tile you can open and close.'],
+      'Keepsakes are tidier: each list shows what you have and what’s within reach, and the rest folds into one “more to find” tile you can open and close.',
+      'Ten new achievements for the long middle of a year: A month of pages, A hundred days, Two hundred days, Five hundred pages, A thousand pages, Ten chests, Half a year of chests, Fifty seals, First gold and Halfway along. None needs days in a row.',
+      'Sealing a page is a moment now: a brass stamp presses your campaign’s initial into a big wax seal beside “Page complete”, with a knock, a squelch and a peel.'],
   },
   {
     version: '0.73.6',

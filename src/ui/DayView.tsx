@@ -77,23 +77,33 @@ function SealRow({ state, today, slotId, lockedUntil }: { state: GameState; toda
   const showNudge = !nudge.todaySealed && nudge.sealed > 0
   const camp = campaign(state.campaignId)
   const next = state.dayIndex + 1
+  // The campaign's initial, pressed into its seal ("The Lamp at Brightwatch" → L).
+  const mark = camp.title.replace(/^(the|a|an)\s+/i, '').charAt(0)
+  // 120px here; smaller on phones (rank-seals.css).
+  const big = 120
   return (
-    <div className="seal-strip">
-      <div className="day-seal">
-        {kind === 'late' && <Seal kind="late" size={56} label="Page completed after its day" />}
-        {kind === 'sealed' && <Seal kind="sealed" color={campaignBaseColor(state.campaignId)} size={64} press={pressed === key} label="Sealed on its day" />}
-        {gold && <Seal kind="gold" design={rank.record.goldSealDesign} size={68} press={goldPressed} label="Gold seal: every campaign sealed today" />}
+    <>
+      <div className="seal-mark">
+        <div className="seals">
+          {kind === 'late' && <Seal kind="late" size={Math.round(big * 0.7)} label="Page completed after its day" />}
+          {kind === 'sealed' && <Seal kind="sealed" color={campaignBaseColor(state.campaignId)} mark={mark} size={big} press={pressed === key} label="Sealed on its day" />}
+          {gold && <Seal kind="gold" design={rank.record.goldSealDesign} size={Math.round(big * 0.75)} press={goldPressed} delay={pressed === key ? 0.9 : 0} label="Gold seal: every campaign sealed today" />}
+        </div>
         <XpToast slotId={slotId} />
       </div>
-      {showNudge && <p className="seal-nudge">Seal today to keep your {nudge.sealed}/{nudge.of}</p>}
-      {lockedUntil && next < camp.pages.length && (
-        <div className="tomorrow-card" role="note" aria-label="The next page, locked">
-          <b>Next page: {dayLabel(camp, next).date}</b>
-          <br />
-          {daysBetween(today, lockedUntil) <= 1 ? 'Unlocks at midnight' : `Unlocks ${formatShort(lockedUntil)}`}
+      {(showNudge || (lockedUntil && next < camp.pages.length)) && (
+        <div className="seal-after">
+          {showNudge && <p className="seal-nudge">Seal today to keep your {nudge.sealed}/{nudge.of}</p>}
+          {lockedUntil && next < camp.pages.length && (
+            <div className="tomorrow-card" role="note" aria-label="The next page, locked">
+              <b>Next page: {dayLabel(camp, next).date}</b>
+              <br />
+              {daysBetween(today, lockedUntil) <= 1 ? 'Unlocks at midnight' : `Unlocks ${formatShort(lockedUntil)}`}
+            </div>
+          )}
         </div>
       )}
-    </div>
+    </>
   )
 }
 

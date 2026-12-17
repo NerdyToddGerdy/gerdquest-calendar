@@ -136,3 +136,17 @@ describe('day page seal row', () => {
     expect(html(emptyRank(), '2026-01-09')).not.toContain('Seal today')
   })
 })
+
+describe('the stamp press', () => {
+  it('a fresh seal is pressed by a stamp; a settled or late one is not', () => {
+    const fresh = renderToStaticMarkup(<Seal kind="sealed" color="#336699" mark="L" size={120} press label="Sealed on its day" />)
+    expect(fresh).toContain('seal-stamp')
+    expect(fresh).toContain('seal-press')
+    expect(renderToStaticMarkup(<Seal kind="sealed" color="#336699" size={120} />)).not.toContain('seal-stamp')
+    expect(renderToStaticMarkup(<Seal kind="late" size={80} press />)).not.toContain('seal-stamp')
+  })
+  it('a full-size campaign seal carries its initial; the calendar’s small one does not', () => {
+    expect(sealSvg({ kind: 'sealed', color: '#336699', size: 120, mark: 'lamp' })).toMatch(/<text[^>]*>L<\/text>/)
+    expect(sealSvg({ kind: 'sealed', color: '#336699', size: 24, simple: true, mark: 'L' })).not.toContain('<text')
+  })
+})
