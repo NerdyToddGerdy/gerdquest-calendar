@@ -5,6 +5,9 @@ import { dayStatus, earliestDate, pageIndexOn, type DayStatus } from '@questende
 import { holidaysOn, moonOn, MOON_GLYPH, MOON_NAME } from '@questender/engine/almanac'
 import { CAL_VIEWS, monthCells, MONTHS, shiftCursor, UNIT, viewTitle, weekCells, type CalView } from '@questender/engine/calview'
 import { CALENDAR_EVENT, entriesOn, loadEntries, saveEntries, type CalendarEntry } from '../calendarNotes'
+import { daySeal, isPaused } from '@questender/engine/rank'
+import { useRank } from '../rank/RankContext'
+import { Seal } from './rank/Seal'
 import { campColor } from './colors'
 import { DayPanel, type PanelCampaign } from './DayPanel'
 import type { DeskSlot } from './Desk'
@@ -43,6 +46,7 @@ export function CalendarView({ slots, viewDate, today, onPick, view: viewProp, o
   const [only, setOnly] = useState<string | null>(null)
   const [selected, setSelected] = useState<ISODate | null>(initialSelected)
   const [entries, setEntries] = useState<CalendarEntry[]>(() => initialEntries ?? loadEntries())
+  const rank = useRank()
 
   useEffect(() => {
     const reload = () => setEntries(loadEntries())
@@ -101,6 +105,9 @@ export function CalendarView({ slots, viewDate, today, onPick, view: viewProp, o
     const mine = entriesOn(entries, d)
     const showTitles = mode === 'wall'
     const perCell = mode === 'month' ? 1 : 2
+    const seal = rank ? daySeal(rank.record, d) : null
+    const paused = !!rank && isPaused(rank.record, d)
+    const sealName = seal?.kind === 'gold' ? 'Gold seal' : seal?.kind === 'sealed' ? 'Sealed on the day' : seal?.kind === 'late' ? 'Completed late' : ''
     const label = [
       formatLong(d),
       ...hol,
@@ -108,6 +115,8 @@ export function CalendarView({ slots, viewDate, today, onPick, view: viewProp, o
       ...statuses.map(({ s, st }) => `${campName(s)}: ${LABEL[st]}`),
       ...notesOn(d).map((s) => `Note taken: ${campaign(s.state.campaignId).title}`),
       mine.length ? `${mine.length} ${mine.length === 1 ? 'entry' : 'entries'}` : '',
+      sealName,
+      paused ? 'Paused' : '',
     ]
       .filter(Boolean)
       .join('. ')
@@ -138,6 +147,19 @@ export function CalendarView({ slots, viewDate, today, onPick, view: viewProp, o
               ★
             </span>
           </>
+        )}
+        {(seal || paused) && (
+          <span className={`cal-seals ${seal?.kind === 'late' ? 'faint' : ''}`}>
+            {seal?.kind === 'gold' && <Seal kind="gold" design={seal.design} size={mode === 'month' ? 22 : 28} simple />}
+            {seal?.kind === 'sealed' &&
+              seal.campaigns.slice(0, 2).map((cid) => {
+                const slot = slots.find((x) => x.state.campaignId === cid)
+                return <Seal key={cid} kind="sealed" color={slot ? campColor(slots, slot) : undefined} size={mode === 'month' ? 18 : 24} simple />
+              })}
+            {seal?.kind === 'sealed' && seal.campaigns.length > 2 && <span className="more">+{seal.campaigns.length - 2}</span>}
+            {seal?.kind === 'late' && <Seal kind="late" size={mode === 'month' ? 18 : 22} simple />}
+            {paused && !seal && <span className="cal-pause" aria-hidden="true">paused</span>}
+          </span>
         )}
         <span className="cal-marks">
           {statuses.map(({ s, st }) => (

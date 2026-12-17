@@ -836,8 +836,8 @@ export interface RimLook {
 }
 
 /** Emblem drawings in the app's shared library (src/ui/Token.tsx). */
-export type EmblemArt = 'lighthouse' | 'waystone' | 'ringed-planet' | 'compass-star' | 'leaf' | 'star-tree' | 'thirteen-bell' | 'thaw-bell' | 'corked-jar' | 'compass' | 'open-hand'
-export const EMBLEM_ARTS: EmblemArt[] = ['lighthouse', 'waystone', 'ringed-planet', 'compass-star', 'leaf', 'star-tree', 'thirteen-bell', 'thaw-bell', 'corked-jar', 'compass', 'open-hand']
+export type EmblemArt = 'lighthouse' | 'waystone' | 'ringed-planet' | 'compass-star' | 'leaf' | 'star-tree' | 'thirteen-bell' | 'thaw-bell' | 'corked-jar' | 'compass' | 'open-hand' | 'lantern'
+export const EMBLEM_ARTS: EmblemArt[] = ['lighthouse', 'waystone', 'ringed-planet', 'compass-star', 'leaf', 'star-tree', 'thirteen-bell', 'thaw-bell', 'corked-jar', 'compass', 'open-hand', 'lantern']
 
 /**
  * A page look (paper, dice or edge). Bundled campaigns have hand-written CSS

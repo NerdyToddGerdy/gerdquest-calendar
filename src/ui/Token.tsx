@@ -1,4 +1,6 @@
 import { useId } from 'react'
+import { nearCosmetic, splitLocked } from './lockedNear'
+import { MoreToFind } from './MoreToFind'
 import { heroDef } from '@questender/engine/content'
 import {
   DEFAULT_AVATAR,
@@ -16,6 +18,7 @@ import { PORTRAIT_IMAGES } from './portraits/art'
 import { PortraitArt } from './portraits/draw'
 import { PORTRAITS } from './portraits/specs'
 import { BOX } from './portraits/spec'
+import { useRank } from '../rank/RankContext'
 import { avatarName, borderName, tokenLabel } from './tokenNames'
 
 /** How a rim is drawn (each campaign's rims are data on its catalog entry; see engine/tokens.ts). */
@@ -71,6 +74,16 @@ function Emblem({ art }: { art: EmblemArt }) {
           <circle cx="50" cy="50" r="24" />
           <path d="M50 30 L56 50 L50 70 L44 50 Z" />
           <path d="M50 22 V28 M50 72 V78 M22 50 H28 M72 50 H78" />
+        </g>
+      )
+    case 'lantern':
+      // A hooded lantern on a ring, with its flame lit.
+      return (
+        <g {...s}>
+          <path d="M44 24 C44 18 56 18 56 24" />
+          <path d="M40 30 H60 L63 36 H37 Z" />
+          <path d="M38 36 V62 H62 V36 M38 62 L35 68 H65 L62 62" />
+          <path d="M50 42 C45 48 46 54 50 56 C54 54 55 48 50 42 Z" />
         </g>
       )
     case 'open-hand':
@@ -169,10 +182,20 @@ interface TokenProps {
   /** Accessible name; omit to hide the token from assistive tech (when a label sits beside it). */
   label?: string
   className?: string
+  /** A rank frame id (frame-bronze, frame-silver, frame-gold): a metal ring around the rim. */
+  frame?: string | null
+}
+
+/** Metal colours of the rank frames: light edge, dark edge. */
+const FRAMES: Record<string, [string, string, string]> = {
+  'frame-bronze': ['#f0b27a', '#9a5a26', 'Bronze frame'],
+  'frame-silver': ['#f4f6f9', '#8d98a6', 'Silver frame'],
+  'frame-gold': ['#fff0a6', '#b8860b', 'Gold frame'],
 }
 
 /** A round token: a hero's head and shoulders (or an emblem or monogram) inside a themed rim. */
-export function Token({ avatar, border, size = 40, label, className = '' }: TokenProps) {
+export function Token({ avatar, border, size = 40, label, className = '', frame = null }: TokenProps) {
+  const metal = frame ? FRAMES[frame] : undefined
   const uid = useId().replace(/:/g, '')
   const look = rimLook(border) ?? PLAIN
   const emblem = tokenRewards().find((c) => c.id === avatar && c.category === 'avatar')
@@ -183,7 +206,7 @@ export function Token({ avatar, border, size = 40, label, className = '' }: Toke
   return (
     <svg
       className={`token ${className}`}
-      viewBox="0 0 100 100"
+      viewBox={metal ? '-8 -8 116 116' : '0 0 100 100'}
       width={size}
       height={size}
       role={label ? 'img' : undefined}
@@ -199,6 +222,13 @@ export function Token({ avatar, border, size = 40, label, className = '' }: Toke
           <stop offset="0" stopColor={look.outer} />
           <stop offset="1" stopColor={look.inner} />
         </linearGradient>
+        {metal && (
+          <linearGradient id={`frame${uid}`} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor={metal[0]} />
+            <stop offset="0.5" stopColor={metal[1]} />
+            <stop offset="1" stopColor={metal[0]} />
+          </linearGradient>
+        )}
       </defs>
       <circle cx="50" cy="50" r="40" style={{ fill: `color-mix(in srgb, ${tint} 30%, var(--panel))` }} />
       <g clipPath={`url(#clip${uid})`}>
@@ -228,6 +258,13 @@ export function Token({ avatar, border, size = 40, label, className = '' }: Toke
       <circle cx="50" cy="50" r="40.2" fill="none" stroke="#000" strokeOpacity="0.28" strokeWidth="1" />
       <circle cx="50" cy="50" r="48.6" fill="none" stroke="#000" strokeOpacity="0.28" strokeWidth="0.8" />
       {look.motif && <Motifs motif={look.motif} color={look.inner === 'var(--line)' ? 'var(--text)' : '#fff'} />}
+      {metal && (
+        <g data-frame={frame}>
+          <circle cx="50" cy="50" r="54" fill="none" stroke={`url(#frame${uid})`} strokeWidth="6" />
+          <circle cx="50" cy="50" r="57.2" fill="none" stroke="#000" strokeOpacity="0.3" strokeWidth="0.8" />
+          <circle cx="50" cy="50" r="50.8" fill="none" stroke="#fff" strokeOpacity="0.45" strokeWidth="0.8" />
+        </g>
+      )}
     </svg>
   )
 }
@@ -243,9 +280,15 @@ export function TokenChooser({ progress, onChoose }: ChooserProps) {
   const ownedAvatars = [DEFAULT_AVATAR, ...progress.avatars.map((a) => a.id)]
   const ownedBorders = [DEFAULT_BORDER, ...progress.borders.map((b) => b.id)]
   const all = cosmetics()
-  const lockedAvatars = all.filter((c) => c.category === 'avatar' && (c.days !== null || c.achievement) && !ownedAvatars.includes(c.id))
+  const lockedAvatars = all.filter((c) => c.category === 'avatar' && (c.days !== null || c.achievement || c.rank) && !ownedAvatars.includes(c.id))
   const lockedBorders = all.filter((c) => c.category === 'border' && !ownedBorders.includes(c.id) && c.id !== DEFAULT_BORDER)
   const { avatar, border } = progress.token
+  const rank = useRank()
+  const frame = rank?.record.frame ?? null
+  // Show what's within reach; fold the rest (campaigns not started, far ranks) into one tile.
+  const near = (c: TokenCosmetic) => nearCosmetic(c, progress.started ?? [], rank?.status.rank ?? 1)
+  const avatarsLocked = splitLocked(lockedAvatars, near)
+  const bordersLocked = splitLocked(lockedBorders, near)
 
   const locked = (c: TokenCosmetic) => (
     <li key={c.id} className="token-opt locked">
@@ -258,7 +301,7 @@ export function TokenChooser({ progress, onChoose }: ChooserProps) {
     <section className="settings-section token-chooser" aria-label="Your token">
       <h3>Your token</h3>
       <div className="token-preview">
-        <Token avatar={avatar} border={border} size={96} label={tokenLabel(avatar, border)} />
+        <Token avatar={avatar} border={border} frame={frame} size={96} label={tokenLabel(avatar, border)} />
         <p className="muted small">Tokens and borders are earned by playing. Playing a hero earns their token; days played in a campaign earn its borders.</p>
       </div>
       <h4>Tokens</h4>
@@ -273,11 +316,12 @@ export function TokenChooser({ progress, onChoose }: ChooserProps) {
             </button>
           </li>
         ))}
-        {lockedAvatars.map(locked)}
+        {avatarsLocked.near.map(locked)}
         <li className="token-opt locked">
           <span className="token-q" aria-label="Not yet earned">???</span>
           <small>Play as a hero to earn their token.</small>
         </li>
+        <MoreToFind count={avatarsLocked.far.length}>{avatarsLocked.far.map(locked)}</MoreToFind>
       </ul>
       <h4>Borders</h4>
       <ul className="token-grid" role="radiogroup" aria-label="Border">
@@ -291,7 +335,8 @@ export function TokenChooser({ progress, onChoose }: ChooserProps) {
             </button>
           </li>
         ))}
-        {lockedBorders.map(locked)}
+        {bordersLocked.near.map(locked)}
+        <MoreToFind count={bordersLocked.far.length}>{bordersLocked.far.map(locked)}</MoreToFind>
       </ul>
     </section>
   )

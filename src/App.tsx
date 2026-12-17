@@ -38,6 +38,11 @@ import { useToday } from './ui/today'
 import { readTheme, writeTheme, type ThemePref } from './theme'
 import './App.css'
 import { readString, writeString } from './storage'
+import { emptyRank, endPause, endSlotPause, goldXp, pauseSlotUntil, pauseUntil, rankStatus, recordCompletions, type RankRecord } from '@questender/engine/rank'
+import { localDay, serverNow } from './rank/clock'
+import { runPages } from './rank/runPages'
+import { RankContext, type RankApi, type RankEvent } from './rank/RankContext'
+import { RankOverlays } from './ui/rank/RankOverlays'
 
 /** How far ahead (days) to fetch a run's next month, so it unlocks offline. */
 const OFFLINE_LOOKAHEAD_DAYS = 7
@@ -82,16 +87,37 @@ const readTab = () => readString(TAB_KEY)
  * record. Pure: returns the settled record plus a notice for everything newly
  * earned. `next` is the same object when there is nothing to record.
  */
-function settleProgress(progress: Progress, slots: DeskSlot[], today: ISODate): { next: Progress; fresh: ToastItem[] } {
+function settleProgress(progress: Progress, slots: DeskSlot[], today: ISODate): { next: Progress; fresh: ToastItem[]; rank: RankEvent[] } {
   const states = slots.map((s) => s.state)
-  const synced = syncProgress(progress, states, today)
+  // Avatar Rank first: newly completed pages are stamped now (server time), and
+  // rank unlocks it grants (rims, tokens, looks) are folded in by syncProgress.
+  const recorded = recordCompletions(progress.rank, runPages(slots), serverNow(), localDay)
+  const ranked = recorded.record === progress.rank ? progress : { ...progress, rank: recorded.record }
+  const synced = syncProgress(ranked, states, today)
   const earned = newlyEarned({ states, progress: synced, today })
   // Earning an achievement can unlock a token, border or look, so settle again once it's recorded.
   const next = earned.length ? syncProgress(recordAchievements(synced, earned, today), states, today) : synced
   const fresh: ToastItem[] = earned.map((id) => ({ id: `a-${id}`, title: achievementDef(id)!.name, text: achievementDef(id)!.text, label: 'Achievement earned' }))
   for (const a of next.avatars) if (!progress.avatars.some((x) => x.id === a.id)) fresh.push({ id: `t-${a.id}`, title: avatarName(a.id), text: 'A new token for your corner of the desk. Pick it in Keepsakes, from your token at the top right.', label: 'New token' })
   for (const b of next.borders) if (!progress.borders.some((x) => x.id === b.id)) fresh.push({ id: `b-${b.id}`, title: borderName(b.id), text: 'A new border for your token. Pick it in Keepsakes, from your token at the top right.', label: 'New border' })
-  return { next, fresh }
+  return { next, fresh, rank: rankEvents(recorded) }
+}
+
+/** What the player is shown for newly recorded pages: XP per page, a gold seal, rank-ups. */
+function rankEvents(r: ReturnType<typeof recordCompletions>): RankEvent[] {
+  const out: RankEvent[] = r.pages.map((p) => ({
+    id: `xp-${p.completion.slot}-${p.completion.page}`,
+    kind: 'page',
+    slot: p.completion.slot,
+    campaignId: p.completion.campaignId,
+    page: p.completion.page,
+    xp: p.xp,
+    multiplier: p.multiplier,
+    sealed: p.completion.day !== null && p.completion.day >= p.completion.date && p.completion.day <= p.completion.end,
+  }))
+  if (r.gold) out.push({ id: `gold-${r.gold.day}-${r.gold.campaigns}`, kind: 'gold', day: r.gold.day, xp: goldXp(r.gold), campaigns: r.gold.campaigns })
+  if (r.ranksGained.length) out.push({ id: `rank-${r.ranksGained.join('-')}`, kind: 'rankUp', ranks: r.ranksGained })
+  return out
 }
 
 /**
@@ -228,6 +254,9 @@ function Game({ initial }: { initial: DeskSlot[] }) {
       ...(n ? [{ id: 'account-link', title: n.title, text: n.text, label: 'Account' }] : []),
     ]
   })
+  // Avatar Rank: what just happened (XP, seals, rank-ups) waits here until shown.
+  const [rankEvents, setRankEvents] = useState<RankEvent[]>([])
+  const [shareOpen, setShareOpen] = useState(false)
   // Just signed in on this device: confirm it once (#17).
   const [welcome, setWelcome] = useState(takeSignInWelcome)
   // The move to the game's own address (ADR 0008): the old address says so once a visit,
@@ -246,6 +275,7 @@ function Game({ initial }: { initial: DeskSlot[] }) {
   if (settled.next !== progress) {
     setProgress(settled.next)
     if (settled.fresh.length) setToasts((q) => [...q, ...settled.fresh.filter((f) => !q.some((x) => x.id === f.id))])
+    if (settled.rank.length) setRankEvents((q) => [...q, ...settled.rank.filter((f) => !q.some((x) => x.id === f.id))])
   }
   useEffect(() => {
     saveProgress(progress)
@@ -508,8 +538,39 @@ function Game({ initial }: { initial: DeskSlot[] }) {
     }
   }
 
+  const rank = progress.rank ?? emptyRank()
+  const setRank = (fn: (r: RankRecord) => RankRecord) => setProgress((p) => ({ ...p, rank: fn(p.rank ?? emptyRank()) }))
+  const rankApi: RankApi = {
+    record: rank,
+    status: rankStatus(rank),
+    today,
+    events: rankEvents,
+    dismiss: (id) => setRankEvents((q) => q.filter((x) => x.id !== id)),
+    setGoldSealDesign: (id) => setRank((r) => ({ ...r, goldSealDesign: id })),
+    setFrame: (id) => setRank((r) => ({ ...r, frame: id })),
+    markWelcomed: () => setRank((r) => ({ ...r, welcomed: true })),
+    pauseUntil: (until) => {
+      const out = pauseUntil(rank, today, until)
+      if (!out.ok) return out.reason
+      setRank(() => out.record)
+      return null
+    },
+    endPause: () => setRank((r) => endPause(r, today)),
+    pauseSlot: (slot, until) => {
+      const out = pauseSlotUntil(rank, slot, today, until)
+      if (!out.ok) return out.reason
+      setRank(() => out.record)
+      return null
+    },
+    endSlotPause: (slot) => setRank((r) => endSlotPause(r, slot, today)),
+    saveCard: (card) => setRank((r) => ({ ...r, card })),
+    shareOpen,
+    openShare: () => setShareOpen(true),
+    closeShare: () => setShareOpen(false),
+  }
+
   return (
-    <>
+    <RankContext.Provider value={rankApi}>
       {welcome && (
         <ThankYou
           kind="sign_in"
@@ -532,6 +593,14 @@ function Game({ initial }: { initial: DeskSlot[] }) {
       )}
       {carried && <CarriedOver code={carried} onImport={onImport} onClose={() => setCarried(null)} />}
       <Toasts items={toasts} onDismiss={(id) => setToasts((q) => q.filter((x) => x.id !== id))} />
+      <RankOverlays
+        wearer={{
+          token: progress.token,
+          lookChoice: progress.lookChoice,
+          onToken: (token) => setProgress((p) => ({ ...p, token })),
+          onLook: (category, id) => setProgress((p) => ({ ...p, lookChoice: { ...p.lookChoice, [category]: id } })),
+        }}
+      />
       <MonthsNotice error={months.error} onRetry={retryMonths} />
       {/* The Bookshop sits under the desk's own header, in place of the desk. */}
       <Desk
@@ -575,6 +644,6 @@ function Game({ initial }: { initial: DeskSlot[] }) {
           onToken={(token) => setProgress((p) => ({ ...p, token }))}
           onLook={(category, id) => setProgress((p) => ({ ...p, lookChoice: { ...p.lookChoice, [category]: id } }))}
         />
-    </>
+    </RankContext.Provider>
   )
 }

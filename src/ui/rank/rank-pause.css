@@ -1,0 +1,4 @@
+.pause-form { display: flex; flex-direction: column; gap: 6px; }
+.pause-form .row { align-items: center; flex-wrap: wrap; gap: 8px; }
+.pause-error { color: var(--bad); margin: 0; }
+.pause-slot { padding: 8px 0; flex-basis: 100%; }

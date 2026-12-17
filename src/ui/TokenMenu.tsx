@@ -4,6 +4,10 @@ import { account, useAccount } from '../cloud'
 import { creatorRequestSent, creatorRequestsOn } from '../cloud/creatorRequest'
 import { CreatorRequestDialog } from './lazyScreens'
 import { APP_VERSION } from '../appVersion'
+import { nextUnlock, shareHighlight, titleFor } from '@questender/engine/rank'
+import { useRank } from '../rank/RankContext'
+import { RankedToken } from './rank/RankRing'
+import { rankLabel } from './rank/rankHelpers'
 import { Token } from './Token'
 import { avatarName, borderName, tokenLabel } from './tokenNames'
 
@@ -16,9 +20,11 @@ interface Props {
   onNews: () => void
 }
 
-const icons: Record<'customize' | 'settings' | 'news' | 'create' | 'signIn' | 'signOut', ReactNode> = {
+const icons: Record<'customize' | 'share' | 'settings' | 'news' | 'create' | 'signIn' | 'signOut', ReactNode> = {
   // A brush: everything about how the desk looks.
   customize: <path d="M14.5 4.5l5 5L11 18H6v-5zM12.5 6.5l5 5M6 18c-.5 1.5-1.5 2.3-3 2.5 1-1 1-2 1-3" />,
+  // A card with a seal on it.
+  share: <path d="M5 5h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM8 15h4M8 11h2M16 11.5a2 2 0 1 1 0 .01" />,
   settings: (
     <>
       <circle cx="12" cy="12" r="8.6" strokeWidth="3" strokeDasharray="3 3.67" />
@@ -73,6 +79,7 @@ export function TokenMenu({ token, news, onCustomize, onSettings, onNews }: Prop
   const button = useRef<HTMLButtonElement>(null)
   const menu = useRef<HTMLDivElement>(null)
   const id = useId()
+  const rank = useRank()
 
   const items = () => [...(menu.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? [])]
   const close = (refocus = true) => {
@@ -115,6 +122,9 @@ export function TokenMenu({ token, news, onCustomize, onSettings, onNews }: Prop
     fn()
   }
 
+  const next = rank ? nextUnlock(rank.status.rank) : null
+  // No finish date is stored, so a just-finished campaign can't be told apart yet: only gold weeks highlight.
+  const hot = !!rank && shareHighlight(rank.record, rank.today, false)
   const who = acct.email ? acct.email : acct.email === '' ? 'Signed in' : acct.available ? 'Saved in this browser' : null
 
   return (
@@ -122,7 +132,7 @@ export function TokenMenu({ token, news, onCustomize, onSettings, onNews }: Prop
       <button
         ref={button}
         className="icon-btn token-btn"
-        aria-label={`${tokenLabel(token.avatar, token.border)}. Menu${news ? ' (new updates)' : ''}`}
+        aria-label={`${tokenLabel(token.avatar, token.border)}${rank ? `. ${rankLabel(rank.status)}` : ''}. Menu${news ? ' (new updates)' : ''}`}
         title="Your menu"
         aria-haspopup="menu"
         aria-expanded={open}
@@ -135,18 +145,34 @@ export function TokenMenu({ token, news, onCustomize, onSettings, onNews }: Prop
           }
         }}
       >
-        <Token avatar={token.avatar} border={token.border} size={36} />
+        {rank ? <RankedToken avatar={token.avatar} border={token.border} frame={rank.record.frame} status={rank.status} size={40} /> : <Token avatar={token.avatar} border={token.border} size={36} />}
         {news && <span className="news-dot" aria-hidden="true" />}
       </button>
       {open && (
         <div id={id} ref={menu} className="token-menu" role="menu" aria-label="Menu" onKeyDown={onMenuKey}>
           <div className="token-menu-head" role="presentation">
-            <Token avatar={token.avatar} border={token.border} size={44} />
+            <Token avatar={token.avatar} border={token.border} frame={rank?.record.frame} size={44} />
             <div>
               <strong>{avatarName(token.avatar)}</strong>
               <small>{who ?? borderName(token.border)}</small>
             </div>
           </div>
+          {rank && (
+            <div className="rank-menu-card" role="presentation">
+              <strong>
+                Rank {rank.status.rank} {titleFor(rank.status.rank)}
+              </strong>
+              <progress max={100} value={Math.round(rank.status.progress * 100)} aria-label={`Progress to rank ${rank.status.rank + 1}`} />
+              <small className="rank-line">
+                {Math.max(1, Math.ceil(rank.status.next - rank.status.xp))} XP to rank {rank.status.rank + 1}
+              </small>
+              {next && (
+                <small className="rank-line">
+                  Next: {next.name}, rank {next.rank}
+                </small>
+              )}
+            </div>
+          )}
           <button role="menuitem" onClick={choose(onCustomize)}>
             <Icon name="customize" />
             <span>
@@ -154,6 +180,15 @@ export function TokenMenu({ token, news, onCustomize, onSettings, onNews }: Prop
               <small>Token, appearance, campaign looks</small>
             </span>
           </button>
+          {rank && (
+            <button role="menuitem" className={hot ? 'share-hot' : undefined} onClick={choose(rank.openShare)}>
+              <Icon name="share" />
+              <span>
+                Share card
+                <small>{hot ? 'Something worth sharing' : 'Your rank and seals as a picture'}</small>
+              </span>
+            </button>
+          )}
           <button role="menuitem" onClick={choose(onSettings)}>
             <Icon name="settings" />
             <span>

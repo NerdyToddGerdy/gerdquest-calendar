@@ -9,6 +9,21 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.74.0] — 2026-12-17
+
+- **Avatar Rank, wax seals and the share card** (see `docs/rank.md`). Avatar-only: no hero numbers change.
+  - **Engine:** `rankConfig.ts` (every tuning number) and `rank.ts` (pure XP, multiplier, seals, gold days, pauses, curve, unlocks, stickers, sanitize and merge), stored as `Progress.rank` and synced with progress. XP, multiplier and rank are computed from stored completions; a high-water mark keeps unlocks through any retune.
+  - **Decisions:** 60-minute grace period; "Rank" (heroes keep "Level"); diminishing XP behind a flag, off; back-levelling at a flat 1.15x with no retroactive seals (saves have no completion times).
+  - **Unlocks** reuse the keepsake lists: rank rims and the lantern token join `cosmetics()` (hint "Reach rank N."), the vellum paper is a `DESK_STYLES` look keyed by its unlock id.
+  - **Web:** `src/rank/` (clock seam, run adapter, context); `src/ui/rank/` (ring and badge, seals and sound, XP toasts, reveal and welcome, pause controls, lazy share card editor).
+  - **Server time** comes from `src/rank/clock.ts`, the device clock until the backend supplies one.
+  - `npm run rank:days` prints days-to-rank for 1, 2 and 5 campaigns.
+  - **Copy link on hold** (`ShareEditor.tsx`, `share.css`): each card will need its own address (backend work), so Copy link is shown greyed (`aria-disabled`) with a "Coming soon" tooltip on hover or focus, and does nothing. `copyLink()` stays in `exportCard.ts` for later.
+  - **Sticker tray pictures** (`ShareEditor.tsx`, `share.css`): the share card's sticker buttons show the sticker art (tokens drawn live) instead of names; the name stays as the tooltip and the accessible label.
+  - **Mid-year achievements** (`MID_YEAR` in `achievements.ts`, `tests/mid-year-achievements.test.ts`): ten new achievements for days played (30/100/200), pages finished across campaigns (500/1,000, from Rank's record or the runs' journals, whichever is more), weekly chests (10/26), seals (50 sealed days, first gold day) and halfway through a year-long campaign (picked by data: no season, 200+ pages). A five-campaign desk started a week apart (simulated) used to go 236 days without one (days 27–261); the longest gap is now 71.
+  - **The stamp press** (`Seal.tsx`, `sealArt.ts` `STAMP_SVG`, `rank-seals.css`, `sound/seal.ts`): the day page's seal is 120px (92 on phones) beside "Page complete", with the campaign's initial pressed in and a raised lip lit from the top left. A fresh seal is pressed by a brass stamp over 1.65s (drop, impact at 0.66s, wax spreads and squishes, stamp lifts, a glint). The sound is timed to it: a knock and a low thud on impact, a squelch, a peel as it lifts. Reduced motion shows the seal without the stamp.
+  - **Keepsakes fold locked items** (`src/ui/lockedNear.ts`, `src/ui/MoreToFind.tsx`): tokens, borders, looks, Rank and each campaign book's keepsakes show only what's within reach (campaigns started, desk-wide achievements, the next two ranks, a book's next keepsake). The rest sit behind one toggle tile, "+N more to find" / "Show fewer".
+
 ## [0.73.6] — 2026-12-17
 
 - **"One lamp" depth pass** (`src/App.css`, end of file). The page is lit like the 3D dice, whose lamp is up and to the left, so every shadow falls down and to the right.

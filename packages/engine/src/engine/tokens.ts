@@ -10,6 +10,7 @@
 // A campaign's rims and emblem are data on its catalog entry (`rewards.rims`,
 // `rewards.emblem`), so a campaign that arrives as data brings its own.
 import { listCatalog } from './campaign'
+import { RANK_UNLOCKS } from './rank'
 import type { EmblemArt, RimLook } from './types'
 
 export type TokenCategory = 'avatar' | 'border'
@@ -26,6 +27,8 @@ export interface TokenCosmetic {
   hint: string
   /** The desk-wide achievement that earns it (instead of days in a campaign). */
   achievement?: string
+  /** The avatar Rank that earns it (see engine/rank.ts). */
+  rank?: number
 }
 
 export const DEFAULT_AVATAR = 'default'
@@ -51,10 +54,12 @@ const SHARED_RIMS: Record<string, RimLook> = {
   [GILDED_BORDER]: { name: 'Gilded rim', outer: '#fff0a6', inner: '#c6911f', motif: 'stars' },
   [SILVER_BORDER]: { name: 'Silver rim', outer: '#f2f4f7', inner: '#8c97a3' },
   [STAR_BORDER]: { name: 'Star rim', outer: '#dfe8ff', inner: '#4a5fa8', motif: 'stars' },
+  'rank-ribbon-rim': { name: 'Ribbon rim', outer: '#f4d6d0', inner: '#a8463a' },
+  'rank-keeper-rim': { name: "Keeper's rim", outer: '#fff6d8', inner: '#6b4a12', motif: 'stars' },
 }
 
 /** Drawings for the desk-wide tokens (not tied to a campaign). */
-export const DESK_TOKEN_ART: Record<string, EmblemArt> = { [COMPASS_TOKEN]: 'compass', [HAND_TOKEN]: 'open-hand' }
+export const DESK_TOKEN_ART: Record<string, EmblemArt> = { [COMPASS_TOKEN]: 'compass', [HAND_TOKEN]: 'open-hand', 'rank-lantern-token': 'lantern' }
 
 /**
  * Milestone rewards, from each catalogued campaign's `rewards` data: the 1st
@@ -91,9 +96,22 @@ export const DEFAULT_COSMETICS: TokenCosmetic[] = [
   { id: DEFAULT_BORDER, campaignId: null, category: 'border', days: null, name: 'Plain rim', hint: '' },
 ]
 
+/** Rims and tokens earned by avatar Rank (generic, not tied to a campaign). */
+export function rankRewards(): TokenCosmetic[] {
+  return RANK_UNLOCKS.filter((u) => u.kind === 'border' || u.kind === 'token').map((u) => ({
+    id: u.id,
+    campaignId: null,
+    category: u.kind === 'token' ? ('avatar' as const) : ('border' as const),
+    days: null,
+    name: u.name,
+    hint: `Reach rank ${u.rank}.`,
+    rank: u.rank,
+  }))
+}
+
 /** Every cosmetic that is not a hero token. */
 export function cosmetics(): TokenCosmetic[] {
-  return [...DEFAULT_COSMETICS, ...tokenRewards(), ...RARE_REWARDS, ...DESK_REWARDS]
+  return [...DEFAULT_COSMETICS, ...tokenRewards(), ...RARE_REWARDS, ...DESK_REWARDS, ...rankRewards()]
 }
 
 export function cosmeticDef(id: string): TokenCosmetic | undefined {
@@ -103,6 +121,9 @@ export function cosmeticDef(id: string): TokenCosmetic | undefined {
 /** How a rim is drawn: its colours and motif (from the campaign's data), or undefined for an unknown id. */
 export function rimLook(id: string): RimLook | undefined {
   if (SHARED_RIMS[id]) return SHARED_RIMS[id]
+  // Rare rims every 5 ranks past 25: one look, named for the rank.
+  const m = /^rank-(\d+)-rim$/.exec(id)
+  if (m) return { name: `Rank ${m[1]} rim`, outer: '#fdf3c4', inner: '#7a5a14', motif: 'stars' }
   for (const e of listCatalog()) {
     const i = borderIds(e.id).indexOf(id)
     if (i >= 0 && e.rewards) return e.rewards.rims[i]
