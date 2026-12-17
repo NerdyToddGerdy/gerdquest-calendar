@@ -25,3 +25,13 @@
 .share-sticker-opt svg { width: 44px; height: 44px; display: block; }
 .share-sticker-opt:not(:disabled):hover { border-color: var(--accent); }
 .share-sticker-opt:disabled { opacity: 0.4; }
+
+/* Copy link waits for each card to have its own address: greyed, with "Coming soon" on hover or focus. */
+.share-soon { position: relative; opacity: 0.5; cursor: not-allowed; }
+.share-soon-tip {
+  position: absolute; left: calc(100% + 8px); top: 50%; transform: translateY(-50%); white-space: nowrap; z-index: 2;
+  padding: 3px 8px; border-radius: 6px; background: var(--text); color: var(--panel); font-size: 0.8rem;
+  opacity: 0; pointer-events: none;
+}
+.share-soon:hover .share-soon-tip, .share-soon:focus-visible .share-soon-tip { opacity: 1; }
+@media (prefers-reduced-motion: no-preference) { .share-soon-tip { transition: opacity 0.12s; } }

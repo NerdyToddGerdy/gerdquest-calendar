@@ -26,7 +26,8 @@ export const CHANGELOG: Release[] = [
       'Keepsakes are tidier: each list shows what you have and what’s within reach, and the rest folds into one “more to find” tile you can open and close.',
       'Ten new achievements for the long middle of a year: A month of pages, A hundred days, Two hundred days, Five hundred pages, A thousand pages, Ten chests, Half a year of chests, Fifty seals, First gold and Halfway along. None needs days in a row.',
       'Sealing a page is a moment now: a brass stamp presses your campaign’s initial into a big wax seal beside “Page complete”, with a knock, a squelch and a peel.',
-      'The share card’s sticker tray shows each sticker as a picture; hover for its name.'],
+      'The share card’s sticker tray shows each sticker as a picture; hover for its name.',
+      'Copy link on the share card is greyed out for now: each card will get its own link soon.'],
   },
   {
     version: '0.73.6',

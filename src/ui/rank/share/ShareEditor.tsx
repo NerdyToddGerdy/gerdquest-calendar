@@ -10,7 +10,7 @@ import { Token } from '../../Token'
 import { sealSvg } from '../sealArt'
 import { addSticker, canAddSticker, CARD_H, CARD_W, clampCaption, CAPTION_MAX, monthGrid, MOVE_STEP, removeSticker, reorder, rotateBy, scaleBy, snapRotation, suggestCaptions, updateSticker, moveBy } from './cardModel'
 import { cardSvg, resolveVars, STICKER_BASE } from './cardSvg'
-import { copyLink, cardFile, renderPng, shareOrDownload } from './exportCard'
+import { cardFile, renderPng, shareOrDownload } from './exportCard'
 import { ownedStickers, stickerName, stickerSvg } from './stickerArt'
 import './share.css'
 
@@ -260,7 +260,11 @@ export function ShareEditor() {
               const r = await shareOrDownload(await file(), shareText)
               setNote(r === 'downloaded' ? 'Saved the card as a picture. You can post it from your files.' : '')
             })}>Share card</button>
-            <button type="button" onClick={async () => setNote((await copyLink()) ? 'Link copied.' : 'Could not copy the link.')}>Copy link</button>
+            {/* Each card will get its own address; until then the button is shown but does nothing. */}
+            <button type="button" className="share-soon" aria-disabled="true" aria-describedby="share-soon-tip" onClick={(e) => e.preventDefault()}>
+              Copy link
+              <span id="share-soon-tip" role="tooltip" className="share-soon-tip">Coming soon</span>
+            </button>
           </div>
           <output className="muted small">{note}</output>
         </div>
