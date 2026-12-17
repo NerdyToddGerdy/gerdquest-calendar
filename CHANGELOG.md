@@ -9,6 +9,14 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.73.5] — 2026-12-16
+
+- **3D dice roll across the whole screen.** The dice layer is `inset: 0` instead of the roll panel plus a 72px margin, which on a tablet left the dice barely room to tumble.
+- **Dice sized to the screen.**
+  - `dieScale(w, h)` in `src/ui/dice3d.ts` is the screen's short side ÷ 1250, kept between 0.42 and 1. That's about 0.72 on a 1440×900 desktop, 0.61 on a tablet in either orientation, and 0.42 on a phone.
+  - `DiceTray.resize(dieScale)` sizes the physics world to the screen ÷ the scale, so the dice draw smaller while the throw still fills the screen.
+- **Test:** a unit test checks that the dice get smaller with the screen and stay within those limits.
+
 ## [0.73.4] — 2026-12-16
 
 - **3D dice stay on the table** after landing, until the player's next click, key press or scroll, or the next roll. Before, they faded 0.45s after landing.

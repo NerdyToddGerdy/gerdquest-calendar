@@ -1244,7 +1244,7 @@ button:disabled { opacity: 1; color: var(--muted); background: transparent; bord
 .desk { --die3d-body: #f3ecdd; --die3d-numbers: #5b3a10; }
 /* 3D dice (src/ui/dice3d.ts) are thrown on a click-through layer over the page.
    The result stays hidden until they land, then the flat die simply appears. */
-.dice-layer { position: fixed; z-index: 60; pointer-events: none; opacity: 0; transition: opacity 0.3s; }
+.dice-layer { position: fixed; inset: 0; z-index: 60; pointer-events: none; opacity: 0; transition: opacity 0.3s; }
 .dice-layer.on { opacity: 1; }
 .roll-panel.thrown .die-face { animation: none; }
 .roll-panel.thrown .slot > * { transition: opacity 0.25s; }

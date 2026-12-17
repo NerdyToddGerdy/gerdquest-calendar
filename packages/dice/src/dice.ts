@@ -40,8 +40,12 @@ export interface DiceTray {
    * throw in that look starts at once. Call in idle time, a shape at a time.
    */
   prepare(look: DiceLook, shapes?: Shape[]): Promise<void>
-  /** Call after the container changes size, before throwing. */
-  resize(): void
+  /**
+   * Call after the container changes size, before throwing. `dieScale` draws
+   * the dice smaller (below 1) or larger than full size, by sizing the table's
+   * world to the container divided by it.
+   */
+  resize(dieScale?: number): void
   /** Removes the dice from the table. */
   clear(): void
   /** Frees the WebGL context and removes the canvas. */
@@ -146,7 +150,7 @@ export async function createTray(container: HTMLElement, options: TrayOptions = 
       await applyLook(look)
       box.warmUp(shapes)
     },
-    resize: () => box.setDimensions({ x: container.clientWidth, y: container.clientHeight }),
+    resize: (dieScale = 1) => box.setDimensions({ x: container.clientWidth / dieScale, y: container.clientHeight / dieScale }),
     clear: () => box.clearDice(),
     destroy: () => box.destroy(),
   }
