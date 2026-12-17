@@ -14,6 +14,12 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.73.4',
+    date: '2026-12-16',
+    title: 'Dice stay where they land',
+    changes: ['The 3D dice now stay on the table after they land, so you can look at them, until you click, press a key or scroll.'],
+  },
+  {
     version: '0.73.3',
     date: '2026-12-16',
     title: 'Dice in your colours',

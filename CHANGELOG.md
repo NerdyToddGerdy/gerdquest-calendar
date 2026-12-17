@@ -9,6 +9,13 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.73.4] — 2026-12-16
+
+- **3D dice stay on the table** after landing, until the player's next click, key press or scroll, or the next roll. Before, they faded 0.45s after landing.
+  - Scrolling also clears them, because the dice layer is fixed to the screen and would otherwise sit over the wrong part of the page.
+  - Fixed along the way: the 6s safety deadline now stops once the dice land in time. Otherwise it would have cleared dice that were still resting.
+  - The dice e2e test checks that the dice are still there after 6.5s and leave on the next click.
+
 ## [0.73.3] — 2026-12-16
 
 - **Dice styles designed for the 3D dice.** New CSS variables, read by `lookAt` in `src/ui/dice3d.ts`:
