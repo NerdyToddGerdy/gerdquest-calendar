@@ -42,6 +42,7 @@ import { emptyRank, endPause, endSlotPause, goldXp, pauseSlotUntil, pauseUntil, 
 import { localDay, serverNow } from './rank/clock'
 import { runPages } from './rank/runPages'
 import { RankContext, type RankApi, type RankEvent } from './rank/RankContext'
+import { RankOverlays } from './ui/rank/RankOverlays'
 
 /** How far ahead (days) to fetch a run's next month, so it unlocks offline. */
 const OFFLINE_LOOKAHEAD_DAYS = 7
@@ -592,6 +593,7 @@ function Game({ initial }: { initial: DeskSlot[] }) {
       )}
       {carried && <CarriedOver code={carried} onImport={onImport} onClose={() => setCarried(null)} />}
       <Toasts items={toasts} onDismiss={(id) => setToasts((q) => q.filter((x) => x.id !== id))} />
+      <RankOverlays />
       <MonthsNotice error={months.error} onRetry={retryMonths} />
       {/* The Bookshop sits under the desk's own header, in place of the desk. */}
       <Desk

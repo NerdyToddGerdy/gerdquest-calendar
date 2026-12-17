@@ -153,7 +153,7 @@ describe('the multiplier', () => {
 
 describe('gold seals', () => {
   const day = D0
-  const page = (slot: string) => ({ page: 0, date: day })
+  const page = (_slot: string) => ({ page: 0, date: day })
   const sealAll = (slots: string[], paused: string[] = []) => {
     let r: RankRecord = emptyRank()
     for (const s of paused) {
