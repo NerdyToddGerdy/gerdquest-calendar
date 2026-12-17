@@ -559,13 +559,16 @@ button.active { border-color: var(--accent); }
 .past-lines { margin: 0 22px 22px; padding-left: 18px; font-size: 0.9rem; }
 .past-lines li.indent { list-style: none; margin-left: 12px; }
 .tab-hero { font-size: 0.78rem; color: var(--muted); }
-/* Only the campaign tabs stay under the top bar as you read: the date scrolls
-   away with the page, so the story gets the height. */
+/* The date stays under the top bar as you read; the campaign tabs scroll
+   away with the page, so they never sit over the page or the sheet. */
 .desk-head { display: contents; }
 .desk-head .datebar { margin-top: 0; padding-top: 6px; }
-.tabs-bar { position: sticky; top: var(--topbar-h); z-index: 9; background: var(--bg); }
-.desk .sheet-wrap { top: calc(var(--topbar-h) + 64px); }
-.desk .sheet { max-height: calc(100vh - var(--topbar-h) - 84px); }
+.desk-head .datebar { position: sticky; top: calc(var(--topbar-h) + var(--safe-top, 0px)); z-index: 9; }
+/* Desk behind the pinned date, the full width of the screen, so the page
+   never shows around it as it scrolls under. */
+.desk-head .datebar::before { content: ''; position: absolute; z-index: -1; inset: -8px calc(50% - 50vw) -6px; background: var(--lamp, none), var(--bg); background-attachment: fixed; box-shadow: 0 8px 12px -10px var(--lo, var(--shadow)); }
+.desk .sheet-wrap { top: calc(var(--topbar-h) + 84px); }
+.desk .sheet { max-height: calc(100vh - var(--topbar-h) - 104px); }
 
 /* ---------- Day | Calendar toggle ---------- */
 .segmented { display: flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
@@ -954,7 +957,7 @@ button:disabled { opacity: 1; color: var(--muted); background: transparent; bord
     .desk-head .datebar { margin-top: 10px; padding-top: 0; }
   .datebar { grid-template-columns: 44px 1fr 44px; gap: 6px; }
   .arrow { font-size: 1.7rem; }
-  .tabs-bar { margin-top: 10px; box-shadow: 0 6px 10px -8px var(--shadow); }
+  .tabs-bar { margin-top: 10px; }
 }
 /* ---- calendar pass ---- */
 :root {
@@ -2055,7 +2058,7 @@ fieldset.looks legend { font-family: var(--display); font-size: 1.1rem; padding:
   --rim: color-mix(in srgb, var(--panel-2) 50%, var(--line));
   --lift: 2px 4px 4px -1px color-mix(in srgb, var(--shadow) 65%, transparent), 8px 16px 30px -10px var(--shadow);
 }
-html, body, .tabs-bar { background: var(--lamp), var(--bg); background-attachment: fixed; }
+html, body { background: var(--lamp), var(--bg); background-attachment: fixed; }
 /* The hero sheet: paper in a slim rim that stands a little proud of it. */
 .sheet {
   box-shadow:
@@ -2152,7 +2155,7 @@ button.primary:active:not(:disabled) { transform: translate(1px, 2px); box-shado
 .actions button, .sheet li button, .story-go, .cal-tools button { box-shadow: var(--raise); }
 .actions button:active:not(:disabled), .sheet li button:active:not(:disabled) { transform: translate(1px, 1px); box-shadow: var(--sink); }
 /* Top bar: a rail the chosen view is pressed into, and a coin for your token. */
-.topbar { box-shadow: 0 1px 0 var(--hi), 0 6px 14px -10px var(--lo); position: relative; z-index: 10; }
+.topbar { box-shadow: 0 1px 0 var(--hi), 0 6px 14px -10px var(--lo); }
 .segmented { box-shadow: var(--sink); background: color-mix(in srgb, var(--panel-2) 60%, var(--panel)); }
 .segmented button.active { box-shadow: inset 1px 2px 4px rgb(0 0 0 / 0.35); }
 .token-btn { box-shadow: 0 0 0 2px var(--rim), -1px -1px 0 2px color-mix(in srgb, #fff 30%, var(--rim)), 1px 2px 0 2px color-mix(in srgb, #000 25%, var(--rim)), 2px 4px 6px -2px var(--lo); }

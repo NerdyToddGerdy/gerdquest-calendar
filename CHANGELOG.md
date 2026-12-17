@@ -29,6 +29,7 @@ Versions before 0.5.0 were reconstructed after the fact from the code.
   - **Notes** (toasts and tutorial tips) lift well off the desk.
   - **Themes:** every colour comes from the existing theme variables, so light, dark and the campaign themes all follow.
   - **Size:** the CSS size limit goes from 21 to 22 kB; this pass took it to 21.1.
+- **The date stays put, the tabs scroll.** The date bar is pinned under the top bar, with the desk behind it across the full width, and the campaign tabs now scroll away with the page instead of sitting over the page and the character sheet. The character sheet sticks just below the date bar.
 
 ## [0.73.5] — 2026-12-16
 
