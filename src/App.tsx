@@ -593,7 +593,14 @@ function Game({ initial }: { initial: DeskSlot[] }) {
       )}
       {carried && <CarriedOver code={carried} onImport={onImport} onClose={() => setCarried(null)} />}
       <Toasts items={toasts} onDismiss={(id) => setToasts((q) => q.filter((x) => x.id !== id))} />
-      <RankOverlays />
+      <RankOverlays
+        wearer={{
+          token: progress.token,
+          lookChoice: progress.lookChoice,
+          onToken: (token) => setProgress((p) => ({ ...p, token })),
+          onLook: (category, id) => setProgress((p) => ({ ...p, lookChoice: { ...p.lookChoice, [category]: id } })),
+        }}
+      />
       <MonthsNotice error={months.error} onRetry={retryMonths} />
       {/* The Bookshop sits under the desk's own header, in place of the desk. */}
       <Desk

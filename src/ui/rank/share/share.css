@@ -1,0 +1,20 @@
+.share-modal { width: min(960px, 96vw); max-height: 94vh; overflow: auto; }
+.share-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 4px 2px 12px; }
+@media (min-width: 760px) { .share-body { grid-template-columns: auto minmax(0, 1fr); } }
+.share-stage { display: flex; justify-content: center; }
+.share-frame { position: relative; height: min(66vh, 640px); max-width: 100%; border-radius: 6px; overflow: hidden; touch-action: none; user-select: none; box-shadow: 0 1px 0 var(--line), 0 10px 28px rgb(0 0 0 / 0.28), 0 2px 6px rgb(0 0 0 / 0.2); }
+.share-svg, .share-svg svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+.share-handle { position: absolute; padding: 0; border: 1px dashed transparent; border-radius: 10px; background: transparent; cursor: grab; touch-action: none; }
+.share-handle:hover { border-color: var(--accent); }
+.share-handle:focus-visible, .share-handle.on { border-color: var(--accent); outline: 2px solid var(--accent); outline-offset: 2px; }
+.share-knob { position: absolute; width: 22px; height: 22px; border-radius: 50%; background: var(--accent); border: 2px solid var(--panel); }
+.share-knob.rot { top: -26px; left: calc(50% - 11px); cursor: crosshair; }
+.share-knob.size { right: -11px; bottom: -11px; cursor: nwse-resize; }
+.share-controls { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.share-controls h3 { margin: 0 0 6px; font-size: 1rem; }
+.share-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.share-chips button[aria-pressed='true'] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.share-caption { width: 100%; box-sizing: border-box; }
+.share-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (prefers-reduced-motion: no-preference) { .share-handle { transition: border-color 0.15s; } }
+.share-edit { border: 0; padding: 0; margin: 8px 0 0; } .share-edit legend { padding: 0; }

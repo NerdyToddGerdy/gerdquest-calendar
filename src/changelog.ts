@@ -14,6 +14,17 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.74.0',
+    date: '2026-12-17',
+    title: 'Wax seals and Rank',
+    changes: ['Your token now has a Rank. Every page you complete in any campaign earns XP, played on its day or caught up later, and every rank unlocks something: seal designs, rims, frames, a lantern token, stickers and a paper. Your heroes don’t change at all.',
+      'Finish a page on its own day to press a wax seal in your campaign’s colour. Each sealed day in the last week raises your XP a little (up to 1.35x). Up to an hour after midnight still counts as the day before.',
+      'Seal every campaign you’re playing on the same day for a gold seal and bonus XP. Pick its design in Keepsakes.',
+      'The calendar shows your seals. Going away? Pause your seal run for up to two weeks in Settings, or pause one campaign; pages stay open and just show as behind.',
+      'Make a share card from your token menu: your rank, this month’s seals and stickers you’ve earned, ready to share.',
+      'Pages you played before today count too: they earn XP and show as faint seals on the calendar.'],
+  },
+  {
     version: '0.73.6',
     date: '2026-12-17',
     title: 'One lamp over the table',

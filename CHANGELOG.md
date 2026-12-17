@@ -9,6 +9,16 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.74.0] — 2026-12-17
+
+- **Avatar Rank, wax seals and the share card** (see `docs/rank.md`). Avatar-only: no hero numbers change.
+  - **Engine:** `rankConfig.ts` (every tuning number) and `rank.ts` (pure XP, multiplier, seals, gold days, pauses, curve, unlocks, stickers, sanitize and merge), stored as `Progress.rank` and synced with progress. XP, multiplier and rank are computed from stored completions; a high-water mark keeps unlocks through any retune.
+  - **Decisions:** 60-minute grace period; "Rank" (heroes keep "Level"); diminishing XP behind a flag, off; back-levelling at a flat 1.15x with no retroactive seals (saves have no completion times).
+  - **Unlocks** reuse the keepsake lists: rank rims and the lantern token join `cosmetics()` (hint "Reach rank N."), the vellum paper is a `DESK_STYLES` look keyed by its unlock id.
+  - **Web:** `src/rank/` (clock seam, run adapter, context); `src/ui/rank/` (ring and badge, seals and sound, XP toasts, reveal and welcome, pause controls, lazy share card editor).
+  - **Server time** comes from `src/rank/clock.ts`, the device clock until the backend supplies one.
+  - `npm run rank:days` prints days-to-rank for 1, 2 and 5 campaigns.
+
 ## [0.73.6] — 2026-12-17
 
 - **"One lamp" depth pass** (`src/App.css`, end of file). The page is lit like the 3D dice, whose lamp is up and to the left, so every shadow falls down and to the right.

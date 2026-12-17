@@ -1,4 +1,15 @@
-// The share card editor, loaded only when opened. STUB: the share-card agent fills this in.
+// The share card editor, loaded only when opened (its own chunk).
+import { lazy, Suspense } from 'react'
+import { useRank } from '../../../rank/RankContext'
+
+const ShareEditor = lazy(() => import('./ShareEditor').then((m) => ({ default: m.ShareEditor })))
+
 export function ShareCardHost() {
-  return null
+  const rank = useRank()
+  if (!rank?.shareOpen) return null
+  return (
+    <Suspense fallback={null}>
+      <ShareEditor />
+    </Suspense>
+  )
 }

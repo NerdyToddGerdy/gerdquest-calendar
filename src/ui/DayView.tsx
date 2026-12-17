@@ -25,6 +25,11 @@ import { DogfightView } from './DogfightView'
 import { FightResult } from './FightResult'
 import { Portrait } from './Portrait'
 import { useBecameTrue, useJustRolled, useReveal } from './reveal'
+import { daySeal, pageSeal, windowNudge } from '@questender/engine/rank'
+import { useRank } from '../rank/RankContext'
+import { campaignBaseColor } from './colors'
+import { Seal } from './rank/Seal'
+import { XpToast } from './rank/XpToast'
 
 /** Month and weekday parts for the sheet header; weekend pages span Sat to Sun. */
 function sheetParts(first: ISODate, last: ISODate) {
@@ -51,9 +56,48 @@ interface Props {
   onNext?: () => void
   /** Why the next page isn't available (from the desk). */
   nextHint?: string
+  /** The run's id on the desk (Rank records seals per run). */
+  slotId?: string
 }
 
-export function DayView({ state, day, dispatch, today, onNext, nextHint }: Props) {
+/** The page's wax seal, a gentle nudge, and what the page just earned. */
+function SealRow({ state, today, slotId, lockedUntil }: { state: GameState; today: string; slotId?: string; lockedUntil: string | null }) {
+  const rank = useRank()
+  const key = `${slotId}:${state.dayIndex}`
+  const fresh = !!rank?.events.some((e) => e.kind === 'page' && e.slot === slotId && e.page === state.dayIndex)
+  const freshGold = !!rank?.events.some((e) => e.kind === 'gold')
+  const [pressed, setPressed] = useState<string | null>(null)
+  const [goldPressed, setGoldPressed] = useState(false)
+  if (fresh && pressed !== key) setPressed(key)
+  if (freshGold && !goldPressed) setGoldPressed(true)
+  if (!rank || !slotId) return null
+  const kind = pageSeal(rank.record, slotId, state.dayIndex)
+  const gold = daySeal(rank.record, today as ISODate)?.kind === 'gold'
+  const nudge = windowNudge(rank.record, today as ISODate)
+  const showNudge = !nudge.todaySealed && nudge.sealed > 0
+  const camp = campaign(state.campaignId)
+  const next = state.dayIndex + 1
+  return (
+    <div className="seal-strip">
+      <div className="day-seal">
+        {kind === 'late' && <Seal kind="late" size={56} label="Page completed after its day" />}
+        {kind === 'sealed' && <Seal kind="sealed" color={campaignBaseColor(state.campaignId)} size={64} press={pressed === key} label="Sealed on its day" />}
+        {gold && <Seal kind="gold" design={rank.record.goldSealDesign} size={68} press={goldPressed} label="Gold seal: every campaign sealed today" />}
+        <XpToast slotId={slotId} />
+      </div>
+      {showNudge && <p className="seal-nudge">Seal today to keep your {nudge.sealed}/{nudge.of}</p>}
+      {lockedUntil && next < camp.pages.length && (
+        <div className="tomorrow-card" role="note" aria-label="The next page, locked">
+          <b>Next page: {dayLabel(camp, next).date}</b>
+          <br />
+          {daysBetween(today, lockedUntil) <= 1 ? 'Unlocks at midnight' : `Unlocks ${formatShort(lockedUntil)}`}
+        </div>
+      )}
+    </div>
+  )
+}
+
+export function DayView({ state, day, dispatch, today, onNext, nextHint, slotId }: Props) {
   // Get the 3D dice ready (in the player's dice look) while the page is read.
   const page = useRef<HTMLElement>(null)
   useEffect(() => {
@@ -306,6 +350,7 @@ export function DayView({ state, day, dispatch, today, onNext, nextHint }: Props
 
       <footer className="day-footer">
         <PageEnd state={state} day={day} today={today} lockedUntil={lockedUntil} onNext={onNext} nextHint={nextHint} />
+        {canAdvance(state) && <SealRow state={state} today={today} slotId={slotId} lockedUntil={lockedUntil} />}
       </footer>
     </article>
   )

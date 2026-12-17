@@ -6,6 +6,7 @@ import { Panel } from './Modal'
 import { artCampaignIds, useCampaignArt } from './sceneArt'
 import { styleAttrs } from './styleAttrs'
 import { TokenChooser } from './Token'
+import { RankKeepsakes } from './rank/RankKeepsakes'
 
 interface Props {
   progress: Progress
@@ -32,6 +33,8 @@ export function Customize({ progress, onToken, onLook, theme, onTheme, onClose }
   return (
     <Panel label="Keepsakes" onClose={onClose} className="customize">
       <TokenChooser progress={progress} onChoose={onToken} />
+
+      <RankKeepsakes wearer={{ token: progress.token, lookChoice: progress.lookChoice, onToken, onLook }} />
 
       <section className="settings-section">
         <h3>Appearance</h3>

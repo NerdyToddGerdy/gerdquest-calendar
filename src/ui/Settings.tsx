@@ -6,6 +6,7 @@ import { analyticsAvailable, readAnalyticsOptOut, setAnalyticsOptOut } from '../
 import { useSignedIn } from '../cloud'
 import { AccountSection } from './AccountSection'
 import { FeedbackBody } from './Feedback'
+import { PauseSection } from './rank/PauseControls'
 import { Panel } from './Modal'
 import { dice3dEnabled, setDice3dEnabled } from './dice3d'
 import { TUTORIAL_DAYS, readTutorial, restartTutorial, skipTutorial, subscribeTutorial } from './tutorialPrefs'
@@ -59,6 +60,8 @@ export function Settings({ sound, onToggleSound, campaigns, onImport, onExportAl
             Dice sounds
           </label>
         </section>
+
+        <PauseSection />
 
         <section className="settings-section" aria-label="Privacy">
           <h3>Privacy</h3>

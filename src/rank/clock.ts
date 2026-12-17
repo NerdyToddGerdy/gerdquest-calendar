@@ -4,13 +4,26 @@
 // source with setServerClock (for example a clock corrected by an offset the
 // saves API reports) without touching anything else.
 import { localISO, type ISODate } from '@questender/engine/calendar'
+import { readDevOverride } from '../ui/today'
 
 export interface ServerClock {
   /** Milliseconds since the epoch, as the server sees it. */
   now(): number
 }
 
-const deviceClock: ServerClock = { now: () => Date.now() }
+/**
+ * The device clock. In dev and end-to-end builds a pinned "today" shifts it by
+ * whole days, keeping the time of day, so seals behave as on that date
+ * (readDevOverride is always null in the production build).
+ */
+const deviceClock: ServerClock = {
+  now: () => {
+    const pinned = readDevOverride()
+    const t = Date.now()
+    if (!pinned) return t
+    return t + (Date.parse(`${pinned}T00:00:00`) - Date.parse(`${localISO(new Date(t))}T00:00:00`))
+  },
+}
 let clock: ServerClock = deviceClock
 
 export function setServerClock(c: ServerClock | null) {

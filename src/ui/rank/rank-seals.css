@@ -1,0 +1,29 @@
+/* Wax seals, the XP toast and the day-page nudge. Lit from the top left like the dice. */
+.seal { display: inline-flex; line-height: 0; filter: drop-shadow(1px 2px 2px color-mix(in srgb, var(--shadow) 75%, transparent)); }
+.seal-late { filter: none; opacity: 0.8; }
+.seal svg { display: block; }
+.seal-press { animation: seal-press 0.45s cubic-bezier(0.3, 1.4, 0.5, 1) both; transform-origin: 50% 60%; }
+@keyframes seal-press {
+  0% { transform: translateY(-14px) scale(1.5); opacity: 0; }
+  45% { transform: translateY(0) scale(0.88, 0.8); opacity: 1; }
+  70% { transform: scale(1.06, 1.08); }
+  100% { transform: none; }
+}
+@media (prefers-reduced-motion: reduce) { .seal-press { animation: none; } }
+
+.seal-strip { flex: 1 1 100%; width: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.25rem; margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px dashed var(--line); }
+.day-seal { display: flex; align-items: center; gap: 0.75rem; }
+.day-seal .seal-note { font-size: 0.9rem; color: var(--muted); }
+.seal-nudge { margin: 0; font-size: 0.9rem; color: var(--muted); }
+.xp-toast { font-size: 0.9rem; font-weight: 600; min-height: 1.2em; }
+.xp-toast p { margin: 0.1rem 0; }
+.tomorrow-card { margin-left: auto; border: 1px dashed var(--line); border-radius: 8px; padding: 0.5rem 0.75rem; color: var(--muted); font-size: 0.9rem; }
+.tomorrow-card b { color: var(--text, inherit); }
+
+.cal-seals { display: inline-flex; align-items: center; gap: 1px; }
+.cal-seals .seal { filter: none; }
+.cal-seals .more { font-size: 0.7rem; color: var(--muted); }
+.cal-seals.faint { opacity: 0.55; }
+.cal-pause { font-size: 0.7rem; color: var(--muted); opacity: 0.7; }
+.tab-paused { font-size: 0.7rem; opacity: 0.65; margin-right: 2px; }
+.day-footer:has(.seal-strip) { flex-wrap: wrap; }
