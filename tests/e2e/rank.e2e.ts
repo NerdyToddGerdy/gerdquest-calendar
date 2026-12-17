@@ -42,3 +42,21 @@ test('a page finished on its day is sealed and pays more XP; a caught-up page ge
   await expect(page.getByRole('gridcell', { name: /: Completed late/ }).first()).toBeVisible()
   await expect(page.locator('.cal-grid')).not.toContainText('✓')
 })
+
+test('the tutorial tips explain seals and XP the first time they appear', async ({ page }) => {
+  await openDesk(page)
+  await startCampaign(page, 'The Lamp at Brightwatch')
+  await openDesk(page, '2026-03-09')
+  await finishPage(page)
+  const tip = page.getByRole('dialog', { name: /^Tip: / })
+  const seen: string[] = []
+  for (let i = 0; i < 8 && (await tip.isVisible()); i++) {
+    seen.push((await tip.getAttribute('aria-label'))!.slice(5))
+    if (seen.at(-1) === 'XP for your Rank') await page.screenshot({ path: test.info().outputPath('xp-tip.png') })
+    await tip.getByRole('button', { name: 'Got it' }).click()
+    await page.waitForTimeout(150)
+  }
+  expect(seen).toContain('Sealed on its day')
+  expect(seen).toContain('XP for your Rank')
+  expect(seen.indexOf('Sealed on its day')).toBeLessThan(seen.indexOf('XP for your Rank'))
+})

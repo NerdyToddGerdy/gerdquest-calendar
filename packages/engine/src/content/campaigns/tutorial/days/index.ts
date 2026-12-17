@@ -10,7 +10,7 @@
 //   page 4  hidden icons (loot and pickpocket) and a shop with a hire
 //   page 5  gear: found and put on
 //   page 6  a short fight with one easy foe, and a forgiving loss
-//   page 7  a rest, then the end (the "Congratulations" card, in the app)
+//   page 7  a rest, Rank, wax seals and the holiday pause in Tack's words, then the end (the "Congratulations" card, in the app)
 // Left to the campaigns that use them: vehicles and dogfights, legacy marks,
 // and the Sunday lottery (it appears by itself on whichever page falls on a Sunday).
 import type { Day, Effect, Option, Step } from '../../../../engine/types'
@@ -49,7 +49,7 @@ export const DRAFTS = [
   page('Welcome to the Calendar', 'tower',
     'A drawing-pin the size of your thumb scoots across the first page and stops at your feet. “I’m Tack,” says the pin. “I keep the Calendar. One page a day, and every page asks you for something. This week I’ll show you every kind there is, so nothing surprises you later. All seven pages are open already, so go as fast as you like.”',
     steps1,
-    { note: 'Three steps. A step with one button is a Do it: press it. A step with several is a Choose: pick one. Steps go in order.' }),
+    { note: 'Three steps. A step with one button is a Do it: press it. A step with several is a Choose: pick one. Steps go in order. These practice pages are dated last week, so each gets a plain seal when you finish it.' }),
 
   page('A Busy Morning', 'harbor',
     'Tack hops from stall to stall along the quay. “Some pages hand you a list. You must do everything on it, but in any order you like. Start wherever you want.”',
@@ -101,7 +101,7 @@ export const DRAFTS = [
     { note: 'A fight lasts a set number of rounds. Win and you get the reward. Lose and you take a small hit, and the story goes on.' }),
 
   page('A Rest, and Then the End', 'tower',
-    'Back on the top step, Tack sits on your shoulder. “Last page of the week. On a rest page you can sleep to mend your hurts and refill your abilities, and shop if there’s a stall. When you’re ready, finish the page and I’ll turn the final leaf.”',
+    'Back on the top step, Tack sits on your shoulder. “Last page of the week. On a rest page you can sleep to mend your hurts and refill your abilities, and shop if there’s a stall. One more thing before you go. Every page you finish earns XP for your token, and each rank unlocks something new. In a real campaign, finish a page on its own day and it gets a wax seal and a little extra XP. Catching up later is fine too, and never costs you anything. Going away? Pause in Settings and your seals will wait. When you’re ready, finish the page and I’ll turn the final leaf.”',
     [task('Take stock', plain('Look back on the week', 'You feel sturdier and wiser than you did when it began.', [levelUp]))],
     { rest: true, shop: { items: SHOP }, note: 'A rest page: use the Rest button to heal and refill abilities. This one also levels you up, as some pages do.' }),
 ]

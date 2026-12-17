@@ -156,3 +156,15 @@ describe('Tutorial: apart from the desk and the achievements', () => {
     expect(p.looks.map((l) => l.id)).toContain('desk-brass-pin')
   })
 })
+
+describe('the practice week explains what every campaign shares', () => {
+  // Picked by data: the catalog's tutorial campaign, whatever it is called.
+  const tut = campaign(BUNDLED_CATALOG.find((e) => e.tutorial)!.id)
+  const words = tut.pages.map((p) => `${p.text} ${p.note ?? ''}`).join(' ')
+  it.each([
+    ['XP and Rank', /\bXP\b/],
+    ['wax seals on the day', /wax seal/],
+    ['plain seals for pages caught up later', /plain seal/],
+    ['the holiday pause', /Pause in Settings|holiday pause/i],
+  ])('mentions %s', (_what, re) => expect(words).toMatch(re))
+})
