@@ -13,7 +13,10 @@ Versions before 0.5.0 were reconstructed after the fact from the code.
 
 - **"One lamp" depth pass** (`src/App.css`, end of file). The page is lit like the 3D dice, whose lamp is up and to the left, so every shadow falls down and to the right.
   - **Desk:** `--lamp` lays two gradients over `--bg`, a soft pool of light at the top left and shade at the bottom right. They're fixed to the screen, and the sticky tabs bar uses the same background, so there's no seam.
-  - **Pages** (the day page and the character sheet) sit in a 4px frame (`--rim`) that stands just proud of the paper. The frame's top-left edge catches the light and its bottom-right edge is in shade, and a soft drop shadow (`--lift`) sits under it. This replaces the old day-page shadow.
+  - **The day page** sits in a picture frame, 10px wide (6px on phones).
+    - **Colour:** the campaign's colour (`--camp`, now set on the campaign layout), or the page edge the player chose (`--edge`). This replaces the old 2px edge border.
+    - **Face:** lit from the top left and shaded at the bottom right (a `border-image` gradient), with a dark inner lip that shades the paper and a soft drop shadow (`--lift`).
+  - **The character sheet** sits in a slim 4px rim (`--rim`).
   - **Roll panel:** a tray sunk into the page, a little darker, with its shadow on the top-left inner wall.
   - **The flat die face** casts a drop shadow.
   - **Primary buttons** are raised, with a lit top edge, and press down when clicked.

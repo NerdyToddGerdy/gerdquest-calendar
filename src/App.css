@@ -1399,7 +1399,6 @@ ul.legacy { list-style: none; padding: 0; margin: 0 0 12px; display: grid; gap: 
 /* A page edge frames the whole page (a band along the top, a line all round)
    and the selected campaign tab, which joins the page like a folder tab. The
    look's attributes sit on the desk, so tabs, calendar and page all see them. */
-[data-edge] .day { border: 2px solid var(--edge); box-shadow: inset 0 4px 0 var(--edge), var(--edge-glow, 0 0 0 transparent); }
 [data-edge] .tab.selected { border-color: var(--edge); border-width: 2px; box-shadow: inset 0 4px 0 var(--edge), var(--edge-glow, 0 0 0 transparent); }
 
 [data-dice='desk-brass-pin'] { --die-fill: color-mix(in srgb, #c9a227 24%, var(--panel)); --die-stroke: #a8841c; --die3d-body: #c9a227; --die3d-numbers: #3b2a06; --die3d-material: metal; }
@@ -2057,8 +2056,8 @@ fieldset.looks legend { font-family: var(--display); font-size: 1.1rem; padding:
   --lift: 2px 4px 4px -1px color-mix(in srgb, var(--shadow) 65%, transparent), 8px 16px 30px -10px var(--shadow);
 }
 html, body, .tabs-bar { background: var(--lamp), var(--bg); background-attachment: fixed; }
-/* A page: paper in a frame that stands a little proud of it. */
-.day, .sheet {
+/* The hero sheet: paper in a slim rim that stands a little proud of it. */
+.sheet {
   box-shadow:
     inset 1px 1px 0 color-mix(in srgb, #fff 35%, transparent),
     0 0 0 4px var(--rim),
@@ -2067,6 +2066,24 @@ html, body, .tabs-bar { background: var(--lamp), var(--bg); background-attachmen
     var(--lift);
 }
 .sheet { margin: 5px; }
+/* The day page: a picture frame around the paper, in the campaign's colour
+   (or the page edge the player chose). Its face is lit from the top left, its
+   inner lip shades the paper, and it casts the dice's shadow. */
+.desk .day {
+  --frame-w: 10px;
+  --frame: var(--edge, color-mix(in srgb, var(--camp, var(--accent)) 60%, var(--rim)));
+  border: var(--frame-w) solid var(--frame);
+  border-image: linear-gradient(135deg, color-mix(in srgb, #fff 38%, var(--frame)), var(--frame) 30% 70%, color-mix(in srgb, #000 32%, var(--frame))) 1;
+  border-radius: 0;
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, #000 28%, var(--frame)),
+    inset 3px 4px 6px -2px color-mix(in srgb, var(--shadow) 90%, transparent),
+    -1px -1px 0 color-mix(in srgb, #fff 30%, transparent),
+    1px 1px 0 color-mix(in srgb, #000 30%, var(--frame)),
+    var(--edge-glow, 0 0 0 transparent),
+    var(--lift);
+}
+@media (max-width: 600px) { .desk .day { --frame-w: 6px; } }
 /* The roll tray: sunk into the page, its shadow on the top-left inner wall. */
 .roll-panel {
   background: color-mix(in srgb, var(--panel-2) 55%, var(--inset));

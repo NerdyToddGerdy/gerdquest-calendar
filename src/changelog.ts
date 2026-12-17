@@ -17,7 +17,7 @@ export const CHANGELOG: Release[] = [
     version: '0.73.6',
     date: '2026-12-17',
     title: 'One lamp over the table',
-    changes: ['The page now has depth to match the 3D dice: each page sits in a slightly raised frame, the roll sits in a sunken tray, buttons press down, and all the shadows fall the same way as the dice’s.'],
+    changes: ['The page now has depth to match the 3D dice: each day page sits in a frame in its campaign’s colour (or the page edge you chose), the roll sits in a sunken tray, buttons press down, and all the shadows fall the same way as the dice’s.'],
   },
   {
     version: '0.73.5',
