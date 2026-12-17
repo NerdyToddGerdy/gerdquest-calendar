@@ -33,9 +33,11 @@ test('a check is thrown as 3D dice, and the result shows once they land', async 
   await expect(panel).not.toHaveClass(/\brolling\b/, { timeout: 15_000 })
   await expect(panel.locator('.die-face')).toHaveCSS('opacity', '1')
   await expect(panel.locator('.die-num')).toHaveText(/^\d+$/)
-  // The dice rest a moment, then clear away.
-  await expect(page.locator('.dice-layer')).not.toHaveClass(/\bon\b/, { timeout: 5_000 })
+  // The dice stay on the table, past the old 6s deadline, until the next click.
+  await page.waitForTimeout(6_500)
+  await expect(page.locator('.dice-layer')).toHaveClass(/\bon\b/)
   await page.getByRole('button', { name: 'Accept result' }).click()
+  await expect(page.locator('.dice-layer')).not.toHaveClass(/\bon\b/)
   await expect(panel).toHaveCount(0)
 })
 
