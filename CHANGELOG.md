@@ -9,6 +9,11 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.74.1] — 2026-12-17
+
+### Changed
+- **Calendar seals replace checkmarks** (`CalendarView.tsx`, `rank-seals.css`, `App.css`): each finished page shows its own seal per campaign (`pageSeal` by slot and page): wax in the campaign's colour if sealed on its day, grey if late or not recorded. A gold day shows one gold seal instead. The ✓ glyph is gone. Available pages are a hollow dashed ring in the campaign's colour (solid on phones) so they don't read as seals. Cell labels say "Completed on its day" or "Completed late" per campaign. The legend has seal items with on-day and late counts, plus the gold seal.
+
 ## [0.74.0] — 2026-12-17
 
 - **Avatar Rank, wax seals and the share card** (see `docs/rank.md`). Avatar-only: no hero numbers change.
