@@ -1,4 +1,8 @@
 import type { ThemePref } from '../theme'
+import { RANK_UNLOCKS } from '@questender/engine/rank'
+import { nearCosmetic, splitLocked } from './lockedNear'
+import { MoreToFind } from './MoreToFind'
+import { useRank } from '../rank/RankContext'
 import { listCatalog } from '@questender/engine/campaign'
 import type { Progress } from '@questender/engine/progress'
 import { DESK_STYLES, STYLE_CATEGORIES, STYLE_LABELS, allRewardThemes, type StyleCategory } from '@questender/engine/rewards'
@@ -6,6 +10,7 @@ import { Panel } from './Modal'
 import { artCampaignIds, useCampaignArt } from './sceneArt'
 import { styleAttrs } from './styleAttrs'
 import { TokenChooser } from './Token'
+import { RankKeepsakes } from './rank/RankKeepsakes'
 
 interface Props {
   progress: Progress
@@ -32,6 +37,8 @@ export function Customize({ progress, onToken, onLook, theme, onTheme, onClose }
   return (
     <Panel label="Keepsakes" onClose={onClose} className="customize">
       <TokenChooser progress={progress} onChoose={onToken} />
+
+      <RankKeepsakes wearer={{ token: progress.token, lookChoice: progress.lookChoice, onToken, onLook }} />
 
       <section className="settings-section">
         <h3>Appearance</h3>
@@ -78,12 +85,19 @@ function Swatch({ category, id }: { category: StyleCategory; id: string | null }
  * earned by playing days in it; once earned, any campaign can use them.
  * "Campaign's own" keeps each campaign's standard look.
  */
+/** The rank that earns a desk look, when a rank earns it (its unlock id is its `achievement`). */
+function rankOf(o: object): number | undefined {
+  const id = (o as { achievement?: string }).achievement
+  return id ? RANK_UNLOCKS.find((u) => u.id === id)?.rank : undefined
+}
+
 function LooksChooser({ progress, onLook }: { progress: Progress; onLook: Props['onLook'] }) {
   // Swatches preview looks from campaigns not opened yet, so fetch every campaign's look CSS.
   useCampaignArt(artCampaignIds())
   const owned = new Set(progress.looks.map((l) => l.id))
   const all = [...Object.values(allRewardThemes()).flatMap((t) => t.styles), ...DESK_STYLES]
   const titles = new Map(listCatalog().map((e) => [e.id, e.title]))
+  const rankNow = useRank()?.status.rank ?? 1
   return (
     <section className="settings-section looks-chooser" aria-label="Looks">
       <h3>Looks</h3>
@@ -91,6 +105,19 @@ function LooksChooser({ progress, onLook }: { progress: Progress; onLook: Props[
       {STYLE_CATEGORIES.map((category) => {
         const options = all.filter((o) => o.category === category)
         const choice = progress.lookChoice?.[category] ?? null
+        // Looks within reach (campaigns started, achievements, the next ranks); the rest fold into one tile.
+        const lockedLooks = splitLocked(
+          options.filter((o) => !owned.has(o.id)),
+          (o) => nearCosmetic({ campaignId: o.campaignId || null, rank: rankOf(o) }, progress.started ?? [], rankNow),
+        )
+        const locked = (o: (typeof options)[number]) => (
+          <li key={o.id} className="token-opt locked">
+            <span className="token-q" aria-label="Not yet earned">
+              ???
+            </span>
+            <small>{o.campaignId ? `Play ${o.days} days in ${titles.get(o.campaignId) ?? 'a campaign'}.` : o.hint}</small>
+          </li>
+        )
         const pick = (id: string | null, label: string) => (
           <li key={id ?? 'own'} className="token-opt">
             <button
@@ -111,18 +138,8 @@ function LooksChooser({ progress, onLook }: { progress: Progress; onLook: Props[
             <ul className="token-grid look-grid" role="radiogroup" aria-label={STYLE_LABELS[category]}>
               {pick(null, 'Campaign’s own')}
               {options.filter((o) => owned.has(o.id)).map((o) => pick(o.id, o.name))}
-              {options
-                .filter((o) => !owned.has(o.id))
-                .map((o) => (
-                  <li key={o.id} className="token-opt locked">
-                    <span className="token-q" aria-label="Not yet earned">
-                      ???
-                    </span>
-                    <small>
-                      {o.campaignId ? `Play ${o.days} days in ${titles.get(o.campaignId) ?? 'a campaign'}.` : o.hint}
-                    </small>
-                  </li>
-                ))}
+              {lockedLooks.near.map(locked)}
+              <MoreToFind count={lockedLooks.far.length}>{lockedLooks.far.map(locked)}</MoreToFind>
             </ul>
           </div>
         )

@@ -1,4 +1,4 @@
-import { useState, type CSSProperties, type ReactNode } from 'react'
+import { lazy, Suspense, useState, type CSSProperties, type ReactNode } from 'react'
 import { MoreMenu } from './MoreMenu'
 import { BookshopIcon, TopBar } from './TopBar'
 import { VIEWS, type View } from './views'
@@ -23,6 +23,11 @@ import { DEFAULT_BORDER } from '@questender/engine/tokens'
 import { Log } from './Log'
 import { revealTab } from './revealTab'
 import { TabStrip } from './TabStrip'
+import { PausedMark } from './rank/PausedMark'
+// The pause form loads when a campaign's pause is opened.
+const SlotPauseControls = lazy(() => import('./rank/PauseControls').then((m) => ({ default: m.SlotPauseControls })))
+import { slotPauseFor } from './rank/pauseRules'
+import { useRank } from '../rank/RankContext'
 import { CalendarView, ClosingCard, Customize, ExportDialog, FeedbackPanel, Journal, Notes, Settings, Shelf, Tutorial, WhatsNew } from './lazyScreens'
 import { BackupNotice } from './BackupNotice'
 import type { Progress } from '@questender/engine/progress'
@@ -392,6 +397,7 @@ export function Desk(p: Props) {
                   onClick={() => p.onSelect(s.id)}
                   ref={s.id === active.id ? revealTab : undefined}
                 >
+                  <PausedMark slot={s.id} />
                   <TabMark view={v} state={s.state} owed={pagesOwed(s.state, p.viewDate)} />
                   {v.kind === 'notStarted' && <span className="tab-when">starts {shortDate(v.begins)}</span>}
                   <span className="tab-title">{c.title}</span>
@@ -472,6 +478,8 @@ interface PanelProps {
 /** One campaign's page for the viewed date, plus its hero sheet. */
 export function CampaignPanel({ slot, viewDate, today, dispatch, onDate, onDelete, onShelve, onNew, onExport, onNext, nextHint, border = DEFAULT_BORDER }: PanelProps) {
   const [panel, setPanel] = useState<'page' | 'journal' | 'notes'>('page')
+  const [pausing, setPausing] = useState(false)
+  const rank = useRank()
   const state = slot.state
   const c = campaign(state.campaignId)
   const view = tabView(state, viewDate)
@@ -485,7 +493,7 @@ export function CampaignPanel({ slot, viewDate, today, dispatch, onDate, onDelet
     const day = currentDay(state)!
     main = (
       <>
-        <DayView state={state} day={day} dispatch={dispatch} today={today} onNext={onNext} nextHint={nextHint} />
+        <DayView slotId={slot.id} state={state} day={day} dispatch={dispatch} today={today} onNext={onNext} nextHint={nextHint} />
         <Log entries={state.log} />
       </>
     )
@@ -556,6 +564,7 @@ export function CampaignPanel({ slot, viewDate, today, dispatch, onDate, onDelet
           <MoreMenu
             items={[
               ...(onExport ? [{ label: 'Export', onSelect: onExport }] : []),
+              ...(rank ? [{ label: slotPauseFor(rank, slot.id) ? 'Resume this campaign…' : 'Pause this campaign…', onSelect: () => setPausing((v) => !v) }] : []),
               ...(onShelve && !hasClosingCard(state) ? [{ label: 'Put it on the shelf', onSelect: () => onShelve(state.finished ? 'finished' : 'setAside') }] : []),
               {
                 label: 'Delete',
@@ -567,6 +576,11 @@ export function CampaignPanel({ slot, viewDate, today, dispatch, onDate, onDelet
             ]}
           />
         </div>
+        {pausing && (
+          <Suspense fallback={null}>
+            <SlotPauseControls slot={slot.id} onDone={() => setPausing(false)} />
+          </Suspense>
+        )}
         {main}
       </div>
       {/* The sheet is only interactive on the page being played. */}

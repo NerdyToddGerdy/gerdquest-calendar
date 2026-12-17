@@ -14,6 +14,22 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.74.0',
+    date: '2026-12-17',
+    title: 'Wax seals and Rank',
+    changes: ['Your token now has a Rank. Every page you complete in any campaign earns XP, played on its day or caught up later, and every rank unlocks something: seal designs, rims, frames, a lantern token, stickers and a paper. Your heroes don’t change at all.',
+      'Finish a page on its own day to press a wax seal in your campaign’s colour. Each sealed day in the last week raises your XP a little (up to 1.35x). Up to an hour after midnight still counts as the day before.',
+      'Seal every campaign you’re playing on the same day for a gold seal and bonus XP. Pick its design in Keepsakes.',
+      'The calendar shows your seals. Going away? Pause your seal run for up to two weeks in Settings, or pause one campaign; pages stay open and just show as behind.',
+      'Make a share card from your token menu: your rank, this month’s seals and stickers you’ve earned, ready to share.',
+      'Pages you played before today count too: they earn XP and show as faint seals on the calendar.',
+      'Keepsakes are tidier: each list shows what you have and what’s within reach, and the rest folds into one “more to find” tile you can open and close.',
+      'Ten new achievements for the long middle of a year: A month of pages, A hundred days, Two hundred days, Five hundred pages, A thousand pages, Ten chests, Half a year of chests, Fifty seals, First gold and Halfway along. None needs days in a row.',
+      'Sealing a page is a moment now: a brass stamp presses your campaign’s initial into a big wax seal beside “Page complete”, with a knock, a squelch and a peel.',
+      'The share card’s sticker tray shows each sticker as a picture; hover for its name.',
+      'Copy link on the share card is greyed out for now: each card will get its own link soon.'],
+  },
+  {
     version: '0.73.6',
     date: '2026-12-17',
     title: 'One lamp over the table',

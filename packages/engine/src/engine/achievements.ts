@@ -11,6 +11,7 @@ import { keepsakesEarned, rewardTheme } from './rewards'
 import { playedDates } from './state'
 import type { AchievementUnlock, GameState } from './types'
 import { addDays, type ISODate } from './calendar'
+import { firstSeals } from './rank'
 
 export interface AchievementContext {
   states: GameState[]
@@ -141,6 +142,42 @@ export function startedAgainAfterFinishing(c: AchievementContext): boolean {
   return anyRun(c, (s) => !s.finished && (c.progress.finished ?? []).includes(s.campaignId)) ||
     anyRun(c, (s) => !s.finished && c.states.some((t) => t !== s && t.finished && t.campaignId === s.campaignId))
 }
+
+/**
+ * Pages finished across every campaign: what Rank has recorded (which keeps
+ * pages from runs since deleted), or what the desk's runs have journalled, whichever is more.
+ */
+export function pagesFinished(c: AchievementContext): number {
+  return Math.max(c.progress.rank?.completions.length ?? 0, c.states.reduce((n, s) => n + completedPages(s).size, 0))
+}
+
+/** A campaign that runs most of a year (no season, a long run of pages): data, not names. */
+const yearLong = (s: GameState) => {
+  const c = campaign(s.campaignId)
+  return !c.season && c.pages.length >= 200
+}
+
+/** Reached the middle page of a year-long campaign (or finished one). */
+export function halfwayAlong(s: GameState): boolean {
+  return yearLong(s) && (s.finished || s.dayIndex >= Math.floor(pageTotal(campaign(s.campaignId), s.startDate) / 2))
+}
+
+/**
+ * The middle of a long year: days played, pages finished, weekly chests, wax
+ * seals and halfway through a year-long campaign. None needs days in a row.
+ */
+const MID_YEAR: AchievementDef[] = [
+  { id: 'month-of-pages', name: 'A month of pages', hint: 'Play on 30 different days.', text: 'Thirty days at the desk. A month of pages, in whatever order they came.', check: (c) => c.progress.days.length >= 30 },
+  { id: 'hundred-days', name: 'A hundred days', hint: 'Play on 100 different days.', text: 'A hundred days of pages. The desk knows you well by now.', check: (c) => c.progress.days.length >= 100 },
+  { id: 'two-hundred-days', name: 'Two hundred days', hint: 'Play on 200 different days.', text: 'Two hundred days at the desk. Most of a year, a page at a time.', check: (c) => c.progress.days.length >= 200 },
+  { id: 'five-hundred-pages', name: 'Five hundred pages', hint: 'Finish 500 pages across your campaigns.', text: 'Five hundred pages finished. A shelf’s worth of stories.', check: (c) => pagesFinished(c) >= 500 },
+  { id: 'thousand-pages', name: 'A thousand pages', hint: 'Finish 1,000 pages across your campaigns.', text: 'A thousand pages. That’s a library, and you wrote your part of every one.', check: (c) => pagesFinished(c) >= 1000 },
+  { id: 'ten-chests', name: 'Ten chests', hint: 'Open ten weekly chests.', text: 'Ten weeks with a chest at the end of them.', check: (c) => c.progress.chests.length >= 10 },
+  { id: 'half-year-chests', name: 'Half a year of chests', hint: 'Open 26 weekly chests.', text: 'Twenty-six chests: half a year of good weeks.', check: (c) => c.progress.chests.length >= 26 },
+  { id: 'fifty-seals', name: 'Fifty seals', hint: 'Seal pages on 50 different days.', text: 'Fifty days with a page sealed on its day. The calendar is getting colourful.', check: (c) => (c.progress.rank ? firstSeals(c.progress.rank).size : 0) >= 50 },
+  { id: 'first-gold', name: 'First gold', hint: 'Seal every campaign you’re playing on the same day.', text: 'Every campaign sealed on one day. Your first gold seal.', check: (c) => (c.progress.rank?.golds.length ?? 0) >= 1 },
+  { id: 'halfway-along', name: 'Halfway along', hint: 'Reach the middle page of a year-long campaign.', text: 'Halfway through a year of pages. The rest of the road is as long as the road behind.', check: (c) => anyRun(c, halfwayAlong) },
+]
 
 /** Achievements that aren't a campaign's own finish (see finishAchievements). */
 const SHARED: AchievementDef[] = [
@@ -360,7 +397,7 @@ const TUTORIAL: AchievementDef[] = [
 
 /** Every achievement on the shelf, in shelf order. */
 export function allAchievements(): AchievementDef[] {
-  return [...TUTORIAL, ...[...SHARED, ...finishAchievements(), ...packAchievements()].map((a) => ({ ...a, check: (c: AchievementContext) => a.check(withoutTutorial(c)) }))]
+  return [...TUTORIAL, ...[...SHARED, ...MID_YEAR, ...finishAchievements(), ...packAchievements()].map((a) => ({ ...a, check: (c: AchievementContext) => a.check(withoutTutorial(c)) }))]
 }
 
 /**

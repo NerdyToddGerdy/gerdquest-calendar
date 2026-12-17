@@ -79,14 +79,17 @@ describe('Customize panel', () => {
     expect(out).toContain('aria-label="Keepsakes"')
   })
 
-  it('offers paper, edge and dice for every campaign: earned ones by name, the rest as ??? with where to earn them', () => {
-    const progress = { ...emptyProgress(), looks: [{ id: 'brightwatch-edge', date: '2026-01-11' }], lookChoice: { edge: 'brightwatch-edge' } }
+  it('offers paper, edge and dice: earned ones by name, locked ones from started campaigns as ??? with where to earn them, the rest folded', () => {
+    const progress = { ...emptyProgress(), started: ['brightwatch'], looks: [{ id: 'brightwatch-edge', date: '2026-01-11' }], lookChoice: { edge: 'brightwatch-edge' } }
     const out = renderToStaticMarkup(<Customize progress={progress} onToken={() => {}} onLook={() => {}} theme="light" onTheme={() => {}} onClose={() => {}} />)
     for (const label of ['Looks', 'Page paper', 'Page edge', 'Dice', 'Campaign’s own']) expect(out).toContain(label)
     expect(out).toContain('Lamp-gold edge')
     expect(out).toMatch(/aria-checked="true"[^>]*>.*?Lamp-gold edge/)
     expect(out).not.toContain('Fog chart')
     expect(out).toContain('Play 30 days in The Lamp at Brightwatch.')
+    // Campaigns not started yet fold into one tile per category.
+    expect(out).not.toContain('The Ember Road')
+    expect(out).toMatch(/aria-expanded="false"[^>]*>.*?\+\d+ more to find/)
     expect(out).not.toMatch(/price|buy|premium|purchase/i)
   })
 })

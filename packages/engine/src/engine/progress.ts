@@ -6,7 +6,8 @@
 import { addDays, daysBetween, weekStart, type ISODate } from './calendar'
 import { deskStylesFor, stylesUnlocked } from './rewards'
 import { playedDates } from './state'
-import { DEFAULT_AVATAR, DEFAULT_BORDER, achievementUnlocks, tokenUnlocksFor } from './tokens'
+import { mergeRank, sanitizeRank, type RankRecord } from './rank'
+import { DEFAULT_AVATAR, DEFAULT_BORDER, achievementUnlocks, rankRewards, tokenUnlocksFor } from './tokens'
 import type { GameState } from './types'
 
 export interface Dated {
@@ -55,6 +56,12 @@ export interface Progress {
    * before looks were desk-wide; syncProgress then adopts what a run had chosen.
    */
   lookChoice?: Record<string, string | null>
+  /**
+   * Avatar Rank: completed pages with their times, seals, pauses and settings
+   * (see engine/rank.ts). Undefined until first recorded; the first record
+   * back-levels what was already played.
+   */
+  rank?: RankRecord
 }
 
 export const AWAY_DAYS = 3
@@ -96,8 +103,11 @@ export function sanitizeProgress(raw: unknown): Progress {
     token: sanitizeToken(r.token),
     looks: dedupeEarliest(dated(r.looks)),
     ...sanitizeLookChoice(r.lookChoice),
+    ...withRank(sanitizeRank(r.rank)),
   }
 }
+
+const withRank = (rank: RankRecord | undefined): Pick<Progress, 'rank'> => (rank ? { rank } : {})
 
 function sanitizeLookChoice(raw: unknown): Pick<Progress, 'lookChoice'> {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {}
@@ -149,6 +159,7 @@ export function mergeProgress(a: Progress, b: Progress): Progress {
     looks: dedupeEarliest([...a.looks, ...b.looks]),
     // Looks likewise: this device's picks (including "each campaign's own"), filled in from the other where this one has made none.
     lookChoice: { ...(b.lookChoice ?? {}), ...(a.lookChoice ?? {}) },
+    ...withRank(mergeRank(a.rank, b.rank)),
   }
 }
 
@@ -163,14 +174,16 @@ export function syncProgress(p: Progress, states: GameState[], today: ISODate): 
   const heroes = states.flatMap((s) => (s.hero ? [s.hero.defId] : []))
   const unlocked = states.flatMap((s) => tokenUnlocksFor(s.campaignId, playedDates(s).length))
   // Desk-wide unlocks come with achievements (the gilded rim, the traveller's rims and tokens).
-  const deskUnlocks = achievementUnlocks(p.achievements.map((a) => a.id))
+  // …and with avatar Rank (its high-water mark, so a retune never takes one away).
+  const rankIds = p.rank?.high.unlocks ?? []
+  const deskUnlocks = [...achievementUnlocks(p.achievements.map((a) => a.id)), ...rankRewards().filter((c) => rankIds.includes(c.id))]
   const isEmblem = (id: string) => id.endsWith('-emblem')
   const avatars = addDated(p.avatars, [...heroes, ...unlocked.filter(isEmblem), ...deskUnlocks.filter((c) => c.category === 'avatar').map((c) => c.id)], today)
   const borders = addDated(p.borders, [...unlocked.filter((id) => !isEmblem(id)), ...deskUnlocks.filter((c) => c.category === 'border').map((c) => c.id)], today)
   const started = uniqSorted([...(p.started ?? []), ...states.map((s) => s.campaignId)])
   const finished = uniqSorted([...(p.finished ?? []), ...states.filter((s) => s.finished).map((s) => s.campaignId)])
   // A campaign's looks are earned for every campaign once any run of it reaches their milestones.
-  const looks = addDated(p.looks, [...states.flatMap((s) => stylesUnlocked(s.campaignId, playedDates(s).length).map((x) => x.id)), ...deskStylesFor(p.achievements.map((a) => a.id)).map((x) => x.id)], today)
+  const looks = addDated(p.looks, [...states.flatMap((s) => stylesUnlocked(s.campaignId, playedDates(s).length).map((x) => x.id)), ...deskStylesFor([...p.achievements.map((a) => a.id), ...rankIds]).map((x) => x.id)], today)
   const lookChoice = p.lookChoice ?? adoptedLooks(states, looks)
   const same =
     days.length === p.days.length && marks.length === p.marks.length && avatars === p.avatars && borders === p.borders && looks === p.looks && lookChoice === p.lookChoice &&
