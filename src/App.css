@@ -2073,8 +2073,8 @@ html, body, .tabs-bar { background: var(--lamp), var(--bg); background-attachmen
   --frame-w: 10px;
   --frame: var(--edge, color-mix(in srgb, var(--camp, var(--accent)) 60%, var(--rim)));
   border: var(--frame-w) solid var(--frame);
-  border-image: linear-gradient(135deg, color-mix(in srgb, #fff 38%, var(--frame)), var(--frame) 30% 70%, color-mix(in srgb, #000 32%, var(--frame))) 1;
-  border-radius: 0;
+  border-color: color-mix(in srgb, #fff 30%, var(--frame)) color-mix(in srgb, #000 14%, var(--frame)) color-mix(in srgb, #000 26%, var(--frame)) color-mix(in srgb, #fff 14%, var(--frame));
+  border-radius: 14px;
   box-shadow:
     inset 0 0 0 1px color-mix(in srgb, #000 28%, var(--frame)),
     inset 3px 4px 6px -2px color-mix(in srgb, var(--shadow) 90%, transparent),
@@ -2096,3 +2096,65 @@ button.primary {
   transition: transform 0.08s, box-shadow 0.08s;
 }
 button.primary:active:not(:disabled) { transform: translate(1px, 2px); box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 18%, transparent), 0 0 0 color-mix(in srgb, #000 30%, var(--accent)); }
+
+/* ---- One lamp, the rest of the table ----
+   Depth only where there's a real object: tabs, calendar pages, books,
+   stamped stats, index cards, buttons and notes. Text stays flat. */
+:root {
+  --hi: color-mix(in srgb, #fff 32%, transparent);
+  --lo: color-mix(in srgb, var(--shadow) 85%, transparent);
+  --raise: inset 0 1px 0 var(--hi), 1px 2px 3px -1px var(--lo);
+  --sink: inset 1px 2px 3px -1px var(--lo), inset -1px -1px 0 var(--hi);
+}
+/* Campaign tabs: the open one is a folder tab framed like its page, lit from
+   the top left; the others sit back, behind it. */
+.tab:not(.selected) { box-shadow: inset 0 -6px 8px -6px var(--lo); }
+.desk .tab.selected {
+  --frame: var(--edge, color-mix(in srgb, var(--camp, var(--accent)) 60%, var(--rim)));
+  border: 5px solid var(--frame);
+  border-bottom: 0;
+  border-color: color-mix(in srgb, #fff 30%, var(--frame)) color-mix(in srgb, #000 14%, var(--frame)) transparent color-mix(in srgb, #fff 14%, var(--frame));
+  border-radius: 10px 10px 0 0;
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: inset 2px 3px 4px -2px var(--lo), 2px -1px 4px -2px var(--lo), var(--edge-glow, 0 0 0 transparent);
+}
+/* The calendar: pages pinned to a board in a frame. */
+.cal-grid:not(.week) {
+  padding: 8px;
+  background: color-mix(in srgb, var(--panel-2) 70%, var(--line));
+  border: 8px solid var(--rim);
+  border-color: color-mix(in srgb, #fff 30%, var(--rim)) color-mix(in srgb, #000 14%, var(--rim)) color-mix(in srgb, #000 26%, var(--rim)) color-mix(in srgb, #fff 14%, var(--rim));
+  border-radius: 14px;
+  box-shadow: var(--sink), var(--lift);
+}
+.cal-cell { box-shadow: var(--raise); transition: transform 0.12s, box-shadow 0.12s; }
+.cal-cell:hover { transform: translate(-1px, -1px); box-shadow: inset 0 1px 0 var(--hi), 3px 4px 6px -2px var(--lo); }
+.cal-cell.today { transform: translate(-1px, -2px); box-shadow: inset 0 0 0 1px var(--accent), 3px 5px 8px -2px var(--lo); }
+.cal-cell.other-month { box-shadow: var(--sink); }
+@media (max-width: 600px) { .cal-grid:not(.week) { padding: 3px; border-width: 4px; } }
+/* Books: a spine with a curve to it, and a wooden shelf under them. */
+.book-front { box-shadow: inset 9px 0 0 -2px rgb(0 0 0 / 0.2), inset 10px 0 0 -2px rgb(255 255 255 / 0.16), 2px 5px 8px -3px var(--lo); }
+.book-spine {
+  background: linear-gradient(90deg, color-mix(in srgb, #000 14%, var(--panel)), var(--panel) 30% 65%, color-mix(in srgb, #000 20%, var(--panel)));
+  box-shadow: 2px 3px 5px -2px var(--lo);
+}
+.shelf-stage, .shop-shelf { --wood: light-dark(#b5834b, #6b4724); --wood-edge: light-dark(#7d5427, #3e2914); }
+.shelf-stage { border-bottom-color: var(--wood); box-shadow: 0 1px 0 var(--wood-edge), 0 8px 10px -6px var(--lo); }
+/* Stats are stamped into the sheet; health fills a groove. */
+.stat-grid div, .traits div { background: color-mix(in srgb, var(--panel-2) 80%, var(--panel)); box-shadow: var(--sink); border-color: transparent; }
+.hp-bar { box-shadow: var(--sink); }
+.hp-bar div { box-shadow: inset 0 1px 0 var(--hi); }
+/* Choices are index cards on the page; the one you pick is pressed down. */
+.option { background: color-mix(in srgb, var(--panel) 80%, transparent); box-shadow: var(--raise); }
+.option.chosen { box-shadow: var(--sink); }
+.option-btn:active:not(:disabled) { transform: translate(1px, 1px); }
+.actions button, .sheet li button, .story-go, .cal-tools button { box-shadow: var(--raise); }
+.actions button:active:not(:disabled), .sheet li button:active:not(:disabled) { transform: translate(1px, 1px); box-shadow: var(--sink); }
+/* Top bar: a rail the chosen view is pressed into, and a coin for your token. */
+.topbar { box-shadow: 0 1px 0 var(--hi), 0 6px 14px -10px var(--lo); position: relative; z-index: 10; }
+.segmented { box-shadow: var(--sink); background: color-mix(in srgb, var(--panel-2) 60%, var(--panel)); }
+.segmented button.active { box-shadow: inset 1px 2px 4px rgb(0 0 0 / 0.35); }
+.token-btn { box-shadow: 0 0 0 2px var(--rim), -1px -1px 0 2px color-mix(in srgb, #fff 30%, var(--rim)), 1px 2px 0 2px color-mix(in srgb, #000 25%, var(--rim)), 2px 4px 6px -2px var(--lo); }
+/* Notes lift off the desk, above everything else. */
+.toast, .tour-tip { box-shadow: inset 0 1px 0 var(--hi), 3px 6px 8px -3px var(--lo), 14px 28px 48px -14px var(--shadow); }

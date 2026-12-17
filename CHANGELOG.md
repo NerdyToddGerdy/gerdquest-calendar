@@ -15,12 +15,20 @@ Versions before 0.5.0 were reconstructed after the fact from the code.
   - **Desk:** `--lamp` lays two gradients over `--bg`, a soft pool of light at the top left and shade at the bottom right. They're fixed to the screen, and the sticky tabs bar uses the same background, so there's no seam.
   - **The day page** sits in a picture frame, 10px wide (6px on phones).
     - **Colour:** the campaign's colour (`--camp`, now set on the campaign layout), or the page edge the player chose (`--edge`). This replaces the old 2px edge border.
-    - **Face:** lit from the top left and shaded at the bottom right (a `border-image` gradient), with a dark inner lip that shades the paper and a soft drop shadow (`--lift`).
+    - **Face:** rounded corners, with each side shaded for a lamp at the top left (top and left lit, right and bottom in shade), with a dark inner lip that shades the paper and a soft drop shadow (`--lift`).
   - **The character sheet** sits in a slim 4px rim (`--rim`).
   - **Roll panel:** a tray sunk into the page, a little darker, with its shadow on the top-left inner wall.
   - **The flat die face** casts a drop shadow.
   - **Primary buttons** are raised, with a lit top edge, and press down when clicked.
+  - **The open campaign tab** is framed like its page, in the same colour. The other tabs sit back, behind it.
+  - **The calendar** is a framed board, with each day's square a slightly raised page. Today's square stands highest and other months' days are sunk.
+  - **Books:** the Shelf's open-story books have a shaded spine, the shelf spines are curved, and the shelf is a wooden plank with a shadow under it.
+  - **The character sheet's stats** are stamped into it, and the health bar is a groove.
+  - **Choices** are index cards on the page, and a chosen one is pressed down. The Buy, Sell and Use buttons are raised and press in.
+  - **The top bar** throws a shadow. The Day, Calendar and Shelf switch is a rail with the chosen view pressed in, and your token has a coin edge.
+  - **Notes** (toasts and tutorial tips) lift well off the desk.
   - **Themes:** every colour comes from the existing theme variables, so light, dark and the campaign themes all follow.
+  - **Size:** the CSS size limit goes from 21 to 22 kB; this pass took it to 21.1.
 
 ## [0.73.5] — 2026-12-16
 
