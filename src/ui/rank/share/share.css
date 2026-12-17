@@ -18,3 +18,10 @@
 .share-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 @media (prefers-reduced-motion: no-preference) { .share-handle { transition: border-color 0.15s; } }
 .share-edit { border: 0; padding: 0; margin: 8px 0 0; } .share-edit legend { padding: 0; }
+
+/* The sticker tray: each sticker as itself, its name on hover and to screen readers. */
+.share-sticker-tray { gap: 8px; }
+.share-sticker-opt { width: 60px; height: 60px; padding: 6px; display: grid; place-items: center; border-radius: 10px; }
+.share-sticker-opt svg { width: 44px; height: 44px; display: block; }
+.share-sticker-opt:not(:disabled):hover { border-color: var(--accent); }
+.share-sticker-opt:disabled { opacity: 0.4; }

@@ -220,9 +220,15 @@ export function ShareEditor() {
             {stickers.length === 0 ? (
               <p className="muted small">Stickers are earned by playing. Your first will show up here.</p>
             ) : (
-              <div className="share-chips">
+              <div className="share-chips share-sticker-tray">
                 {stickers.map((s) => (
-                  <button key={s.id} type="button" disabled={!canAddSticker(card.stickers, s.id)} onClick={() => add(s.id)} aria-label={`Add ${s.name}`}>{s.name}</button>
+                  <button key={s.id} type="button" className="share-sticker-opt" disabled={!canAddSticker(card.stickers, s.id)} onClick={() => add(s.id)} aria-label={`Add ${s.name}`} title={s.name}>
+                    {s.id.startsWith('avatar:') ? (
+                      <Token avatar={s.id.slice(7)} border={border} size={44} />
+                    ) : (
+                      <span aria-hidden="true" dangerouslySetInnerHTML={{ __html: stickerSvg(s.id, () => undefined) }} />
+                    )}
+                  </button>
                 ))}
               </div>
             )}
