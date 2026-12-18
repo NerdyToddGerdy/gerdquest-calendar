@@ -14,6 +14,16 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.74.3',
+    date: '2026-12-17',
+    title: 'A tidier desk',
+    changes: ['On phones, the campaign tab no longer covers Journal, Notes and More.',
+      'The Bookshop button stays readable when you hover over it during a monthly event, and every row of books in the Bookshop now stands on its shelf.',
+      'The calendar’s year view and day panel show seals the same way as the month view: wax if a page was finished on its day, grey if caught up, gold for a gold day, and a hollow ring for a page waiting.',
+      'The Shelf shows your earned achievements and the next few to aim for; the rest fold behind “more to find”, as in Keepsakes.',
+      'Text boxes, links and headings look the same across the game and the campaign studio.'],
+  },
+  {
     version: '0.74.2',
     date: '2026-12-17',
     title: 'Tack explains seals',

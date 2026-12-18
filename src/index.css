@@ -94,6 +94,22 @@ button {
   cursor: pointer;
   transition: border-color 0.15s, background 0.15s, color 0.15s;
 }
+/* Links are ink in the accent colour everywhere (the studio, legal pages), never the browser's blue. */
+:where(a) { color: var(--accent); text-underline-offset: 2px; }
+:where(a):hover { color: color-mix(in srgb, var(--accent) 80%, var(--text)); }
+
+/* Text fields share one look (on paper, a slightly darker well with a thin rule) unless a component styles its
+   own: :where() keeps this at element weight, so any class wins. */
+:where(input:is([type='text'], [type='email'], [type='date'], [type='time'], [type='search'], [type='number'], :not([type])), textarea) {
+  font: inherit;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 6px 9px;
+}
+:where(input, textarea):focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
 button:hover:not(:disabled) {
   border-color: color-mix(in srgb, var(--accent) 60%, var(--line));
   background: color-mix(in srgb, var(--accent) 7%, var(--panel));
