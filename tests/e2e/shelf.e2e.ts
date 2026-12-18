@@ -10,6 +10,11 @@ test('finishing a page earns First light, shown by a toast and on the shelf, and
   const first = page.getByRole('listitem').filter({ hasText: 'First light' })
   await expect(first).toHaveCount(0) // unearned achievements read as ???
   await expect(page.getByText('Finish a page.')).toBeVisible()
+  // The next few locked ones show; the rest fold behind one tile that opens and closes in place.
+  const more = page.getByRole('button', { name: /^\+\d+ more to find$/ })
+  await expect(page.getByText('Finish The Lamp at Brightwatch.')).toHaveCount(0)
+  await more.click()
+  await expect(page.getByRole('button', { name: /Show fewer/ })).toHaveAttribute('aria-expanded', 'true')
   // Only campaigns on the desk show their own achievements: Brightwatch's, not The Stopped Year's or Santa's.
   await expect(page.getByText('Finish The Lamp at Brightwatch.')).toBeVisible()
   await expect(page.getByText(/The Stopped Year/)).toHaveCount(0)

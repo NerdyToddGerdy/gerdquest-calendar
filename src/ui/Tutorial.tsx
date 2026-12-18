@@ -63,6 +63,27 @@ const TIPS: Tip[] = [
     once: true,
   },
   {
+    id: 'seal-late',
+    target: '.seal-mark .seal-late',
+    title: 'A plain seal',
+    text: 'This page’s date had already passed, so it gets a plain seal. It still counts and still earns XP. Finish a page on its own day to press a wax seal instead.',
+    once: true,
+  },
+  {
+    id: 'seal',
+    target: '.seal-mark .seal-sealed',
+    title: 'Sealed on its day',
+    text: 'You finished this page on its own date, so it gets a wax seal in the campaign’s colour. Each sealed day in the last week adds a little to your XP. Seal every campaign on the same day for a gold seal.',
+    once: true,
+  },
+  {
+    id: 'xp',
+    target: '.seal-mark .xp-toast',
+    title: 'XP for your Rank',
+    text: 'Every page earns XP for your token, up in the corner. Each new rank unlocks something: seal designs, rims, stickers and more. Keepsakes shows what comes next.',
+    once: true,
+  },
+  {
     id: 'next',
     target: '[data-tour="next-page"]',
     title: 'Page complete',
@@ -72,7 +93,7 @@ const TIPS: Tip[] = [
     id: 'done-today',
     target: '[data-tour="page-locked"]',
     title: 'See you tomorrow',
-    text: 'That’s today’s page. The next one unlocks tomorrow; your progress is saved on this device.',
+    text: 'That’s today’s page. The next one unlocks tomorrow. Your progress is saved on this device, and in your account if you sign in. Going away for a while? Settings has a holiday pause.',
     once: true,
   },
   {

@@ -5,7 +5,7 @@ import { dayStatus, earliestDate, pageIndexOn, type DayStatus } from '@questende
 import { holidaysOn, moonOn, MOON_GLYPH, MOON_NAME } from '@questender/engine/almanac'
 import { CAL_VIEWS, monthCells, MONTHS, shiftCursor, UNIT, viewTitle, weekCells, type CalView } from '@questender/engine/calview'
 import { CALENDAR_EVENT, entriesOn, loadEntries, saveEntries, type CalendarEntry } from '../calendarNotes'
-import { daySeal, isPaused } from '@questender/engine/rank'
+import { daySeal, isPaused, pageSeal } from '@questender/engine/rank'
 import { useRank } from '../rank/RankContext'
 import { Seal } from './rank/Seal'
 import { campColor } from './colors'
@@ -14,7 +14,6 @@ import type { DeskSlot } from './Desk'
 
 const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 const LABEL: Record<DayStatus, string> = { none: '', completed: 'Completed', available: 'Available', locked: 'Locked' }
-const GLYPH: Record<DayStatus, string> = { none: '', completed: '✓', available: '', locked: '' }
 
 interface Props {
   slots: DeskSlot[]
@@ -79,7 +78,13 @@ export function CalendarView({ slots, viewDate, today, onPick, view: viewProp, o
         ? Array.from({ length: 366 }, (_, i) => addDays(toISO(cur.year, 1, 1), i)).filter((d) => parseISO(d).year === cur.year)
         : monthCells(cur.year, cur.month).filter((d) => parseISO(d).month === cur.month)
   const totals: Record<DayStatus, number> = { none: 0, completed: 0, available: 0, locked: 0 }
-  for (const d of range) for (const s of shown) totals[dayStatus(s.state, d, today)]++
+  let onDay = 0
+  for (const d of range)
+    for (const s of shown) {
+      const st = dayStatus(s.state, d, today)
+      totals[st]++
+      if (st === 'completed' && rank && pageSeal(rank.record, s.id, pageIndexOn(s.state, d)) === 'sealed') onDay++
+    }
 
   const select = (d: ISODate) => setSelected(selected === d ? null : d)
   const goMonth = (year: number, month: number) => {
@@ -94,7 +99,7 @@ export function CalendarView({ slots, viewDate, today, onPick, view: viewProp, o
         const idx = pageIndexOn(s.state, d)
         // Titles only for completed pages.
         const title = status === 'completed' ? campaign(s.state.campaignId).pages[idx]?.title : undefined
-        return { id: s.id, color: campColor(slots, s), label: campName(s), status, title }
+        return { id: s.id, color: campColor(slots, s), label: campName(s), status, title, sealed: status === 'completed' && !!rank && pageSeal(rank.record, s.id, idx) === 'sealed' }
       })
       .filter((c) => c.status !== 'none')
 
@@ -107,15 +112,16 @@ export function CalendarView({ slots, viewDate, today, onPick, view: viewProp, o
     const perCell = mode === 'month' ? 1 : 2
     const seal = rank ? daySeal(rank.record, d) : null
     const paused = !!rank && isPaused(rank.record, d)
-    const sealName = seal?.kind === 'gold' ? 'Gold seal' : seal?.kind === 'sealed' ? 'Sealed on the day' : seal?.kind === 'late' ? 'Completed late' : ''
+    const sealedOn = (s: DeskSlot) => !!rank && pageSeal(rank.record, s.id, pageIndexOn(s.state, d)) === 'sealed'
+    const said = (s: DeskSlot, st: DayStatus) => (st === 'completed' ? (sealedOn(s) ? 'Completed on its day' : 'Completed late') : LABEL[st])
     const label = [
       formatLong(d),
       ...hol,
       moon ? MOON_NAME[moon] : '',
-      ...statuses.map(({ s, st }) => `${campName(s)}: ${LABEL[st]}`),
+      ...statuses.map(({ s, st }) => `${campName(s)}: ${said(s, st)}`),
       ...notesOn(d).map((s) => `Note taken: ${campaign(s.state.campaignId).title}`),
       mine.length ? `${mine.length} ${mine.length === 1 ? 'entry' : 'entries'}` : '',
-      sealName,
+      seal?.kind === 'gold' ? 'Gold seal: every campaign sealed' : '',
       paused ? 'Paused' : '',
     ]
       .filter(Boolean)
@@ -148,25 +154,20 @@ export function CalendarView({ slots, viewDate, today, onPick, view: viewProp, o
             </span>
           </>
         )}
-        {(seal || paused) && (
-          <span className={`cal-seals ${seal?.kind === 'late' ? 'faint' : ''}`}>
-            {seal?.kind === 'gold' && <Seal kind="gold" design={seal.design} size={mode === 'month' ? 22 : 28} simple />}
-            {seal?.kind === 'sealed' &&
-              seal.campaigns.slice(0, 2).map((cid) => {
-                const slot = slots.find((x) => x.state.campaignId === cid)
-                return <Seal key={cid} kind="sealed" color={slot ? campColor(slots, slot) : undefined} size={mode === 'month' ? 18 : 24} simple />
-              })}
-            {seal?.kind === 'sealed' && seal.campaigns.length > 2 && <span className="more">+{seal.campaigns.length - 2}</span>}
-            {seal?.kind === 'late' && <Seal kind="late" size={mode === 'month' ? 18 : 22} simple />}
-            {paused && !seal && <span className="cal-pause" aria-hidden="true">paused</span>}
-          </span>
-        )}
+        {/* A finished page is shown by its seal: one per campaign, in its colour if sealed on its day,
+            grey if finished late. A gold day (every campaign sealed) is one gold seal instead. */}
         <span className="cal-marks">
-          {statuses.map(({ s, st }) => (
-            <span key={s.id} className={`cal-mark ${st}`} style={{ ['--camp' as string]: campColor(slots, s) }} aria-hidden="true">
-              {GLYPH[st]}
-            </span>
-          ))}
+          {seal?.kind === 'gold' && <Seal kind="gold" design={seal.design} size={mode === 'month' ? 20 : 26} simple />}
+          {statuses.map(({ s, st }) => {
+            if (st === 'completed') {
+              if (seal?.kind === 'gold') return null
+              return sealedOn(s)
+                ? <Seal key={s.id} kind="sealed" color={campColor(slots, s)} size={mode === 'month' ? 18 : 24} simple className="cal-seal" />
+                : <Seal key={s.id} kind="late" size={mode === 'month' ? 16 : 20} simple className="cal-seal late" />
+            }
+            return <span key={s.id} className={`cal-mark ${st}`} style={{ ['--camp' as string]: campColor(slots, s) }} aria-hidden="true" />
+          })}
+          {paused && !seal && <span className="cal-pause" aria-hidden="true">paused</span>}
         </span>
         {showTitles &&
           statuses.map(({ s, st }) => {
@@ -205,9 +206,17 @@ export function CalendarView({ slots, viewDate, today, onPick, view: viewProp, o
     )
   }
 
+  // The year view's one mark per day, matching the month legend: a page waiting (hollow ring), else the
+  // day's seal (gold, wax if any page was sealed on its day, grey if only caught up), else locked.
   const dots = (d: ISODate) => {
-    const st = statusesOn(d).map((x) => x.st)
-    return st.includes('available') ? 'available' : st.includes('completed') ? 'completed' : st.includes('locked') ? 'locked' : ''
+    const st = statusesOn(d)
+    if (st.some((x) => x.st === 'available')) return 'available'
+    const done = st.filter((x) => x.st === 'completed')
+    if (done.length) {
+      if (rank && daySeal(rank.record, d)?.kind === 'gold') return 'gold'
+      return done.some((x) => rank && pageSeal(rank.record, x.s.id, pageIndexOn(x.s.state, d)) === 'sealed') ? 'sealed' : 'late'
+    }
+    return st.some((x) => x.st === 'locked') ? 'locked' : ''
   }
 
   return (
@@ -309,7 +318,9 @@ export function CalendarView({ slots, viewDate, today, onPick, view: viewProp, o
           </div>
         )}
         <div className="cal-legend row small">
-          <span className="legend-item"><i className="cal-mark completed legend-mark" aria-hidden="true">✓</i>Completed ({totals.completed})</span>
+          <span className="legend-item"><Seal kind="sealed" color="var(--good)" size={16} simple />Completed on its day ({onDay})</span>
+          <span className="legend-item"><Seal kind="late" size={14} simple />Completed late ({totals.completed - onDay})</span>
+          <span className="legend-item"><Seal kind="gold" size={16} simple />Gold seal: every campaign sealed</span>
           <span className="legend-item"><i className="cal-mark available legend-mark" aria-hidden="true" />Available now ({totals.available})</span>
           <span className="legend-item"><i className="cal-mark locked legend-mark" aria-hidden="true" />Locked until its day ({totals.locked})</span>
           <span className="legend-item noted">✎ Note taken</span>

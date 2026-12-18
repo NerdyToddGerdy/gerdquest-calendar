@@ -9,6 +9,33 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.74.3] — 2026-12-17
+
+### Fixed
+- **Phone tab row overlap** (`App.css`): a leftover `.tabs-bar { top: … }` from when the tab bar was sticky pushed it 52px down onto the panel tools (Journal, Notes, More) at ≤600px, since 0.73.6 made it scroll away (position: relative).
+- **Festive Bookshop button on hover** (`App.css`): the base `button:hover:not(:disabled)` background (higher specificity) replaced the event gradient, leaving white text on cream. The festive backgrounds now cover `:hover` too, with a slight brightening.
+- **Last shelf plank** (`App.css`): the plank under the last row of books was drawn in the shelf's bottom margin, outside its box, so it never painted (one-row shelves had none). It's now bottom padding.
+- **Book titles** (`App.css`): `.book-title` and `.spine-title` used an undefined `--serif`, so Open stories titles fell back to the sans. They now use `--display`. An audit found no other undefined custom properties.
+- **Notes explanation** (`App.css`): the label was inline, so its first line was indented by the page margin and the rest wasn't. It's now a block.
+
+### Changed
+- **Calendar year view and day panel match the seals** (`CalendarView.tsx`, `DayPanel.tsx`): year dots are wax (sealed), grey (late), gold (gold day) or a hollow ring (waiting). They used to be green for completed and a filled accent dot for available. The day panel shows a seal and "Completed on its day/late" instead of ✓ "Completed". "Your entries" is a sentence-case serif heading instead of the only all-caps label.
+- **Shelf achievements fold** (`Shelf.tsx`): earned ones, then the next 3 locked, then the shared `MoreToFind` tile.
+- **One style for text fields and links** (`index.css`): text inputs and textareas without their own class get the shared look (paper well, thin rule, 6px radius) and a visible focus ring, via `:where()` so any component class still wins. This fixes the plain browser look of the pause date picker and share card caption. Links default to the accent colour, so the campaign studio's links are no longer browser blue. The notes textarea uses the same well colour as the other fields.
+- **Headings** (`App.css`): the Shelf title matches the Bookshop title (accent, same size), and the Bookshop's section headings ("This season", "Campaigns", "Coming up") use the accent like section headings elsewhere.
+- **Bookshop counter** (`App.css`): "When does your story begin?" is a plain heading with its note on its own line. As a wrapped legend it used to break the fieldset border.
+- **Settings** (`App.css`): a lone button in a section (tutorial tips) fits its label instead of spanning the panel.
+
+## [0.74.2] — 2026-12-17
+
+### Changed
+- **Tutorial covers Rank and seals** (`Tutorial.tsx`, tutorial `days/index.ts`, `ClosingCard.tsx`): three new one-time tips, shown in this order: "A plain seal" (`.seal-mark .seal-late`), "Sealed on its day" (`.seal-mark .seal-sealed`, which also mentions the multiplier and gold seals) and "XP for your Rank" (`.seal-mark .xp-toast`). The see-you-tomorrow tip now mentions account saves and the holiday pause. In the practice week, page 1's note says practice pages get plain seals (they're all dated last week), and on page 7 Tack explains XP, ranks, wax seals, forgiving catch-up and the pause. The tutorial's closing card says a new campaign starts a week back. Tests: `tutorial-campaign.test.ts` checks the practice week mentions XP, wax and plain seals and the pause; `rank.e2e.ts` checks the seal and XP tips appear in order.
+
+## [0.74.1] — 2026-12-17
+
+### Changed
+- **Calendar seals replace checkmarks** (`CalendarView.tsx`, `rank-seals.css`, `App.css`): each finished page shows its own seal per campaign (`pageSeal` by slot and page): wax in the campaign's colour if sealed on its day, grey if late or not recorded. A gold day shows one gold seal instead. The ✓ glyph is gone. Available pages are a hollow dashed ring in the campaign's colour (solid on phones) so they don't read as seals. Cell labels say "Completed on its day" or "Completed late" per campaign. The legend has seal items with on-day and late counts, plus the gold seal.
+
 ## [0.74.0] — 2026-12-17
 
 - **Avatar Rank, wax seals and the share card** (see `docs/rank.md`). Avatar-only: no hero numbers change.

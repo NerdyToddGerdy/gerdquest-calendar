@@ -3,6 +3,7 @@ import { formatLong, type ISODate } from '@questender/engine/calendar'
 import { holidaysOn, moonOn, MOON_GLYPH, MOON_NAME } from '@questender/engine/almanac'
 import { newEntryId, validateEntry, type CalendarEntry, type EntryProblems } from '../calendarNotes'
 import type { DayStatus } from '@questender/engine/desk'
+import { Seal } from './rank/Seal'
 
 export interface PanelCampaign {
   id: string
@@ -11,6 +12,8 @@ export interface PanelCampaign {
   status: DayStatus
   /** Only ever set for completed pages. */
   title?: string
+  /** A completed page finished on its own day (a wax seal), rather than caught up later (a grey one). */
+  sealed?: boolean
 }
 
 interface Props {
@@ -103,10 +106,12 @@ export function DayPanel({ date, entries, campaigns, notedBy, canOpen, onOpen, o
             <li key={c.id} style={{ ['--camp' as string]: c.color }}>
               <span className="swatch" /> <span className="small">{c.label}</span>
               <span className="dp-status">
-                <i className={`cal-mark ${c.status} legend-mark`} aria-hidden="true">
-                  {c.status === 'completed' ? '✓' : ''}
-                </i>
-                {STATUS_TEXT[c.status]}
+                {c.status === 'completed' ? (
+                  c.sealed ? <Seal kind="sealed" color={c.color} size={16} simple /> : <Seal kind="late" size={14} simple />
+                ) : (
+                  <i className={`cal-mark ${c.status} legend-mark`} aria-hidden="true" />
+                )}
+                {c.status === 'completed' ? (c.sealed ? 'Completed on its day' : 'Completed late') : STATUS_TEXT[c.status]}
               </span>
               {c.title && <em className="dp-title"> {c.title}</em>}
             </li>
