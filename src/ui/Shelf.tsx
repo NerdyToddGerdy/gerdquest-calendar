@@ -2,6 +2,10 @@ import { useState } from 'react'
 import { formatLong, formatShort, type ISODate } from '@questender/engine/calendar'
 import { campaign } from '@questender/engine/campaign'
 import { shownAchievements } from '@questender/engine/achievements'
+import { MoreToFind } from './MoreToFind'
+
+/** How many locked achievements show before the rest fold away. */
+const NEXT_ACHIEVEMENTS = 3
 import { CHEST_DAYS, chestsAvailable, daysInWeek, type Progress } from '@questender/engine/progress'
 import { chestLoot } from '@questender/engine/chest'
 import { item } from '@questender/engine/content'
@@ -33,6 +37,13 @@ export function Shelf({ slots: desk, books, progress, today, onOpenChest, onTake
   const earned = new Map(progress.achievements.map((a) => [a.id, a.date]))
   // Only the desk-wide ones and those of campaigns on the desk, plus anything already earned.
   const achievements = shownAchievements(desk.map((s) => s.state.campaignId), new Set(earned.keys()))
+  const locked = achievements.filter((a) => !earned.has(a.id))
+  const lockedAch = (a: (typeof achievements)[number]) => (
+    <li key={a.id} className="ach locked">
+      <strong aria-label="Not yet earned">???</strong>
+      <p>{a.hint}</p>
+    </li>
+  )
   return (
     <main className="shelf">
       <h2>Shelf</h2>
@@ -51,21 +62,18 @@ export function Shelf({ slots: desk, books, progress, today, onOpenChest, onTake
           {earned.size} of {achievements.length} earned
         </p>
         <ul className="achievements">
-          {achievements.map((a) => {
-            const date = earned.get(a.id)
-            return date ? (
-              <li key={a.id} className="ach earned">
-                <strong>{a.name}</strong>
-                <p>{a.text}</p>
-                <small className="muted">{formatLong(date)}</small>
-              </li>
-            ) : (
-              <li key={a.id} className="ach locked">
-                <strong aria-label="Not yet earned">???</strong>
-                <p>{a.hint}</p>
-              </li>
-            )
-          })}
+          {achievements.filter((a) => earned.has(a.id)).map((a) => (
+            <li key={a.id} className="ach earned">
+              <strong>{a.name}</strong>
+              <p>{a.text}</p>
+              <small className="muted">{formatLong(earned.get(a.id)!)}</small>
+            </li>
+          ))}
+          {/* The next few to aim for stay in view; the rest fold behind one tile, as in Keepsakes. */}
+          {locked.slice(0, NEXT_ACHIEVEMENTS).map(lockedAch)}
+          <MoreToFind count={Math.max(0, locked.length - NEXT_ACHIEVEMENTS)} className="ach locked">
+            {locked.slice(NEXT_ACHIEVEMENTS).map(lockedAch)}
+          </MoreToFind>
         </ul>
       </section>
     </main>

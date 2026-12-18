@@ -99,7 +99,7 @@ export function CalendarView({ slots, viewDate, today, onPick, view: viewProp, o
         const idx = pageIndexOn(s.state, d)
         // Titles only for completed pages.
         const title = status === 'completed' ? campaign(s.state.campaignId).pages[idx]?.title : undefined
-        return { id: s.id, color: campColor(slots, s), label: campName(s), status, title }
+        return { id: s.id, color: campColor(slots, s), label: campName(s), status, title, sealed: status === 'completed' && !!rank && pageSeal(rank.record, s.id, idx) === 'sealed' }
       })
       .filter((c) => c.status !== 'none')
 
@@ -206,9 +206,17 @@ export function CalendarView({ slots, viewDate, today, onPick, view: viewProp, o
     )
   }
 
+  // The year view's one mark per day, matching the month legend: a page waiting (hollow ring), else the
+  // day's seal (gold, wax if any page was sealed on its day, grey if only caught up), else locked.
   const dots = (d: ISODate) => {
-    const st = statusesOn(d).map((x) => x.st)
-    return st.includes('available') ? 'available' : st.includes('completed') ? 'completed' : st.includes('locked') ? 'locked' : ''
+    const st = statusesOn(d)
+    if (st.some((x) => x.st === 'available')) return 'available'
+    const done = st.filter((x) => x.st === 'completed')
+    if (done.length) {
+      if (rank && daySeal(rank.record, d)?.kind === 'gold') return 'gold'
+      return done.some((x) => rank && pageSeal(rank.record, x.s.id, pageIndexOn(x.s.state, d)) === 'sealed') ? 'sealed' : 'late'
+    }
+    return st.some((x) => x.st === 'locked') ? 'locked' : ''
   }
 
   return (
