@@ -22,7 +22,7 @@ import { ThankYou } from './ui/ThankYou'
 import { welcomeLines } from './cloud/welcome'
 import { registerPaidRun } from './paidCampaigns'
 import { Offline } from './cloud/net'
-import { account, cloud, cloudStartupNeeded, startCloud, syncedAtStartup, takeAccountNotice, takeSignInError, takeSignInWelcome, useAccount } from './cloud'
+import { account, cloud, cloudStartupNeeded, startCloud, syncedAtStartup, takeAccountNotice, takeSignInError, takeSignInWelcome, useAccount, useConflicts } from './cloud'
 import { MOVED_TO, takeCarried } from './moved'
 import { useCampaignPacks } from './useCampaignPacks'
 import { loadProgress, saveProgress } from './progressStore'
@@ -31,7 +31,7 @@ import { UpdatePrompt } from './ui/UpdatePrompt'
 import { MonthsNotice } from './ui/MonthsNotice'
 import { avatarName, borderName } from './ui/tokenNames'
 import type { ImportResult } from './ui/ImportDialog'
-import { CarriedOver, ImportDialog, MovedNotice, NewCampaign, SignedOut } from './ui/lazyScreens'
+import { CarriedOver, ImportDialog, MovedNotice, NewCampaign, SignedOut, TwoCopies } from './ui/lazyScreens'
 import { Opening } from './ui/Opening'
 import { Desk, type DeskSlot } from './ui/Desk'
 import { useToday } from './ui/today'
@@ -101,6 +101,15 @@ function settleProgress(progress: Progress, slots: DeskSlot[], today: ISODate): 
   for (const a of next.avatars) if (!progress.avatars.some((x) => x.id === a.id)) fresh.push({ id: `t-${a.id}`, title: avatarName(a.id), text: 'A new token for your corner of the desk. Pick it in Keepsakes, from your token at the top right.', label: 'New token' })
   for (const b of next.borders) if (!progress.borders.some((x) => x.id === b.id)) fresh.push({ id: `b-${b.id}`, title: borderName(b.id), text: 'A new border for your token. Pick it in Keepsakes, from your token at the top right.', label: 'New border' })
   return { next, fresh, rank: rankEvents(recorded) }
+}
+
+/** A campaign's title, or its id when the catalog doesn't know it (yet). */
+function titleOf(campaignId: string): string {
+  try {
+    return campaignEntry(campaignId).title
+  } catch {
+    return campaignId
+  }
 }
 
 /** What the player is shown for newly recorded pages: XP per page, a gold seal, rank-ups. */
@@ -265,6 +274,10 @@ function Game({ initial }: { initial: DeskSlot[] }) {
   const [carried, setCarried] = useState(takeCarried)
   const accountView = useAccount()
   const signedIn = !!accountView.email
+  // A campaign that differs here and in the account: ask which to keep ("Decide later" asks again next visit).
+  const conflicts = useConflicts()
+  const [askLater, setAskLater] = useState<string[]>([])
+  const asking = conflicts.find((c) => !askLater.includes(c.slotId))
   // A new day (the page left open past midnight) is a new visit.
   const [visitDay, setVisitDay] = useState(today)
   if (visitDay !== today) {
@@ -590,6 +603,15 @@ function Game({ initial }: { initial: DeskSlot[] }) {
         />
       )}
       {importOpen && <ImportDialog onImport={onImport} onClose={() => setImportOpen(false)} />}
+      {asking && !welcome && (
+        <TwoCopies
+          key={asking.slotId}
+          conflict={asking}
+          title={titleOf(asking.campaignId)}
+          onChoose={(keep) => account.chooseCopy(asking.slotId, keep)}
+          onLater={() => setAskLater((l) => [...l, asking.slotId])}
+        />
+      )}
       {MOVED_TO && movedOpen && !welcome && (
         <MovedNotice
           movedTo={MOVED_TO}

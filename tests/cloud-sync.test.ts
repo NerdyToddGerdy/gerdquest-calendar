@@ -139,7 +139,7 @@ describe('cloud sync', () => {
     expect(seen).toEqual([[id]])
   })
 
-  it('lets the newer copy win when both devices changed, never silently overwriting', async () => {
+  it('asks which copy to keep when both devices changed, never silently overwriting', async () => {
     const server = fakeServer()
     const laptop = device(server)
     const phone = device(server)
@@ -148,16 +148,148 @@ describe('cloud sync', () => {
     await phone.sync.syncAll()
 
     laptop.setClock(10_000)
-    laptop.play('brightwatch', '2026-11-23', 4) // older change
+    laptop.play('brightwatch', '2026-11-23', 4)
     phone.setClock(20_000)
-    phone.play('brightwatch', '2026-11-23', 5) // newer change
+    phone.play('brightwatch', '2026-11-23', 5)
     await phone.sync.syncAll()
-    // The laptop's write is refused (stale rev) and it takes the phone's newer copy.
+    // The laptop's write is refused (stale rev): neither copy is replaced, and it asks.
     laptop.sync.slotSaved(id)
     await tick()
     await laptop.sync.flush()
-    expect(laptop.day(id)).toBe(5)
+    expect(laptop.day(id)).toBe(4)
     expect(server.slots.get(id)?.meta.rev).toBe(2)
+    expect(laptop.sync.conflicts().map((c) => c.further)).toEqual(['theirs'])
+  })
+
+  const dayOnServer = (server: ReturnType<typeof fakeServer>, id: string) => (server.slots.get(id)?.state as { dayIndex: number } | undefined)?.dayIndex
+
+  it('on a first sign-in with a different copy in the account, asks which to keep and changes neither until then', async () => {
+    const server = fakeServer()
+    // The account's copy is behind (page 15) but was saved later, as a stale device does on a desk-wide save.
+    const tablet = device(server)
+    tablet.setClock(20_000)
+    const id = tablet.play('brightwatch', '2026-11-23', 15)
+    await tablet.sync.syncAll()
+    // This device played on, signed out, to page 18.
+    const computer = device(server)
+    computer.setClock(10_000)
+    computer.play('brightwatch', '2026-11-23', 18)
+    await computer.sync.syncAll()
+    expect(computer.sync.conflicts()).toEqual([
+      {
+        slotId: id,
+        campaignId: 'brightwatch',
+        startDate: '2026-11-23',
+        mine: { dayIndex: 18, finished: false, updated: 11_000, heroName: 'Wren' },
+        theirs: { dayIndex: 15, finished: false, updated: 21_000, heroName: 'Wren' },
+        further: 'mine',
+      },
+    ])
+    expect(computer.day(id)).toBe(18)
+    expect(dayOnServer(server, id)).toBe(15)
+    // Syncing again (or sending a save) still changes neither, and still asks.
+    computer.sync.slotSaved(id)
+    await tick()
+    await computer.sync.flush()
+    await computer.sync.syncAll()
+    expect([computer.day(id), dayOnServer(server, id)]).toEqual([18, 15])
+    expect(computer.sync.conflicts()).toHaveLength(1)
+  })
+
+  it('keeps this device’s copy when chosen: it replaces the account’s, and the other device follows', async () => {
+    const server = fakeServer()
+    const tablet = device(server)
+    tablet.setClock(20_000)
+    const id = tablet.play('brightwatch', '2026-11-23', 15)
+    await tablet.sync.syncAll()
+    const computer = device(server)
+    computer.setClock(10_000)
+    computer.play('brightwatch', '2026-11-23', 18)
+    await computer.sync.syncAll()
+    const before = computer.sync.conflicts()
+    await computer.sync.choose(id, 'mine')
+    expect(computer.sync.conflicts()).toEqual([])
+    expect(computer.sync.conflicts()).not.toBe(before)
+    expect(dayOnServer(server, id)).toBe(18)
+    await computer.sync.syncAll()
+    expect(computer.sync.conflicts()).toEqual([])
+    await tablet.sync.syncAll()
+    expect(tablet.day(id)).toBe(18)
+  })
+
+  it('keeps the account’s copy when chosen: it replaces this device’s, and the desk is told', async () => {
+    const server = fakeServer()
+    const laptop = device(server)
+    laptop.setClock(10_000)
+    const id = laptop.play('brightwatch', '2026-11-23', 18)
+    await laptop.sync.syncAll()
+    const phone = device(server)
+    phone.setClock(20_000)
+    phone.play('brightwatch', '2026-11-23', 15)
+    await phone.sync.syncAll()
+    expect(phone.sync.conflicts()[0]?.further).toBe('theirs')
+    const changes = await phone.sync.choose(id, 'theirs')
+    expect(changes.slots).toEqual([id])
+    expect(phone.day(id)).toBe(18)
+    expect(phone.sync.conflicts()).toEqual([])
+    expect(server.slots.get(id)?.meta.rev).toBe(1)
+  })
+
+  it('asks rather than letting a stale device’s later re-save overwrite the account’s copy', async () => {
+    const server = fakeServer()
+    const computer = device(server)
+    const tablet = device(server)
+    const id = computer.play('brightwatch', '2026-11-23', 15)
+    await computer.sync.syncAll()
+    await tablet.sync.syncAll()
+    computer.play('brightwatch', '2026-11-23', 18)
+    await computer.sync.syncAll()
+    // The tablet hasn't synced since, and re-saves its page 15 with a later clock: a refused send, then a full sync.
+    tablet.setClock(90_000)
+    tablet.play('brightwatch', '2026-11-23', 15)
+    tablet.sync.slotSaved(id)
+    await tick()
+    await tablet.sync.flush()
+    expect(dayOnServer(server, id)).toBe(18)
+    expect(tablet.sync.conflicts().map((c) => [c.mine.dayIndex, c.theirs.dayIndex, c.further])).toEqual([[15, 18, 'theirs']])
+    await tablet.sync.syncAll()
+    expect([tablet.day(id), dayOnServer(server, id)]).toEqual([15, 18])
+    await tablet.sync.choose(id, 'theirs')
+    expect(tablet.day(id)).toBe(18)
+  })
+
+  it('asks nothing when both copies are the same game, and syncs quietly after', async () => {
+    const server = fakeServer()
+    const laptop = device(server)
+    laptop.setClock(10_000)
+    const id = laptop.play('brightwatch', '2026-11-23', 7)
+    await laptop.sync.syncAll()
+    // The same save on a second device (an export imported there), saved at another time.
+    const phone = device(server)
+    phone.setClock(20_000)
+    phone.play('brightwatch', '2026-11-23', 7)
+    const changes = await phone.sync.syncAll()
+    expect(phone.sync.conflicts()).toEqual([])
+    expect(changes.slots).toEqual([])
+    expect(server.slots.get(id)?.meta.rev).toBe(1)
+    // Noted as synced: a later save here goes up as a plain change.
+    phone.play('brightwatch', '2026-11-23', 8)
+    await phone.sync.syncAll()
+    expect(dayOnServer(server, id)).toBe(8)
+  })
+
+  it('forgets the questions on sign-out', async () => {
+    const server = fakeServer()
+    const a = device(server)
+    a.setClock(10_000)
+    a.play('brightwatch', '2026-11-23', 3)
+    await a.sync.syncAll()
+    const b = device(server)
+    b.play('brightwatch', '2026-11-23', 4)
+    await b.sync.syncAll()
+    expect(b.sync.conflicts()).toHaveLength(1)
+    b.sync.reset()
+    expect(b.sync.conflicts()).toEqual([])
   })
 
   it('removes a campaign deleted on another device, and deletes in the cloud what was deleted here', async () => {
