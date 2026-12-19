@@ -9,6 +9,11 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.75.0] — 2026-12-19
+
+### Added
+- **Signed-out screen when a sign-in runs out** (`SignedOut.tsx`, `auth.ts`, `cloud/lapsed.ts`, `App.tsx`): when Cognito refuses the refresh token (revoked or expired), `accessToken` now records whose sign-in lapsed (`gerdquest.auth.lapsed`: email and `sub`) before dropping the session. While that marker is set and nobody is signed in, the app shows "You've been signed out" (an alert) in place of the desk, so the account's campaigns aren't played on unaware that nothing syncs. They stay on the device, hidden. **Sign in again** goes to Cognito. On return, the same account keeps its desk and sync ledger, so unsent play goes up; a different account gets the desk and ledger cleared before its first sync (`clearDesk`, the same clearing as sign-out without the reload marker). **Play without an account instead** (a second, explained step) runs the sign-out clearing and reloads to an empty desk. A sign-out the player chooses, or a sign-in service that's down (5xx/offline), is not a lapse. Accounts stay optional (ADR 0004): players who never signed in keep their desk as before.
+
 ## [0.74.4] — 2026-12-19
 
 ### Fixed

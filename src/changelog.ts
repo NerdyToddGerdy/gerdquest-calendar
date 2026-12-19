@@ -14,6 +14,12 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.75.0',
+    date: '2026-12-19',
+    title: 'Told when you’re signed out',
+    changes: ['If your sign-in runs out on a device, the game now says so and offers to sign you back in, instead of carrying on quietly without saving to your account. Your campaigns wait on that device until you’re back.'],
+  },
+  {
     version: '0.74.4',
     date: '2026-12-19',
     title: 'Calmer syncing',
