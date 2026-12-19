@@ -9,6 +9,16 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.75.1] — 2026-12-19
+
+### Changed
+- **Admin viewer: a graph in each tab** (`tools/analytics-tui/analytics_tui.py`): the "Active players per day" sparkline above the tabs is gone. Each tab with numbers by day now has its own graph at the top: Daily, active players; Campaigns, campaigns started; Costs, spend (as before); Feedback, messages per day (every message in the window, whatever kind or status is shown). Heroes, Counters and Creators have no daily numbers, so no graph. A sparkline has no axes, so each label gives the total and the busiest day (`trend_label`).
+- **Admin viewer, Costs tab: split by stage** (`infra/cdk/scripts/cost-data.ts`, `analytics_tui.py`): the services table has a column per stage (dev, prod, any other) plus "untagged", a Total, then the same for last month ending with last month's total, and an "All services" row. The stage-only table is gone. The report gains `services[].byStage`, `services[].lastMonthByStage`, `stageColumns` and `stageTotals`; the fetch was already grouped by the `stage` tag, so it makes no extra Cost Explorer requests. Costs that can't be tagged (Route 53 hosted zones, Cost Explorer) stay visible under untagged. A report cached before this change still shows (This month and Last month only). **The `stage` cost allocation tag is inactive in Billing**, so until it's activated everything shows as untagged, and AWS splits only costs from activation on.
+
+### Tests
+- `tools/analytics-tui/test_analytics_tui.py` (`npm run admin:test`, needs Python with textual and pytest; not in CI): no graph above the tabs, each daily tab plots its own measure and only shows with its tab, feedback per day, the cost table's columns, totals row and last month, and an old cached report.
+- `infra/cdk/test/costs.test.ts`: per-service splits for both months, stage column order, untagged shared costs, totals that add up to each month's total, and the untagged-only case.
+
 ## [0.74.4] — 2026-12-19
 
 ### Fixed

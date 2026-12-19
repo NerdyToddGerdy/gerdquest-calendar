@@ -21,6 +21,11 @@ editor on/off · o admin on/off · x remove all access · p / P publish the
 highlighted approved draft to dev / prod · v archive or restore the
 highlighted published campaign. Click a column header to sort by it.
 
+Each tab with numbers by day has its own graph at the top of the tab: Daily,
+active players; Campaigns, campaigns started; Costs, spend; Feedback,
+messages. Heroes, Counters and Creators have no daily numbers, so no graph.
+A sparkline has no axes, so its label gives the total and the busiest day.
+
 The Costs tab shows the AWS account's spend from `npm run costs -- --json`. It
 loads when first opened. Cost Explorer charges $0.01 per request (two per
 fetch), so a fetch is reused for 6 hours; f fetches now regardless.
@@ -67,7 +72,7 @@ from typing import Any
 from textual import work
 from textual.app import App, ComposeResult
 from textual.binding import Binding
-from textual.containers import Horizontal, Vertical, VerticalScroll
+from textual.containers import Horizontal, VerticalScroll
 from textual.widgets import DataTable, Footer, Header, Input, Sparkline, Static, TabbedContent, TabPane
 
 REPO = Path(__file__).resolve().parents[2]
@@ -264,6 +269,48 @@ def bar(share: float, width: int = 20) -> str:
     return "█" * filled + "·" * (width - filled)
 
 
+def cost_table(c: Report) -> tuple[list[str], list[list[str]]]:
+    """The Costs tab's table: per service, a column per stage and the total, this month then last month."""
+    services: list[dict[str, Any]] = c.get("services", [])
+    cols: list[str] | None = c.get("stageColumns")
+    if cols is None:  # a report cached before the stage split
+        rows = [[s["service"], money(s["monthToDate"]), money(s["lastMonth"])] for s in services]
+        return ["Service", "This month", "Last month"], rows or [["(no service over a cent yet)", "", ""]]
+    header = ["Service", *cols, "Total", *(f"Last mo. {k}" for k in cols), "Last month"]
+    cell = lambda split, k: money(split.get(k, 0.0)) if split.get(k) else "—"  # noqa: E731
+    rows = [[s["service"], *(cell(s["byStage"], k) for k in cols), money(s["monthToDate"]), *(cell(s["lastMonthByStage"], k) for k in cols), money(s["lastMonth"])] for s in services]
+    if not rows:
+        return header, [["(no service over a cent yet)", *[""] * (len(header) - 1)]]
+    totals = c.get("stageTotals", {})
+    rows.append(["[b]All services[/b]", *(cell(totals.get("monthToDate", {}), k) for k in cols), f"[b]{money(c.get('monthToDate'))}[/b]", *(cell(totals.get("lastMonth", {}), k) for k in cols), f"[b]{money(c.get('lastMonth'))}[/b]"])
+    return header, rows
+
+
+def trend_label(title: str, data: list[float], unit: str = "") -> str:
+    """A sparkline's label: what it plots, plus the total and the busiest day (it has no axes)."""
+    if not data or not any(data):
+        return f"{title} · none in this window"
+    fmt = (lambda n: money(n)) if unit == "$" else (lambda n: f"{n:,.0f}")
+    return f"{title} · {fmt(sum(data))} in all · busiest day {fmt(max(data))}"
+
+
+def per_day(isos: list[str], days: int, today: str) -> list[int]:
+    """How many of these ISO times fall on each of the last `days` UTC days, oldest first, ending `today`."""
+    from datetime import date, timedelta
+
+    end = date.fromisoformat(today)
+    dates = [(end - timedelta(days=i)).isoformat() for i in range(days - 1, -1, -1)]
+    counts = {d: 0 for d in dates}
+    for iso in isos:
+        if iso[:10] in counts:
+            counts[iso[:10]] += 1
+    return [counts[d] for d in dates]
+
+
+def utc_today() -> str:
+    return time.strftime("%Y-%m-%d", time.gmtime())
+
+
 class Stat(Static):
     """One headline figure: the number large, its meaning beneath."""
 
@@ -280,18 +327,15 @@ class AnalyticsApp(App[None]):
     CSS = """
     #stats { height: 4; margin: 1 1 0 1; }
     .stat { width: 1fr; height: 4; content-align: center middle; text-align: center; border: round $primary 40%; }
-    #trend { height: 5; margin: 0 1; }
-    #trend-label { color: $text-muted; margin: 0 2; }
+    .trend-label { color: $text-muted; margin: 1 1 0 1; }
     Sparkline { height: 3; margin: 0 1; }
     #message { display: none; margin: 2 4; padding: 1 2; border: round $error; }
     #message.shown { display: block; }
     #counter-filter { margin: 0 0 1 0; }
     DataTable { height: 1fr; }
     #cost-summary { height: auto; margin: 1 1 0 1; }
-    #cost-trend-label { color: $text-muted; margin: 0 1; }
     #cost-note { color: $text-muted; margin: 0 1 1 1; }
     #t-services { height: 1fr; }
-    #t-stages { height: auto; max-height: 6; }
     #feedback-summary { height: auto; margin: 1 1 0 1; }
     #t-feedback { height: 1fr; }
     #feedback-detail { height: auto; max-height: 12; margin: 0 1 1 1; padding: 0 1; border: round $primary 40%; }
@@ -359,14 +403,15 @@ class AnalyticsApp(App[None]):
             yield Stat("finish rate", id="s-rate")
             yield Stat("pages played", id="s-pages")
             yield Stat("sign-ins", id="s-signed")
-        with Vertical(id="trend"):
-            yield Static("Active players per day", id="trend-label")
-            yield Sparkline([], id="spark")
         yield Static(id="message")
         with TabbedContent(id="tabs"):
             with TabPane("Daily", id="daily"):
+                yield Static("Active players per day", id="daily-trend-label", classes="trend-label")
+                yield Sparkline([], id="daily-spark")
                 yield DataTable(id="t-daily", zebra_stripes=True)
             with TabPane("Campaigns", id="campaigns"):
+                yield Static("Campaigns started per day", id="campaigns-trend-label", classes="trend-label")
+                yield Sparkline([], id="campaigns-spark")
                 yield DataTable(id="t-campaigns", zebra_stripes=True)
             with TabPane("Heroes", id="heroes"):
                 yield DataTable(id="t-heroes", zebra_stripes=True)
@@ -375,13 +420,14 @@ class AnalyticsApp(App[None]):
                 yield DataTable(id="t-counters", zebra_stripes=True)
             with TabPane("Costs", id="costs"):
                 yield Static("Open this tab to load the AWS account's spend.", id="cost-summary")
-                yield Static("Spend per day (this month and last)", id="cost-trend-label")
+                yield Static("Spend per day (this month and last)", id="cost-trend-label", classes="trend-label")
                 yield Sparkline([], id="cost-spark")
-                yield DataTable(id="t-stages", zebra_stripes=True)
                 yield DataTable(id="t-services", zebra_stripes=True)
                 yield Static("", id="cost-note")
             with TabPane("Feedback", id="feedback"):
                 yield Static("Open this tab to load feedback-form messages.", id="feedback-summary")
+                yield Static("Messages per day", id="feedback-trend-label", classes="trend-label")
+                yield Sparkline([], id="feedback-spark")
                 yield DataTable(id="t-feedback", zebra_stripes=True, cursor_type="row")
                 yield Static("", id="feedback-detail")
             with TabPane("Creators", id="creators"):
@@ -403,8 +449,6 @@ class AnalyticsApp(App[None]):
         self.query_one("#t-campaigns", DataTable).add_columns("Campaign", "Started", "Finished", "Pages", "Finish rate", "Rating")
         self.query_one("#t-heroes", DataTable).add_columns("Campaign", "Hero", "Start", "Carry on", "Share", "")
         self.query_one("#t-counters", DataTable).add_columns("Counter", "Count")
-        self.query_one("#t-services", DataTable).add_columns("Service", "This month", "Last month")
-        self.query_one("#t-stages", DataTable).add_columns("Stage", "This month")
         self.query_one("#t-feedback", DataTable).add_columns("When (UTC)", "Kind", "Status", "Version", "Reply", "Message")
         self.query_one("#t-creators", DataTable).add_columns("Email", "Creator", "Live editor", "Admin", "Drafts", "In review", "Approved", "Last saved (UTC)", "Account")
         self.query_one("#t-live", DataTable).add_columns("Campaign", "Title", "Status", "Saves", "To fix", "Last saved (UTC)")
@@ -518,26 +562,22 @@ class AnalyticsApp(App[None]):
             share = min(1.0, mtd / budget["limit"])
             lines.append(f"Budget {bar(share, 30)} {money(mtd)} of {money(budget['limit'])}  [dim](alerts at $1, $5, $10)[/dim]")
         self.query_one("#cost-summary", Static).update("\n".join(lines))
-        self.query_one("#cost-spark", Sparkline).data = [d["amount"] for d in c.get("daily", [])] or [0]
-
-        t = self.query_one("#t-stages", DataTable)
-        t.clear()
-        if c.get("stages"):
-            for s in c["stages"]:
-                t.add_row(s["stage"], money(s["monthToDate"]))
-        else:
-            t.add_row("dev and prod together", "turn on the stage cost tag in Billing to split them")
+        spend = [d["amount"] for d in c.get("daily", [])]
+        self.query_one("#cost-trend-label", Static).update(trend_label("Spend per day (this month and last)", spend, "$"))
+        self.query_one("#cost-spark", Sparkline).data = spend or [0]
 
         t = self.query_one("#t-services", DataTable)
-        t.clear()
-        for s in c.get("services", []):
-            t.add_row(s["service"], money(s["monthToDate"]), money(s["lastMonth"]))
-        if not c.get("services"):
-            t.add_row("(no service over a cent yet)", "", "")
+        header, rows = cost_table(c)
+        t.clear(columns=True)
+        t.add_columns(*header)
+        for row in rows:
+            t.add_row(*row)
 
+        untagged_only = c.get("stageColumns") == ["untagged"]
         self.query_one("#cost-note", Static).update(
-            f"Account-wide (dev and prod share one AWS account). Fetched {ago(c.get('fetchedAt', ''))}; "
-            "AWS updates costs a few times a day. f fetches now (Cost Explorer bills about $0.02 a fetch)."
+            f"Account-wide (dev and prod share one AWS account), split by each resource's stage tag. "
+            + ("[b]Everything is untagged:[/b] activate the stage cost allocation tag in Billing; AWS splits only costs from then on. " if untagged_only else "Untagged: shared costs that can't carry a stage (Route 53 zones, Cost Explorer) and costs from before the tag was active. ")
+            + f"Fetched {ago(c.get('fetchedAt', ''))}; AWS updates costs a few times a day. f fetches now (Cost Explorer bills about $0.02 a fetch)."
         )
 
     # ---------- feedback (per stage; reads the feedback table) ----------
@@ -579,6 +619,10 @@ class AnalyticsApp(App[None]):
         if note:
             lines.append(note)
         self.query_one("#feedback-summary", Static).update("\n".join(lines))
+        # Every message in the window, whatever kind or status is shown below.
+        per = per_day([m.get("at", "") for m in messages], f.get("days", min(self.days, FEEDBACK_MAX_DAYS)), utc_today())
+        self.query_one("#feedback-trend-label", Static).update(trend_label("Messages per day", per))
+        self.query_one("#feedback-spark", Sparkline).data = per or [0]
 
         t = self.query_one("#t-feedback", DataTable)
         t.clear()
@@ -883,7 +927,10 @@ class AnalyticsApp(App[None]):
         self.query_one("#s-rate", Stat).show(pct(total["finished"], total["started"]))
         self.query_one("#s-pages", Stat).show(f"{total['pages']:,}")
         self.query_one("#s-signed", Stat).show(f"{total['signedIn']:,}")
-        self.query_one("#spark", Sparkline).data = [d["active"] for d in daily] or [0]
+        for tab, key, title in (("daily", "active", "Active players per day"), ("campaigns", "started", "Campaigns started per day")):
+            data = [d[key] for d in daily]
+            self.query_one(f"#{tab}-trend-label", Static).update(trend_label(title, data))
+            self.query_one(f"#{tab}-spark", Sparkline).data = data or [0]
 
         t = self.query_one("#t-daily", DataTable)
         t.clear()

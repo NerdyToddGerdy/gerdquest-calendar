@@ -14,6 +14,12 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.75.1',
+    date: '2026-12-19',
+    title: 'Behind the scenes: clearer admin graphs',
+    changes: ['Nothing changes in the game. Behind the scenes, our admin tools show a graph for each kind of number, and costs split by test and live game.'],
+  },
+  {
     version: '0.74.4',
     date: '2026-12-19',
     title: 'Calmer syncing',
