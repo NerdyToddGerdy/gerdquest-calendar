@@ -14,6 +14,12 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.74.4',
+    date: '2026-12-19',
+    title: 'Calmer syncing',
+    changes: ['Fixed: when two of your devices disagreed about the date, they could keep re-saving your progress to your account every few seconds. They now agree after one sync.'],
+  },
+  {
     version: '0.74.3',
     date: '2026-12-17',
     title: 'A tidier desk',

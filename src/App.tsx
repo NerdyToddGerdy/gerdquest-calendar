@@ -297,7 +297,11 @@ function Game({ initial }: { initial: DeskSlot[] }) {
     if (!cloud) return
     let live = true
     const off = cloud.onRemote(async (c) => {
-      if (c.progress) setProgress((p) => mergeProgress(p, c.progress!))
+      // Only a real change re-renders (and so syncs again): an equal record keeps the same object.
+      if (c.progress) setProgress((p) => {
+        const merged = mergeProgress(p, c.progress!)
+        return JSON.stringify(merged) === JSON.stringify(p) ? p : merged
+      })
       if (c.removed.length) setSlots((prev) => prev.filter((s) => !c.removed.includes(s.id)))
       if (!c.slots.length) return
       try {

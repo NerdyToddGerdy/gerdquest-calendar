@@ -9,6 +9,11 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.74.4] — 2026-12-19
+
+### Fixed
+- **Progress sync loop** (`progress.ts`, `App.tsx`): `syncProgress` filtered the record's existing days to today, so a device behind another device's clock (here, the local dev date override set to 2027-01-08) dropped the later days on every settle. The next sync merged them back from the cloud, the app applied that as a change, and it synced again every ~2s, forever. One dev account's progress reached rev 82,000+ and the dev saves API took ~154k requests a day (most of December's API Gateway and DynamoDB cost). Now only days newly folded in from campaigns stop at today, and days already recorded are kept. The app also keeps the same progress object when a remote update changes nothing, so an equal record doesn't trigger another sync. Tests: a two-device sync settles in at most 2 syncs, and `syncProgress` keeps recorded later days.
+
 ## [0.74.3] — 2026-12-17
 
 ### Fixed
