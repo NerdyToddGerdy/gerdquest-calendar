@@ -22,7 +22,7 @@ import { ThankYou } from './ui/ThankYou'
 import { welcomeLines } from './cloud/welcome'
 import { registerPaidRun } from './paidCampaigns'
 import { Offline } from './cloud/net'
-import { cloud, cloudStartupNeeded, startCloud, syncedAtStartup, takeAccountNotice, takeSignInError, takeSignInWelcome, useAccount } from './cloud'
+import { account, cloud, cloudStartupNeeded, startCloud, syncedAtStartup, takeAccountNotice, takeSignInError, takeSignInWelcome, useAccount } from './cloud'
 import { MOVED_TO, takeCarried } from './moved'
 import { useCampaignPacks } from './useCampaignPacks'
 import { loadProgress, saveProgress } from './progressStore'
@@ -31,7 +31,7 @@ import { UpdatePrompt } from './ui/UpdatePrompt'
 import { MonthsNotice } from './ui/MonthsNotice'
 import { avatarName, borderName } from './ui/tokenNames'
 import type { ImportResult } from './ui/ImportDialog'
-import { CarriedOver, ImportDialog, MovedNotice, NewCampaign } from './ui/lazyScreens'
+import { CarriedOver, ImportDialog, MovedNotice, NewCampaign, SignedOut } from './ui/lazyScreens'
 import { Opening } from './ui/Opening'
 import { Desk, type DeskSlot } from './ui/Desk'
 import { useToday } from './ui/today'
@@ -263,7 +263,8 @@ function Game({ initial }: { initial: DeskSlot[] }) {
   // and the new one offers to import what a carry link brought.
   const [movedOpen, setMovedOpen] = useState(!!MOVED_TO)
   const [carried, setCarried] = useState(takeCarried)
-  const signedIn = !!useAccount().email
+  const accountView = useAccount()
+  const signedIn = !!accountView.email
   // A new day (the page left open past midnight) is a new visit.
   const [visitDay, setVisitDay] = useState(today)
   if (visitDay !== today) {
@@ -572,6 +573,9 @@ function Game({ initial }: { initial: DeskSlot[] }) {
     openShare: () => setShareOpen(true),
     closeShare: () => setShareOpen(false),
   }
+
+  // A sign-in that ran out: that account's campaigns stay hidden until it signs in again.
+  if (accountView.lapsed !== null && !signedIn) return <SignedOut email={accountView.lapsed} onSignIn={() => void account.signIn()} onLeave={account.leaveSignedOut} />
 
   return (
     <RankContext.Provider value={rankApi}>

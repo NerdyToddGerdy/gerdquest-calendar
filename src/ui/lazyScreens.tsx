@@ -31,3 +31,5 @@ export const ClosingCard = split(() => import('./ClosingCard').then((m) => m.Clo
 // The move to calendar.nerdygerdy.net (ADR 0008): shown at most once a visit.
 export const MovedNotice = split(() => import('./Moved').then((m) => m.MovedNotice))
 export const CarriedOver = split(() => import('./Moved').then((m) => m.CarriedOver))
+// A sign-in that ran out (#2): rare, so it and its styles load only when shown.
+export const SignedOut = split(() => import('./SignedOut').then((m) => m.SignedOut))
