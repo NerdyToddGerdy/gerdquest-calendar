@@ -20,6 +20,12 @@ export const CHANGELOG: Release[] = [
     changes: ['Fixed: signing in on a device, or opening the game on a device that hadn’t synced in a while, could replace a campaign with an older copy. Now, when a campaign differs on your device and in your account, the game shows you both (which page each is on and when it was saved) and asks which to keep.'],
   },
   {
+    version: '0.75.2',
+    date: '2026-12-19',
+    title: 'Told when you’re signed out',
+    changes: ['If your sign-in runs out on a device, the game now says so and offers to sign you back in, instead of carrying on quietly without saving to your account. Your campaigns wait on that device until you’re back.'],
+  },
+  {
     version: '0.75.1',
     date: '2026-12-19',
     title: 'Behind the scenes: clearer admin graphs',

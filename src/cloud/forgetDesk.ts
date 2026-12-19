@@ -12,9 +12,14 @@ import { readString, removeKey, writeString } from '../storage'
 
 const PENDING_KEY = 'gerdquest.cloud.forgetDesk'
 
-/** Remove the signed-out account's campaigns, notes and progress from this device. */
+/** Remove the signed-out account's campaigns, notes and progress from this device (the page reloads next). */
 export function forgetDesk() {
   writeString(PENDING_KEY, '1')
+  clearDesk()
+}
+
+/** The same clearing with no reload to follow: before a different account's first sync, on this page. */
+export function clearDesk() {
   clearAllSlots()
   clearEntries()
   clearProgress()

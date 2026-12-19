@@ -31,7 +31,7 @@ import { UpdatePrompt } from './ui/UpdatePrompt'
 import { MonthsNotice } from './ui/MonthsNotice'
 import { avatarName, borderName } from './ui/tokenNames'
 import type { ImportResult } from './ui/ImportDialog'
-import { CarriedOver, ImportDialog, MovedNotice, NewCampaign, TwoCopies } from './ui/lazyScreens'
+import { CarriedOver, ImportDialog, MovedNotice, NewCampaign, SignedOut, TwoCopies } from './ui/lazyScreens'
 import { Opening } from './ui/Opening'
 import { Desk, type DeskSlot } from './ui/Desk'
 import { useToday } from './ui/today'
@@ -272,7 +272,8 @@ function Game({ initial }: { initial: DeskSlot[] }) {
   // and the new one offers to import what a carry link brought.
   const [movedOpen, setMovedOpen] = useState(!!MOVED_TO)
   const [carried, setCarried] = useState(takeCarried)
-  const signedIn = !!useAccount().email
+  const accountView = useAccount()
+  const signedIn = !!accountView.email
   // A campaign that differs here and in the account: ask which to keep ("Decide later" asks again next visit).
   const conflicts = useConflicts()
   const [askLater, setAskLater] = useState<string[]>([])
@@ -585,6 +586,9 @@ function Game({ initial }: { initial: DeskSlot[] }) {
     openShare: () => setShareOpen(true),
     closeShare: () => setShareOpen(false),
   }
+
+  // A sign-in that ran out: that account's campaigns stay hidden until it signs in again.
+  if (accountView.lapsed !== null && !signedIn) return <SignedOut email={accountView.lapsed} onSignIn={() => void account.signIn()} onLeave={account.leaveSignedOut} />
 
   return (
     <RankContext.Provider value={rankApi}>
