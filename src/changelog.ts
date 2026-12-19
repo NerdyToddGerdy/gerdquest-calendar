@@ -14,6 +14,12 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.75.3',
+    date: '2026-12-19',
+    title: 'You choose which copy to keep',
+    changes: ['Fixed: signing in on a device, or opening the game on a device that hadn’t synced in a while, could replace a campaign with an older copy. Now, when a campaign differs on your device and in your account, the game shows you both (which page each is on and when it was saved) and asks which to keep.'],
+  },
+  {
     version: '0.74.4',
     date: '2026-12-19',
     title: 'Calmer syncing',

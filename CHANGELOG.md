@@ -9,6 +9,15 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.75.3] — 2026-12-19
+
+### Fixed
+- **A first sign-in, or a stale device, could overwrite newer play: now the player chooses** (`src/cloud/sync.ts`, `src/ui/TwoCopies.tsx`, `src/cloud/index.ts`, `App.tsx`): when both copies of a campaign had changed, or the device had never synced it (a first sign-in, or a device carried over from the old address), the copy with the later `updated` save time won outright. Save time isn't play: a stale device re-saving its old copies (a desk-wide save, such as the › next-date arrow) stamped them newest, and they beat days of real play. The owner lost three days that way. Now `resolve` fetches the account's copy: if it's the same game, the slot is just noted as synced; if it differs, neither copy replaces the other and the slot becomes a `SlotConflict`. A dialog, "Two versions of …", shows each copy's page (or Finished), last save and hero, marks the one played further (`aheadOf`: finished, then `dayIndex`) as a hint, and asks: **Keep this device's** or **Keep your account's** (`CloudSync.choose`). The kept copy replaces the other everywhere. **Decide later** leaves both as they are and asks again next visit. This applies in a full sync and when a send is refused for a stale rev; sign-out forgets the questions. The dialog and its styles (`TwoCopies.css`) load on first use (`lazyScreens.tsx`), outside the play page's first-load budget.
+
+### Tests
+- `tests/cloud-sync.test.ts`: a first sign-in with a different account copy asks and changes neither side, even after further syncs and sends; choosing this device's copy replaces the account's and the other device follows; choosing the account's replaces this device's and tells the desk; a stale device's later re-save asks instead of overwriting; identical copies ask nothing and sync quietly after; sign-out forgets the questions; the older two-devices test now expects a question.
+- `tests/two-copies.test.tsx`: the dialog shows both copies by page, the further-along hint (none when level), Finished, both choices and Decide later.
+
 ## [0.74.4] — 2026-12-19
 
 ### Fixed

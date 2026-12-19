@@ -9,7 +9,7 @@ import { finishLink, startLink } from './link'
 import { track } from '../analytics'
 import { cloudConfig, identityApiUrl, studioApiUrl } from './config'
 import { savesApi } from './savesClient'
-import { createCloudSync, emptyLedger, type CloudSync, type Ledger, type RemoteChanges, type SyncStatus } from './sync'
+import { createCloudSync, emptyLedger, type CloudSync, type Ledger, type RemoteChanges, type SlotConflict, type SyncStatus } from './sync'
 import { setSignInWelcome, welcomeFor } from './welcome'
 import { deleteCommerceData, forgetPaidCampaigns, refreshLibrary } from '../paidCampaigns'
 import { deleteStudioData } from './studioData'
@@ -160,6 +160,13 @@ function subscribe(fn: () => void) {
   }
 }
 
+const NO_CONFLICTS: SlotConflict[] = []
+/** Campaigns with a different copy here and in the account, waiting for the player to choose one. */
+export function useConflicts(): SlotConflict[] {
+  return useSyncExternalStore(subscribe, () => cloud?.conflicts() ?? NO_CONFLICTS, () => NO_CONFLICTS)
+}
+export type { SlotConflict }
+
 /** Who is signed in and how sync is going, for Settings. */
 export function useAccount(): AccountView {
   return useSyncExternalStore(subscribe, snapshot, snapshot)
@@ -207,6 +214,8 @@ export const account = {
     await forgetPaidCampaigns()
   },
   syncNow: () => cloud?.syncAll(),
+  /** Answer "which copy to keep?" for a campaign that differs here and in the account. */
+  chooseCopy: (slotId: string, keep: 'mine' | 'theirs') => cloud?.choose(slotId, keep),
   /** Sign in to the other kind of account (Google or email) to join the two. */
   link: () => (cloudConfig && identityApiUrl ? startLink(cloudConfig) : Promise.resolve()),
 }

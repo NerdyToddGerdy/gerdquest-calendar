@@ -31,3 +31,5 @@ export const ClosingCard = split(() => import('./ClosingCard').then((m) => m.Clo
 // The move to calendar.nerdygerdy.net (ADR 0008): shown at most once a visit.
 export const MovedNotice = split(() => import('./Moved').then((m) => m.MovedNotice))
 export const CarriedOver = split(() => import('./Moved').then((m) => m.CarriedOver))
+// Two different copies of a campaign (#2): rare, so the question and its styles load only when asked.
+export const TwoCopies = split(() => import('./TwoCopies').then((m) => m.TwoCopies))
