@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { StoredState } from '@questender/engine/saveFormat'
-import { emptyProgress, type Progress } from '@questender/engine/progress'
+import { emptyProgress, mergeProgress, syncProgress, type Progress } from '@questender/engine/progress'
 import type { CalendarEntry } from '../src/calendarNotes'
 import type { SlotMeta } from '../src/save'
 import { createCloudSync, describeSyncError, emptyLedger, syncText, type Ledger, type LocalSide } from '../src/cloud/sync'
@@ -221,6 +221,28 @@ describe('cloud sync', () => {
     await laptop.sync.syncAll()
     expect(laptop.progress().days).toEqual(['2026-11-20', '2026-11-21'])
     expect(server.progress()?.rev).toBe(2)
+  })
+
+  it('settles when another device recorded days after this one’s today, instead of syncing forever', async () => {
+    // A device whose clock is ahead (a later date) saves a day this device hasn't reached yet.
+    const server = fakeServer()
+    const ahead = device(server)
+    ahead.setProgress({ ...emptyProgress(), days: ['2026-12-18', '2027-01-07'] })
+    await ahead.sync.syncAll()
+    // This device does what the app does: take what the sync brought, settle it for today, and sync again if that changed it.
+    const here = device(server)
+    let syncs = 0
+    for (let changed = true; changed && syncs < 6; ) {
+      syncs++
+      const got = await here.sync.syncAll()
+      if (got.progress) here.setProgress(mergeProgress(here.progress(), got.progress))
+      const settled = syncProgress(here.progress(), [], '2026-12-19')
+      changed = settled !== here.progress() || !!got.progress
+      here.setProgress(settled)
+    }
+    expect(syncs).toBeLessThanOrEqual(2)
+    expect(here.progress().days).toEqual(['2026-12-18', '2027-01-07'])
+    expect(server.progress()?.progress.days).toEqual(['2026-12-18', '2027-01-07'])
   })
 
   it('merges a cloud progress record saved by an older version (before looks), and brings it up to date', async () => {

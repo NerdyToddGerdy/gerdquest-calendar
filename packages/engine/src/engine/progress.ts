@@ -166,9 +166,13 @@ export function mergeProgress(a: Progress, b: Progress): Progress {
 /**
  * Fold the campaigns' own days, legacy marks and token unlocks into the record
  * (never future dates). Same object when nothing changed.
+ *
+ * Days already in the record stay, even ones after today: another device with
+ * a later clock may have recorded them, and dropping them here would undo
+ * every merge with the cloud, so the two would sync forever.
  */
 export function syncProgress(p: Progress, states: GameState[], today: ISODate): Progress {
-  const days = uniqSorted([...p.days, ...states.flatMap(playedDates)].filter((d) => d <= today))
+  const days = uniqSorted([...p.days, ...states.flatMap(playedDates).filter((d) => d <= today)])
   const marks = uniqSorted([...p.marks, ...states.flatMap((s) => s.legacy ?? [])])
   // A hero's token is earned by playing that hero, however they came to the run (start, hero pick, prologue).
   const heroes = states.flatMap((s) => (s.hero ? [s.hero.defId] : []))
