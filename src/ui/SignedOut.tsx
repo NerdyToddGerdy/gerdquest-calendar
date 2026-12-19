@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import './SignedOut.css'
 
 /**
  * In place of the desk when a sign-in ran out (#2): the account's campaigns

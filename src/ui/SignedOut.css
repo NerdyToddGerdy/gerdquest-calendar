@@ -1,0 +1,6 @@
+/* A sign-in that ran out: in place of the desk, until the player signs in again (SignedOut.tsx). */
+.signed-out-card { max-width: 34rem; display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 28px 24px; border-radius: 10px; background: var(--panel); box-shadow: 0 10px 24px -12px var(--shadow); }
+.signed-out .signed-out-card h1 { font-size: clamp(1.8rem, 5vw, 2.4rem); text-shadow: none; }
+.signed-out-card p { margin: 0; line-height: 1.5; }
+.signed-out-leave { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.signed-out-leave .row { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
