@@ -1,7 +1,7 @@
 {
   "name": "gerdquest-calendar",
   "private": true,
-  "version": "0.75.0",
+  "version": "0.75.2",
   "type": "module",
   "workspaces": [
     "packages/*"
@@ -10,6 +10,7 @@
     "analytics": "npm --prefix infra/cdk run --silent analytics --",
     "admin:tui": "pipx run tools/analytics-tui/analytics_tui.py",
     "analytics:tui": "pipx run tools/analytics-tui/analytics_tui.py",
+    "admin:test": "python3 -m pytest -q -p no:cacheprovider tools/analytics-tui",
     "feedback": "npm --prefix infra/cdk run --silent feedback --",
     "feedback:mark": "npm --prefix infra/cdk run --silent feedback:mark --",
     "typecheck:engine": "tsc -p packages/engine/tsconfig.json",

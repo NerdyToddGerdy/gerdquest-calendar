@@ -9,10 +9,21 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
-## [0.75.0] — 2026-12-19
+## [0.75.2] — 2026-12-19
 
 ### Added
 - **Signed-out screen when a sign-in runs out** (`SignedOut.tsx`, `auth.ts`, `cloud/lapsed.ts`, `App.tsx`): when Cognito refuses the refresh token (revoked or expired), `accessToken` now records whose sign-in lapsed (`gerdquest.auth.lapsed`: email and `sub`) before dropping the session. While that marker is set and nobody is signed in, the app shows "You've been signed out" (an alert) in place of the desk, so the account's campaigns aren't played on unaware that nothing syncs. They stay on the device, hidden. **Sign in again** goes to Cognito. On return, the same account keeps its desk and sync ledger, so unsent play goes up; a different account gets the desk and ledger cleared before its first sync (`clearDesk`, the same clearing as sign-out without the reload marker). **Play without an account instead** (a second, explained step) runs the sign-out clearing and reloads to an empty desk. A sign-out the player chooses, or a sign-in service that's down (5xx/offline), is not a lapse. Accounts stay optional (ADR 0004): players who never signed in keep their desk as before. The screen and its styles (`SignedOut.css`) load on first use (`lazyScreens.tsx`), outside the play page's first-load budget, which they had pushed to 23.0 kB > 23 kB of CSS.
+
+## [0.75.1] — 2026-12-19
+
+### Changed
+- **Admin viewer: a graph in each tab** (`tools/analytics-tui/analytics_tui.py`): the "Active players per day" sparkline above the tabs is gone. Each tab with numbers by day now has its own graph at the top: Daily, active players; Campaigns, campaigns started; Costs, spend (as before); Feedback, messages per day (every message in the window, whatever kind or status is shown). Heroes, Counters and Creators have no daily numbers, so no graph. A sparkline has no axes, so each label gives the total and the busiest day (`trend_label`).
+- **Admin viewer, Costs tab: split by stage** (`infra/cdk/scripts/cost-data.ts`, `analytics_tui.py`): the services table has a column per stage (dev, prod, any other) plus "untagged", a Total, then the same for last month ending with last month's total, and an "All services" row. The stage-only table is gone. The report gains `services[].byStage`, `services[].lastMonthByStage`, `stageColumns` and `stageTotals`; the fetch was already grouped by the `stage` tag, so it makes no extra Cost Explorer requests. Costs that can't be tagged (Route 53 hosted zones, Cost Explorer) stay visible under untagged. A report cached before this change still shows (This month and Last month only). **The `stage` cost allocation tag is inactive in Billing**, so until it's activated everything shows as untagged, and AWS splits only costs from activation on.
+- **Admin viewer, Costs tab: a full month at the current rate** (`cost-data.ts`, `cost-report.ts`, `analytics_tui.py`): AWS's forecast is month-to-date plus the days left, so a change moves it only for those days. `fullMonth` prices a whole month at today's rate: the month's charges that land on the 1st (Route 53 hosted zones), counted once with a day's use taken back out, plus a daily rate × the days in this month. Two rates: the average of the last 7 complete days (never today, never a 1st) and the latest complete day, which shows a change fastest. One-off charges (Amazon Registrar, a domain's yearly renewal) are left out. Shown under the summary line and in `npm run costs`. A cached report without the new fields is fetched again rather than shown stale. Cost Explorer lags up to a day, so the latest day may still be filling in.
+
+### Tests
+- `tools/analytics-tui/test_analytics_tui.py` (`npm run admin:test`, needs Python with textual and pytest; not in CI): no graph above the tabs, each daily tab plots its own measure and only shows with its tab, feedback per day, the cost table's columns, totals row and last month, and an old cached report.
+- `infra/cdk/test/costs.test.ts`: per-service splits for both months, stage column order, untagged shared costs, totals that add up to each month's total, and the untagged-only case. Full month: monthly charges once plus 31 days at each rate, a change showing in full, one-offs and today left out, none without a complete day, and last month's 1st early in a month.
 
 ## [0.74.4] — 2026-12-19
 
