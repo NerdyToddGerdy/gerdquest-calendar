@@ -4,17 +4,18 @@ import { useSyncExternalStore } from 'react'
 import { CALENDAR_EVENT, loadEntries, saveEntries } from '../calendarNotes'
 import { loadProgress, saveProgress } from '../progressStore'
 import { deleteSlot, listSlots, readStoredSlot, writeStoredSlot } from '../save'
-import { completeSignIn, deleteUser, logoutUrl, takeLinkTokens, takeSignInError, isSignedIn, signedInCreator, signedInEmail, signedInGoogle, signIn, signOut, subscribeAuth } from './auth'
+import { clearLapsed, completeSignIn, deleteUser, lapsedAccount, logoutUrl, takeLinkTokens, takeSignInError, isSignedIn, signedInCreator, signedInEmail, signedInGoogle, signedInSub, signIn, signOut, subscribeAuth } from './auth'
 import { finishLink, startLink } from './link'
 import { track } from '../analytics'
 import { cloudConfig, identityApiUrl, studioApiUrl } from './config'
 import { savesApi } from './savesClient'
-import { createCloudSync, emptyLedger, type CloudSync, type Ledger, type RemoteChanges, type SyncStatus } from './sync'
+import { createCloudSync, emptyLedger, type CloudSync, type Ledger, type RemoteChanges, type SlotConflict, type SyncStatus } from './sync'
 import { setSignInWelcome, welcomeFor } from './welcome'
 import { deleteCommerceData, forgetPaidCampaigns, refreshLibrary } from '../paidCampaigns'
 import { deleteStudioData } from './studioData'
 import { readJSON, writeJSON } from '../storage'
-import { finishForgetDesk, forgetDesk } from './forgetDesk'
+import { clearDesk, finishForgetDesk, forgetDesk } from './forgetDesk'
+import { settleLapsed } from './lapsed'
 
 const LEDGER_KEY = 'gerdquest.cloud.ledger'
 
@@ -94,6 +95,8 @@ async function start(waitMs: number): Promise<void> {
   try {
     fresh = await completeSignIn(cloudConfig)
     if (fresh) track({ event: 'signed_in' })
+    // Back after a sign-in ran out: the same account keeps its desk; another account doesn't inherit it.
+    if (fresh) settleLapsed(signedInSub(), { reset: () => cloud.reset(), clear: clearDesk })
     const other = takeLinkTokens()
     if (other && identityApiUrl) await finishLink(cloudConfig, identityApiUrl, other, () => void cloud?.syncAll().catch(() => {}))
   } catch (e) {
@@ -135,9 +138,16 @@ export interface AccountView {
   canLink: boolean
   /** The account has creator access and this build has the studio: Settings links the creator page. */
   creator: boolean
+  /** Signed out because the sign-in ran out (not by choice): that account's email ('' if unknown), else null. */
+  lapsed: string | null
 }
 
 const NO_SYNC: SyncStatus = { phase: 'idle', lastSync: null }
+function lapsedView(): string | null {
+  if (isSignedIn()) return null
+  const l = lapsedAccount()
+  return l ? (l.email ?? '') : null
+}
 let last: AccountView | null = null
 function snapshot(): AccountView {
   const next: AccountView = {
@@ -147,6 +157,7 @@ function snapshot(): AccountView {
     google: cloud ? signedInGoogle() : null,
     canLink: !!cloud && !!identityApiUrl,
     creator: !!cloud && !!studioApiUrl && signedInCreator(),
+    lapsed: lapsedView(),
   }
   if (last && (Object.keys(next) as (keyof AccountView)[]).every((k) => last![k] === next[k])) return last
   return (last = next)
@@ -159,6 +170,13 @@ function subscribe(fn: () => void) {
     b?.()
   }
 }
+
+const NO_CONFLICTS: SlotConflict[] = []
+/** Campaigns with a different copy here and in the account, waiting for the player to choose one. */
+export function useConflicts(): SlotConflict[] {
+  return useSyncExternalStore(subscribe, () => cloud?.conflicts() ?? NO_CONFLICTS, () => NO_CONFLICTS)
+}
+export type { SlotConflict }
 
 /** Who is signed in and how sync is going, for Settings. */
 export function useAccount(): AccountView {
@@ -207,6 +225,19 @@ export const account = {
     await forgetPaidCampaigns()
   },
   syncNow: () => cloud?.syncAll(),
+  /** Answer "which copy to keep?" for a campaign that differs here and in the account. */
+  chooseCopy: (slotId: string, keep: 'mine' | 'theirs') => cloud?.choose(slotId, keep),
+  /**
+   * After a sign-in ran out: play without an account instead. The account's
+   * campaigns, notes and progress come off this device (what reached the cloud
+   * stays there), then the page reloads to an empty desk.
+   */
+  leaveSignedOut() {
+    cloud?.reset()
+    forgetDesk()
+    clearLapsed()
+    location.reload()
+  },
   /** Sign in to the other kind of account (Google or email) to join the two. */
   link: () => (cloudConfig && identityApiUrl ? startLink(cloudConfig) : Promise.resolve()),
 }

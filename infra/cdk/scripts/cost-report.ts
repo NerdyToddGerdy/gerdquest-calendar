@@ -33,7 +33,9 @@ function cached(): CostReport | null {
   try {
     const r = JSON.parse(readFileSync(CACHE, 'utf8')) as CostReport & { profile?: string };
     const age = Date.now() - Date.parse(r.fetchedAt);
-    return r.profile === profile && age >= 0 && age < maxAgeHours * 3_600_000 ? r : null;
+    // A report from before a field was added (the stage split, the full-month figure) is fetched again.
+    const current = 'stageColumns' in r && 'fullMonth' in r;
+    return current && r.profile === profile && age >= 0 && age < maxAgeHours * 3_600_000 ? r : null;
   } catch {
     return null;
   }
@@ -114,6 +116,7 @@ if (asJson) {
   const $ = (n: number) => `$${n.toFixed(2)}`;
   console.log(`AWS spend (account-wide), fetched ${report.fetchedAt}\n`);
   console.log(`This month so far: ${$(report.monthToDate)}${report.forecast !== null ? `   forecast: ${$(report.forecast)}` : ''}`);
+  if (report.fullMonth) console.log(`A full month at the current rate: ${$(report.fullMonth.atLast7Days)} (last 7 days), ${$(report.fullMonth.atLatestDay)} (latest day)`);
   if (report.budget) console.log(`Budget: ${$(report.monthToDate)} of ${$(report.budget.limit)} (${report.budget.name})`);
   console.log(`Last month: ${$(report.lastMonth)}\n`);
   console.log('By service           this month  last month');

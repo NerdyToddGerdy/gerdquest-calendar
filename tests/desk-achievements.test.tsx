@@ -105,6 +105,13 @@ describe('records', () => {
     expect(mergeProgress({ ...p, started: ['a'], finished: ['a'] }, old as Progress).started).toEqual(['a'])
     expect(mergeProgress({ ...p, started: ['a'] }, { ...p, started: ['b'] }).started).toEqual(['a', 'b'])
   })
+  it('keeps days already recorded, even after today (another device with a later clock), so syncs settle', () => {
+    const p = { ...emptyProgress(), days: ['2026-03-17', '2026-04-01'] }
+    expect(syncProgress(p, [], TODAY)).toBe(p)
+    // Days newly folded in from campaigns still stop at today.
+    const played = reduce(initialState(), { type: 'NEW_GAME', heroId: 'wren', seed: 3, campaignId: 'brightwatch', startDate: '2026-03-11' })
+    expect(syncProgress(emptyProgress(), [played], '2026-03-10').days).toEqual([])
+  })
   it('sanitizes junk', () => {
     expect(sanitizeProgress({ started: ['x', 3, null, ''], finished: 'no' })).toMatchObject({ started: ['x'], finished: [] })
   })
