@@ -269,6 +269,15 @@ def bar(share: float, width: int = 20) -> str:
     return "█" * filled + "·" * (width - filled)
 
 
+def full_month_line(c: dict) -> str | None:
+    """A whole month at the current rate: a change shows in full, where AWS's forecast only moves the days left."""
+    f = c.get("fullMonth")
+    if not f:
+        return None
+    return (f"A full month at the current rate [b]{money(f['atLast7Days'])}[/b] (last 7 days) · [b]{money(f['atLatestDay'])}[/b] (latest day)"
+            f"  [dim]monthly charges {money(f['monthlyCharges'])} + daily spend × {f['daysInMonth']} days[/dim]")
+
+
 def cost_table(c: Report) -> tuple[list[str], list[list[str]]]:
     """The Costs tab's table: per service, a column per stage and the total, this month then last month."""
     services: list[dict[str, Any]] = c.get("services", [])
@@ -558,6 +567,9 @@ class AnalyticsApp(App[None]):
         mtd = c.get("monthToDate", 0.0)
         budget = c.get("budget")
         lines = [f"[b]{money(mtd)}[/b] this month so far · forecast [b]{money(c.get('forecast'))}[/b] · last month {money(c.get('lastMonth'))}"]
+        full = full_month_line(c)
+        if full:
+            lines.append(full)
         if budget and budget.get("limit"):
             share = min(1.0, mtd / budget["limit"])
             lines.append(f"Budget {bar(share, 30)} {money(mtd)} of {money(budget['limit'])}  [dim](alerts at $1, $5, $10)[/dim]")

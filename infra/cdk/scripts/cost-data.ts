@@ -39,7 +39,21 @@ export interface CostReport {
   stageTotals: { monthToDate: Record<string, number>; lastMonth: Record<string, number> };
   /** This month by `stage` tag; null when the tag isn't active (every cost is untagged). */
   stages: { stage: string; monthToDate: number }[] | null;
+  /**
+   * What a whole month costs at the current rate, so a change shows in full at
+   * once (AWS's forecast only moves the days left in the month). Monthly
+   * charges, which land on the 1st (Route 53 hosted zones), count once; the
+   * rest is a daily rate times the other days of this month. `atLast7Days`
+   * averages the last 7 complete days (never today, never a 1st), and
+   * `atLatestDay` uses the latest of them, which reacts fastest to a change.
+   * One-off charges (a domain's yearly renewal) are left out. Null with no
+   * complete day to go on.
+   */
+  fullMonth: { atLast7Days: number; atLatestDay: number; monthlyCharges: number; daysInMonth: number } | null;
 }
+
+/** Yearly or one-off charges: not part of a month's running cost. */
+const ONE_OFF_SERVICES = new Set(['Amazon Registrar']);
 
 const round = (n: number) => Math.round(n * 100) / 100;
 
@@ -95,7 +109,23 @@ export function buildCostReport(
     stages: stageRows.some((s) => s.stage !== 'untagged') ? stageRows : null,
     stageColumns,
     stageTotals: { monthToDate: cents(stages), lastMonth: cents(lastStages) },
+    fullMonth: fullMonthAtRate(input.today, input.days),
   };
+}
+
+function fullMonthAtRate(today: string, days: CostDay[]): CostReport['fullMonth'] {
+  const running = (d: CostDay) => d.groups.reduce((n, g) => (ONE_OFF_SERVICES.has(g.keys[0]) ? n : n + g.amount), 0);
+  const rateDays = days.filter((d) => d.date < today && !d.date.endsWith('-01')).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 7);
+  if (!rateDays.length) return null;
+  const week = rateDays.reduce((n, d) => n + running(d), 0) / rateDays.length;
+  const latest = running(rateDays[0]);
+  // The 1st holds the month's charges plus a day's use: take the day's use (at the week's rate) back out.
+  const month = today.slice(0, 7);
+  const first = days.find((d) => d.date === `${month}-01`) ?? days.find((d) => d.date === `${startOfLastMonth(today).slice(0, 7)}-01`);
+  const monthlyCharges = first ? Math.max(0, running(first) - week) : 0;
+  const [y, m] = today.split('-').map(Number);
+  const daysInMonth = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  return { atLast7Days: round(monthlyCharges + week * daysInMonth), atLatestDay: round(monthlyCharges + latest * daysInMonth), monthlyCharges: round(monthlyCharges), daysInMonth };
 }
 
 /** dev, then prod, then any other stage by name, and "untagged" last. */

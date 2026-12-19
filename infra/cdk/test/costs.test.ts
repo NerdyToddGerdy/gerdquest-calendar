@@ -65,6 +65,26 @@ describe('cost report', () => {
     expect(r.forecast).toBeNull();
   });
 
+  it('prices a full month at the current rate: monthly charges once, then the daily rate for every other day', () => {
+    // Hosted zones bill $1.50 on the 1st; use runs $0.10 a day, then a change takes it to $0.40 a day.
+    const days: CostDay[] = [day('2026-12-01', ['Amazon Route 53', 'stage$', 1.6])];
+    for (let d = 2; d <= 18; d++) days.push(day(`2026-12-${String(d).padStart(2, '0')}`, ['Amazon API Gateway', 'stage$dev', d === 18 ? 0.4 : 0.1]))
+    // A domain's yearly renewal is not a running cost; today's part-day is left out.
+    days.push(day('2026-12-19', ['Amazon API Gateway', 'stage$dev', 9], ['Amazon Registrar', 'stage$', 17]));
+    days[10].groups.push({ keys: ['Amazon Registrar', 'stage$'], amount: 17 });
+    const r = buildCostReport({ ...base, today: '2026-12-19', days });
+    const week = (0.1 * 6 + 0.4) / 7;
+    expect(r.fullMonth).toEqual({ atLast7Days: Math.round((1.6 - week + week * 31) * 100) / 100, atLatestDay: Math.round((1.6 - week + 0.4 * 31) * 100) / 100, monthlyCharges: Math.round((1.6 - week) * 100) / 100, daysInMonth: 31 });
+    // Unlike AWS's forecast, the change shows in full: 31 days of the new rate, not just the days left.
+    expect(r.fullMonth!.atLatestDay).toBeGreaterThan(r.fullMonth!.atLast7Days);
+  });
+
+  it('has no full-month figure without a complete day, and early in a month uses last month’s 1st', () => {
+    expect(buildCostReport({ ...base, today: '2026-12-01', days: [day('2026-12-01', ['AWS Lambda', 'stage$dev', 1])] }).fullMonth).toBeNull();
+    const r = buildCostReport({ ...base, today: '2026-12-01', days: [day('2026-11-01', ['Amazon Route 53', 'stage$', 1.5]), day('2026-11-30', ['AWS Lambda', 'stage$dev', 0.1])] });
+    expect(r.fullMonth).toEqual({ atLast7Days: 4.5, atLatestDay: 4.5, monthlyCharges: 1.4, daysInMonth: 31 });
+  });
+
   it('finds the months around a date, across a year end', () => {
     expect([startOfLastMonth('2027-01-15'), startOfNextMonth('2026-12-31'), nextDay('2026-12-31')]).toEqual(['2026-12-01', '2027-01-01', '2027-01-01']);
     expect([startOfLastMonth('2026-12-10'), startOfNextMonth('2026-12-10')]).toEqual(['2026-11-01', '2027-01-01']);

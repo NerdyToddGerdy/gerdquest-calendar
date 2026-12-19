@@ -97,7 +97,17 @@ COSTS = {
     "stages": None,
     "stageColumns": ["dev", "prod", "untagged"],
     "stageTotals": {"monthToDate": {"dev": 0.02, "prod": 0.25, "untagged": 1.5}, "lastMonth": {"dev": 0.4, "prod": 0.1, "untagged": 1.5}},
+    "fullMonth": {"atLast7Days": 4.6, "atLatestDay": 13.9, "monthlyCharges": 1.5, "daysInMonth": 31},
 }
+
+
+def test_full_month_line_prices_a_whole_month_at_the_current_rate():
+    line = analytics_tui.full_month_line(COSTS)
+    assert "A full month at the current rate [b]$4.60[/b] (last 7 days) · [b]$13.90[/b] (latest day)" in line
+    assert "monthly charges $1.50 + daily spend × 31 days" in line
+    # A report cached before the figure existed, or with no complete day yet: no line.
+    assert analytics_tui.full_month_line({k: v for k, v in COSTS.items() if k != "fullMonth"}) is None
+    assert analytics_tui.full_month_line({**COSTS, "fullMonth": None}) is None
 
 
 def test_cost_table_has_a_column_per_stage_and_a_total_for_both_months():
@@ -127,7 +137,9 @@ def test_costs_tab_shows_the_split_and_keeps_last_month():
             t = a.query_one("#t-services")
             assert [str(c.label) for c in t.columns.values()][-1] == "Last month"
             assert t.row_count == 3
-            assert "last month $2.00" in str(a.query_one("#cost-summary", Static).render())
+            summary = str(a.query_one("#cost-summary", Static).render())
+            assert "last month $2.00" in summary
+            assert "A full month at the current rate" in summary
             assert not a.query("#t-stages")
 
     asyncio.run(run())
