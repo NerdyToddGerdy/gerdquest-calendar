@@ -14,6 +14,12 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.75.4',
+    date: '2026-12-19',
+    title: 'Midnight pages keep their seal',
+    changes: ['Fixed: finishing a page in the first hour after midnight, on the day it unlocked, gave it the plain seal instead of the wax one. It now seals, and yesterday’s page still seals in that hour too.'],
+  },
+  {
     version: '0.75.3',
     date: '2026-12-19',
     title: 'You choose which copy to keep',
