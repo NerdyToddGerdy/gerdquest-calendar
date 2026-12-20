@@ -11,6 +11,8 @@ const SESSION_KEY = 'gerdquest.auth'
 const PENDING_KEY = 'gerdquest.auth.pending'
 /** Set while signing in again after Google was linked to an email account, so that happens once. */
 const RELINK_KEY = 'gerdquest.auth.relinked'
+/** Who was signed in when the sign-in ran out (not a sign-out the player chose): their desk waits, hidden, for them. */
+const LAPSED_KEY = 'gerdquest.auth.lapsed'
 const SCOPES = 'openid email profile aws.cognito.signin.user.admin'
 
 export interface Session {
@@ -74,6 +76,31 @@ export function signedInEmail(): string | null {
 }
 
 export const isSignedIn = () => readSession() !== null
+
+/** The signed-in account's id (the token's `sub`), or null when signed out. */
+export function signedInSub(): string | null {
+  const s = readSession()
+  const sub = s ? claims(s.idToken).sub : null
+  return typeof sub === 'string' ? sub : null
+}
+
+/** An account whose sign-in ran out on this device. */
+export interface Lapsed {
+  email: string | null
+  sub: string | null
+}
+
+/** The account whose sign-in ran out here, until it signs in again or the player leaves its desk. */
+export function lapsedAccount(): Lapsed | null {
+  const l = readJSON<Partial<Lapsed> | null>(LAPSED_KEY, null)
+  if (!l || typeof l !== 'object') return null
+  return { email: typeof l.email === 'string' ? l.email : null, sub: typeof l.sub === 'string' ? l.sub : null }
+}
+
+export function clearLapsed() {
+  removeKey(LAPSED_KEY)
+  changed()
+}
 
 /**
  * The Cognito groups in a token's claims (`cognito:groups`). Not verified:
@@ -258,7 +285,12 @@ export async function accessToken(cfg: CloudConfig): Promise<string | null> {
     return t.access_token
   } catch (e) {
     // A refused refresh token (revoked, expired) means signed out; a network error doesn't.
-    if (e instanceof SignInError && e.status === 400) writeSession(null)
+    // Remember whose it was: their campaigns stay hidden on this device until they sign in again.
+    if (e instanceof SignInError && e.status === 400) {
+      const c = claims(s.idToken)
+      writeJSON(LAPSED_KEY, { email: typeof c.email === 'string' ? c.email : null, sub: typeof c.sub === 'string' ? c.sub : null })
+      writeSession(null)
+    }
     throw e
   }
 }

@@ -67,6 +67,19 @@ export function syncText(s: SyncStatus): string {
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 
+/** Which of two stored campaigns has been played further: finished, then page. Null when level (or unreadable). */
+export function aheadOf(a: unknown, b: unknown): 'a' | 'b' | null {
+  const at = (x: unknown) => {
+    const s = (x && typeof x === 'object' ? x : {}) as { finished?: unknown; dayIndex?: unknown }
+    return [s.finished ? 1 : 0, typeof s.dayIndex === 'number' ? s.dayIndex : -1] as const
+  }
+  const [fa, da] = at(a)
+  const [fb, db] = at(b)
+  if (fa !== fb) return fa > fb ? 'a' : 'b'
+  if (da !== db) return da > db ? 'a' : 'b'
+  return null
+}
+
 /** What a sync was doing when it stopped, in the player's words. */
 export type SyncStep = 'campaigns' | 'calendar notes' | 'progress'
 
@@ -89,6 +102,31 @@ export function describeSyncError(e: unknown, step: SyncStep | null): string {
   return `Couldn’t sync ${what}: the game hit a bug (${detail}). ${SAFE} If it keeps happening, tell us this message.`
 }
 
+/** One copy of a campaign, as the question about two copies shows it. */
+export interface SlotSide {
+  /** The page it's on (0-based), or null when unreadable. */
+  dayIndex: number | null
+  finished: boolean
+  /** When it was last saved (ms since epoch). */
+  updated: number
+  heroName: string
+}
+
+/**
+ * Two different copies of one campaign: this device's and the account's, both
+ * changed since they last matched (or never synced here, as on a first
+ * sign-in). Sync leaves it alone on both sides until the player chooses.
+ */
+export interface SlotConflict {
+  slotId: string
+  campaignId: string
+  startDate: string
+  mine: SlotSide
+  theirs: SlotSide
+  /** Which copy has been played further (finished, then page), as a hint; null when level. */
+  further: 'mine' | 'theirs' | null
+}
+
 export interface CloudSync {
   /** A full two-way sync. Calls are queued, never run at once. */
   syncAll(): Promise<RemoteChanges>
@@ -105,6 +143,10 @@ export interface CloudSync {
   /** Delete everything the cloud keeps for this player. */
   deleteCloudData(): Promise<void>
   status(): SyncStatus
+  /** Campaigns with two different copies, waiting for the player to choose (the same array until one changes). */
+  conflicts(): SlotConflict[]
+  /** Keep this device's copy (it replaces the account's) or the account's (it replaces this device's). */
+  choose(slotId: string, keep: 'mine' | 'theirs'): Promise<RemoteChanges>
   subscribe(fn: () => void): () => void
   onRemote(fn: (c: RemoteChanges) => void): () => void
 }
@@ -130,6 +172,15 @@ export function createCloudSync({ api, local, ledger: store, signedIn, delay = 2
     listeners.forEach((fn) => fn())
   }
   const saveLedger = () => store.save(ledger)
+  const conflicts = new Map<string, SlotConflict>()
+  let conflictList: SlotConflict[] = []
+  const conflictsChanged = () => {
+    conflictList = [...conflicts.values()].sort((a, b) => a.slotId.localeCompare(b.slotId))
+    listeners.forEach((fn) => fn())
+  }
+  const settled = (slotId: string) => {
+    if (conflicts.delete(slotId)) conflictsChanged()
+  }
   const announce = (c: RemoteChanges) => {
     if (c.slots.length || c.removed.length || c.progress) remoteListeners.forEach((fn) => fn(c))
   }
@@ -142,33 +193,67 @@ export function createCloudSync({ api, local, ledger: store, signedIn, delay = 2
     return run
   }
 
-  async function pull(slotId: string, changes: RemoteChanges) {
-    const got = await api.getSlot(slotId)
+  async function pull(slotId: string, changes: RemoteChanges, fetched?: Awaited<ReturnType<SavesApi['getSlot']>>) {
+    const got = fetched ?? (await api.getSlot(slotId))
     if (!got) return
     const { rev, ...meta } = got.meta
     local.write(meta, got.state as unknown as StoredState)
     ledger.slots[slotId] = { rev, updated: meta.updated }
     changes.slots.push(slotId)
+    settled(slotId)
   }
 
-  /** Send this device's copy of a slot; on a conflict the newer copy wins. */
-  async function push(slotId: string, changes: RemoteChanges) {
+  /**
+   * Both copies changed since they last matched, or this device never synced
+   * the slot (a first sign-in). The same game on both: just note it as synced.
+   * Different: neither replaces the other; the player is asked (see choose).
+   * Never the later save by itself, since a stale device re-saving its old
+   * copy is "later".
+   */
+  async function resolve(slotId: string, changes: RemoteChanges) {
+    const got = await api.getSlot(slotId)
+    const meta = local.metas().find((m) => m.slotId === slotId)
+    const raw = local.read(slotId)
+    if (!got) {
+      if (meta) await push(slotId, changes, 0)
+      return
+    }
+    if (!meta || !isStored(raw)) return pull(slotId, changes, got)
+    if (same(got.state, raw)) {
+      ledger.slots[slotId] = { rev: got.meta.rev, updated: meta.updated }
+      settled(slotId)
+      return
+    }
+    const side = (state: unknown, updated: number, heroName: string): SlotSide => {
+      const st = state as { dayIndex?: unknown; finished?: unknown }
+      return { dayIndex: typeof st.dayIndex === 'number' ? st.dayIndex : null, finished: !!st.finished, updated, heroName }
+    }
+    const lead = aheadOf(raw, got.state)
+    conflicts.set(slotId, {
+      slotId,
+      campaignId: meta.campaignId,
+      startDate: meta.startDate,
+      mine: side(raw, meta.updated, meta.heroName),
+      theirs: side(got.state, got.meta.updated, got.meta.heroName),
+      further: lead === 'a' ? 'mine' : lead === 'b' ? 'theirs' : null,
+    })
+    conflictsChanged()
+  }
+
+  /** Send this device's copy of a slot. Refused (the account's copy moved on): see resolve. */
+  async function push(slotId: string, changes: RemoteChanges, rev = ledger.slots[slotId]?.rev ?? 0) {
     const meta = local.metas().find((m) => m.slotId === slotId)
     const raw = local.read(slotId)
     // An old (v1) slot is sent once the game has upgraded it on load.
     if (!meta || !isStored(raw)) return
     const body: PutSlot = { heroName: meta.heroName, updated: meta.updated, state: raw as unknown as PutSlot['state'] }
-    let rev = ledger.slots[slotId]?.rev ?? 0
-    for (let attempt = 0; attempt < 3; attempt++) {
-      const res = await api.putSlot(slotId, body, rev)
-      if (res.ok) {
-        ledger.slots[slotId] = { rev: res.rev, updated: meta.updated }
-        return
-      }
-      const theirs = res.conflict.meta
-      if (theirs && theirs.updated >= meta.updated) return pull(slotId, changes)
-      rev = res.conflict.rev
+    const res = await api.putSlot(slotId, body, rev)
+    if (res.ok) {
+      ledger.slots[slotId] = { rev: res.rev, updated: meta.updated }
+      settled(slotId)
+      return
     }
+    await resolve(slotId, changes)
   }
 
   async function syncSlots(changes: RemoteChanges) {
@@ -181,7 +266,8 @@ export function createCloudSync({ api, local, ledger: store, signedIn, delay = 2
       if (L && R) {
         const remoteChanged = !K || K.rev !== R.rev
         const localChanged = !K || L.updated > K.updated
-        if (remoteChanged && (!localChanged || R.updated >= L.updated)) await pull(id, changes)
+        if (remoteChanged && localChanged) await resolve(id, changes)
+        else if (remoteChanged) await pull(id, changes)
         else if (localChanged) await push(id, changes)
       } else if (L) {
         // Gone from the cloud: deleted on another device, unless it changed here since.
@@ -339,9 +425,23 @@ export function createCloudSync({ api, local, ledger: store, signedIn, delay = 2
     async flush() {
       if (timer) await sendPending()
     },
+    conflicts: () => conflictList,
+    choose: (slotId, keep) =>
+      serial(() =>
+        guarded(async (changes) => {
+          if (!conflicts.has(slotId)) return
+          step = 'campaigns'
+          if (keep === 'theirs') return pull(slotId, changes)
+          // Over the account's copy as it is now; if it moved on again meanwhile, that's asked about anew.
+          const got = await api.getSlot(slotId)
+          await push(slotId, changes, got?.meta.rev ?? 0)
+        }),
+      ),
     reset() {
       if (timer) clearTimeout(timer)
       timer = null
+      conflicts.clear()
+      conflictsChanged()
       pendingSlots.clear()
       pendingDeletes.clear()
       pendingCalendar = pendingProgress = false

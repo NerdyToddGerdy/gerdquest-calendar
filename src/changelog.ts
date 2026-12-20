@@ -14,6 +14,30 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.75.3',
+    date: '2026-12-19',
+    title: 'You choose which copy to keep',
+    changes: ['Fixed: signing in on a device, or opening the game on a device that hadn’t synced in a while, could replace a campaign with an older copy. Now, when a campaign differs on your device and in your account, the game shows you both (which page each is on and when it was saved) and asks which to keep.'],
+  },
+  {
+    version: '0.75.2',
+    date: '2026-12-19',
+    title: 'Told when you’re signed out',
+    changes: ['If your sign-in runs out on a device, the game now says so and offers to sign you back in, instead of carrying on quietly without saving to your account. Your campaigns wait on that device until you’re back.'],
+  },
+  {
+    version: '0.75.1',
+    date: '2026-12-19',
+    title: 'Behind the scenes: clearer admin graphs',
+    changes: ['Nothing changes in the game. Behind the scenes, our admin tools show a graph for each kind of number, and costs split by test and live game, with what a full month would cost at today’s rate.'],
+  },
+  {
+    version: '0.74.4',
+    date: '2026-12-19',
+    title: 'Calmer syncing',
+    changes: ['Fixed: when two of your devices disagreed about the date, they could keep re-saving your progress to your account every few seconds. They now agree after one sync.'],
+  },
+  {
     version: '0.74.3',
     date: '2026-12-17',
     title: 'A tidier desk',

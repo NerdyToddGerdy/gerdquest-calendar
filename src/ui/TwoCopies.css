@@ -1,0 +1,9 @@
+/* Two different copies of a campaign: the player picks one (TwoCopies.tsx). */
+.two-copies-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 12px; margin: 12px 0; }
+.two-copies-copy { padding: 12px 14px; border: 1px solid var(--line, rgb(127 127 127 / 0.3)); border-radius: 8px; }
+.two-copies-copy.further { border-color: var(--accent); }
+.two-copies-copy h3 { margin: 0 0 4px; font-size: 1rem; }
+.two-copies-copy p { margin: 0; }
+.two-copies-where { font-weight: 600; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.two-copies-badge { font-size: 0.72rem; font-weight: 700; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--accent); color: var(--accent); }
+.two-copies-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 8px; }
