@@ -9,6 +9,14 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.75.4] — 2026-12-19
+
+### Fixed
+- **A page finished in the first hour after midnight on its own day missed its seal** (`packages/engine/src/engine/rank.ts`): the grace hour counts play just after midnight as the day before, so yesterday's page still seals. But it applied to every page, so the page that had just unlocked was stored with yesterday's date, before its own, and got the plain seal and base XP. New `completionDay` stores the calendar day when it falls inside the page's dates, and the grace day otherwise: the grace hour now only ever helps. Gold is checked for both days. The prod deploy's e2e run (at 00:05 UTC) caught it; the same tests fail on 0.74.3 in that hour.
+
+### Tests
+- `tests/rank.test.ts`: just after midnight, the page whose day has just begun seals with its own date, yesterday's page still seals for yesterday, and a page from two days back is still late.
+
 ## [0.75.3] — 2026-12-19
 
 ### Fixed
