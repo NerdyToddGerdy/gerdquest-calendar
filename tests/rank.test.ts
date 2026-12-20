@@ -71,6 +71,20 @@ describe('seals and the grace period', () => {
     expect(effectiveDay(at('2027-01-05', 1, 0), utcDay)).toBe('2027-01-05')
     expect(isSealed(done('a', 0, '2027-01-04', at('2027-01-05', 1, 1)))).toBe(false)
   })
+  it('just after midnight, the page whose day has just begun seals too (the grace hour never costs a seal)', () => {
+    const day = '2027-01-05'
+    const r = recordCompletions(rec([]), [run('a', [{ page: 0, date: day }])], at(day, 0, 20), utcDay).record
+    expect(r.completions[0]!.day).toBe(day)
+    expect(isSealed(r.completions[0]!)).toBe(true)
+    // Yesterday's page finished in the same minutes still counts for yesterday.
+    const y = recordCompletions(rec([]), [run('b', [{ page: 0, date: '2027-01-04' }])], at(day, 0, 20), utcDay).record
+    expect(y.completions[0]!.day).toBe('2027-01-04')
+    expect(isSealed(y.completions[0]!)).toBe(true)
+  })
+  it('a page from two days ago is still late just after midnight', () => {
+    const r = recordCompletions(rec([]), [run('a', [{ page: 0, date: '2027-01-03' }])], at('2027-01-05', 0, 20), utcDay).record
+    expect(isSealed(r.completions[0]!)).toBe(false)
+  })
   it('a weekend page seals on either of its days', () => {
     const c: Completion = { ...done('a', 0, '2027-01-09', at('2027-01-10')), end: '2027-01-10' }
     expect(isSealed(c)).toBe(true)

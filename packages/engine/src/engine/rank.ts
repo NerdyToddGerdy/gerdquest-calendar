@@ -131,6 +131,16 @@ export function effectiveDay(at: number, localDay: (ms: number) => ISODate, c?: 
   return localDay(at - cfg(c).graceMinutes * 60_000)
 }
 
+/**
+ * The day a page finished at `at` is stored with. The grace hour only ever
+ * helps: just after midnight, yesterday's page still seals (the day before),
+ * and so does a page whose own day has just begun (the calendar day).
+ */
+export function completionDay(at: number, page: { date: ISODate; end: ISODate }, localDay: (ms: number) => ISODate, c?: Partial<RankConfig>): ISODate {
+  const now = localDay(at)
+  return now >= page.date && now <= page.end ? now : effectiveDay(at, localDay, c)
+}
+
 const key = (x: { slot: string; page: number }) => `${x.slot}#${x.page}`
 
 /** Was this page finished on its own date (within the grace period)? */
@@ -285,13 +295,14 @@ export function recordCompletions(prev: RankRecord | undefined, runs: RunPages[]
   for (const run of runs) {
     for (const p of run.done) {
       if (known.has(key({ slot: run.slot, page: p.page }))) continue
-      fresh.push({ slot: run.slot, campaignId: run.campaignId, page: p.page, date: p.date, end: p.end, at: migrating ? null : now, day: migrating ? null : day })
+      fresh.push({ slot: run.slot, campaignId: run.campaignId, page: p.page, date: p.date, end: p.end, at: migrating ? null : now, day: migrating ? null : completionDay(now, p, localDay, c) })
     }
   }
   if (!fresh.length && !migrating) return { record: r, pages: [], gold: null, ranksGained: [] }
   let record: RankRecord = { ...r, completions: [...r.completions, ...fresh] }
   if (migrating) record = { ...record, migrated: fresh.length > 0, welcomed: fresh.length === 0 }
-  const gold = migrating ? null : goldCheck(record, runs, day, now, c)
+  // Just after midnight a page can count for either day (completionDay): check both for gold.
+  const gold = migrating ? null : goldCheck(record, runs, day, now, c) ?? (localDay(now) !== day ? goldCheck(record, runs, localDay(now), now, c) : null)
   if (gold) record = { ...record, golds: [...record.golds.filter((g) => g.day !== gold.day), gold] }
   const before = r.high.rank
   const after = levelFromXp(totalXp(record, c), c)
