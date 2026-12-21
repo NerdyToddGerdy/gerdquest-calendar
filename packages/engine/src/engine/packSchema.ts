@@ -11,6 +11,7 @@ import { EMBLEM_ARTS, RIM_MOTIFS, type Campaign, type ContentPack } from './type
 import { fromManifest, fromReleased, isStub, withMonth, type MonthChunk, type MonthRef, type PackManifest } from './packChunks'
 import { IMAGE_KEY } from './images'
 import { tooNewProblems } from './packFormat'
+import { COUNT_REQUIREMENT } from './requirement'
 import type { ReleasedPack } from './packRelease'
 import { RULESETS } from './ruleset'
 import type { RulesetId } from './types'
@@ -199,14 +200,15 @@ const rim = z.strictObject({ name, outer: hex, inner: hex, motif: z.enum(RIM_MOT
 const rewards = z.strictObject({
   milestones: z
     .array(int.min(1))
-    .length(5)
+    .min(5)
+    .max(8)
     .refine((m) => m.every((d, i) => i === 0 || d > m[i - 1]!), 'milestones must rise'),
-  keepsakes: z.array(named).length(5),
+  keepsakes: z.array(named).min(5).max(8),
   styles: z.strictObject({ paper: styleLook, dice: styleLook, edge: styleLook }),
   rims: z.tuple([rim, rim]),
   emblem: z.strictObject({ name, art: z.enum(EMBLEM_ARTS) }),
   finish: named,
-})
+}).refine((r) => r.keepsakes.length === r.milestones.length, { message: 'one keepsake per milestone', path: ['keepsakes'] })
 
 const count = int.min(1)
 const unlock = z.discriminatedUnion('kind', [
@@ -216,6 +218,8 @@ const unlock = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('finish') }),
   z.strictObject({ kind: z.literal('daysPlayed'), n: count }),
   z.strictObject({ kind: z.literal('fightsWon'), n: count }),
+  z.strictObject({ kind: z.literal('flagCount'), prefix: z.string().min(1), n: count }),
+  z.strictObject({ kind: z.literal('seasons'), n: int.min(2).max(10) }),
 ])
 const achievement = z.strictObject({ id: z.string().regex(/^[a-z0-9-]+$/, 'lower-case letters, digits and dashes'), name, hint: name, text: name, when: unlock })
 
@@ -373,7 +377,7 @@ export function referenceProblems(c: Campaign, known: KnownIds): string[] {
     for (const k of p.dock?.crew ?? []) need('crew', k, `${at} dock`)
     for (const u of p.dock?.upgrades ?? []) need('upgrades', u.id, `${at} dock`)
   })
-  out.push(...formatThreeProblems(c), ...formatFourProblems(c), ...formatFiveProblems(c), ...achievementProblems(c))
+  out.push(...formatThreeProblems(c), ...formatFourProblems(c), ...formatFiveProblems(c), ...achievementProblems(c), ...countProblems(c))
   const expected = c.pageCount + (c.season?.leapDayPage ? 1 : 0)
   if (expected !== c.pages.length) out.push(`pageCount is ${c.pageCount}${c.season?.leapDayPage ? ' (+1 leap-day page)' : ''} but the pack has ${c.pages.length} pages`)
   if (c.season?.leapDayPage && c.season.month !== 2) out.push('season.leapDayPage needs season.month 2')
@@ -399,6 +403,45 @@ function formatFiveProblems(c: Campaign): string[] {
   return c.pages.some((p) => p.image?.focus || p.image?.frame) && (c.packFormat ?? 1) < 5 ? ['packFormat: picture framing (image.frame, image.focus) needs packFormat 5'] : []
 }
 
+/** Every flag and legacy mark a pack's pages can set (fight pages add won:/lost:<page>). */
+function settable(c: Campaign): { flags: Set<string>; marks: Set<string> } {
+  const fx = c.pages.flatMap((p) => [
+    ...p.steps.flatMap((s) => s.options.flatMap((o) => [...(o.effects ?? []), ...(o.bands ?? []).flatMap((b) => b.effects ?? [])])),
+    ...(p.combat?.win ?? []), ...(p.combat?.lose ?? []), ...(p.dogfight?.win ?? []), ...(p.dogfight?.lose ?? []),
+  ])
+  const fights = c.pages.filter((p) => p.combat || p.dogfight)
+  return {
+    flags: new Set([...fx.flatMap((e) => (e.type === 'flag' ? [e.id] : [])), ...fights.flatMap((p) => [`won:${p.id}`, `lost:${p.id}`])]),
+    marks: new Set(fx.flatMap((e) => (e.type === 'legacy' ? [e.id] : []))),
+  }
+}
+
+/**
+ * A counted requirement (`<prefix>*>=<n>`) must be reachable: the pack's pages
+ * set at least n distinct flags or marks with that prefix. A malformed count
+ * (a `*` that isn't `<prefix>*>=<n>`) is named rather than read as a flag.
+ */
+function countProblems(c: Campaign): string[] {
+  if (c.pages.some(isStub)) return []
+  const { flags, marks } = settable(c)
+  const out: string[] = []
+  for (const [i, p] of c.pages.entries())
+    for (const [j, st] of p.steps.entries())
+      for (const [k, o] of st.options.entries()) {
+        const r = o.requires?.replace(/^!/, '')
+        if (!r?.includes('*')) continue
+        const at = `pages.${i}.steps.${j}.options.${k}.requires`
+        const m = COUNT_REQUIREMENT.exec(r)
+        if (!m) {
+          out.push(`${at}: "${o.requires}" isn't a count: write <prefix>*>=<n>, like tb_guest_*>=12`)
+          continue
+        }
+        const have = [...flags, ...marks].filter((f) => f.startsWith(m[1]!)).length
+        if (have < Number(m[2])) out.push(`${at}: needs ${m[2]} flags starting "${m[1]}" but the pages set ${have}`)
+      }
+  return out
+}
+
 /**
  * Every achievement must be reachable: its page, flag or legacy mark must be
  * one the pack's pages can give, and its ids unique. A pack whose pages are
@@ -416,13 +459,8 @@ function achievementProblems(c: Campaign): string[] {
   }
   if (c.pages.some(isStub)) return out
   const pages = new Set(c.pages.map((p) => p.id))
-  const fx = c.pages.flatMap((p) => [
-    ...p.steps.flatMap((s) => s.options.flatMap((o) => [...(o.effects ?? []), ...(o.bands ?? []).flatMap((b) => b.effects ?? [])])),
-    ...(p.combat?.win ?? []), ...(p.combat?.lose ?? []), ...(p.dogfight?.win ?? []), ...(p.dogfight?.lose ?? []),
-  ])
   const fightPages = c.pages.filter((p) => p.combat || p.dogfight)
-  const flags = new Set([...fx.flatMap((e) => (e.type === 'flag' ? [e.id] : [])), ...fightPages.flatMap((p) => [`won:${p.id}`, `lost:${p.id}`])])
-  const marks = new Set(fx.flatMap((e) => (e.type === 'legacy' ? [e.id] : [])))
+  const { flags, marks } = settable(c)
   for (const a of list) {
     const w = a.when
     const at = `achievement ${a.id}`
@@ -431,6 +469,11 @@ function achievementProblems(c: Campaign): string[] {
     if (w.kind === 'legacy' && !marks.has(w.id)) out.push(`${at}: no page gives legacy mark "${w.id}"`)
     if (w.kind === 'daysPlayed' && w.n > c.pages.length) out.push(`${at}: needs ${w.n} pages but the campaign has ${c.pages.length}`)
     if (w.kind === 'fightsWon' && w.n > fightPages.length) out.push(`${at}: needs ${w.n} fights won but the campaign has ${fightPages.length} fight page${fightPages.length === 1 ? '' : 's'}`)
+    if (w.kind === 'flagCount') {
+      const have = [...flags, ...marks].filter((f) => f.startsWith(w.prefix)).length
+      if (have < w.n) out.push(`${at}: needs ${w.n} flags starting "${w.prefix}" but the pages set ${have}`)
+    }
+    if (w.kind === 'seasons' && !c.season) out.push(`${at}: only a seasonal campaign (one with "season") comes back in another year`)
   }
   return out
 }
