@@ -166,6 +166,26 @@ describe('reward and look validation', () => {
   })
 })
 
+describe('more keepsakes', () => {
+  const base = () => JSON.parse(JSON.stringify(BUNDLED_CATALOG[0])) as Record<string, any>
+  const issues = (x: unknown) => entrySchema.safeParse(x).error?.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('\n') ?? ''
+  const more = (n: number) => {
+    const e = base()
+    e.rewards.milestones = Array.from({ length: n }, (_, i) => (i + 1) * 3)
+    e.rewards.keepsakes = Array.from({ length: n }, (_, i) => ({ name: `Keepsake ${i + 1}`, text: 'Kept.' }))
+    return e
+  }
+
+  it('a campaign may have five to eight, one per milestone', () => {
+    expect(issues(more(5))).toBe('')
+    expect(issues(more(8))).toBe('')
+    expect(issues(more(9))).toMatch(/rewards\.milestones/)
+    const e = more(7)
+    e.rewards.keepsakes.pop()
+    expect(issues(e)).toMatch(/rewards\.keepsakes: one keepsake per milestone/)
+  })
+})
+
 describe('dice looks', () => {
   it('are plain colours: SVG dice paint a CSS gradient black', async () => {
     const { readFileSync, readdirSync } = await import('node:fs')

@@ -9,6 +9,20 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.75.7] — 2026-12-21
+
+### Added
+- **Counted requirements** (`packages/engine/src/engine/state.ts`, `requirement.ts`): an option's `requires` may be `<prefix>*>=<n>`, "at least n of the run's flags or legacy marks starting with prefix" (`tb_guest_*>=12`); `!` in front asks for fewer. Before, "all of them" goals needed a chain of miss flags. The pack check (`countProblems` in `packSchema.ts`) refuses a count the pages can never reach and names a malformed one.
+- **Two new achievement unlocks** (`achievements.ts`, `packSchema.ts`): `{kind: "flagCount", prefix, n}`, and `{kind: "seasons", n}`, a seasonal campaign played in n different years ("Back next April", as the built-in "Back next March" does with `seasonYears`). The pack check makes sure a flag count is reachable and that `seasons` is only on a seasonal campaign. The creator's Achievements section offers both.
+- **Five to eight keepsakes** (`packSchema.ts`): `rewards.milestones` and `rewards.keepsakes` may each have 5–8 entries, one keepsake per milestone (was exactly 5). Ids stay `<campaign>-k<days>`; the looks still come at milestones 1–3.
+
+### Changed
+- The creator's "Only with" hint and `docs/campaign-format.md` explain counts.
+
+### Tests
+- `tests/pack-achievements.test.ts`: a counted requirement needs that many distinct flags or marks and `!` asks for fewer; the pack check refuses an unreachable or malformed count; `flagCount` unlocks at its number and must be reachable; `seasons` needs a seasonal campaign and runs started in that many years.
+- `tests/pack-rewards.test.tsx`: five to eight keepsakes, one per milestone; nine, or a mismatch, are refused.
+
 ## [0.75.6] — 2026-12-21
 
 ### Added

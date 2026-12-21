@@ -1,4 +1,5 @@
 // Game state and the single reducer that applies every player action.
+import { COUNT_REQUIREMENT } from './requirement'
 import { ability, heroDef, item, LOOT_TABLE, member } from './content'
 import { stylesUnlocked, hasRerollKeepsake } from './rewards'
 import { weekStart } from './calendar'
@@ -163,15 +164,22 @@ export function fatalFightLegacy(c: { win?: Effect[]; lose?: Effect[] }, won: bo
   return ((won ? c.win : c.lose) ?? []).filter((e) => e.type === 'legacy')
 }
 
+/** How many of the run's flags and legacy marks start with `prefix` (each counted once). */
+export function countWithPrefix(s: Pick<GameState, 'legacy'> & Partial<Pick<GameState, 'flags'>>, prefix: string): number {
+  return new Set([...(s.legacy ?? []), ...(s.flags ?? [])].filter((x) => x.startsWith(prefix))).size
+}
+
 /**
  * Can an option with this `requires` be chosen? It names a legacy mark or a
- * story flag set earlier in the run (`!` for its absence).
+ * story flag set earlier in the run, or counts them: `tb_guest_*>=12` is "at
+ * least twelve flags starting tb_guest_". `!` in front asks for the opposite.
  */
 export function meetsRequirement(s: Pick<GameState, 'legacy'> & Partial<Pick<GameState, 'flags'>>, requires: string | undefined): boolean {
   if (!requires) return true
   const negate = requires.startsWith('!')
   const id = negate ? requires.slice(1) : requires
-  const has = (s.legacy ?? []).includes(id) || (s.flags ?? []).includes(id)
+  const counted = COUNT_REQUIREMENT.exec(id)
+  const has = counted ? countWithPrefix(s, counted[1]!) >= Number(counted[2]) : (s.legacy ?? []).includes(id) || (s.flags ?? []).includes(id)
   return negate ? !has : has
 }
 
