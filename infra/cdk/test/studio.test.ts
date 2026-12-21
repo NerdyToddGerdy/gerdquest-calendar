@@ -848,6 +848,49 @@ describe('importing a pack as a draft', () => {
     expect(m.drafts.size).toBe(1);
   });
 
+  it('uploads the pictures a pack names from the files beside it, once, as the owner’s', async () => {
+    const m = memory();
+    const a = webp(1), b = webp(2);
+    const files = new Map([a, b].map((x) => [x.hash, new Uint8Array(Buffer.from(x.data, 'base64'))]));
+    const pack = { ...goodPack(), packFormat: 3 };
+    pack.pages[0].image = { key: `img/${a.hash}.webp`, alt: 'A' };
+    pack.pages[1].image = { key: `img/${b.hash}.webp`, alt: 'B' };
+    await m.repo.addImage(b.hash, 'someone', 'earlier');
+    const line = await importDraft(pack, { ...deps(m), readImage: (h) => files.get(h) ?? null });
+    expect(line).toMatchObject({ outcome: 'added', uploaded: 1, problems: [] });
+    expect(m.put).toEqual([`img/${a.hash}.webp`]);
+    expect(m.images.has(a.hash)).toBe(true);
+    // Importing again sends nothing more.
+    const again = await importDraft(pack, { ...deps(m, { replace: true }), readImage: (h) => files.get(h) ?? null });
+    expect(again).toMatchObject({ outcome: 'replaced', uploaded: 0 });
+    expect(m.put).toHaveLength(1);
+  });
+
+  it('refuses, uploading nothing, when a picture is missing or fails the upload checks', async () => {
+    const m = memory();
+    const good = webp(1), big = webp(1024 * 1024);
+    const notWebp = new Uint8Array(Buffer.from('not a picture'));
+    const notWebpHash = createHash('sha256').update(notWebp).digest('hex');
+    const files = new Map<string, Uint8Array>([
+      [good.hash, new Uint8Array(Buffer.from(good.data, 'base64'))],
+      [big.hash, new Uint8Array(Buffer.from(big.data, 'base64'))],
+      [notWebpHash, notWebp],
+      ['f'.repeat(64), new Uint8Array(Buffer.from(good.data, 'base64'))],
+    ]);
+    const pack = goodPack();
+    const keys = [good.hash, big.hash, notWebpHash, 'f'.repeat(64), 'e'.repeat(64)];
+    keys.forEach((h, i) => (pack.pages[i].image = { key: `img/${h}.webp`, alt: 'x' }));
+    const line = await importDraft(pack, { ...deps(m), readImage: (h) => files.get(h) ?? null });
+    expect(line.outcome).toBe('refused');
+    const all = line.problems.join('\n');
+    expect(all).toMatch(/over the 1048576-byte limit/);
+    expect(all).toMatch(/not a WebP image/);
+    expect(all).toMatch(/don't match its hash/);
+    expect(all).toMatch(/no file e{64}\.webp beside the pack/);
+    expect(m.put).toEqual([]);
+    expect(m.drafts.size).toBe(0);
+  });
+
   it('never replaces a draft that has been sent for review or approved', async () => {
     const m = memory();
     const first = await importDraft(goodPack(), deps(m));
