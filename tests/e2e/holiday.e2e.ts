@@ -25,7 +25,7 @@ test('on December 1 the event is highlighted, starts on the 1st, and the button 
   await btn.click()
   const event = page.getByRole('region', { name: 'Holiday event: Saving Santa' })
   await expect(event).toBeVisible()
-  await expect(event).toContainText('starts on the 1st every year')
+  await expect(event).toContainText('starts December 1 every year')
   await expect(event).toContainText('32 days left to start')
   // The event sits above the year-round campaigns.
   const eventBox = (await event.boundingBox())!

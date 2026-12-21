@@ -12,7 +12,7 @@ test('in January the event is highlighted and starts on January 1', async ({ pag
   await expect(btn).not.toHaveClass(/festive-santa/)
   await btn.click()
   const event = page.getByRole('region', { name: 'New Year event: The Stopped Year' })
-  await expect(event).toContainText('starts on the 1st every year')
+  await expect(event).toContainText('starts January 1 every year')
   await expect(event).toContainText('37 days left to start')
   await event.getByRole('button', { name: 'Play this event' }).click()
   await expect(page.getByText('Friday, Jan 1, 2027')).toBeVisible()

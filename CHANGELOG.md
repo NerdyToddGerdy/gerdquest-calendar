@@ -9,6 +9,14 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.75.5] — 2026-12-21
+
+### Changed
+- **The Bookshop's event banner names the month** (`src/ui/NewCampaign.tsx`): "Holiday event · starts on the 1st every year" didn't say which 1st. It now reads "starts December 1 every year", taken from the campaign's `season.month` (January for the New Year event, February for the thaw, and so on).
+
+### Tests
+- `tests/e2e/holiday.e2e.ts`, `newyear.e2e.ts`, `thaw.e2e.ts`: each banner names its month.
+
 ## [0.75.4] — 2026-12-19
 
 ### Fixed
