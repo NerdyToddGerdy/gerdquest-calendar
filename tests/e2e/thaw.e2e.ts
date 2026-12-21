@@ -12,7 +12,7 @@ test('in February the event is highlighted and starts on February 1', async ({ p
   await expect(btn).not.toHaveClass(/festive-newyear/)
   await btn.click()
   const event = page.getByRole('region', { name: 'February event: Letters Before the Thaw' })
-  await expect(event).toContainText('starts on the 1st every year')
+  await expect(event).toContainText('starts February 1 every year')
   await expect(event).toContainText('28 pages')
   await expect(event).toContainText('28 days left to start')
   await event.getByRole('button', { name: 'Play this event' }).click()

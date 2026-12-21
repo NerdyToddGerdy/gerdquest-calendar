@@ -14,6 +14,12 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.75.5',
+    date: '2026-12-21',
+    title: 'Events say when they start',
+    changes: ['The Bookshop’s event banner now names the month: the Holiday event starts December 1 every year.'],
+  },
+  {
     version: '0.75.4',
     date: '2026-12-19',
     title: 'Midnight pages keep their seal',
