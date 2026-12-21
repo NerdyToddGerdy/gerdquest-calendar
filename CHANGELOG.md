@@ -9,6 +9,14 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.75.8] — 2026-12-21
+
+### Added
+- **`studio:import --images <dir>`: a campaign's pictures come with it** (`infra/cdk/lib/services/studio/import.ts`, `scripts/studio-import.ts`): pictures can only be uploaded from the creator page in a browser, one at a time, and the eight monthly campaigns have drawn art (about 20 pictures each). With `--images`, every picture a pack names (`img/<sha256>.webp`: pages, heroes, foes) that isn't on the stage's assets host yet is read from `<dir>/<sha256>.webp`, checked exactly as the upload route checks it (`imageProblem`: a WebP, at most `MAX_IMAGE_BYTES`, bytes matching the hash), sent to the assets bucket and recorded as the owner's upload, before the draft is stored. A missing or failing picture refuses the pack and uploads nothing. `--check --images <dir>` counts a picture as uploaded if its file is there and would pass.
+
+### Tests
+- `infra/cdk/test/studio.test.ts`: pictures are uploaded from the files beside the pack, once, as the owner's (one already uploaded is skipped; importing again sends nothing); a picture that is missing, over 1 MB, not WebP or doesn't match its hash refuses the pack, uploading nothing and storing no draft.
+
 ## [0.75.7] — 2026-12-21
 
 ### Added

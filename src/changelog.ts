@@ -14,6 +14,12 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.75.8',
+    date: '2026-12-21',
+    title: 'Behind the scenes: campaigns bring their pictures',
+    changes: ['Nothing changes in the game yet. Behind the scenes, a campaign brought into the creator can now bring its pictures with it.'],
+  },
+  {
     version: '0.75.7',
     date: '2026-12-21',
     title: 'Behind the scenes: richer campaigns from the creator',
