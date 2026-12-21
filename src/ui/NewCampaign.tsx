@@ -21,6 +21,9 @@ import { ownedCampaigns } from '../paidCampaigns'
 import { isSignedIn } from '../cloud/auth'
 import type { CampaignEntry } from '@questender/engine/types'
 
+/** A season's month by name ("December"), for "starts December 1 every year". */
+const seasonMonth = (m: number) => new Date(Date.UTC(2000, m - 1, 1)).toLocaleString('en-US', { month: 'long', timeZone: 'UTC' })
+
 interface Props {
   today: ISODate
   /** Every run, on the desk or on the Bookshelf: the desk's limits count the ones on the tabs. */
@@ -249,7 +252,7 @@ export function NewCampaign({ today, slots, onShelve, onStart, onCancel, initial
               <section key={c.id} className={`event-highlight ${theme?.className ?? ''} ${selected ? 'selected' : ''}`} style={theme?.style} aria-label={`${c.season!.label}: ${c.title}`}>
                 <Book entry={c} badge={<Badge id={c.id} />} selected={selected} onClick={() => chooseCampaign(c.id)} />
                 <div className="shelf-talker">
-                  <span className="event-kicker">{c.season!.label} · starts on the 1st every year</span>
+                  <span className="event-kicker">{c.season!.label} · starts {seasonMonth(c.season!.month)} 1 every year</span>
                   <span className="muted small">
                     {seasonPageCount(c, Number(seasonStart(c as never, today).slice(0, 4)))} pages · {left === 1 ? 'last day to start' : `${left} days left to start`} · comes back every year
                   </span>
