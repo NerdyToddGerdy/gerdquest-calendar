@@ -267,5 +267,9 @@ export function describeUnlock(w: AchievementUnlock, pages: { id: string; title:
       return `Play ${w.n} days`
     case 'fightsWon':
       return `Win ${w.n} fights`
+    case 'flagCount':
+      return `${w.n} story flags starting "${w.prefix}" set`
+    case 'seasons':
+      return `Play it in ${w.n} different years`
   }
 }

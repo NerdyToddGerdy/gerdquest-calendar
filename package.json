@@ -1,7 +1,7 @@
 {
   "name": "gerdquest-calendar",
   "private": true,
-  "version": "0.75.5",
+  "version": "0.75.8",
   "type": "module",
   "workspaces": [
     "packages/*"
@@ -31,6 +31,7 @@
     "pack:grant": "npm --prefix infra/cdk run --silent pack:grant --",
     "pack:archive": "npm --prefix infra/cdk run --silent pack:archive --",
     "pack:list": "npm --prefix infra/cdk run --silent pack:list --",
+    "studio:import": "npm --prefix infra/cdk run --silent studio:import --",
     "studio:invite": "npm --prefix infra/cdk run --silent studio:invite --",
     "studio:users": "npm --prefix infra/cdk run --silent studio:users --",
     "studio:publish": "npm --prefix infra/cdk run --silent studio:publish --",

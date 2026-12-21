@@ -15,6 +15,7 @@
     "pack:grant": "tsx scripts/pack-grant.ts",
     "pack:archive": "tsx scripts/pack-archive.ts",
     "pack:list": "tsx scripts/pack-list.ts",
+    "studio:import": "tsx scripts/studio-import.ts",
     "studio:invite": "tsx scripts/studio-invite.ts",
     "studio:users": "tsx scripts/studio-users.ts",
     "studio:publish": "tsx scripts/studio-publish.ts",

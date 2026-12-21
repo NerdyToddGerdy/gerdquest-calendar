@@ -9,6 +9,37 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.75.8] — 2026-12-21
+
+### Added
+- **`studio:import --images <dir>`: a campaign's pictures come with it** (`infra/cdk/lib/services/studio/import.ts`, `scripts/studio-import.ts`): pictures can only be uploaded from the creator page in a browser, one at a time, and the eight monthly campaigns have drawn art (about 20 pictures each). With `--images`, every picture a pack names (`img/<sha256>.webp`: pages, heroes, foes) that isn't on the stage's assets host yet is read from `<dir>/<sha256>.webp`, checked exactly as the upload route checks it (`imageProblem`: a WebP, at most `MAX_IMAGE_BYTES`, bytes matching the hash), sent to the assets bucket and recorded as the owner's upload, before the draft is stored. A missing or failing picture refuses the pack and uploads nothing. `--check --images <dir>` counts a picture as uploaded if its file is there and would pass.
+
+### Tests
+- `infra/cdk/test/studio.test.ts`: pictures are uploaded from the files beside the pack, once, as the owner's (one already uploaded is skipped; importing again sends nothing); a picture that is missing, over 1 MB, not WebP or doesn't match its hash refuses the pack, uploading nothing and storing no draft.
+
+## [0.75.7] — 2026-12-21
+
+### Added
+- **Counted requirements** (`packages/engine/src/engine/state.ts`, `requirement.ts`): an option's `requires` may be `<prefix>*>=<n>`, "at least n of the run's flags or legacy marks starting with prefix" (`tb_guest_*>=12`); `!` in front asks for fewer. Before, "all of them" goals needed a chain of miss flags. The pack check (`countProblems` in `packSchema.ts`) refuses a count the pages can never reach and names a malformed one.
+- **Two new achievement unlocks** (`achievements.ts`, `packSchema.ts`): `{kind: "flagCount", prefix, n}`, and `{kind: "seasons", n}`, a seasonal campaign played in n different years ("Back next April", as the built-in "Back next March" does with `seasonYears`). The pack check makes sure a flag count is reachable and that `seasons` is only on a seasonal campaign. The creator's Achievements section offers both.
+- **Five to eight keepsakes** (`packSchema.ts`): `rewards.milestones` and `rewards.keepsakes` may each have 5–8 entries, one keepsake per milestone (was exactly 5). Ids stay `<campaign>-k<days>`; the looks still come at milestones 1–3.
+
+### Changed
+- The creator's "Only with" hint and `docs/campaign-format.md` explain counts.
+
+### Tests
+- `tests/pack-achievements.test.ts`: a counted requirement needs that many distinct flags or marks and `!` asks for fewer; the pack check refuses an unreachable or malformed count; `flagCount` unlocks at its number and must be reachable; `seasons` needs a seasonal campaign and runs started in that many years.
+- `tests/pack-rewards.test.tsx`: five to eight keepsakes, one per milestone; nine, or a mismatch, are refused.
+
+## [0.75.6] — 2026-12-21
+
+### Added
+- **`npm run studio:import`: a campaign written as a pack file becomes a studio draft** (`infra/cdk/lib/services/studio/import.ts`, `scripts/studio-import.ts`; ADR 0011, decision 4): the monthly campaigns from April on are written for the creator, not the repo. `studio:import -- <pack.json>... --owner <email> [--stage dev|prod]` checks each file as the creator does (`packProblems`) and stores it as that account's draft, with its problems counted (saving never fails on them). A campaign the game ships with is refused (that's `studio:seed`'s job), and so is a second copy unless `--replace`, which only ever overwrites a draft still in `draft` (never one submitted or approved). `--check` runs only the checks, with no AWS calls.
+- **`SIM_PACKS`: the balance simulator plays pack files** (`tests/sim/balance.sim.ts`): `SIM_PACKS=<pack.json>[,…] npm run sim` checks each file as the game does and simulates it alone, beside the shared base content, so a studio campaign is balanced before it's imported.
+
+### Tests
+- `infra/cdk/test/studio.test.ts`: an imported pack is the owner's draft, checked, and in their list; a pack with problems is stored and counted; a shipped campaign and a second copy are refused, and `--replace` overwrites the draft in place; a submitted draft is never replaced.
+
 ## [0.75.5] — 2026-12-21
 
 ### Changed

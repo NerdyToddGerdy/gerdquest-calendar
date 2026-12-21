@@ -14,6 +14,24 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.75.8',
+    date: '2026-12-21',
+    title: 'Behind the scenes: campaigns bring their pictures',
+    changes: ['Nothing changes in the game yet. Behind the scenes, a campaign brought into the creator can now bring its pictures with it.'],
+  },
+  {
+    version: '0.75.7',
+    date: '2026-12-21',
+    title: 'Behind the scenes: richer campaigns from the creator',
+    changes: ['Nothing changes in the game you play today. Campaigns made in the creator can now count your choices (“free at least five of the twelve”), come with up to eight keepsakes, and reward you for coming back next year.'],
+  },
+  {
+    version: '0.75.6',
+    date: '2026-12-21',
+    title: 'Behind the scenes: new campaigns come from the creator',
+    changes: ['Nothing changes in the game yet. Behind the scenes, the monthly campaigns from April on are written in the campaign creator, so they’re checked, play-tested and published there.'],
+  },
+  {
     version: '0.75.5',
     date: '2026-12-21',
     title: 'Events say when they start',

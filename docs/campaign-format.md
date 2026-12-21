@@ -27,7 +27,7 @@ page is the short version.
 | `heroIds` | Heroes a player may pick. Leave it out to offer the base heroes. |
 | `theme` | How the campaign looks on the New Campaign screen: `scene`, `mood`, `tags` and `color` (`light` and `dark` hex colours). |
 | `content` | The campaign's own `heroes`, `abilities`, `items`, `enemies` (foes) and, under frontier rules, `craft`. |
-| `achievements` | Each one has `id`, `name`, `hint` and `text`, and `when` says what unlocks it: `{kind: "finish"}`, `{kind: "page", page}`, `{kind: "flag", id}`, `{kind: "daysPlayed", n}` or `{kind: "fightsWon", n}`. |
+| `achievements` | Each one has `id`, `name`, `hint` and `text`, and `when` says what unlocks it: `{kind: "finish"}`, `{kind: "page", page}`, `{kind: "flag", id}`, `{kind: "daysPlayed", n}`, `{kind: "fightsWon", n}`, `{kind: "flagCount", prefix, n}` (at least n story flags starting with prefix) or, for a seasonal campaign, `{kind: "seasons", n}` (played in n different years: "Back next April"). |
 
 ## Days (`pages`)
 
@@ -63,7 +63,7 @@ the picture first.
   - a `result` (text) and `effects`; or
   - a roll: `check: {trait}` (`str`, `dex`, `con`, `int`, `wis` or `cha`) and `bands`. Each band has a `min` and/or `max` for the roll, plus its own `text` and `effects`.
 - **Roll tags:** `check: {trait, tags: ["lockpick"]}`. An always-on (`passive`) ability whose `tags` share one with the roll adds its `bonus` to it. Any word works, as long as the roll and the ability use the same one.
-- **Locking an option:** `requires: "flag-id"` makes it need a story flag or legacy mark; `"!flag-id"` makes it need that flag's absence. Add `hideLocked: true` to hide the option instead of showing it locked.
+- **Locking an option:** `requires: "flag-id"` makes it need a story flag or legacy mark; `"!flag-id"` makes it need that flag's absence. `"prefix*>=n"` counts instead: at least n flags or marks starting with prefix (`"tb_guest_*>=12"`), and the pack check makes sure the pages can set that many. Add `hideLocked: true` to hide the option instead of showing it locked.
 - **Effects:** `{type, …}`. The common ones are:
   - `damage`, `heal`, `glint` (coin) and `virtue`, each with an `amount`;
   - `item`, with an `id` and an optional `qty`;

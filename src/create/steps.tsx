@@ -167,7 +167,7 @@ function OptionEditor({ option: o, onChange, choices }: { option: Option; onChan
         label="Only with (optional)"
         value={o.requires ?? ''}
         onChange={(r) => onChange({ ...o, requires: r.trim() || undefined })}
-        hint='A flag or legacy mark from an earlier page; start with "!" for "only without".'
+        hint='A flag or legacy mark from an earlier page; start with "!" for "only without". To count them, write prefix*>=n, like tb_guest_*>=12.'
       />
     </>
   )

@@ -7,6 +7,7 @@ import { campaign, registerCampaign } from '@questender/engine/campaign'
 import { KNOWN_IDS } from '@questender/engine/content'
 import { BUNDLED_CATALOG } from '@questender/engine/content/bundled'
 import { achievementDef, allAchievements, newlyEarned, unlockMet } from '@questender/engine/achievements'
+import { meetsRequirement } from '@questender/engine/state'
 import { emptyProgress } from '@questender/engine/progress'
 import { PackError, parsePack } from '@questender/engine/packSchema'
 import type { Campaign, GameState, PackAchievement } from '@questender/engine/types'
@@ -130,5 +131,64 @@ describe('page images', () => {
     expect(imageUrl(KEY, 'https://assets.example')).toBe(`https://assets.example/${KEY}`)
     expect(imageUrl(KEY, null)).toBeNull()
     expect(imageUrl('https://evil.example/x.webp', 'https://assets.example')).toBeNull()
+  })
+})
+
+describe('counting flags and coming back in another year', () => {
+  /** The test pack with page 1's options setting flags count_a, count_b (and page 2's count_c), and `extra` achievements. */
+  const counted = (extra: PackAchievement[], requires?: string) => {
+    const c = json(pack)
+    c.id = 'studiocount'
+    c.pages[0].steps[0].options.forEach((o, i) => (o.effects = [...(o.effects ?? []), { type: 'flag', id: `count_${'ab'[i % 2]}` }]))
+    c.pages[1].steps[0].options[0].effects = [...(c.pages[1].steps[0].options[0].effects ?? []), { type: 'flag', id: 'count_c' }]
+    if (requires) c.pages[2].steps[0].options[0].requires = requires
+    c.achievements = [...ACH, ...extra]
+    return c
+  }
+  const problems = (c: unknown) => {
+    try {
+      parsePack(c, KNOWN_IDS)
+      return []
+    } catch (e) {
+      return (e as PackError).problems
+    }
+  }
+
+  it('a counted requirement needs that many flags or marks with the prefix, and "!" asks for fewer', () => {
+    const s = { legacy: ['count_x'], flags: ['count_a', 'count_b', 'other'] }
+    expect(meetsRequirement(s, 'count_*>=3')).toBe(true)
+    expect(meetsRequirement(s, 'count_*>=4')).toBe(false)
+    expect(meetsRequirement(s, '!count_*>=4')).toBe(true)
+    expect(meetsRequirement({ legacy: [], flags: ['count_a', 'count_a'] }, 'count_*>=2')).toBe(false)
+    // A plain flag still means that flag.
+    expect(meetsRequirement(s, 'count_a')).toBe(true)
+  })
+
+  it('the pack check refuses a count its pages can never reach, or a malformed one', () => {
+    expect(problems(counted([], 'count_*>=3'))).toEqual([])
+    expect(problems(counted([], 'count_*>=4')).join('\n')).toMatch(/needs 4 flags starting "count_" but the pages set 3/)
+    expect(problems(counted([], 'count_*>3')).join('\n')).toMatch(/isn't a count: write <prefix>\*>=<n>/)
+  })
+
+  it('a flagCount achievement unlocks at that many flags, and must be reachable', () => {
+    const two: PackAchievement = { id: 'two-counts', name: 'Two', hint: 'Set two.', text: 'Two.', when: { kind: 'flagCount', prefix: 'count_', n: 2 } }
+    expect(problems(counted([two]))).toEqual([])
+    expect(problems(counted([{ ...two, when: { kind: 'flagCount', prefix: 'count_', n: 4 } }])).join('\n')).toMatch(/achievement two-counts: needs 4 flags/)
+    const run = { flags: ['count_a'] } as GameState
+    expect(unlockMet(run, two.when)).toBe(false)
+    expect(unlockMet({ ...run, flags: ['count_a', 'count_c'] }, two.when)).toBe(true)
+  })
+
+  it('a seasons achievement needs a seasonal campaign, and runs started in that many years', () => {
+    const back: PackAchievement = { id: 'back-again', name: 'Back again', hint: 'Come back next year.', text: 'Again.', when: { kind: 'seasons', n: 2 } }
+    expect(problems(counted([back])).join('\n')).toMatch(/achievement back-again: only a seasonal campaign/)
+    const seasonal = { ...counted([back]), id: 'studioseason', season: { month: 4, label: 'April event' } }
+    expect(problems(seasonal).filter((p) => p.includes('back-again'))).toEqual([])
+    registerCampaign(parsePack(seasonal, KNOWN_IDS))
+    const def = achievementDef('studioseason:back-again')!
+    const run = (startDate: string) => ({ campaignId: 'studioseason', startDate }) as GameState
+    const ctx = (states: GameState[]) => ({ states, progress: emptyProgress(), today: '2030-01-01' })
+    expect(def.check(ctx([run('2027-04-01'), run('2027-04-01')]))).toBe(false)
+    expect(def.check(ctx([run('2027-04-01'), run('2028-04-01')]))).toBe(true)
   })
 })
