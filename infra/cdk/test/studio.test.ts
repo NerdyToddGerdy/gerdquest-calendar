@@ -10,6 +10,7 @@ import { makeHandler } from '../lib/services/studio/handlers/api.js';
 import { makeHandler as makeMerge } from '../lib/services/studio/handlers/merge.js';
 import { builtInProblems } from '../lib/services/studio/checks.js';
 import { seedBuiltIns } from '../lib/services/studio/seed.js';
+import { importDraft } from '../lib/services/studio/import.js';
 import { studioRepository, type CreatorRequestRow, type DraftRow, type StudioRepository } from '../lib/services/studio/repository.js';
 import type { StudioStore } from '../lib/services/studio/store.js';
 import { byType, synth } from './helpers.js';
@@ -797,5 +798,62 @@ describe('studio access levels', () => {
     expect(m.drafts.has(theirs)).toBe(false);
     // Live campaigns stay: re-seeding is how one would come back, so none is deleted here.
     expect((await m.call('DELETE /v1/drafts/{id}', { ...admin, id: m.live })).body.error).toBe('built_in');
+  });
+});
+
+// ADR 0011, decision 4: campaigns written as pack files come into the studio as the owner's drafts.
+describe('importing a pack as a draft', () => {
+  const me = { sub: 'boss', email: 'owner@example.com' };
+  let n = 0;
+  const deps = (m: ReturnType<typeof memory>, extra: { replace?: boolean } = {}) => ({
+    repo: m.repo,
+    store: m.store,
+    owner: me,
+    shipped: new Set(ALL_PACKS.map((p) => p.id)),
+    now: () => new Date('2026-12-21T12:00:00Z'),
+    newId: () => `imp${String(++n).padStart(19, '0')}`,
+    ...extra,
+  });
+
+  it('adds it as the owner’s draft, checked, and the owner sees it in their list', async () => {
+    const m = memory();
+    const line = await importDraft(goodPack(), deps(m));
+    expect(line).toMatchObject({ campaignId: 'studio-one', outcome: 'added', problems: [] });
+    const row = m.drafts.get(line.draftId!)!;
+    expect(row).toMatchObject({ owner: 'boss', ownerEmail: me.email, title: 'Studio One', status: 'draft', revision: 0, problems: 0, campaignId: 'studio-one' });
+    expect(row.builtIn).toBeUndefined();
+    expect(m.packs.get(line.draftId!)).toEqual(goodPack());
+    const list = (await m.call('GET /v1/drafts', { sub: 'boss' })).body.drafts as { id: string }[];
+    expect(list.map((d) => d.id)).toContain(line.draftId);
+  });
+
+  it('stores a pack with problems too, and counts them (saving never fails on problems)', async () => {
+    const m = memory();
+    const line = await importDraft({ ...goodPack(), pages: [] }, deps(m));
+    expect(line.outcome).toBe('added');
+    expect(line.problems.length).toBeGreaterThan(0);
+    expect(m.drafts.get(line.draftId!)!.problems).toBe(line.problems.length);
+  });
+
+  it('refuses a campaign the game ships with, and a second copy unless asked to replace it', async () => {
+    const m = memory();
+    expect((await importDraft({ ...goodPack(), id: 'santa' }, deps(m))).reason).toMatch(/ships with the game/);
+    const first = await importDraft(goodPack(), deps(m));
+    const again = await importDraft({ ...goodPack(), title: 'Studio One, again' }, deps(m));
+    expect(again.outcome).toBe('refused');
+    expect(again.reason).toMatch(/--replace/);
+    const replaced = await importDraft({ ...goodPack(), title: 'Studio One, again' }, deps(m, { replace: true }));
+    expect(replaced).toMatchObject({ outcome: 'replaced', draftId: first.draftId });
+    expect(m.drafts.get(first.draftId!)).toMatchObject({ title: 'Studio One, again', revision: 1 });
+    expect(m.drafts.size).toBe(1);
+  });
+
+  it('never replaces a draft that has been sent for review or approved', async () => {
+    const m = memory();
+    const first = await importDraft(goodPack(), deps(m));
+    m.drafts.get(first.draftId!)!.status = 'submitted';
+    const line = await importDraft(goodPack(), deps(m, { replace: true }));
+    expect(line.outcome).toBe('refused');
+    expect(line.reason).toMatch(/submitted/);
   });
 });

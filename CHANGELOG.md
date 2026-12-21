@@ -9,6 +9,15 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.75.6] — 2026-12-21
+
+### Added
+- **`npm run studio:import`: a campaign written as a pack file becomes a studio draft** (`infra/cdk/lib/services/studio/import.ts`, `scripts/studio-import.ts`; ADR 0011, decision 4): the monthly campaigns from April on are written for the creator, not the repo. `studio:import -- <pack.json>... --owner <email> [--stage dev|prod]` checks each file as the creator does (`packProblems`) and stores it as that account's draft, with its problems counted (saving never fails on them). A campaign the game ships with is refused (that's `studio:seed`'s job), and so is a second copy unless `--replace`, which only ever overwrites a draft still in `draft` (never one submitted or approved). `--check` runs only the checks, with no AWS calls.
+- **`SIM_PACKS`: the balance simulator plays pack files** (`tests/sim/balance.sim.ts`): `SIM_PACKS=<pack.json>[,…] npm run sim` checks each file as the game does and simulates it alone, beside the shared base content, so a studio campaign is balanced before it's imported.
+
+### Tests
+- `infra/cdk/test/studio.test.ts`: an imported pack is the owner's draft, checked, and in their list; a pack with problems is stored and counted; a shipped campaign and a second copy are refused, and `--replace` overwrites the draft in place; a submitted draft is never replaced.
+
 ## [0.75.4] — 2026-12-19
 
 ### Fixed

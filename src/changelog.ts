@@ -14,6 +14,12 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.75.6',
+    date: '2026-12-21',
+    title: 'Behind the scenes: new campaigns come from the creator',
+    changes: ['Nothing changes in the game yet. Behind the scenes, the monthly campaigns from April on are written in the campaign creator, so they’re checked, play-tested and published there.'],
+  },
+  {
     version: '0.75.4',
     date: '2026-12-19',
     title: 'Midnight pages keep their seal',
