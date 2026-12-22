@@ -56,6 +56,26 @@ describe('studio drafts', () => {
     expect(() => parsePack(toSaved(p), KNOWN_IDS)).not.toThrow()
   })
 
+  it('start a seasonal campaign on the 1st of its month every year, one page a day, and switch back', () => {
+    let p = emptyPack('Fools', TODAY)
+    for (let i = 0; i < 29; i++) p = { ...p, pages: [...p.pages, newDay(p)] }
+    p = datePages(p, { year: 2027, startWeekday: 1, weekendPages: true, season: { month: 4, label: 'April event' } })
+    expect(p.firstDate).toBe('2027-04-01')
+    expect(p.season).toEqual({ month: 4, label: 'April event' })
+    expect(p.weekendPages).toBe(false)
+    expect(p.pages.map((d) => `${d.month}-${d.day}`)).toEqual(Array.from({ length: 30 }, (_, i) => `4-${i + 1}`))
+    expect(p.pages.some((d) => d.span)).toBe(false)
+    expect(datingOf(p).season).toEqual({ month: 4, label: 'April event' })
+    expect(() => parsePack(toSaved(p), KNOWN_IDS)).not.toThrow()
+    // Days added later stay in the season; a blank name falls back to the month's.
+    p = datePages({ ...p, pages: p.pages.slice(0, 3) }, { ...datingOf(p), season: { month: 4, label: ' ' } })
+    expect(p.season!.label).toBe('April event')
+    // Back to a weekday start: no season left.
+    p = datePages(p, { ...datingOf(p), season: undefined, startWeekday: 3 })
+    expect(p.season).toBeUndefined()
+    expect(weekday(p.firstDate)).toBe(3)
+  })
+
   it('give Saturday and Sunday one page when asked', () => {
     let p = emptyPack('Weekends', TODAY)
     for (let i = 0; i < 6; i++) p = { ...p, pages: [...p.pages, newDay(p)] }

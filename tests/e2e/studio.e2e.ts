@@ -49,6 +49,8 @@ async function studioApi(page: Page, o: { creator?: boolean; sharedPack?: Record
       if (body.revision !== revision) return json(route, { error: 'revision_conflict' }, 409)
       pack = body.pack
       revision++
+      // As the server does: a save takes a sent campaign back to a draft.
+      status = 'draft'
       return json(route, { draft: draft(), pack, problemList: [] })
     }
     if (path === `/v1/drafts/${DRAFT}/testers` && r.method() === 'PUT') {
@@ -182,6 +184,8 @@ test('a creator builds a week from a Wednesday, adds a fight and an achievement,
   expect(saved.packFormat).toBe(PACK_FORMAT)
 
   // Play-test: the real game in a frame, with the draft on its desk and every day open.
+  // Check and send comes last: it's for when the campaign is done.
+  await expect(page.getByRole('navigation', { name: 'Studio sections' }).getByRole('button').last()).toHaveText(/^Check and send/)
   await page.getByRole('button', { name: /Check and send/ }).click()
   await page.getByRole('button', { name: 'Play it from day 1' }).click()
   const pt = page.getByRole('region', { name: 'Play-test' })
@@ -221,6 +225,11 @@ test('a creator builds a week from a Wednesday, adds a fight and an achievement,
   await confirm.click()
   await expect(page.getByText('Sent: waiting for an admin to review it.')).toBeVisible()
   expect(api.submitted()).toEqual({ rights: { confirmed: true, version: 2, aiArt: true } })
+  // Going back saves nothing new, so it stays sent.
+  const puts = api.puts()
+  await page.getByRole('button', { name: 'Back to your campaigns' }).click()
+  await expect(page.getByRole('table', { name: 'Campaigns' }).getByRole('row', { name: /Seven Doors/ })).toContainText('Needs review')
+  expect(api.puts()).toBe(puts)
 })
 
 test('a creator makes an ability on its own page, gives it to a hero, and tags a roll for it from searchable lists', async ({ page, baseURL }) => {
