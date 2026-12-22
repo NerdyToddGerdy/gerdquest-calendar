@@ -880,6 +880,13 @@ export interface CampaignTheme {
    * Without one, the card is coloured from `color`.
    */
   className?: string
+  /**
+   * The Bookshop cover, uploaded in the studio. It never reaches players in
+   * a pack: publishing lifts it out into the catalog listing's `cover` (with
+   * the first page's picture as the fallback), so older apps, whose schemas
+   * don't know it, still read every pack and entry.
+   */
+  cover?: DayImage
 }
 
 export interface CampaignEntry {

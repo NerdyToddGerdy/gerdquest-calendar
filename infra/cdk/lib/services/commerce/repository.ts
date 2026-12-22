@@ -9,6 +9,12 @@ import { queryAll } from '../../shared/dynamo.js';
 //
 // The player's `sub` comes only from the verified JWT; every user key is built here.
 
+/** A picture on the image host, as a pack names it. */
+export interface CatalogCover {
+  key: string;
+  alt: string;
+}
+
 export interface CatalogRow {
   campaignId: string;
   /** Content version (packVersion) of the pack in the bucket, at packs/<id>/<version>.json. */
@@ -17,6 +23,8 @@ export interface CatalogRow {
   free: boolean;
   /** The campaign's catalog entry (engine CampaignEntry), shown in the library. */
   entry: Record<string, unknown>;
+  /** Its Bookshop cover (the studio's upload, or its first page's picture); none: the Bookshop draws its scene. */
+  cover?: CatalogCover;
   updated: number;
   /**
    * When an admin archived it (ms), if they did (`npm run pack:archive`). An

@@ -4,7 +4,7 @@ import { checkPack, layoutOf, layoutProblems } from '@questender/engine/content/
 import { packVersion } from '@questender/engine/packVersion';
 import type { Campaign } from '@questender/engine/types';
 import { packKey, type PackStore } from './packStore.js';
-import type { CommerceRepository } from './repository.js';
+import type { CatalogCover, CommerceRepository } from './repository.js';
 
 // Publishing a campaign pack (#3, ADR 0012): check it exactly as the game
 // would, refuse an update that would move or drop a page players have saved
@@ -39,6 +39,20 @@ export async function checkWhole(data: unknown): Promise<{ ok: true; campaign: C
   }
 }
 
+/**
+ * A campaign's Bookshop cover, taken out of its theme: the studio's uploaded
+ * cover, or else the first page's picture (none: the Bookshop draws its scene).
+ * The campaign comes back without it, as players get it.
+ */
+export function liftCover(c: Campaign): { campaign: Campaign; cover: CatalogCover | null } {
+  const own = c.theme?.cover;
+  const first = c.pages.find((p) => p.image)?.image;
+  const cover = own ?? (first ? { key: first.key, alt: first.alt } : null);
+  if (!own || !c.theme) return { campaign: c, cover };
+  const { cover: _cover, ...theme } = c.theme;
+  return { campaign: { ...c, theme }, cover };
+}
+
 /** Is this the id of a campaign that ships with the game? Those keep shipping with it until ADR 0011's phase 2. */
 export const isBundledId = (id: string) => BUNDLED_CATALOG.some((e) => e.id === id);
 
@@ -46,7 +60,8 @@ export const isBundledId = (id: string) => BUNDLED_CATALOG.some((e) => e.id === 
 export async function publishCampaign(deps: { repo: CommerceRepository; packs: PackStore; writer: PackWriter; now?: () => number }, data: unknown, free: boolean, o: { bundled?: boolean } = {}): Promise<PublishResult> {
   const checked = await checkWhole(data);
   if (!checked.ok) return checked;
-  const c = checked.campaign;
+  // The cover goes to the catalog listing, never into the pack players get (CampaignTheme.cover).
+  const { campaign: c, cover } = liftCover(checked.campaign);
   if (o.bundled === false && isBundledId(c.id)) return { ok: false, problems: [`${c.id} is a campaign that ships with the game; give this campaign its own id`] };
   const version = packVersion(c);
   const current = await deps.repo.getCatalog(c.id);
@@ -57,7 +72,7 @@ export async function publishCampaign(deps: { repo: CommerceRepository; packs: P
   await deps.writer.put(c.id, version, c);
   const { pages: _p, content: _c, calendar: _k, legacy: _l, ...entry } = c;
   // Publishing a new version doesn't bring an archived campaign back: restoring does.
-  await deps.repo.putCatalog({ campaignId: c.id, version, free, entry, updated: (deps.now ?? Date.now)(), ...(current?.archived ? { archived: current.archived } : {}) });
+  await deps.repo.putCatalog({ campaignId: c.id, version, free, entry, ...(cover ? { cover } : {}), updated: (deps.now ?? Date.now)(), ...(current?.archived ? { archived: current.archived } : {}) });
   return { ok: true, campaign: c, version, previous: current?.version ?? null, archived: !!current?.archived };
 }
 
@@ -68,4 +83,21 @@ export async function setArchived(repo: CommerceRepository, campaignId: string, 
   const { archived: _was, ...offered } = row;
   await repo.putCatalog(archived ? { ...row, archived: row.archived ?? now() } : offered);
   return { archived };
+}
+
+/**
+ * Campaigns published before covers existed: give each catalog row without a
+ * cover its first page's picture, read from its stored pack. The rows it would
+ * change, and with `apply`, changes them. Nothing else on the row moves.
+ */
+export async function backfillCovers(deps: { repo: CommerceRepository; packs: PackStore }, apply: boolean): Promise<{ campaignId: string; cover: CatalogCover }[]> {
+  const out: { campaignId: string; cover: CatalogCover }[] = [];
+  for (const row of await deps.repo.listCatalog()) {
+    if (row.cover) continue;
+    const { cover } = liftCover(await deps.packs.get(row.campaignId, row.version));
+    if (!cover) continue;
+    out.push({ campaignId: row.campaignId, cover });
+    if (apply) await deps.repo.putCatalog({ ...row, cover });
+  }
+  return out;
 }

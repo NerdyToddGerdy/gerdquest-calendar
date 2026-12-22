@@ -7,9 +7,9 @@ import { ALL_PACKS } from '@questender/engine/content/allPacks';
 import { MAX_DRAFTS_PER_CREATOR, MAX_IMAGE_BYTES, paidPublishProblem, RIGHTS_STATEMENT_VERSION } from '@gerdquest/api-types/studio';
 import { groupsOf } from '../lib/shared/groups.js';
 import { makeHandler, type Deps } from '../lib/services/studio/handlers/api.js';
-import { receivePromotion, type Promotion } from '../lib/services/studio/promote.js';
+import { promotionResult, receivePromotion, recordPromotionResult, type Promotion } from '../lib/services/studio/promote.js';
 import { makeHandler as makeMerge } from '../lib/services/studio/handlers/merge.js';
-import { builtInProblems } from '../lib/services/studio/checks.js';
+import { builtInProblems, packImages } from '../lib/services/studio/checks.js';
 import { seedBuiltIns } from '../lib/services/studio/seed.js';
 import { adoptBuiltIns } from '../lib/services/studio/adopt.js';
 import { importDraft } from '../lib/services/studio/import.js';
@@ -513,6 +513,32 @@ describe('studio API: review', () => {
     expect(await receivePromotion(p, deps2)).toMatchObject({ outcome: 'refused', reason: expect.stringContaining('written here') });
   });
 
+  it("counts the Bookshop cover among a pack's pictures, so it's checked and copied when sent on", () => {
+    const h = 'e'.repeat(64);
+    expect(packImages({ pages: [], theme: { cover: { key: `img/${h}.webp`, alt: 'Cover' } } })).toEqual([{ path: 'theme.0', hash: h }]);
+    expect(packImages({ pages: [], theme: {} })).toEqual([]);
+  });
+
+  it('tells dev what prod did, and dev records it on the latest send only', async () => {
+    const p = { from: 'dev', to: 'prod', draftId: 'd'.repeat(22), campaignId: 'studio-one', at: '2026-12-21T11:00:00Z' } as Promotion;
+    expect(promotionResult(p, { outcome: 'added', draftId: 'x', problems: 0 }, 'now')).toEqual({ from: 'prod', to: 'dev', draftId: p.draftId, campaignId: 'studio-one', sentAt: p.at, result: 'ready', reason: null, at: 'now' });
+    expect(promotionResult(p, { outcome: 'replaced', draftId: 'x', problems: 2 }, 'now')).toMatchObject({ result: 'needs_fixes', reason: '2 problems to fix on prod' });
+    expect(promotionResult(p, { outcome: 'refused', reason: 'a draft of studio-one was written here' }, 'now')).toMatchObject({ result: 'refused', reason: 'a draft of studio-one was written here' });
+
+    const m = memory();
+    const id = await m.draftWith(goodPack());
+    await m.repo.setSent(id, 'sentTo', { stage: 'prod', at: 'second', by: 'boss@example.test' });
+    const r = { from: 'prod', to: 'dev', draftId: id, campaignId: 'studio-one', reason: 'nope', at: 'later' } as const;
+    // A result for an earlier send changes nothing; one for this send is recorded; a later ready clears the reason.
+    expect(await recordPromotionResult({ ...r, sentAt: 'first', result: 'refused' }, m.repo)).toBe(false);
+    expect(m.drafts.get(id)!.sentTo).toEqual({ stage: 'prod', at: 'second', by: 'boss@example.test' });
+    expect(await recordPromotionResult({ ...r, sentAt: 'second', result: 'refused' }, m.repo)).toBe(true);
+    expect(m.drafts.get(id)!.sentTo).toEqual({ stage: 'prod', at: 'second', by: 'boss@example.test', result: 'refused', reason: 'nope' });
+    expect(await recordPromotionResult({ ...r, sentAt: 'second', result: 'ready', reason: null }, m.repo)).toBe(true);
+    expect(m.drafts.get(id)!.sentTo).toEqual({ stage: 'prod', at: 'second', by: 'boss@example.test', result: 'ready' });
+    expect(await recordPromotionResult({ ...r, draftId: 'z'.repeat(22), sentAt: 'second', result: 'ready' }, m.repo)).toBe(false);
+  });
+
   it('puts an approved draft back to draft when it is saved again', async () => {
     const { call, draftWith, drafts } = memory();
     const id = await draftWith(goodPack());
@@ -730,9 +756,15 @@ describe.each(['dev', 'prod'])('studio stack (%s)', (stage) => {
       expect(env.some((v) => v.PROMOTE_TO === 'prod' && v.PROMOTE_BUS)).toBe(true);
       expect(JSON.stringify(s.json)).toContain('/gerdquest/prod/platform');
       expect(rules.some((r) => r['detail-type']?.includes('CampaignPromoted'))).toBe(false);
+      // It hears back from prod.
+      expect(rules.some((r) => r['detail-type']?.includes('CampaignPromotionResult') && r.source?.includes('gerdquest.studio'))).toBe(true);
     } else {
       expect(env.some((v) => v.PROMOTE_TO)).toBe(false);
       expect(rules.some((r) => r['detail-type']?.includes('CampaignPromoted') && r.source?.includes('gerdquest.studio'))).toBe(true);
+      expect(rules.some((r) => r['detail-type']?.includes('CampaignPromotionResult'))).toBe(false);
+      // It answers on dev's bus.
+      expect(env.some((v) => v.RESULT_BUS)).toBe(true);
+      expect(JSON.stringify(s.json)).toContain('/gerdquest/dev/platform');
     }
     expect(iam).toContain('events:PutEvents');
   });

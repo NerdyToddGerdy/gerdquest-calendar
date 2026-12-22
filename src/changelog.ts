@@ -14,6 +14,25 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.76.7',
+    date: '2026-12-22',
+    title: 'Bookshop covers',
+    changes: [
+      'Studio campaigns in the Bookshop show their own cover picture, or their first day’s picture, instead of a drawn scene.',
+      'For creators: upload a Bookshop cover in the studio’s Campaign tab, with a preview of how the shelf and the counter crop it.',
+    ],
+  },
+  {
+    version: '0.76.6',
+    date: '2026-12-22',
+    title: 'Send to prod checks before it replaces anything',
+    changes: [
+      'For admins: publishing a campaign that is already live warns first, and names when it went live.',
+      'Sending a campaign to prod again warns first, and says if prod refused the last copy and why.',
+      'Each sent campaign shows what prod did with it: ready to publish there, needs fixes there, or refused.',
+    ],
+  },
+  {
     version: '0.76.5',
     date: '2026-12-21',
     title: 'Built-in campaigns open in the studio',
