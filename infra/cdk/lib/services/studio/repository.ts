@@ -5,7 +5,7 @@ import { queryAll } from '../../shared/dynamo.js';
 
 // Studio table (ADR 0005, 0007). Owned by this service alone:
 //
-//   DRAFTS   DRAFT#<id>    owner (sub), title, status, revision, problems, updated, note?, testers?, builtIn?, ownerEmail?, published?, sentTo?, sentFrom?
+//   DRAFTS   DRAFT#<id>    owner (sub), title, status, revision, problems, updated, note?, testers?, builtIn?, ownerEmail?, published?, sentTo?, sentFrom?, packKey?
 //   IMAGES   IMG#<hash>    uploader (sub), at
 //   REQUESTS REQ#<sub>     sub, email, message?, at, status (pending | dismissed), decided?
 //
@@ -20,6 +20,8 @@ export interface DraftRow {
   status: DraftStatus;
   revision: number;
   problems: number;
+  /** Which stored pack is this draft's (store.ts); none for one last saved before 0.76.9. */
+  packKey?: string;
   updated: string;
   note?: string;
   /** Email addresses (lower case) it is shared with, to read and play-test. */
@@ -66,9 +68,11 @@ export interface StudioRepository {
   get(id: string): Promise<DraftRow | null>;
   create(row: DraftRow): Promise<void>;
   /** Saves new fields if the stored revision is still `revision` (and bumps it); false if it moved on. */
-  save(id: string, revision: number, fields: Pick<DraftRow, 'title' | 'problems' | 'updated' | 'campaignId'> & { status: DraftStatus }): Promise<DraftRow | false>;
-  /** Moves a draft from one of `from` to `to` (recording `rights` and `published` if given); false if it wasn't in one of them. */
-  setStatus(id: string, from: readonly DraftStatus[], to: DraftStatus, updated: string, note?: string, rights?: RightsConfirmation, published?: PublishedRecord): Promise<boolean>;
+  save(id: string, revision: number, fields: Pick<DraftRow, 'title' | 'problems' | 'updated' | 'campaignId'> & { status: DraftStatus; packKey: string }): Promise<DraftRow | false>;
+  /** Points a draft nobody has edited at a new pack without counting as an edit; false if its revision isn't `revision`. */
+  setPack(id: string, revision: number, packKey: string): Promise<boolean>;
+  /** Moves a draft from one of `from` to `to` (recording `rights` and `published` if given); false if it wasn't in one of them, or isn't at `revision` (when given). */
+  setStatus(id: string, from: readonly DraftStatus[], to: DraftStatus, updated: string, note?: string, rights?: RightsConfirmation, published?: PublishedRecord, revision?: number): Promise<boolean>;
   /** Replaces who the draft is shared with; leaves its revision alone (sharing isn't an edit). False if there's no such draft. */
   setTesters(id: string, testers: string[]): Promise<boolean>;
   /** Records the creator's email address on a draft (no revision change). */
@@ -126,10 +130,10 @@ export function studioRepository(db: DynamoDBDocumentClient, table: string): Stu
           new UpdateCommand({
             TableName: table,
             Key: { pk: DRAFTS, sk: draftSk(id) },
-            UpdateExpression: `SET title = :t, problems = :p, updated = :u, #s = :s, revision = revision + :one${f.campaignId ? ', campaignId = :c' : ''}`,
+            UpdateExpression: `SET title = :t, problems = :p, updated = :u, #s = :s, revision = revision + :one, packKey = :k${f.campaignId ? ', campaignId = :c' : ''}`,
             ConditionExpression: 'attribute_exists(pk) AND revision = :r',
             ExpressionAttributeNames: { '#s': 'status' },
-            ExpressionAttributeValues: { ':t': f.title, ':p': f.problems, ':u': f.updated, ':s': f.status, ':r': revision, ':one': 1, ...(f.campaignId ? { ':c': f.campaignId } : {}) },
+            ExpressionAttributeValues: { ':t': f.title, ':p': f.problems, ':u': f.updated, ':s': f.status, ':r': revision, ':one': 1, ':k': f.packKey, ...(f.campaignId ? { ':c': f.campaignId } : {}) },
             ReturnValues: 'ALL_NEW',
           }),
         );
@@ -140,19 +144,32 @@ export function studioRepository(db: DynamoDBDocumentClient, table: string): Stu
       }
     },
 
-    async setStatus(id, from, to, updated, note, rights, published) {
+    async setPack(id, revision, packKey) {
+      try {
+        await db.send(
+          new UpdateCommand({ TableName: table, Key: { pk: DRAFTS, sk: draftSk(id) }, UpdateExpression: 'SET packKey = :k', ConditionExpression: 'attribute_exists(pk) AND revision = :r', ExpressionAttributeValues: { ':k': packKey, ':r': revision } }),
+        );
+        return true;
+      } catch (e) {
+        if (failedCondition(e)) return false;
+        throw e;
+      }
+    },
+
+    async setStatus(id, from, to, updated, note, rights, published, revision) {
       const values: Record<string, unknown> = { ':to': to, ':u': updated };
       from.forEach((s, i) => (values[`:f${i}`] = s));
       if (note !== undefined) values[':n'] = note;
       if (rights) values[':r'] = rights;
       if (published) values[':pub'] = published;
+      if (revision !== undefined) values[':rev'] = revision;
       try {
         await db.send(
           new UpdateCommand({
             TableName: table,
             Key: { pk: DRAFTS, sk: draftSk(id) },
             UpdateExpression: `SET #s = :to, updated = :u${note !== undefined ? ', note = :n' : ''}${rights ? ', rights = :r' : ''}${published ? ', published = :pub' : ''}`,
-            ConditionExpression: `attribute_exists(pk) AND #s IN (${from.map((_, i) => `:f${i}`).join(', ')})`,
+            ConditionExpression: `attribute_exists(pk) AND #s IN (${from.map((_, i) => `:f${i}`).join(', ')})${revision !== undefined ? ' AND revision = :rev' : ''}`,
             ExpressionAttributeNames: { '#s': 'status' },
             ExpressionAttributeValues: values,
           }),

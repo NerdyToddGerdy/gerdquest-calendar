@@ -28,6 +28,8 @@ on:
       # commerce packs), so an engine change is a backend change.
       - packages/engine/**
       - '!packages/engine/package.json'
+      # The site stack's Content-Security-Policy allows the hosts named here.
+      - .env.development
       - .github/workflows/deploy-dev.yml
       - .github/scripts/set-google-secret.sh
   workflow_dispatch:

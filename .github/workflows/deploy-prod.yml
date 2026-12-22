@@ -14,7 +14,8 @@ name: BE deploy · prod (AWS)
 on:
   push:
     branches: [main]
-    # The same backend paths as deploy-dev.yml.
+    # The same backend paths as deploy-dev.yml. The FE deploy waits for these:
+    # keep the list in .github/scripts/backend-ready.sh the same.
     paths:
       - infra/cdk/**
       - '!infra/cdk/package-lock.json'
@@ -24,6 +25,8 @@ on:
       # commerce packs), so an engine change is a backend change.
       - packages/engine/**
       - '!packages/engine/package.json'
+      # The site stack's Content-Security-Policy allows the hosts named here.
+      - .env.production
       - .github/workflows/deploy-prod.yml
       - .github/scripts/set-google-secret.sh
   workflow_dispatch:

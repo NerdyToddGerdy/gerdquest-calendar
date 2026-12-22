@@ -14,6 +14,23 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.76.9',
+    date: '2026-12-22',
+    title: 'Safer saves',
+    changes: [
+      'With an account, a calendar note written while the game was syncing could disappear. It no longer does.',
+      'If you play on while another device’s copy is downloading, the game now asks which copy to keep, instead of taking you back to an earlier page.',
+      'If your browser runs out of room and can’t save your play, the game now tells you, with a button to try again.',
+      'The front page and the privacy page say more exactly what is stored and counted.',
+    ],
+  },
+  {
+    version: '0.76.8',
+    date: '2026-12-22',
+    title: 'The top bar fits small phones',
+    changes: ['On the narrowest phones, the Bookshop button in the top bar no longer pushes the bar one pixel too wide.'],
+  },
+  {
     version: '0.76.7',
     date: '2026-12-22',
     title: 'Bookshop covers',

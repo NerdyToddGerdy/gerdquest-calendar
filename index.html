@@ -28,15 +28,7 @@
     <link rel="stylesheet" href="fonts/fonts.css" />
     <link rel="stylesheet" href="site.css" />
     <link rel="stylesheet" href="landing.css" />
-    <script>
-      // Returning players go straight to their desk. Add ?stay to see this page anyway.
-      try {
-        if (!/[?&]stay\b/.test(location.search)) {
-          var slots = JSON.parse(localStorage.getItem('questender.slots') || '[]')
-          if (Array.isArray(slots) && slots.length) location.replace('play/')
-        }
-      } catch (e) {}
-    </script>
+    <script src="landing-return.js"></script>
   </head>
   <body>
     <header class="site-header">
@@ -73,9 +65,9 @@
         <div class="wrap">
           <h2 id="how">How it works</h2>
           <ol class="steps">
-            <li><h3>One page per day</h3><p>Every campaign is a year of calendar pages. A page unlocks on its real date, so there is no reading ahead and no binge to burn through. Come back tomorrow.</p></li>
+            <li><h3>One page per day</h3><p>A campaign is a run of calendar pages: a whole year, or a single month. A page unlocks on its real date, so there is no reading ahead and no binge to burn through. Come back tomorrow.</p></li>
             <li><h3>Several campaigns at once</h3><p>Keep a lamp-lit fog story on the left of your desk and a deep-space chase on the right. Each has its own party, its own pack and its own calendar.</p></li>
-            <li><h3>Your saves stay with you</h3><p>Progress is stored in this browser on this device. Nothing is uploaded, and you can export a backup whenever you like.</p></li>
+            <li><h3>Your saves stay with you</h3><p>Progress is stored in this browser on this device, and you can export a backup whenever you like. Want it on your other devices too? An optional account keeps a copy in the cloud.</p></li>
           </ol>
         </div>
       </section>
@@ -110,25 +102,6 @@
     </footer>
 
     <div class="sticky-cta" id="sticky"><a class="btn" href="play/">Start playing</a></div>
-    <script>
-      // Put today's real date on the hero card (the static text is the no-JS fallback; the SVG text is centred, so nothing shifts).
-      ;(function () {
-        var d = new Date(), head = document.getElementById('leaf-head'), num = document.getElementById('leaf-num')
-        if (!head || !num) return
-        var days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
-        var months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-        head.textContent = days[d.getDay()] + ' \u00b7 ' + months[d.getMonth()]
-        num.textContent = String(d.getDate())
-      })()
-    </script>
-    <script>
-      // Show the phone CTA bar once the hero button is out of view.
-      ;(function () {
-        var cta = document.getElementById('cta'), bar = document.getElementById('sticky')
-        if (!cta || !bar || !('IntersectionObserver' in window)) return
-        document.body.classList.add('has-sticky')
-        new IntersectionObserver(function (e) { bar.classList.toggle('on', !e[0].isIntersecting && e[0].boundingClientRect.top < 0) }).observe(cta)
-      })()
-    </script>
+    <script src="landing.js"></script>
   </body>
 </html>

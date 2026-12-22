@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { MAX_IMAGE_BYTES, imageKey } from '@gerdquest/api-types/studio';
 import { isWebp, packImages, packProblems } from './checks.js';
 import type { DraftRow, StudioRepository } from './repository.js';
-import type { StudioStore } from './store.js';
+import { dropQuietly, type StudioStore } from './store.js';
 
 // Owner's tool (ADR 0011, decision 4): a campaign written outside the creator
 // page, as a pack JSON file, becomes a draft of the owner's in the studio. From
@@ -93,14 +93,15 @@ export async function importDraft(pack: Record<string, unknown>, deps: ImportDep
     if (mine.length > 1) return refuse(`${owner.email} has ${mine.length} drafts of ${campaignId}: delete the extras in the creator first`);
     const row = mine[0]!;
     if (row.status !== 'draft') return refuse(`the draft of ${campaignId} is ${row.status}: only a draft is replaced`);
-    const saved = await repo.save(row.id, row.revision, { title, problems: problems.length, updated, campaignId, status: 'draft' });
+    const packKey = await store.putPack(row.id, pack);
+    const saved = await repo.save(row.id, row.revision, { title, problems: problems.length, updated, campaignId, status: 'draft', packKey });
+    await dropQuietly(store, saved ? row : { id: row.id, packKey });
     if (!saved) return refuse(`the draft of ${campaignId} changed while importing: try again`);
-    await store.putPack(row.id, pack);
     return { campaignId, outcome: 'replaced', draftId: row.id, problems, uploaded };
   }
   const id = deps.newId();
-  await store.putPack(id, pack);
-  const row: DraftRow = { id, owner: owner.sub, ownerEmail: owner.email, title, status: 'draft', revision: 0, problems: problems.length, updated, campaignId };
+  const packKey = await store.putPack(id, pack);
+  const row: DraftRow = { id, packKey, owner: owner.sub, ownerEmail: owner.email, title, status: 'draft', revision: 0, problems: problems.length, updated, campaignId };
   await repo.create(row);
   return { campaignId, outcome: 'added', draftId: id, problems, uploaded };
 }

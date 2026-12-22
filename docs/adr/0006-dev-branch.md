@@ -23,7 +23,9 @@ Two long-lived branches:
   merged with a **merge commit** (not squash), so `dev` stays an ancestor of
   `main` and the next release has no conflicts. A merge into `main` publishes
   the site (`pages.yml`) and, for a backend change, starts the prod deploy,
-  which waits for the owner's approval (`deploy-prod.yml`).
+  which waits for the owner's approval (`deploy-prod.yml`). Since 0.76.9 the
+  site waits for that deploy: `pages.yml` uploads nothing while the newest
+  backend change on `main` isn't live, and runs again when it is.
 
 Every PR, into `dev` or `main`, runs the full CI. A PR into `dev` merges as
 soon as its CI is green, with no approval step (the owner asked for this on

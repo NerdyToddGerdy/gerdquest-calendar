@@ -8,6 +8,7 @@ import { EventBridgeClient, PutEventsCommand } from '@aws-sdk/client-eventbridge
 import type { APIGatewayProxyEventV2WithJWTAuthorizer } from 'aws-lambda';
 import {
   accountSubSchema,
+  approveDraftSchema,
   APPROVABLE,
   markPublishedSchema,
   RETURNABLE,
@@ -46,7 +47,7 @@ import { cognitoEmailOf, type EmailOf } from '../emails.js';
 import { groupsOf } from '../../../shared/groups.js';
 import { busAnnouncer, type Announce } from '../announce.js';
 import { BUILT_IN_OWNER, isPendingOwner, pendingOwner, studioRepository, type DraftRow, type StudioRepository } from '../repository.js';
-import { draftKey, s3StudioStore, type StudioStore } from '../store.js';
+import { draftKey, dropQuietly, s3StudioStore, type PackRef, type StudioStore } from '../store.js';
 import { sources, type Events } from '../../../shared/contracts.js';
 
 // Studio API (ADR 0007): drafts of campaign packs and their page images. The
@@ -69,7 +70,7 @@ import { sources, type Events } from '../../../shared/contracts.js';
 //   whether it uses AI-generated art (`submitDraftSchema`), recorded on the
 //   draft. AI art may only be published free (`paidPublishProblem`). Any save
 //   after a submit or approval puts the draft back to `draft`, so an approved
-//   pack is always exactly what was reviewed. A draft sent back as
+//   pack is always exactly what was reviewed (approving names the revision). A draft sent back as
 //   `needs_fixes` stays so through saves, until its creator sends it again.
 // - The lifecycle (api-types DRAFT_STATUSES): draft → submitted (needs review)
 //   → in_review (an admin opened it) → approved (ready to publish) →
@@ -106,7 +107,7 @@ export interface Promoter {
   /** This stage's image host, where the next stage fetches the pictures. */
   assetsUrl: string;
   /** A short-lived link to a draft's pack. */
-  packUrl: (id: string) => Promise<string>;
+  packUrl: (draft: PackRef) => Promise<string>;
   send: (detail: Events['CampaignPromoted']) => Promise<void>;
 }
 
@@ -170,6 +171,13 @@ export function makeHandler({ repo, store, emailOf, announceOwner = async () => 
       return d && creator && mayEdit(d) ? d : fail(404, 'not_found');
     };
     const isRow = (x: DraftRow | Result): x is DraftRow => typeof x === 'object' && x !== null && 'owner' in x;
+    /** A draft with its pack. A save may replace the pack between the two reads: then the row names the new one. */
+    const withPack = async (d: DraftRow): Promise<{ d: DraftRow; pack: Record<string, unknown> }> => {
+      const pack = await store.getPack(d);
+      if (pack) return { d, pack };
+      const now = await repo.get(d.id);
+      return now && now.packKey !== d.packKey ? { d: now, pack: (await store.getPack(now)) ?? {} } : { d, pack: {} };
+    };
     /** Every problem with a draft's pack; for a built-in campaign, also what it would break for players. */
     const problemsOf = async (d: Pick<DraftRow, 'builtIn'>, pack: unknown): Promise<string[]> => {
       const out = await packProblems(pack, (h) => repo.hasImage(h));
@@ -213,17 +221,17 @@ export function makeHandler({ repo, store, emailOf, announceOwner = async () => 
         const problems = await packProblems(pack, (h) => repo.hasImage(h));
         const email = await myEmail();
         const row: DraftRow = { id: newId(), owner: sub, title: body.value.title, status: 'draft', revision: 0, problems: problems.length, updated: at(), ...(email ? { ownerEmail: email } : {}) };
-        await store.putPack(row.id, pack);
+        row.packKey = await store.putPack(row.id, pack);
         await repo.create(row);
         return json(201, { draft: summary(row), pack, problemList: problems } satisfies DraftResponse);
       }
 
       case 'GET /v1/drafts/{id}': {
-        const row = await repo.get(id);
-        const mayRead = row && creator && mayEdit(row);
-        const tester = row && !mayRead && (await sharedWithMe(row));
-        if (!row || !(mayRead || tester)) return fail(404, 'not_found');
-        const pack = (await store.getPack(id)) ?? {};
+        const found = await repo.get(id);
+        const mayRead = found && creator && mayEdit(found);
+        const tester = found && !mayRead && (await sharedWithMe(found));
+        if (!found || !(mayRead || tester)) return fail(404, 'not_found');
+        const { d: row, pack } = await withPack(found);
         const problems = await problemsOf(row, pack);
         return json(200, { draft: tester ? sharedSummary(row) : summary(row), pack, problemList: problems } satisfies DraftResponse);
       }
@@ -248,11 +256,12 @@ export function makeHandler({ repo, store, emailOf, announceOwner = async () => 
         const { pack } = body.value;
         const problems = await problemsOf(d, pack);
         const title = typeof pack.title === 'string' && pack.title.trim() ? pack.title.trim().slice(0, 120) : d.title;
-        // The pack goes first: if the row update then loses a race, the next read still has a valid pack.
-        await store.putPack(id, pack);
+        // The pack goes first, under a name of its own: it counts only once the row names it, so a save that loses the race changes nothing.
+        const packKey = await store.putPack(id, pack);
         const campaignId = typeof pack.id === 'string' && /^[a-z0-9-]{1,64}$/.test(pack.id) ? pack.id : undefined;
         // Sent back for fixes: it stays so (with its note) until it is sent again. Anything else is a draft again.
-        const saved = await repo.save(id, d.revision, { title, problems: problems.length, updated: at(), status: d.status === 'needs_fixes' ? 'needs_fixes' : 'draft', campaignId });
+        const saved = await repo.save(id, d.revision, { title, problems: problems.length, updated: at(), status: d.status === 'needs_fixes' ? 'needs_fixes' : 'draft', campaignId, packKey });
+        await dropQuietly(store, saved ? d : { id, packKey });
         if (!saved) return fail(409, 'conflict', 'saved from another tab; reload it');
         return json(200, { draft: summary(saved), pack, problemList: problems } satisfies DraftResponse);
       }
@@ -272,10 +281,10 @@ export function makeHandler({ repo, store, emailOf, announceOwner = async () => 
         // The creator must confirm they own it or have the rights to publish it (the dialog on the creator page).
         const confirmation = readBody(event, submitDraftSchema, 1024);
         if (!confirmation.ok) return fail(400, 'rights_not_confirmed', 'confirm you have the rights to publish this campaign, and say whether it uses AI-generated art');
-        const problems = await problemsOf(d, (await store.getPack(id)) ?? {});
+        const problems = await problemsOf(d, (await store.getPack(d)) ?? {});
         if (problems.length) return fail(422, 'has_problems', `${problems.length} problem${problems.length === 1 ? '' : 's'} to fix first`);
         const rights = { version: RIGHTS_STATEMENT_VERSION, at: at(), aiArt: confirmation.value.rights.aiArt };
-        if (!(await repo.setStatus(id, SENDABLE, 'submitted', at(), undefined, rights))) return fail(409, 'wrong_status', `it is ${d.status}`);
+        if (!(await repo.setStatus(id, SENDABLE, 'submitted', at(), undefined, rights, undefined, d.revision))) return fail(409, 'wrong_status', `it is ${d.status}, or was just saved again`);
         return json(200, { draft: summary({ ...d, status: 'submitted', updated: at(), rights }) });
       }
 
@@ -284,14 +293,21 @@ export function makeHandler({ repo, store, emailOf, announceOwner = async () => 
         if (!admin) return fail(403, 'not_owner');
         const approve = event.routeKey.endsWith('/approve');
         let note: string | undefined;
-        if (!approve) {
+        let revision: number | undefined;
+        if (approve) {
+          const body = readBody(event, approveDraftSchema, 256);
+          if (!body.ok) return fail(400, 'bad_request', 'say which revision was reviewed (reload the page)');
+          revision = body.value.revision;
+        } else {
           const body = readBody(event, returnDraftSchema, 8192);
           if (!body.ok) return body.result;
           note = body.value.note;
         }
         const d = await editable();
         if (!isRow(d)) return d;
-        const ok = approve ? await repo.setStatus(id, APPROVABLE, 'approved', at(), '') : await repo.setStatus(id, RETURNABLE, 'needs_fixes', at(), note);
+        const changed = () => fail(409, 'conflict', `it was changed since you loaded it (now revision ${d.revision}); review it again first`);
+        if (revision !== undefined && APPROVABLE.includes(d.status) && d.revision !== revision) return changed();
+        const ok = approve ? await repo.setStatus(id, APPROVABLE, 'approved', at(), '', undefined, undefined, revision) : await repo.setStatus(id, RETURNABLE, 'needs_fixes', at(), note);
         if (!ok) return fail(409, 'wrong_status', `it is ${d.status}`);
         return { statusCode: 204 };
       }
@@ -339,7 +355,7 @@ export function makeHandler({ repo, store, emailOf, announceOwner = async () => 
           ownerEmail: d.ownerEmail ?? null,
           by: sentTo.by ?? null,
           rights: d.rights ?? null,
-          packUrl: await promote.packUrl(id),
+          packUrl: await promote.packUrl(d),
           assetsUrl: promote.assetsUrl,
           at: sentTo.at,
         });
@@ -484,7 +500,7 @@ export const handler = (event: Event): Promise<Result> => {
               from: process.env.STAGE as 'dev' | 'prod',
               to,
               assetsUrl: process.env.ASSETS_URL!,
-              packUrl: (id: string) => getSignedUrl(s3, new GetObjectCommand({ Bucket: drafts, Key: draftKey(id) }), { expiresIn: 3600 }),
+              packUrl: (draft: PackRef) => getSignedUrl(s3, new GetObjectCommand({ Bucket: drafts, Key: draftKey(draft) }), { expiresIn: 3600 }),
               send: async (detail: Events['CampaignPromoted']) => {
                 const out = await events.send(new PutEventsCommand({ Entries: [{ EventBusName: process.env.PROMOTE_BUS, Source: sources.studio, DetailType: 'CampaignPromoted', Detail: JSON.stringify(detail) }] }));
                 if (out.FailedEntryCount) throw new Error(`CampaignPromoted not sent: ${out.Entries?.[0]?.ErrorCode ?? 'unknown'}`);

@@ -23,7 +23,8 @@ import { ApiError, Offline, SignedOut, SignInError, type RemoteSlotMeta, type Sa
 export interface LocalSide {
   metas(): SlotMeta[]
   read(slotId: string): unknown
-  write(meta: SlotMeta, stored: StoredState): void
+  /** False when this device couldn't store it (its storage is full or blocked). */
+  write(meta: SlotMeta, stored: StoredState): boolean
   remove(slotId: string): void
   loadCalendar(): CalendarEntry[]
   /** Write notes that came from the cloud (must not count as a local change). */
@@ -193,11 +194,29 @@ export function createCloudSync({ api, local, ledger: store, signedIn, delay = 2
     return run
   }
 
-  async function pull(slotId: string, changes: RemoteChanges, fetched?: Awaited<ReturnType<SavesApi['getSlot']>>) {
-    const got = fetched ?? (await api.getSlot(slotId))
+  type Fetched = NonNullable<Awaited<ReturnType<SavesApi['getSlot']>>>
+
+  /**
+   * Was this device's copy saved since it last matched the account's? Any other
+   * time counts, not only a later one: the time in the ledger may come from
+   * another device, whose clock can be ahead of this one's.
+   */
+  const changedHere = (meta: SlotMeta) => ledger.slots[meta.slotId]?.updated !== meta.updated
+
+  /** Bring down the account's copy, unless the player played on here while it downloaded: then it's two copies (see resolve). */
+  async function pull(slotId: string, changes: RemoteChanges) {
+    const got = await api.getSlot(slotId)
     if (!got) return
+    const meta = local.metas().find((m) => m.slotId === slotId)
+    if (meta && changedHere(meta)) return resolve(slotId, changes, got)
+    take(slotId, changes, got)
+  }
+
+  /** Put the account's copy on this device, over whatever is here. */
+  function take(slotId: string, changes: RemoteChanges, got: Fetched) {
     const { rev, ...meta } = got.meta
-    local.write(meta, got.state as unknown as StoredState)
+    // Not stored (no room): don't note it as synced, or the old copy here would look like newer play. The next sync tries again.
+    if (!local.write(meta, got.state as unknown as StoredState)) return
     ledger.slots[slotId] = { rev, updated: meta.updated }
     changes.slots.push(slotId)
     settled(slotId)
@@ -210,15 +229,15 @@ export function createCloudSync({ api, local, ledger: store, signedIn, delay = 2
    * Never the later save by itself, since a stale device re-saving its old
    * copy is "later".
    */
-  async function resolve(slotId: string, changes: RemoteChanges) {
-    const got = await api.getSlot(slotId)
+  async function resolve(slotId: string, changes: RemoteChanges, fetched?: Fetched) {
+    const got = fetched ?? (await api.getSlot(slotId))
     const meta = local.metas().find((m) => m.slotId === slotId)
     const raw = local.read(slotId)
     if (!got) {
       if (meta) await push(slotId, changes, 0)
       return
     }
-    if (!meta || !isStored(raw)) return pull(slotId, changes, got)
+    if (!meta || !isStored(raw)) return take(slotId, changes, got)
     if (same(got.state, raw)) {
       ledger.slots[slotId] = { rev: got.meta.rev, updated: meta.updated }
       settled(slotId)
@@ -258,20 +277,20 @@ export function createCloudSync({ api, local, ledger: store, signedIn, delay = 2
 
   async function syncSlots(changes: RemoteChanges) {
     const remote = new Map<string, RemoteSlotMeta>((await api.listSlots()).map((m) => [m.slotId, m]))
-    const mine = new Map(local.metas().map((m) => [m.slotId, m]))
-    for (const id of new Set([...remote.keys(), ...mine.keys(), ...Object.keys(ledger.slots)])) {
-      const L = mine.get(id)
+    for (const id of new Set([...remote.keys(), ...local.metas().map((m) => m.slotId), ...Object.keys(ledger.slots)])) {
+      // Read afresh each time: the player may have played on while the slots before this one synced.
+      const L = local.metas().find((m) => m.slotId === id)
       const R = remote.get(id)
       const K = ledger.slots[id]
       if (L && R) {
         const remoteChanged = !K || K.rev !== R.rev
-        const localChanged = !K || L.updated > K.updated
+        const localChanged = changedHere(L)
         if (remoteChanged && localChanged) await resolve(id, changes)
         else if (remoteChanged) await pull(id, changes)
         else if (localChanged) await push(id, changes)
       } else if (L) {
         // Gone from the cloud: deleted on another device, unless it changed here since.
-        if (K && L.updated <= K.updated) {
+        if (K && !changedHere(L)) {
           local.remove(id)
           delete ledger.slots[id]
           changes.removed.push(id)
@@ -289,27 +308,35 @@ export function createCloudSync({ api, local, ledger: store, signedIn, delay = 2
     }
   }
 
+  /** Counts note changes on this device, so a sync can tell that one landed while it waited on the network. */
+  let calendarEdits = 0
   async function syncCalendar() {
-    const mine = local.loadCalendar()
     if (!ledger.calendarSynced) {
-      const merged = mergeEntries(mine, await api.getCalendar())
-      if (!same(merged, mine)) local.saveCalendar(merged)
-      await api.putCalendar(merged)
-      ledger.calendarSynced = true
-    } else if (ledger.calendarDirty) {
-      await api.putCalendar(mine)
-    } else {
       const theirs = await api.getCalendar()
-      if (!same(theirs, mine)) local.saveCalendar(theirs)
+      const mine = local.loadCalendar()
+      const merged = mergeEntries(mine, theirs)
+      if (!same(merged, mine)) local.saveCalendar(merged)
+    } else if (!ledger.calendarDirty) {
+      const theirs = await api.getCalendar()
+      // Still nothing changed here: take the account's notes. Otherwise a note was just written: send ours below.
+      if (!ledger.calendarDirty) {
+        if (!same(theirs, local.loadCalendar())) local.saveCalendar(theirs)
+        return
+      }
     }
-    ledger.calendarDirty = false
+    const sent = calendarEdits
+    await api.putCalendar(local.loadCalendar())
+    ledger.calendarSynced = true
+    // A note changed while these were being sent is still to send.
+    if (calendarEdits === sent) ledger.calendarDirty = false
   }
 
   let lastProgress = ''
   async function syncProgress(changes: RemoteChanges) {
     for (let attempt = 0; attempt < 3; attempt++) {
-      const mine = local.loadProgress()
       const theirs = await api.getProgress()
+      // Read after the download, so what was earned meanwhile is merged too.
+      const mine = local.loadProgress()
       // The cloud's copy may come from an older version of the game (before looks, say): read it as the device reads its own.
       const merged = theirs ? mergeProgress(mine, sanitizeProgress(theirs.progress)) : mine
       if (!same(merged, mine)) {
@@ -413,6 +440,7 @@ export function createCloudSync({ api, local, ledger: store, signedIn, delay = 2
       soon()
     },
     calendarChanged() {
+      calendarEdits++
       ledger.calendarDirty = true
       saveLedger()
       pendingCalendar = true
@@ -431,7 +459,11 @@ export function createCloudSync({ api, local, ledger: store, signedIn, delay = 2
         guarded(async (changes) => {
           if (!conflicts.has(slotId)) return
           step = 'campaigns'
-          if (keep === 'theirs') return pull(slotId, changes)
+          if (keep === 'theirs') {
+            const theirs = await api.getSlot(slotId)
+            if (theirs) take(slotId, changes, theirs)
+            return
+          }
           // Over the account's copy as it is now; if it moved on again meanwhile, that's asked about anew.
           const got = await api.getSlot(slotId)
           await push(slotId, changes, got?.meta.rev ?? 0)

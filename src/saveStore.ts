@@ -2,7 +2,7 @@
 //
 // `SaveStore` mirrors the functions in save.ts / calendarNotes.ts but async, so a
 // cloud implementation (DynamoDB or Postgres behind an API) can slot in beside the
-// localStorage one. App.tsx loads, saves and deletes campaigns only through it.
+// localStorage one. The desk (deskStore.ts, Game.tsx) loads, saves and deletes campaigns only through it.
 // Calendar notes still read and write this device directly: the cloud sync
 // (cloud/sync.ts) mirrors that local copy rather than changing the UI.
 // Engine logic stays synchronous: only the load/save edges become async.
