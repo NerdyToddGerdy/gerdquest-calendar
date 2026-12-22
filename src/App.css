@@ -2197,3 +2197,8 @@ button.primary:active:not(:disabled) { transform: translate(1px, 2px); box-shado
 .topbar a.studio-btn { min-height: var(--ctl); box-sizing: border-box; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; text-decoration: none; }
 .topbar a.studio-btn:hover { border-color: var(--accent); }
 .view-switch .new-btn { flex: none; }
+/* Phones: the Bookshop and Studio buttons in the view switch are as narrow as the icons on the right, so the bar fits 360px. */
+@media (max-width: 600px) {
+  .topbar .home-link ~ .view-switch { gap: 4px; }
+  .topbar .home-link ~ .view-switch .new-btn { width: 36px; }
+}
