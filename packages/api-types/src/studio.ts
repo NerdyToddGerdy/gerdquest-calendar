@@ -171,7 +171,14 @@ export interface StageCopy {
   stage: 'dev' | 'prod'
   at: string
   by?: string
+  /** On `sentTo`: what the other stage did with it, once it says (none yet: on its way, or lost). */
+  result?: PromotionResult
+  /** Why it was refused, or what to fix there. */
+  reason?: string
 }
+
+/** What the receiving stage did with a campaign sent on: waiting as Ready to publish, as Needs fixes, or refused. */
+export type PromotionResult = 'ready' | 'needs_fixes' | 'refused'
 
 export interface DraftSummary {
   id: string

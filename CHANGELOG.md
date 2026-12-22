@@ -9,6 +9,12 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.76.6] — 2026-12-22
+
+### Added
+- **Send to prod answers back** (ADR 0012, update 0.76.6). Prod's `Promote` function puts `CampaignPromotionResult` (`ready` / `needs_fixes` / `refused`, with a reason) on dev's bus. Dev's new `PromoteResult` function records it on the draft's `sentTo`, for the latest send only. Rows read "ready on prod", "fixes on prod" or "refused by prod".
+- **Warnings before replacing.** The Publish confirm names campaigns already live on this stage (from the catalog the page already holds). The Send to prod confirm names campaigns sent before, and why prod refused one (`confirmWarnings`, `sentLabel` in `campaignRows.ts`).
+
 ## [0.76.5] — 2026-12-21
 
 ### Fixed

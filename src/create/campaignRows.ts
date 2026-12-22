@@ -217,3 +217,44 @@ export function trend(daily: number[] | undefined): number | 'new' | null {
   if (!before) return 'new'
   return Math.round(((after - before) / before) * 100)
 }
+
+/**
+ * What the confirm dialog warns about before an action replaces something:
+ * publishing a campaign that's already live on this stage, or sending one on
+ * that was sent before. One line per row it applies to.
+ */
+export function confirmWarnings(id: ActionId, rows: CampaignRow[], viewer: Viewer): string[] {
+  const day = (iso: string) => iso.slice(0, 10)
+  if (id === 'publishFree' || id === 'publishSale') {
+    return rows.flatMap((r) => {
+      const live = r.catalog
+      if (!live || live.archived) return []
+      return [`${r.title} is live on ${viewer.stage} (since ${day(live.updated)}): publishing replaces that version for new players.`]
+    })
+  }
+  if (id === 'sendOn') {
+    return rows.flatMap((r) => {
+      const sent = r.draft?.sentTo
+      if (!sent) return []
+      const then = `${r.title} was sent to ${sent.stage} on ${day(sent.at)}`
+      if (sent.result === 'refused') return [`${then} and refused there (${sent.reason ?? 'no reason given'}): fix that first, or it's refused again.`]
+      return [`${then}: sending again replaces that copy. If it's published on ${sent.stage}, the live version stays until it's published again there.`]
+    })
+  }
+  return []
+}
+
+/** A short line for a row's "sent to" marker, and its longer tip. */
+export function sentLabel(sent: NonNullable<DraftSummary['sentTo']>): { label: string; tip: string } {
+  const when = `Sent to ${sent.stage} ${sent.at.slice(0, 16).replace('T', ' ')}${sent.by ? ` by ${sent.by}` : ''}`
+  switch (sent.result) {
+    case 'ready':
+      return { label: `ready on ${sent.stage}`, tip: `${when}. It's waiting there as Ready to publish.` }
+    case 'needs_fixes':
+      return { label: `fixes on ${sent.stage}`, tip: `${when}. It arrived as Needs fixes: ${sent.reason ?? 'see it there'}.` }
+    case 'refused':
+      return { label: `refused by ${sent.stage}`, tip: `${when}. ${sent.stage} refused it: ${sent.reason ?? 'no reason given'}.` }
+    default:
+      return { label: `sent to ${sent.stage}`, tip: `${when}. No answer from ${sent.stage} yet: it usually arrives within a minute.` }
+  }
+}

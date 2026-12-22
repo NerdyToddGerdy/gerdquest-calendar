@@ -113,11 +113,19 @@ export class StudioStack extends Stack {
     new Subscription(this, 'OnAccountsMerged', { config, source: sources.identity, detailType: 'AccountsMerged', handler: merge });
 
     // Prod's studio takes campaigns sent on from dev's (CampaignPromoted): the pack from a presigned link, pictures from dev's image host.
+    // It says what it did on dev's bus (CampaignPromotionResult; shared account only, like the send).
     if (config.stage === 'prod') {
+      const resultBus = config.sharedAccount ? EventBus.fromEventBusName(this, 'ResultBus', StringParameter.valueForStringParameter(this, params.eventBusName('dev'))) : undefined;
       const receive = new ServiceFunction(this, 'Promote', {
         entry: fileURLToPath(new URL('./handlers/promote.ts', import.meta.url)),
         description: 'Studio: store a campaign sent on from dev, ready to publish',
-        environment: { TABLE_NAME: table.tableName, DRAFTS_BUCKET: drafts.bucketName, ASSETS_BUCKET: assets.bucketName, STAGE: config.stage },
+        environment: {
+          TABLE_NAME: table.tableName,
+          DRAFTS_BUCKET: drafts.bucketName,
+          ASSETS_BUCKET: assets.bucketName,
+          STAGE: config.stage,
+          ...(resultBus ? { RESULT_BUS: resultBus.eventBusName } : {}),
+        },
         // Fetches and checks every picture the pack names (in parallel); a retry skips the ones already here.
         memorySize: 512,
         timeout: Duration.seconds(10),
@@ -125,7 +133,20 @@ export class StudioStack extends Stack {
       table.grantReadWriteData(receive);
       drafts.grantPut(receive, 'drafts/*');
       assets.grantPut(receive, 'img/*');
+      resultBus?.grantPutEventsTo(receive);
       new Subscription(this, 'OnCampaignPromoted', { config, source: sources.studio, detailType: 'CampaignPromoted', handler: receive });
+    }
+
+    // Dev's studio hears back what prod did with each campaign it sent, so the row says so.
+    if (promoteTo) {
+      const result = new ServiceFunction(this, 'PromoteResult', {
+        entry: fileURLToPath(new URL('./handlers/promoted.ts', import.meta.url)),
+        description: 'Studio: record what prod did with a campaign sent from dev',
+        environment: { TABLE_NAME: table.tableName },
+        memorySize: 128,
+      });
+      table.grantReadWriteData(result);
+      new Subscription(this, 'OnCampaignPromotionResult', { config, source: sources.studio, detailType: 'CampaignPromotionResult', handler: result });
     }
 
     // A few creators editing: far below the default throttle.

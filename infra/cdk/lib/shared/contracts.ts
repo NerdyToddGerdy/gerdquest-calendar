@@ -6,7 +6,7 @@
 // handed over through SSM parameters, resolved at deploy time, so any stack
 // can be redeployed or replaced on its own. See docs/adr/0005-service-boundaries.md.
 
-import type { RightsConfirmation } from '@gerdquest/api-types/studio';
+import type { PromotionResult, RightsConfirmation } from '@gerdquest/api-types/studio';
 import type { Stage } from './config.js';
 
 export const params = {
@@ -61,7 +61,7 @@ export const sources = {
 /**
  * Events published on the shared bus. `detail-type` → `detail`. Consumers
  * subscribe with their own rules; a publisher never knows who listens.
- * AccountsMerged, CampaignOwnerSet and CampaignPromoted are emitted; the others are planned, not yet emitted.
+ * AccountsMerged, CampaignOwnerSet, CampaignPromoted and CampaignPromotionResult are emitted; the others are planned, not yet emitted.
  */
 export interface Events {
   /**
@@ -102,6 +102,21 @@ export interface Events {
     rights: RightsConfirmation | null;
     packUrl: string;
     assetsUrl: string;
+    at: string;
+  };
+  /**
+   * Studio (prod) → studio (dev), on dev's bus: what prod did with a
+   * CampaignPromoted. `draftId` is dev's draft and `sentAt` is the event's
+   * `at`, so a result for an older send is ignored.
+   */
+  CampaignPromotionResult: {
+    from: Stage;
+    to: Stage;
+    draftId: string;
+    campaignId: string;
+    sentAt: string;
+    result: PromotionResult;
+    reason: string | null;
     at: string;
   };
   /** Discord → saves (lookup only): a Discord account was linked to a user. */

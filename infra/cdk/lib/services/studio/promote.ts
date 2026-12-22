@@ -104,3 +104,25 @@ export async function receivePromotion(p: Promotion, deps: PromoteDeps): Promise
   });
   return { outcome: 'added', draftId: id, problems: problems.length };
 }
+
+export type PromotionResultEvent = Events['CampaignPromotionResult'];
+
+/** The result to send back for what receivePromotion did (CampaignPromotionResult). */
+export function promotionResult(p: Promotion, out: PromoteOutcome, at: string): PromotionResultEvent {
+  const result = out.outcome === 'refused' ? 'refused' : out.problems ? 'needs_fixes' : 'ready';
+  const reason = out.outcome === 'refused' ? out.reason : out.problems ? `${out.problems} problem${out.problems === 1 ? '' : 's'} to fix on ${p.to}` : null;
+  return { from: p.to, to: p.from, draftId: p.draftId, campaignId: p.campaignId, sentAt: p.at, result, reason, at };
+}
+
+/**
+ * On the sending stage: record what the other stage did, on the draft's
+ * `sentTo`. Only for the latest send (a result for an older one is ignored);
+ * false when ignored or the draft is gone.
+ */
+export async function recordPromotionResult(r: PromotionResultEvent, repo: StudioRepository): Promise<boolean> {
+  const d = await repo.get(r.draftId);
+  if (!d?.sentTo || d.sentTo.stage !== r.from || d.sentTo.at !== r.sentAt) return false;
+  const { result: _r, reason: _why, ...sent } = d.sentTo;
+  await repo.setSent(r.draftId, 'sentTo', { ...sent, result: r.result, ...(r.reason ? { reason: r.reason } : {}) });
+  return true;
+}

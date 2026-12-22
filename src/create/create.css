@@ -312,3 +312,6 @@
 }
 .topbar .view-switch { display: flex; gap: 8px; align-items: center; }
 .topbar .new-btn[aria-current='page'] { border-color: var(--accent); background: var(--panel); color: var(--text); }
+.st-pill-note.st-pill-refused { border-style: solid; border-color: var(--bad); color: var(--bad); }
+.st-confirm-warn { border-left-color: var(--bad); }
+.st-confirm-warn p { margin: 4px 0; }

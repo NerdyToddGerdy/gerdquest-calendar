@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest'
 import type { PublishedCampaign } from '@gerdquest/api-types/commerce'
 import type { DraftSummary } from '@gerdquest/api-types/studio'
-import { actionsFor, campaignRows, completion, filterRows, NO_FILTERS, ownerChoices, pagesPerRun, statusCounts, statusLabel, trend, type CampaignRow } from '../src/create/campaignRows'
+import { actionsFor, campaignRows, completion, confirmWarnings, sentLabel, filterRows, NO_FILTERS, ownerChoices, pagesPerRun, statusCounts, statusLabel, trend, type CampaignRow } from '../src/create/campaignRows'
 
 const d = (id: string, extra: Partial<DraftSummary> = {}): DraftSummary => ({ id, title: id, status: 'draft', revision: 1, problems: 0, updated: '2026-12-14T12:00:00Z', mine: true, ...extra })
 const live = (campaignId: string, archived: string | null = null): PublishedCampaign => ({ campaignId, title: campaignId, version: '1', free: true, updated: '2026-12-01T00:00:00Z', archived })
@@ -110,6 +110,22 @@ describe('actions on the ticked campaigns', () => {
     expect(can(rows(d('a', { status: 'published', published: pub, builtIn: 'santa' })), dev)).toMatchObject({ sendOn: false })
     expect(actionsFor(rows(d('a')), admin).map((a) => a.id)).not.toContain('sendOn')
     expect(actionsFor(rows(d('a')), { ...creator, promoteTo: 'prod' }).map((a) => a.id)).not.toContain('sendOn')
+  })
+
+  it('warns before publishing over a live version or sending on again, and labels what the other stage did', () => {
+    const dev = { admin: true, stage: 'dev', promoteTo: 'prod' }
+    const live = { campaignId: 'alpha', title: 'Alpha', free: true, archived: false, updated: '2026-11-02T10:00:00Z' } as never
+    const [published] = campaignRows([d('a', { status: 'approved', campaignId: 'alpha' } as never)], [live])
+    expect(confirmWarnings('publishFree', [published], dev)).toEqual([expect.stringContaining('is live on dev (since 2026-11-02)')])
+    expect(confirmWarnings('publishFree', rows(d('b', { status: 'approved' })), dev)).toEqual([])
+    const sent = (sentTo: object) => rows(d('a', { status: 'published', sentTo: { stage: 'prod', at: '2026-12-21T11:00:00Z', ...sentTo } } as never))
+    expect(confirmWarnings('sendOn', sent({}), dev)).toEqual([expect.stringContaining('was sent to prod on 2026-12-21: sending again replaces that copy')])
+    expect(confirmWarnings('sendOn', sent({ result: 'refused', reason: 'a draft of alpha was written here' }), dev)).toEqual([expect.stringContaining('refused there (a draft of alpha was written here)')])
+    expect(confirmWarnings('sendOn', rows(d('a', { status: 'published' })), dev)).toEqual([])
+    expect(sentLabel({ stage: 'prod', at: 'x' }).label).toBe('sent to prod')
+    expect(sentLabel({ stage: 'prod', at: 'x', result: 'ready' }).label).toBe('ready on prod')
+    expect(sentLabel({ stage: 'prod', at: 'x', result: 'needs_fixes', reason: '2 problems to fix on prod' }).tip).toContain('2 problems to fix on prod')
+    expect(sentLabel({ stage: 'prod', at: 'x', result: 'refused', reason: 'nope' })).toMatchObject({ label: 'refused by prod', tip: expect.stringContaining('nope') })
   })
 
   it('enables an action only when it applies to every row, naming the first that stops it', () => {

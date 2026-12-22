@@ -24,6 +24,8 @@ import {
   type CampaignRow,
   type Filters,
   type Viewer,
+  confirmWarnings,
+  sentLabel,
 } from './campaignRows'
 import { publishCommand, shortTime } from './draftColumns'
 import { SortTable, type Column, type SortBy } from './SortTable'
@@ -460,8 +462,8 @@ function StatusPill({ row }: { row: CampaignRow }) {
         </span>
       )}
       {d?.sentTo && (
-        <span className="st-pill-note" title={`Sent to ${d.sentTo.stage} ${shortTime(d.sentTo.at)}${d.sentTo.by ? ` by ${d.sentTo.by}` : ''}`}>
-          sent to {d.sentTo.stage}
+        <span className={`st-pill-note ${d.sentTo.result === 'refused' ? 'st-pill-refused' : ''}`} title={sentLabel(d.sentTo).tip}>
+          {sentLabel(d.sentTo).label}
         </span>
       )}
       {d?.sentFrom && (
@@ -647,6 +649,7 @@ function NoteDialog({ rows, busy, onConfirm, onCancel }: { rows: CampaignRow[]; 
 function ConfirmDialog({ action, rows, viewer, busy, onConfirm, onCancel }: { action: Action; rows: CampaignRow[]; viewer: Viewer; busy: boolean; onConfirm: () => void; onCancel: () => void }) {
   const other = viewer.stage === 'prod' ? 'dev' : 'prod'
   const publishing = action.id === 'publishFree' || action.id === 'publishSale'
+  const warnings = confirmWarnings(action.id, rows, viewer)
   const text: Partial<Record<ActionId, string>> = {
     publishFree: `Publish on ${viewer.stage}, free for everyone. Each is checked again before it goes out.`,
     publishSale: `Publish on ${viewer.stage}, for sale. Each is checked again before it goes out.`,
@@ -658,6 +661,13 @@ function ConfirmDialog({ action, rows, viewer, busy, onConfirm, onCancel }: { ac
     <Modal title={publishing ? `${action.label.replace(/…$/, '')} on ${viewer.stage}` : action.label.replace(/…$/, '')} onCancel={onCancel}>
       <p>{text[action.id]}</p>
       <Titles rows={rows} />
+      {warnings.length > 0 && (
+        <div className="st-note st-confirm-warn" role="note">
+          {warnings.map((w) => (
+            <p key={w}>{w}</p>
+          ))}
+        </div>
+      )}
       {publishing && viewer.promoteTo && <p className="st-hint">Once it&apos;s published here, Send to {viewer.promoteTo} copies it to the {viewer.promoteTo} studio.</p>}
       {publishing && !viewer.promoteTo && (
         <details className="st-hint">
