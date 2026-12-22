@@ -14,6 +14,12 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.76.8',
+    date: '2026-12-22',
+    title: 'The top bar fits small phones',
+    changes: ['On the narrowest phones, the Bookshop button in the top bar no longer pushes the bar one pixel too wide.'],
+  },
+  {
     version: '0.76.7',
     date: '2026-12-22',
     title: 'Bookshop covers',
