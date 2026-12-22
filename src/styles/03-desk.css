@@ -1,0 +1,181 @@
+/* ---------- Home / campaigns (phase 1) ---------- */
+.center-text { text-align: center; }
+.home { max-width: 820px; margin: 0 auto; padding: 48px 16px; display: flex; flex-direction: column; gap: 24px; }
+.home-head { text-align: center; }
+.home-head h1 { font-size: clamp(2.6rem, 8vw, 4.5rem); color: var(--accent); }
+.home-head .tagline { margin: 4px 0 0; }
+.slot-list { display: flex; flex-direction: column; gap: 10px; }
+.slot-card {
+  display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap;
+  text-align: left; padding: 16px 18px; background: var(--panel); border-left: 4px solid var(--line);
+}
+.slot-card h3 { font-size: 1.5rem; }
+.slot-card-status { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+.status-pill { font-weight: 600; padding: 2px 12px; border-radius: 99px; background: var(--panel-2); border: 1px solid var(--line); }
+.slot-card.status-ready { border-left-color: var(--accent); }
+.slot-card.status-ready .status-pill { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.slot-card.status-behind { border-left-color: var(--bad); }
+.slot-card.status-behind .status-pill { color: var(--bad); border-color: var(--bad); }
+.slot-card.status-done .status-pill, .slot-card.status-complete .status-pill { color: var(--good); border-color: var(--good); }
+.dev-date { display: flex; gap: 8px; align-items: center; justify-content: center; flex-wrap: wrap; border-top: 1px dashed var(--line); padding-top: 16px; }
+.dev-date input, select { font: inherit; color: var(--text); background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; }
+.campaign-details .pick-portrait { margin: 8px 0; }
+details.rules-explainer summary { cursor: pointer; font-family: var(--display); font-size: 1.1rem; }
+.setup-bar { display: none; position: sticky; bottom: 12px; z-index: 20; align-items: center; justify-content: space-between; gap: 12px; width: min(720px, 100%); padding: 10px 12px 10px 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); box-shadow: 0 8px 24px var(--shadow); text-align: left; }
+.campaign-details:focus { outline: none; }
+.brand-btn { font-family: var(--display); font-size: 1.3rem; font-weight: 700; color: var(--accent); background: transparent; border: none; padding: 0; }
+.topbar-title { flex: 1; margin-left: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+button.active { border-color: var(--accent); }
+.catchup {
+  max-width: 1200px; margin: 12px auto 0; padding: 10px 20px; border-radius: var(--radius);
+  background: color-mix(in srgb, var(--bad) 14%, var(--panel)); border: 1px solid color-mix(in srgb, var(--bad) 45%, transparent);
+}
+@media (max-width: 860px) { .catchup { margin: 12px 16px 0; } }
+.locked-wall { padding: 40px 0; text-align: center; }
+.locked-next { display: flex; flex-direction: column; align-items: flex-end; }
+.locked-next b { font-family: var(--display); font-size: 1.3rem; color: var(--accent); }
+.journal { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 22px; display: flex; flex-direction: column; gap: 16px; }
+.journal-entry { border-top: 1px dashed var(--line); padding-top: 12px; }
+.journal-entry h3 { font-size: 1.4rem; }
+.journal-entry ul { margin: 8px 0 0; padding-left: 18px; font-size: 0.88rem; }
+.journal-entry li.indent { list-style: none; margin-left: 14px; }
+.small-narrative { font-size: 1.05rem; color: var(--muted); }
+
+/* ---------- Start date picker ---------- */
+.start-picks {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 12px 16px;
+  width: 100%;
+  max-width: 640px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: left;
+}
+.start-picks legend { padding: 0 6px; font-family: var(--display); font-size: 1.15rem; }
+.start-pick { display: flex; gap: 10px; align-items: baseline; padding: 6px 8px; border-radius: 6px; cursor: pointer; }
+.start-pick.selected { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+
+/* ---------- Desk: date bar + campaign tabs ---------- */
+.desk { min-height: 100vh; }
+.arrow:hover:not(:disabled) { border-color: transparent; color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.datebar {
+  display: grid;
+  grid-template-columns: 48px 1fr 48px;
+  align-items: center;
+  gap: 12px;
+  max-width: 1200px;
+  margin: 18px auto 0;
+  padding: 0 20px;
+}
+.datebar-date { text-align: center; }
+.datebar-date h2 { font-size: clamp(1.35rem, 3vw, 1.75rem); color: var(--accent); }
+/* Step arrows: frameless, so the date reads first. */
+.arrow {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted);
+  font-size: 1.8rem;
+  line-height: 1;
+  padding: 0 0 4px;
+  display: grid;
+  place-items: center;
+}
+.arrow:disabled { opacity: 0.25; }
+.linkish {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--accent);
+  text-decoration: underline;
+  font-size: inherit;
+}
+.tabs {
+  display: flex;
+  gap: 4px;
+  max-width: 1200px;
+  margin: 8px auto 0;
+  padding: 0 20px;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--line);
+}
+/* Wide screens: tabs wrap onto extra rows instead of running off screen. */
+@media (min-width: 601px) { .tabs { flex-wrap: wrap; overflow-x: visible; } }
+.tabs-bar { position: relative; }
+.tabs-scroll {
+  position: absolute; bottom: 0; z-index: 1; width: 32px; height: 36px; padding: 0;
+  display: inline-flex; align-items: center; justify-content: center; font-size: 1.3rem; line-height: 1;
+  background: var(--panel-2); color: var(--text); border: 1px solid var(--line); border-radius: 8px;
+}
+.tabs-scroll[hidden] { display: none; }
+.tabs-scroll.left { left: 2px; }
+.tabs-scroll.right { right: 2px; }
+.tabs-scroll:focus-visible, .tab:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.tabs-bar[data-more-right='true'] .tabs { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 44px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 44px), transparent); }
+.tabs-bar[data-more-left='true'] .tabs { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 44px), transparent); mask-image: linear-gradient(to left, #000 calc(100% - 44px), transparent); }
+.tabs-bar[data-more-left='true'][data-more-right='true'] .tabs { -webkit-mask-image: linear-gradient(to right, transparent, #000 44px, #000 calc(100% - 44px), transparent); mask-image: linear-gradient(to right, transparent, #000 44px, #000 calc(100% - 44px), transparent); }
+.tab-title { max-width: 24ch; overflow: hidden; text-overflow: ellipsis; }
+.tab {
+  border-radius: 8px 8px 0 0;
+  border-bottom: none;
+  padding: 8px 16px;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  white-space: nowrap;
+  background: var(--panel);
+  color: var(--muted);
+}
+.tab.selected { background: var(--panel-2); color: var(--text); border-color: var(--accent); box-shadow: inset 0 3px 0 var(--accent); }
+.mark { font-size: 0.8rem; width: 1em; text-align: center; }
+.mark.todo { color: var(--accent); }
+.mark.done { color: var(--good); }
+.mark.behind { color: var(--bad); font-weight: 700; }
+.mark.none { color: var(--muted); }
+.panel-tools { align-items: center; }
+.panel-tools .spacer { flex: 1; }
+.panel-tools button { padding: 4px 10px; font-size: 0.85rem; background: transparent; border-color: transparent; color: var(--muted); }
+.panel-tools button:hover:not(:disabled), .panel-tools button[aria-expanded='true'] { border-color: transparent; color: var(--text); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.panel-tools { flex-wrap: nowrap; }
+.panel-tools > .muted { min-width: 0; }
+.more-menu-wrap { position: relative; display: inline-flex; }
+.more-menu {
+  /* Above a tutorial tip: a menu you just opened is what you're using. */
+  position: absolute; top: calc(100% + 6px); right: 0; z-index: 70; min-width: 190px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+  box-shadow: 0 12px 30px var(--shadow); padding: 5px; display: flex; flex-direction: column;
+}
+.more-menu button[role='menuitem'] { text-align: left; background: transparent; border: 0; border-radius: 8px; padding: 8px 10px; font-size: 0.9rem; color: inherit; margin: 0; }
+.more-menu button[role='menuitem']:hover, .more-menu button[role='menuitem']:focus-visible { background: color-mix(in srgb, var(--accent) 14%, transparent); outline: none; }
+.more-menu button.danger { color: #b3261e; border-top: 1px solid var(--line); border-radius: 0 0 8px 8px; margin-top: 3px; padding-top: 10px; font-weight: 600; }
+.more-menu button.danger:hover, .more-menu button.danger:focus-visible { background: color-mix(in srgb, #b3261e 14%, transparent); }
+.date-compact { display: none; }
+@media (max-width: 600px) {
+  .date-full { display: none; }
+  .date-compact { display: inline; }
+  .panel-tools { gap: 6px; }
+  .panel-tools button { padding: 4px 8px; }
+  .panel-tools > .muted { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1 1 0; }
+}
+.sheet-wrap { border: none; margin: 0; padding: 0; min-width: 0; align-self: start; position: sticky; top: 70px; }
+.sheet-wrap .sheet { position: static; }
+@media (max-width: 860px) { .sheet-wrap { position: static; } .datebar, .tabs { padding: 0 16px; } }
+.day.notice { padding: 28px 0; }
+.day.notice > * { margin-top: 10px; }
+.past-lines { margin: 0 22px 22px; padding-left: 18px; font-size: 0.9rem; }
+.past-lines li.indent { list-style: none; margin-left: 12px; }
+.tab-hero { font-size: 0.78rem; color: var(--muted); }
+/* The date stays under the top bar as you read; the campaign tabs scroll
+   away with the page, so they never sit over the page or the sheet. */
+.desk-head { display: contents; }
+.desk-head .datebar { margin-top: 0; padding-top: 6px; }
+.desk-head .datebar { position: sticky; top: calc(var(--topbar-h) + var(--safe-top, 0px)); z-index: 9; }
+/* Desk behind the pinned date, the full width of the screen, so the page
+   never shows around it as it scrolls under. */
+.desk-head .datebar::before { content: ''; position: absolute; z-index: -1; inset: -8px calc(50% - 50vw) -6px; background: var(--lamp, none), var(--bg); background-attachment: fixed; box-shadow: 0 8px 12px -10px var(--lo, var(--shadow)); }
+.desk .sheet-wrap { top: calc(var(--topbar-h) + 84px); }
+.desk .sheet { max-height: calc(100vh - var(--topbar-h) - 104px); }

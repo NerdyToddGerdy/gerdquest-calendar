@@ -1,6 +1,6 @@
 import { packProblems } from './checks.js';
 import { BUILT_IN_OWNER, type StudioRepository } from './repository.js';
-import type { StudioStore } from './store.js';
+import { dropQuietly, type StudioStore } from './store.js';
 
 // Seeding the studio with the game's built-in campaigns (ADR 0011, phase 1).
 // Each becomes a draft owned by no account (BUILT_IN_OWNER), which every owner
@@ -39,12 +39,15 @@ export async function seedBuiltIns(
     if (!row) {
       const problems = await packProblems(pack, () => Promise.resolve(false));
       const id = deps.newId();
-      await store.putPack(id, pack);
-      await repo.create({ id, owner: BUILT_IN_OWNER, title: c.title, status: 'draft', revision: 0, problems: problems.length, updated: deps.now().toISOString(), builtIn: c.id });
+      const packKey = await store.putPack(id, pack);
+      await repo.create({ id, packKey, owner: BUILT_IN_OWNER, title: c.title, status: 'draft', revision: 0, problems: problems.length, updated: deps.now().toISOString(), builtIn: c.id });
       out.push({ id: c.id, outcome: 'added' });
     } else if (row.revision === 0) {
-      await store.putPack(row.id, pack);
-      out.push({ id: c.id, outcome: repoChanged ? 'refreshed' : 'unchanged' });
+      const packKey = await store.putPack(row.id, pack);
+      const pointed = await repo.setPack(row.id, 0, packKey);
+      await dropQuietly(store, pointed ? row : { id: row.id, packKey });
+      // Someone saved it just now: their edits stay.
+      out.push({ id: c.id, outcome: !pointed ? (repoChanged ? 'kept edits; the repo changed too' : 'kept edits') : repoChanged ? 'refreshed' : 'unchanged' });
     } else {
       out.push({ id: c.id, outcome: repoChanged ? 'kept edits; the repo changed too' : 'kept edits' });
     }

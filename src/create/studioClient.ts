@@ -19,7 +19,8 @@ export function studioClient(cfg: CloudConfig, base: string) {
     /** Admins, on a stage that sends on (dev): copy a campaign published here to the next stage's studio, ready to publish there. */
     sendOn: async (id: string) => json<{ draft: DraftSummary }>(await request('POST', `/v1/drafts/${id}/promote`)),
     submit: async (id: string, aiArt: boolean) => json<{ draft: DraftSummary }>(await request('POST', `/v1/drafts/${id}/submit`, { body: { rights: { confirmed: true, version: RIGHTS_STATEMENT_VERSION, aiArt } } })),
-    approve: async (id: string) => void (await request('POST', `/v1/drafts/${id}/approve`)),
+    /** Admins: approve the revision they saw; refused if it was saved again since. */
+    approve: async (id: string, revision: number) => void (await request('POST', `/v1/drafts/${id}/approve`, { body: { revision } })),
     /** Admins: send back to its creator as "needs fixes", with a note. */
     sendBack: async (id: string, note: string) => void (await request('POST', `/v1/drafts/${id}/return`, { body: { note } })),
     /** Admins: a sent draft is in review (opening it does this too). */

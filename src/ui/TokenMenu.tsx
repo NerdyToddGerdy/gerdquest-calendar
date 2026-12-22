@@ -149,7 +149,7 @@ export function TokenMenu({ token, news, onCustomize, onSettings, onNews }: Prop
         {news && <span className="news-dot" aria-hidden="true" />}
       </button>
       {open && (
-        <div id={id} ref={menu} className="token-menu" role="menu" aria-label="Menu" onKeyDown={onMenuKey}>
+        <div id={id} ref={menu} className="token-menu" role="menu" tabIndex={-1} aria-label="Menu" onKeyDown={onMenuKey}>
           <div className="token-menu-head" role="presentation">
             <Token avatar={token.avatar} border={token.border} frame={rank?.record.frame} size={44} />
             <div>

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { CfnOutput, Duration, RemovalPolicy, Stack, type StackProps } from 'aws-cdk-lib';
 import { Certificate, CertificateValidation } from 'aws-cdk-lib/aws-certificatemanager';
 import {
@@ -25,10 +26,14 @@ import { StringParameter } from 'aws-cdk-lib/aws-ssm';
 import type { Construct } from 'constructs';
 import type { Config } from '../../shared/config.js';
 import { params } from '../../shared/contracts.js';
+import { assetsOrigin, contentSecurityPolicy, siteOrigins } from './csp.mjs';
 
 export interface SiteStackProps extends StackProps {
   config: Config;
 }
+
+/** The public settings the stage's site is built with: the hosts its pages call. */
+const siteEnv = (stage: Config['stage']) => readFileSync(new URL(`../../../../../${stage === 'prod' ? '.env.production' : '.env.development'}`, import.meta.url), 'utf8');
 
 const GITHUB_ISSUER = 'token.actions.githubusercontent.com';
 
@@ -84,9 +89,13 @@ export class SiteStack extends Stack {
     });
 
     // What GitHub Pages couldn't send (ADR 0002): HSTS and the basic hardening headers.
+    const env = siteEnv(config.stage);
+    const images = assetsOrigin(env);
+    const csp = contentSecurityPolicy({ connect: siteOrigins(env), images: images ? [images] : [] });
     const headers = new ResponseHeadersPolicy(this, 'Headers', {
       comment: `${config.prefix} site security headers`,
       securityHeadersBehavior: {
+        contentSecurityPolicy: { contentSecurityPolicy: csp, override: true },
         strictTransportSecurity: { accessControlMaxAge: Duration.days(365), includeSubdomains: false, override: true },
         contentTypeOptions: { override: true },
         frameOptions: { frameOption: HeadersFrameOption.SAMEORIGIN, override: true },

@@ -1,8 +1,6 @@
 // Rewards and looks as data (issue #90): a campaign's keepsakes, page looks,
 // token rims, emblem, finish achievement and New Campaign card come from its
 // catalog entry, so a campaign that arrives as data brings its own.
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { achievementDef, allAchievements } from '@questender/engine/achievements'
@@ -17,6 +15,7 @@ import { campaignTheme } from '../src/ui/campaignThemes'
 import { campColor } from '../src/ui/colors'
 import { styleAttrs } from '../src/ui/styleAttrs'
 import { Token } from '../src/ui/Token'
+import { appCss } from './helpers/appCss'
 
 describe('bundled campaigns carry their rewards and looks as data', () => {
   for (const e of BUNDLED_CATALOG) {
@@ -30,7 +29,7 @@ describe('bundled campaigns carry their rewards and looks as data', () => {
   }
 
   it('the --camp-<id> colours in App.css match each entry’s theme colours', () => {
-    const css = readFileSync(join(__dirname, '..', 'src', 'App.css'), 'utf8')
+    const css = appCss()
     const block = (selector: string) => {
       const i = css.indexOf(`${selector} {\n  --camp-`)
       expect(i, selector).toBeGreaterThan(-1)
@@ -191,7 +190,7 @@ describe('dice looks', () => {
     const { readFileSync, readdirSync } = await import('node:fs')
     // App.css plus each campaign's own CSS (src/ui/scenes/<id>.css).
     const dir = new URL('../src/ui/scenes/', import.meta.url)
-    const css = [new URL('../src/App.css', import.meta.url), ...readdirSync(dir).filter((n) => n.endsWith('.css')).map((n) => new URL(n, dir))].map((u) => readFileSync(u, 'utf8')).join('\n')
+    const css = [appCss(), ...readdirSync(dir).filter((n) => n.endsWith('.css')).map((n) => readFileSync(new URL(n, dir), 'utf8'))].join('\n')
     const fills = [...css.matchAll(/--die-fill:\s*([^;]+);/g)].map((m) => m[1])
     expect(fills.length).toBeGreaterThan(4)
     for (const f of fills) expect(f, f).not.toMatch(/gradient|url\(/)
@@ -200,7 +199,7 @@ describe('dice looks', () => {
   it('each dice style is designed for the 3D dice too: body, numbers and a known material', async () => {
     const { readFileSync, readdirSync } = await import('node:fs')
     const dir = new URL('../src/ui/scenes/', import.meta.url)
-    const css = [new URL('../src/App.css', import.meta.url), ...readdirSync(dir).filter((n) => n.endsWith('.css')).map((n) => new URL(n, dir))].map((u) => readFileSync(u, 'utf8')).join('\n')
+    const css = [appCss(), ...readdirSync(dir).filter((n) => n.endsWith('.css')).map((n) => readFileSync(new URL(n, dir), 'utf8'))].join('\n')
     const rules = [...css.matchAll(/\[data-dice='([^']+)'\]\s*\{([^}]*)\}/g)]
     expect(rules.length).toBeGreaterThan(8)
     const hexList = /^#[0-9a-f]{6}(\s*,\s*#[0-9a-f]{6})*$/i

@@ -60,3 +60,7 @@ Pushing to `main` deploys calendar.nerdygerdy.net via `.github/workflows/pages.y
 ## Principles
 
 GerdQuest Calendar has no microtransactions: cosmetics are earned by playing, never bought. The only possible future revenue is buying campaigns. See [docs/PRINCIPLES.md](docs/PRINCIPLES.md).
+
+## Licence
+
+All rights reserved: the code and stories are public to read, not to reuse. Third-party parts keep their own licences. See [LICENSE](LICENSE).

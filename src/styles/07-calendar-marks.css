@@ -1,0 +1,121 @@
+/* ---- calendar pass ---- */
+:root {
+  --camp-brightwatch: #4fa3c7;
+  --camp-emberroad: #ee7a42;
+  --camp-halcyon: #a98cf0;
+  --camp-starwake: #34c2ad;
+  --camp-verdant: #8fc45a;
+  --camp-santa: #ef5a5a;
+  --camp-newyear: #8fa8e8;
+  --camp-thaw: #e8909e;
+  --camp-bottledwind: #8ec8e8;
+  --camp-tutorial: #b6c97a;
+  --camp-wash: #ffffff;
+}
+:root[data-theme='light'] {
+  --camp-brightwatch: #1c6f9c;
+  --camp-emberroad: #bf4a17;
+  --camp-halcyon: #6a45c4;
+  --camp-starwake: #0f7a6c;
+  --camp-verdant: #4a7a1e;
+  --camp-santa: #b8262e;
+  --camp-newyear: #24407a;
+  --camp-thaw: #8a2f45;
+  --camp-bottledwind: #2f6a8a;
+  --camp-tutorial: #5a6b2a;
+  --camp-wash: #fffdf8;
+}
+@media (prefers-color-scheme: light) {
+  :root[data-theme='system'] {
+    --camp-brightwatch: #1c6f9c;
+    --camp-emberroad: #bf4a17;
+    --camp-halcyon: #6a45c4;
+    --camp-starwake: #0f7a6c;
+    --camp-verdant: #4a7a1e;
+    --camp-santa: #b8262e;
+    --camp-newyear: #24407a;
+    --camp-thaw: #8a2f45;
+    --camp-bottledwind: #2f6a8a;
+    --camp-tutorial: #5a6b2a;
+    --camp-wash: #fffdf8;
+  }
+}
+
+/* Calendar marks: one round mark per campaign, in its colour. */
+.cal-marks { gap: 4px; align-items: center; }
+.cal-mark {
+  box-sizing: border-box;
+  min-width: 0;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 2px solid var(--camp, var(--muted));
+  border-left-width: 2px;
+  border-radius: 50%;
+  font-size: 0.62rem;
+  font-weight: 800;
+  line-height: 1;
+  font-style: normal;
+  display: inline-grid;
+  place-items: center;
+  background: transparent;
+  color: var(--camp, var(--muted));
+  filter: none;
+}
+/* Available: a hollow ring waiting for its seal (a finished page is a filled wax seal). */
+.cal-mark.available { background: transparent; border-width: 2.5px; border-style: dashed; }
+.cal-mark.locked { width: 8px; height: 8px; border-width: 1.5px; opacity: 0.4; font-size: 0; margin: 4px; }
+.legend-item { display: inline-flex; align-items: center; gap: 6px; }
+.legend-mark { flex: none; }
+.cal-legend .legend-mark { --camp: var(--text); }
+.legend-mark.locked { margin: 0 4px; }
+.dp-status { display: inline-flex; align-items: center; gap: 6px; font-size: 0.85rem; }
+.legend-today, .legend-viewing { font-style: normal; font-size: 0.75rem; font-weight: 700; min-width: 20px; height: 20px; padding: 0 5px; display: inline-grid; place-items: center; border-radius: 99px; }
+.legend-today { background: var(--accent); color: var(--accent-ink); }
+.legend-viewing { text-decoration: underline 2px; text-underline-offset: 3px; text-decoration-color: var(--accent); }
+
+/* Today = filled accent disc on the number. Viewing = accent underline. */
+.cal-cell.today { border-color: var(--line); box-shadow: none; }
+.cal-cell.viewing .cal-num, .cal-cell.wall.viewing .cal-num {
+  background: transparent;
+  color: var(--text);
+  text-decoration: underline 2px;
+  text-decoration-color: var(--accent);
+  text-underline-offset: 4px;
+}
+.cal-cell.today .cal-num, .cal-cell.wall.today .cal-num, .cal-cell.wall.viewing.today .cal-num {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.cal-cell.today.viewing .cal-num { text-decoration: none; box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px var(--accent); }
+.cal-cell.wall .cal-num, .cal-grid.week .cal-cell.week .cal-num { padding: 2px 8px; }
+.cal-note { background: transparent; color: var(--camp); box-shadow: none; font-size: 0.85rem; min-width: 0; height: auto; padding: 0; }
+.mini-day { padding-bottom: 9px; }
+.mini-day.today { background: transparent; color: var(--accent-ink); font-weight: 700; z-index: 0; }
+.mini-day.today::before { content: ''; position: absolute; z-index: -1; inset: 0 auto auto 50%; width: 1.6em; height: 1.6em; margin-left: -0.8em; top: 0; border-radius: 50%; background: var(--accent); }
+.mini-day.viewing:not(.today) { text-decoration: underline 2px; text-underline-offset: 3px; text-decoration-color: var(--accent); }
+.mini-day .dot { width: 6px; height: 6px; bottom: 1px; }
+/* Same marks as the month legend: wax for sealed, grey for caught up, gold, and a hollow ring for a page waiting. */
+.mini-day .dot.available { background: transparent; border: 1.5px solid var(--accent); }
+.mini-day .dot.sealed { background: var(--good); }
+.mini-day .dot.late { background: #b9b6b0; }
+.mini-day .dot.gold { background: #e0b13a; box-shadow: 0 0 0 1px #8a6414; }
+.mini-day .dot.locked { background: transparent; border: 1px solid var(--muted); opacity: 0.5; }
+
+/* Tabs */
+.tab { border-top-color: var(--camp, var(--line)); }
+.tab.selected { border-color: var(--camp, var(--accent)); box-shadow: inset 0 3px 0 var(--camp, var(--accent)); }
+.tab.not-started { opacity: 0.72; }
+.tab.not-started > span:nth-child(2) { font-style: normal; }
+.tab-when { font-size: 0.78rem; color: var(--muted); }
+.tab-behind { font-size: 0.78rem; font-weight: 600; color: var(--bad); }
+.forward-hint { margin: 0.35rem 0 0; text-align: center; }
+.mark.none { color: var(--muted); }
+@media (max-width: 600px) {
+  .cal-mark { width: 12px; height: 12px; border-width: 1.5px; font-size: 0.5rem; }
+  .cal-mark.locked { width: 6px; height: 6px; margin: 3px; }
+  .cal-mark.available { border-style: solid; border-width: 2px; }
+  .cal-marks { gap: 3px; }
+}
+.legend-item.noted::before { display: none; }
+.cal-legend .legend-mark.available { --camp: var(--muted); }

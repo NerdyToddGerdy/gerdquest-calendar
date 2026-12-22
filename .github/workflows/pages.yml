@@ -8,23 +8,67 @@
 # campaigns over to calendar.nerdygerdy.net, until Pages is switched off.
 name: FE deploy · prod
 
+#
+# The site waits for its backend: a release with backend changes uploads
+# nothing until "BE deploy · prod" (which waits for the owner's approval) has
+# succeeded. That run finishing starts this workflow again, and then the site
+# goes out. Run it by hand with "Don't wait for the backend" to skip the wait.
+
 on:
   push:
     branches: [main]
+  workflow_run:
+    workflows: ['BE deploy · prod (AWS)']
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
+    inputs:
+      skip_backend_check:
+        description: Don't wait for the backend
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
+# A backend deploy that failed or was rejected starts a run that does nothing:
+# it gets a group of its own, so it never cancels a real deploy.
 concurrency:
-  group: pages
+  group: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.conclusion != 'success' && format('pages-skipped-{0}', github.run_id) || 'pages' }}
   cancel-in-progress: true
 
 jobs:
   # Reuse the CI workflow: the same checks as a pull request, once, before uploading.
   ci:
     name: FE · test and build
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     uses: ./.github/workflows/ci.yml
+
+  # Is the backend this release needs live yet?
+  backend:
+    name: FE · backend is live
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      ready: ${{ steps.check.outputs.ready }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          SKIP: ${{ inputs.skip_backend_check }}
+        run: |
+          if [ "$SKIP" = true ]; then ready=true; else ready=$(.github/scripts/backend-ready.sh HEAD); fi
+          echo "ready=$ready" >> "$GITHUB_OUTPUT"
+          if [ "$ready" != true ]; then
+            echo "::notice::The site waits: approve \"BE deploy · prod (AWS)\" and it goes out by itself once that succeeds."
+          fi
 
   # calendar.nerdygerdy.net (ADR 0008). Keyless like the backend deploys: a
   # GitHub OIDC token is traded for the site stack's deploy role, which trusts
@@ -34,7 +78,8 @@ jobs:
   # says so and uploads nothing.
   site:
     name: FE · deploy prod (calendar.nerdygerdy.net)
-    needs: ci
+    needs: [ci, backend]
+    if: needs.backend.outputs.ready == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read

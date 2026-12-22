@@ -1,0 +1,16 @@
+GerdQuest Calendar
+Copyright (c) 2026 Todd Gerdy. All rights reserved.
+
+This repository is public so that it can be read. No licence is granted to
+copy, modify, distribute, host or sell its code, stories, characters, names,
+art or other content, in whole or in part, without written permission. You may
+play the game at https://calendar.nerdygerdy.net/ under its terms:
+https://calendar.nerdygerdy.net/terms.html
+
+For permission, write to gerdquestcalendar@gmail.com.
+
+Third-party parts keep their own licences, which this notice does not change:
+- packages/dice (3D dice, adapted from dice-box-threejs): MIT, see
+  packages/dice/LICENSE and public/licenses/
+- the fonts in public/fonts: SIL Open Font License, see public/fonts/OFL-*.txt
+- npm packages: each under the licence it ships with

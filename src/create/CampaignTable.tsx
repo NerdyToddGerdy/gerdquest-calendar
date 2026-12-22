@@ -251,7 +251,7 @@ export function CampaignTable({ list, client, admin, viewer, loadStats, onOpen, 
       case 'startReview':
         return void each('Starting review', rows, (r) => client.startReview(r.draft!.id), (n) => `${plural(n)} in review.`)
       case 'approve':
-        return void each('Approving', rows, (r) => client.approve(r.draft!.id), (n) => `${plural(n)} ready to publish.`)
+        return void each('Approving', rows, (r) => client.approve(r.draft!.id, r.draft!.revision), (n) => `${plural(n)} ready to publish.`)
       case 'needsFixes':
         return void each('Sending back', rows, (r) => client.sendBack(r.draft!.id, note!), (n) => `${plural(n)} sent back to ${n === 1 ? 'its creator' : 'their creators'} with your note.`)
       case 'publishFree':
