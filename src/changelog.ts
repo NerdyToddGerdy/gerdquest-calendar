@@ -14,6 +14,14 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.76.1',
+    date: '2026-12-21',
+    title: 'Seasonal campaigns from the studio',
+    changes: ['For creators: a campaign can now start on the 1st of a month every year, like the monthly events. Under Campaign → Calendar, choose "Every year, on the 1st of a month" and pick the month.',
+      'For creators: sending a campaign for review keeps it sent when you go back to your campaigns. Before, going back took it back to a draft.',
+      'For creators: "Check and send" is now the last section of a campaign.'],
+  },
+  {
     version: '0.76.0',
     date: '2026-12-21',
     title: 'One table for every campaign',

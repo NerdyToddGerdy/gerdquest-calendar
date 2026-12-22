@@ -38,9 +38,10 @@ const SECTIONS = [
   ['goods', 'Goods'],
   ['days', 'Days'],
   ['achievements', 'Achievements'],
-  ['check', 'Check and send'],
   ['json', 'Campaign JSON'],
   ['testers', 'Testers'],
+  // Last: it's for when the campaign is done.
+  ['check', 'Check and send'],
 ] as const
 type Section = (typeof SECTIONS)[number][0]
 
@@ -464,7 +465,8 @@ function Editor({ client, id, readOnly, onClose }: { client: StudioClient; id: s
       <header className="st-top">
         <h1>{pack.title}</h1>
         <output className="st-saved">{status}</output>
-        <button type="button" onClick={() => (readOnly ? onClose() : void save().then(onClose))}>Back to your campaigns</button>
+        {/* Saves only edits not yet saved: a save with nothing new would still take a sent campaign back to a draft. */}
+        <button type="button" onClick={() => (readOnly || (!dirty && !timer.current) ? onClose() : void save().then(onClose))}>Back to your campaigns</button>
       </header>
       {error && <p role="alert" className="st-error">{error}</p>}
       {conflict && (

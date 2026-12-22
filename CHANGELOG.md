@@ -9,6 +9,17 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.76.1] — 2026-12-21
+
+### Fixed
+- **Sending for review stuck** (`Studio.tsx`): "Back to your campaigns" always saved, even with nothing new. A save resets a sent campaign to `draft` on the server, so sending and then going back undid the send. It now saves only edits not saved yet.
+
+### Added
+- **Seasonal campaigns in the studio** (`CampaignSection.tsx`, `model.ts`): Campaign → Calendar now asks when a run starts. "Every year, on the 1st of a month" sets the pack's `season: { month, label }` (the label defaults to "<Month> event") and dates pages one a day from the 1st, without weekend pages. "Any time" keeps the start weekday as before. For example, Fool's Errand is April, starting April 1.
+
+### Changed
+- **Check and send is the last section** of a campaign, after Campaign JSON and Testers.
+
 ## [0.76.0] — 2026-12-21
 
 ### Added

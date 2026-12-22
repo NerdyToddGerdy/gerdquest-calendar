@@ -1,7 +1,7 @@
 import { WEEKDAY_NAMES } from '@questender/engine/calendar'
 import type { Credit, RulesetId } from '@questender/engine/types'
 import { Area, Check, Field, MultiSelect, Num, Pick, Tags, Text } from './fields'
-import { datePages, datingOf, slug, type DraftPack } from './model'
+import { datePages, datingOf, daysInMonth, monthName, seasonLabel, slug, type DraftPack } from './model'
 
 const RULESETS: readonly (readonly [RulesetId, string])[] = [
   ['modern', 'Modern (2024 rules)'],
@@ -11,6 +11,7 @@ const RULESETS: readonly (readonly [RulesetId, string])[] = [
 
 export function CampaignSection({ pack, onChange }: { pack: DraftPack; onChange: (p: DraftPack) => void }) {
   const dating = datingOf(pack)
+  const season = dating.season
   const redate = (d: Partial<typeof dating>) => onChange(datePages(pack, { ...dating, ...d }))
   const credits = pack.credits ?? []
   // Every name already credited, so a writer can be picked as the artist too (and the other way round).
@@ -55,16 +56,47 @@ export function CampaignSection({ pack, onChange }: { pack: DraftPack; onChange:
 
       <h3>Calendar</h3>
       <fieldset className="st-weekdays">
-        <legend>Start day of the week</legend>
-        <p className="st-hint">Every run starts on this weekday, so weekend pages and the Sunday lottery line up.</p>
-        {WEEKDAY_NAMES.map((name, i) => (
-          <label key={name}>
-            <input type="radio" name="start-weekday" checked={dating.startWeekday === i} onChange={() => redate({ startWeekday: i })} /> {name}
-          </label>
-        ))}
+        <legend>When a run starts</legend>
+        <label>
+          <input type="radio" name="start-kind" checked={!dating.season} onChange={() => redate({ season: undefined })} /> Any time, on a set day of the week
+        </label>
+        <label>
+          <input type="radio" name="start-kind" checked={!!dating.season} onChange={() => redate({ season: { month: 4, label: seasonLabel(4) } })} /> Every year, on the 1st of a month (a seasonal event)
+        </label>
       </fieldset>
+      {season ? (
+        <>
+          <Pick
+            label="Month"
+            value={String(season.month)}
+            options={Array.from({ length: 12 }, (_, i) => [String(i + 1), monthName(i + 1)] as const)}
+            onChange={(m) => redate({ season: { month: Number(m), label: season.label === seasonLabel(season.month) ? seasonLabel(Number(m)) : season.label } })}
+          />
+          <Text label="Event name" value={season.label} onChange={(label) => redate({ season: { ...season, label } })} hint='Shown in the Bookshop, like "April event".' />
+          <p className="st-hint">
+            Every run starts on {monthName(season.month)} 1, one page a day. Players can start it from then until a week after its last page, and it comes back every year.
+          </p>
+          {pack.pages.length > daysInMonth(dating.year, season.month) && (
+            <p className="st-hint">
+              {pack.pages.length} days run past the end of {monthName(season.month)} ({daysInMonth(dating.year, season.month)} days).
+            </p>
+          )}
+        </>
+      ) : (
+        <>
+          <fieldset className="st-weekdays">
+            <legend>Start day of the week</legend>
+            <p className="st-hint">Every run starts on this weekday, so weekend pages and the Sunday lottery line up.</p>
+            {WEEKDAY_NAMES.map((name, i) => (
+              <label key={name}>
+                <input type="radio" name="start-weekday" checked={dating.startWeekday === i} onChange={() => redate({ startWeekday: i })} /> {name}
+              </label>
+            ))}
+          </fieldset>
+          <Check label="Saturday and Sunday share one page" checked={dating.weekendPages} onChange={(weekendPages) => redate({ weekendPages })} />
+        </>
+      )}
       <Num label="Written for the year" value={dating.year} min={2020} max={2100} onChange={(year) => redate({ year })} hint="Page dates in the editor come from this year. Players' runs move to their own dates." />
-      <Check label="Saturday and Sunday share one page" checked={dating.weekendPages} onChange={(weekendPages) => redate({ weekendPages })} />
       <p className="st-hint">
         {pack.pages.length} day{pack.pages.length === 1 ? '' : 's'}, starting {WEEKDAY_NAMES[dating.startWeekday]} {pack.firstDate}.
       </p>
