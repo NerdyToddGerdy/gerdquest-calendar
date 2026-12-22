@@ -14,6 +14,12 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.76.5',
+    date: '2026-12-21',
+    title: 'Built-in campaigns open in the studio',
+    changes: ["For admins: opening, saving or sending one of the game's own campaigns in the studio no longer fails with a server error."],
+  },
+  {
     version: '0.76.4',
     date: '2026-12-21',
     title: 'Send campaigns from dev to prod',

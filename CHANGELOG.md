@@ -9,6 +9,11 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.76.5] — 2026-12-21
+
+### Fixed
+- **Built-in campaigns failed with a 500 in the studio on AWS** (`studio-stack.ts`). Opening, saving and sending a built-in check its edits against its live copy (`builtin/<id>.json` in the drafts bucket, ADR 0011), but the API function was only allowed `drafts/*`. S3 answered Access Denied, which the page showed as "studio API 500" (seen on bulk Send for review). This dates from 0.65.0; the in-memory tests couldn't catch it. The function now has read access to `builtin/*`, and the stack test checks it.
+
 ## [0.76.4] — 2026-12-21
 
 ### Added

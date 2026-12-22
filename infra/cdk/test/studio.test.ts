@@ -684,6 +684,8 @@ describe.each(['dev', 'prod'])('studio stack (%s)', (stage) => {
     const iam = JSON.stringify(byType(studio(stage), 'AWS::IAM::Policy').map(([, p]) => p.Properties!.PolicyDocument));
     expect(iam).toContain('/img/*');
     expect(iam).toContain('/drafts/*');
+    // Built-in campaigns are checked against their live copy: without this, opening one fails with Access Denied.
+    expect(iam).toContain('/builtin/*');
   });
 
   it('serves images over HTTPS from the cheapest edge class', () => {
