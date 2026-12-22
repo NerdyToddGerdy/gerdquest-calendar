@@ -52,6 +52,17 @@ describe('campaign studio page', () => {
     expect(html).toContain('7 days, starting Wednesday 2027-01-06')
   })
 
+  it("offers a Bookshop cover, falling back to the first day's picture, then the drawn scene", () => {
+    const img = (c: string) => ({ key: `img/${c.repeat(64)}.webp`, alt: `picture ${c}` })
+    const plain = week()
+    expect(renderToStaticMarkup(<CampaignSection pack={plain} onChange={noop} />)).toContain('No cover and no day pictures: the Bookshop draws a scene.')
+    const pictured = { ...plain, pages: plain.pages.map((p, i) => (i === 1 ? { ...p, image: img('b') } : p)) }
+    expect(renderToStaticMarkup(<CampaignSection pack={pictured} onChange={noop} />)).toContain('the Bookshop shows the first day&#x27;s picture')
+    const own = renderToStaticMarkup(<CampaignSection pack={{ ...pictured, theme: { scene: 'inn', mood: 'Fair', tags: [], color: { light: '#8a5300', dark: '#e8b25a' }, cover: img('a') } }} onChange={noop} />)
+    expect(own).toContain('Your cover.')
+    expect(own).toContain('Use the first day&#x27;s picture instead')
+  })
+
   it('keeps "Saturday and Sunday share one page" ticked on a draft too short to reach a Saturday', () => {
     const one = emptyPack('One Door', '2026-12-12')
     const box = /<input type="checkbox"( checked="")?\/> Saturday and Sunday share one page/

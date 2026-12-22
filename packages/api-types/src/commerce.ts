@@ -51,6 +51,12 @@ export interface CatalogListing {
   entry: unknown
   /** Everyone may play it, with an account. */
   free: boolean
+  /**
+   * The Bookshop cover: a picture on the image host (`img/<sha256>.webp`), the
+   * studio's upload or the campaign's first page picture. None: the card draws
+   * its theme's scene. Beside `entry`, not in it, so older apps ignore it.
+   */
+  cover?: { key: string; alt: string }
 }
 /** GET /v1/catalog: every campaign offered, for the Bookshop. Public: no sign-in, the same for everyone. */
 export interface CatalogResponse {

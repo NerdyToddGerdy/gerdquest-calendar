@@ -5,10 +5,11 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import '@questender/engine/content/catalog';
 import { ALL_PACKS } from '@questender/engine/content/allPacks';
 import { KNOWN_IDS } from '@questender/engine/content';
-import { parseReleased } from '@questender/engine/packSchema';
+import { parsePack, parseReleased } from '@questender/engine/packSchema';
 import { packVersion } from '@questender/engine/packVersion';
 import type { Campaign } from '@questender/engine/types';
 import { publishedList } from '../lib/services/commerce/published.js';
+import { backfillCovers, liftCover, publishCampaign } from '../lib/services/commerce/publish.js';
 import { CATALOG_MAX_AGE, makeHandler, todayIn } from '../lib/services/commerce/handlers/api.js';
 import { commerceRepository, type CatalogRow, type CommerceRepository } from '../lib/services/commerce/repository.js';
 import type { PackStore } from '../lib/services/commerce/packStore.js';
@@ -415,5 +416,55 @@ describe('publishing and archiving from the creator page (ADR 0012)', () => {
     await call('POST /v1/admin/packs/{campaignId}/archive', { id: 'sunken-bells', body: { archived: false } });
     expect((await call('GET /v1/admin/packs')).body.published[0].archived).toBeNull();
     expect((await call('POST /v1/admin/packs/{campaignId}/archive', { id: 'nope', body: { archived: true } })).status).toBe(404);
+  });
+});
+
+// Bookshop covers: the studio's own cover, else the first page's picture. Never in the pack players get,
+// and beside the listing's entry, not in it, so older apps (strict schemas) still read every pack and entry.
+describe('Bookshop covers', () => {
+  const img = (c: string) => ({ key: `img/${c.repeat(64)}.webp`, alt: `picture ${c}` });
+  const studioPack = (o: { cover?: boolean; pictures?: boolean } = {}): Campaign => {
+    const c = { ...pack('tutorial'), id: 'studio-one', tutorial: undefined, packFormat: 5 } as Campaign;
+    if (o.pictures !== false) c.pages = c.pages.map((p, i) => (i === 1 ? { ...p, image: img('b') } : i === 2 ? { ...p, image: img('c') } : p));
+    if (o.cover) c.theme = { ...c.theme!, cover: img('a') };
+    return c;
+  };
+
+  it("takes the studio's cover out of the pack, or the first picture, or none", () => {
+    const own = liftCover(studioPack({ cover: true }));
+    expect(own.cover).toEqual(img('a'));
+    expect(own.campaign.theme).not.toHaveProperty('cover');
+    expect(liftCover(studioPack()).cover).toEqual(img('b'));
+    expect(liftCover(studioPack({ pictures: false })).cover).toBeNull();
+  });
+
+  it('publishes the cover beside the listing, never in the pack or the entry, and backfills older rows', async () => {
+    const repo = memoryRepo();
+    const written: Campaign[] = [];
+    const deps = { repo, packs: store, writer: { put: async (_id: string, _v: string, c: Campaign) => void written.push(c) } };
+    const out = await publishCampaign(deps, studioPack({ cover: true }), true);
+    expect(out.ok).toBe(true);
+    expect(written[0].theme).not.toHaveProperty('cover');
+    expect((await repo.getCatalog('studio-one'))!.cover).toEqual(img('a'));
+    expect((await repo.getCatalog('studio-one'))!.entry.theme).not.toHaveProperty('cover');
+    // What players get is still a whole, valid pack.
+    expect(() => parsePack(JSON.parse(JSON.stringify(written[0])), KNOWN_IDS)).not.toThrow();
+
+    const handler = makeHandler({ repo, packs: store, now: () => new Date('2027-03-10T18:00:00Z') });
+    const res = (await handler({ routeKey: 'GET /v1/catalog', requestContext: {} } as never)) as APIGatewayProxyStructuredResultV2;
+    const listed = JSON.parse(res.body!).campaigns.find((c: { entry: { id: string } }) => c.entry.id === 'studio-one');
+    expect(listed.cover).toEqual(img('a'));
+    expect(listed.entry.theme).not.toHaveProperty('cover');
+
+    // A row published before covers: its first page's picture, from its stored pack; --apply writes it.
+    const old = studioPack();
+    const { pages: _p, content: _c, calendar: _k, legacy: _l, ...entry } = old;
+    await repo.putCatalog({ campaignId: 'old-one', version: 'v1', free: true, entry: { ...entry, id: 'old-one' }, updated: 0 });
+    const packs: PackStore = { get: async (id) => (id === 'old-one' ? { ...old, id } : studioPack({ cover: true })) };
+    expect(await backfillCovers({ repo, packs }, false)).toEqual([{ campaignId: 'old-one', cover: img('b') }]);
+    expect((await repo.getCatalog('old-one'))!.cover).toBeUndefined();
+    await backfillCovers({ repo, packs }, true);
+    expect((await repo.getCatalog('old-one'))!.cover).toEqual(img('b'));
+    expect(await backfillCovers({ repo, packs }, true)).toEqual([]);
   });
 });

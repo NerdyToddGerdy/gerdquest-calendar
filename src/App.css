@@ -2202,3 +2202,5 @@ button.primary:active:not(:disabled) { transform: translate(1px, 2px); box-shado
   .topbar .home-link ~ .view-switch { gap: 4px; }
   .topbar .home-link ~ .view-switch .new-btn { width: 36px; }
 }
+/* A campaign's own cover picture fills the banner (cropped to fit) where the drawn scene would be. */
+.campaign-banner .campaign-cover { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }

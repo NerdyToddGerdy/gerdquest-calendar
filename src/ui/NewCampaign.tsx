@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { daysBetween, formatLong, WEEKDAY_NAMES, type ISODate } from '@questender/engine/calendar'
-import { campaignTheme, cardTheme } from './campaignThemes'
+import { campaignTheme, cardTheme, type CardTheme } from './campaignThemes'
+import { imageUrl } from './imageUrl'
 import { Scene } from './Scene'
 import { anchorWeekday, availableCatalog, campaign, comingUp, defaultStartDate, isServerReleased, listCatalog, nextSeasonOpen, seasonDaysLeft, seasonPageCount, seasonStart, seasonalEvents, startDateOptions, unlockedThrough } from '@questender/engine/campaign'
 import { ability, campaignHeroes, heroDef } from '@questender/engine/content'
@@ -93,9 +94,17 @@ function shelfOnly(listings: ShopListing[], signedIn: boolean): { listing: ShopL
 
 type Later = { entry: Pick<CampaignEntry, 'id' | 'title' | 'blurb' | 'credits' | 'pageCount' | 'rulesetId' | 'rewards' | 'theme'>; badge: string; note?: string }
 
+type Cover = NonNullable<ShopListing['cover']>
+
+/** A card's banner: the campaign's cover picture when it has one on the image host, else its drawn scene. */
+function Banner({ scene, cover }: { scene: CardTheme['scene']; cover?: Cover }) {
+  const src = cover ? imageUrl(cover.key) : null
+  return src ? <img className="campaign-cover" src={src} alt="" loading="lazy" decoding="async" /> : <Scene scene={scene} icons={[]} found={[]} disabled onFind={() => {}} />
+}
+
 /** A campaign as a book standing on the shelf: its cover art, title and badge. The details are on the counter. */
 /** `later`: can't be started here yet, said in the book's name. `locked`: and it isn't open yet, so a lock covers it, `later` as its tip. */
-function Book({ entry, badge, selected, later, locked, onClick }: { entry: Pick<CampaignEntry, 'id' | 'title' | 'theme'>; badge: React.ReactNode; selected: boolean; later?: string; locked?: boolean; onClick: () => void }) {
+function Book({ entry, badge, selected, later, locked, cover, onClick }: { entry: Pick<CampaignEntry, 'id' | 'title' | 'theme'>; badge: React.ReactNode; selected: boolean; later?: string; locked?: boolean; cover?: Cover; onClick: () => void }) {
   const theme = later !== undefined ? cardTheme((entry as { theme?: CampaignEntry['theme'] }).theme) : campaignTheme(entry.id)
   // An owned book wears a sash across its corner instead of the small badge.
   const owned = later === undefined && isOwned(entry.id)
@@ -109,7 +118,7 @@ function Book({ entry, badge, selected, later, locked, onClick }: { entry: Pick<
     >
       {theme && (
         <span className="campaign-banner" aria-hidden="true">
-          <Scene scene={theme.scene} icons={[]} found={[]} disabled onFind={() => {}} />
+          <Banner scene={theme.scene} cover={cover} />
         </span>
       )}
       {locked && later && <Lock tip={later} />}
@@ -123,13 +132,13 @@ function Book({ entry, badge, selected, later, locked, onClick }: { entry: Pick<
 }
 
 /** What the counter says about a campaign: its cover, mood, blurb, size, rules and what it earns. */
-function About({ entry, badge, note }: { entry: Pick<CampaignEntry, 'id' | 'title' | 'blurb' | 'credits' | 'pageCount' | 'rulesetId' | 'rewards' | 'theme' | 'chaptersPlanned' | 'chaptersWritten'>; badge: React.ReactNode; note?: string }) {
+function About({ entry, badge, note, cover }: { entry: Pick<CampaignEntry, 'id' | 'title' | 'blurb' | 'credits' | 'pageCount' | 'rulesetId' | 'rewards' | 'theme' | 'chaptersPlanned' | 'chaptersWritten'>; badge: React.ReactNode; note?: string; cover?: Cover }) {
   const theme = campaignTheme(entry.id) ?? cardTheme(entry.theme)
   return (
     <div className={`shop-about ${theme?.className ?? ''}`} style={theme?.style}>
       {theme && (
         <div className="campaign-banner" aria-hidden="true">
-          <Scene scene={theme.scene} icons={[]} found={[]} disabled onFind={() => {}} />
+          <Banner scene={theme.scene} cover={cover} />
           <span className="campaign-ambient" />
           <span className="campaign-mood">{theme.mood}</span>
         </div>
@@ -182,6 +191,8 @@ export function NewCampaign({ today, slots, onShelve, onStart, onCancel, initial
   const ruleset = rulesFor(entry.rulesetId)
   const later = comingUp(today)
   const listings = useListings()
+  // Each listed campaign's cover picture, by id, for every card it appears on.
+  const covers = new Map(listings.flatMap((l) => (l.cover ? [[l.entry.id, l.cover] as const] : [])))
   const extra = shelfOnly(listings, isSignedIn())
   // Choosing a card moves the details (rules, start date, hero, Begin) into view, which on a phone are far below the grid.
   const detailsRef = useRef<HTMLDivElement>(null)
@@ -256,7 +267,7 @@ export function NewCampaign({ today, slots, onShelve, onStart, onCancel, initial
             // Face out on a stand, with a card beside it: the month's event.
             return (
               <section key={c.id} className={`event-highlight ${theme?.className ?? ''} ${selected ? 'selected' : ''}`} style={theme?.style} aria-label={`${c.season!.label}: ${c.title}`}>
-                <Book entry={c} badge={<Badge id={c.id} />} selected={selected} onClick={() => chooseCampaign(c.id)} />
+                <Book entry={c} badge={<Badge id={c.id} />} selected={selected} cover={covers.get(c.id)} onClick={() => chooseCampaign(c.id)} />
                 <div className="shelf-talker">
                   <span className="event-kicker">{c.season!.label} · starts {seasonMonth(c.season!.month)} 1 every year</span>
                   <span className="muted small">
@@ -273,10 +284,10 @@ export function NewCampaign({ today, slots, onShelve, onStart, onCancel, initial
           <h2 className="picks-h">Campaigns</h2>
           <div className="campaign-picks shop-shelf">
             {yearRound.map((c) => (
-              <Book key={c.id} entry={c} badge={<Badge id={c.id} />} selected={c.id === campaignId && !shown} onClick={() => chooseCampaign(c.id)} />
+              <Book key={c.id} entry={c} badge={<Badge id={c.id} />} selected={c.id === campaignId && !shown} cover={covers.get(c.id)} onClick={() => chooseCampaign(c.id)} />
             ))}
             {extra.map(({ listing, badge }) => (
-              <Book key={listing.entry.id} entry={listing.entry} badge={<span className="shop-badge later">{badge}</span>} later={badge} locked={badge === 'Coming soon'} selected={laterId === listing.entry.id} onClick={() => chooseLater(listing.entry.id)} />
+              <Book key={listing.entry.id} entry={listing.entry} badge={<span className="shop-badge later">{badge}</span>} later={badge} locked={badge === 'Coming soon'} selected={laterId === listing.entry.id} cover={listing.cover} onClick={() => chooseLater(listing.entry.id)} />
             ))}
           </div>
 
@@ -287,7 +298,7 @@ export function NewCampaign({ today, slots, onShelve, onStart, onCancel, initial
                 {later.map((c) => {
                   // The date is on the counter; the book shows a lock and how many days are left.
                   const opens = opensIn(today, nextSeasonOpen(c, today)!)
-                  return <Book key={c.id} entry={c} badge={<span className="shop-badge later">Coming soon</span>} later={opens} locked selected={laterId === c.id} onClick={() => chooseLater(c.id)} />
+                  return <Book key={c.id} entry={c} badge={<span className="shop-badge later">Coming soon</span>} later={opens} locked selected={laterId === c.id} cover={covers.get(c.id)} onClick={() => chooseLater(c.id)} />
                 })}
               </div>
             </>
@@ -301,12 +312,12 @@ export function NewCampaign({ today, slots, onShelve, onStart, onCancel, initial
           </button>
           {shown ? (
             <>
-              <About entry={shown.entry} badge={<span className="shop-badge later">{shown.badge}</span>} note={shown.note} />
+              <About entry={shown.entry} badge={<span className="shop-badge later">{shown.badge}</span>} note={shown.note} cover={covers.get(shown.entry.id)} />
               <p className="muted">{shown.badge === 'Coming soon' ? 'Not on sale yet. It will be here when it is.' : shown.note === 'sign in to play' ? 'Sign in to play it: it lives on the server.' : `${shown.badge}. Come back then.`}</p>
             </>
           ) : (
             <>
-              <About entry={entry} badge={<Badge id={entry.id} />} />
+              <About entry={entry} badge={<Badge id={entry.id} />} cover={covers.get(entry.id)} />
               <h2 className="setup-h">Start {entry.title}</h2>
               {camp ? (
                 <>

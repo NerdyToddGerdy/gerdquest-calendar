@@ -9,11 +9,20 @@ import type { CatalogResponse } from '@gerdquest/api-types/commerce'
 import type { CampaignRewards } from '@questender/engine/types'
 import type { Listing } from '@questender/engine/packSchema'
 import { daysBetween, type ISODate } from '@questender/engine/calendar'
+import { IMAGE_KEY } from '@questender/engine/images'
 import { commerceApiUrl } from './cloud/config'
 
 export interface ShopListing {
   entry: Listing
   free: boolean
+  /** Its Bookshop cover on the image host (the studio's upload, or its first page's picture); none: the card draws its scene. */
+  cover?: { key: string; alt: string }
+}
+
+/** A listing's cover, if it's a well-formed image key with a description. */
+function coverOf(c: unknown): ShopListing['cover'] {
+  const v = c as { key?: unknown; alt?: unknown } | null | undefined
+  return v && typeof v.key === 'string' && IMAGE_KEY.test(v.key) && typeof v.alt === 'string' ? { key: v.key, alt: v.alt } : undefined
 }
 
 /** The public catalog, checked entry by entry; [] when there's no server, no connection or a bad answer. */
@@ -26,7 +35,9 @@ export async function fetchListings(base: string | null = commerceApiUrl, get: t
     const { listingSchema } = await import('@questender/engine/packSchema')
     return (body.campaigns ?? []).flatMap((c) => {
       const p = listingSchema.safeParse(c.entry)
-      return p.success ? [{ entry: p.data, free: c.free === true }] : []
+      if (!p.success) return []
+      const cover = coverOf(c.cover)
+      return [{ entry: p.data, free: c.free === true, ...(cover ? { cover } : {}) }]
     })
   } catch {
     return []

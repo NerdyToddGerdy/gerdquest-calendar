@@ -183,7 +183,7 @@ export function makeHandler({ repo, packs, writer, now = () => new Date() }: Dep
     // The Bookshop's list: public and the same for everyone, so browsers may keep it a while.
     if (event.routeKey === 'GET /v1/catalog') {
       const rows = (await repo.listCatalog()).filter((r) => !r.archived);
-      const campaigns = rows.map((r) => ({ entry: listingEntry(r.entry), free: r.free }));
+      const campaigns = rows.map((r) => ({ entry: listingEntry(r.entry), free: r.free, ...(r.cover ? { cover: r.cover } : {}) }));
       return json(200, { campaigns } satisfies CatalogResponse, { 'cache-control': `public, max-age=${CATALOG_MAX_AGE}` });
     }
     const sub = subOf(event);

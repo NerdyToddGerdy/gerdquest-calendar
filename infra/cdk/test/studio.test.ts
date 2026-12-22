@@ -9,7 +9,7 @@ import { groupsOf } from '../lib/shared/groups.js';
 import { makeHandler, type Deps } from '../lib/services/studio/handlers/api.js';
 import { promotionResult, receivePromotion, recordPromotionResult, type Promotion } from '../lib/services/studio/promote.js';
 import { makeHandler as makeMerge } from '../lib/services/studio/handlers/merge.js';
-import { builtInProblems } from '../lib/services/studio/checks.js';
+import { builtInProblems, packImages } from '../lib/services/studio/checks.js';
 import { seedBuiltIns } from '../lib/services/studio/seed.js';
 import { adoptBuiltIns } from '../lib/services/studio/adopt.js';
 import { importDraft } from '../lib/services/studio/import.js';
@@ -511,6 +511,12 @@ describe('studio API: review', () => {
     expect(await receivePromotion(p, { ...deps2, fetchBytes: async (u: string) => (u.includes('/img/') ? null : files[u]!) })).toMatchObject({ outcome: 'refused', reason: expect.stringContaining('pictures') });
     await other.draftWith(goodPack());
     expect(await receivePromotion(p, deps2)).toMatchObject({ outcome: 'refused', reason: expect.stringContaining('written here') });
+  });
+
+  it("counts the Bookshop cover among a pack's pictures, so it's checked and copied when sent on", () => {
+    const h = 'e'.repeat(64);
+    expect(packImages({ pages: [], theme: { cover: { key: `img/${h}.webp`, alt: 'Cover' } } })).toEqual([{ path: 'theme.0', hash: h }]);
+    expect(packImages({ pages: [], theme: {} })).toEqual([]);
   });
 
   it('tells dev what prod did, and dev records it on the latest send only', async () => {

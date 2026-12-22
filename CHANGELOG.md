@@ -9,6 +9,14 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.76.7] — 2026-12-22
+
+### Added
+- **Bookshop covers.** A studio campaign's card shows its cover picture: the studio's own upload (`theme.cover`, Campaign tab → Bookshop cover, with shelf and counter previews), or else the first page that has a picture. Before, every card drew a built-in scene, so imported campaigns showed whatever scene they named (three on dev showed the harbour lighthouse).
+- Publishing moves the cover out of the pack and into the catalog row's `cover` (`liftCover` in `commerce/publish.ts`). `GET /v1/catalog` returns it next to `entry`. Packs and entries never carry it, so older apps, whose schemas are strict, still read every pack, listing and library entry, and no pack format bump is needed.
+- The studio checks the cover like any other picture, and Send to prod copies it.
+- `npm run pack:covers -- --stage dev|prod [--apply]`: gives campaigns published before this their first page's picture.
+
 ## [0.76.6] — 2026-12-22
 
 ### Added

@@ -52,6 +52,12 @@ describe('the public catalog', () => {
     expect(got).toEqual([{ entry: listing(), free: false }])
   })
 
+  it("keeps a listing's cover picture beside it, and drops one that isn't an uploaded image", async () => {
+    const cover = { key: `img/${'a'.repeat(64)}.webp`, alt: 'A fair at dusk' }
+    const got = await fetchListings('https://api.test', reply({ campaigns: [{ entry: listing(), free: true, cover }, { entry: listing({ id: 'two' }), free: true, cover: { key: 'https://elsewhere.example/x.png', alt: 'x' } }] }))
+    expect(got).toEqual([{ entry: listing(), free: true, cover }, { entry: listing({ id: 'two' }), free: true }])
+  })
+
   it('is empty with no server, no connection or a bad answer, so the shop still opens', async () => {
     expect(await fetchListings(null, reply({ campaigns: [{ entry: listing(), free: true }] }))).toEqual([])
     expect(await fetchListings('https://api.test', (async () => { throw new TypeError('offline') }) as unknown as typeof fetch)).toEqual([])

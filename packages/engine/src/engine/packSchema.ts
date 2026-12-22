@@ -229,6 +229,8 @@ const theme = z.strictObject({
   tags: z.array(name),
   color: z.strictObject({ light: hex, dark: hex }),
   className: z.string().regex(/^theme-[a-z-]+$/, 'a theme-… class').optional(),
+  // Studio and publishing only: lifted out into the catalog listing, never in a published pack or entry (CampaignTheme.cover).
+  cover: image.optional(),
 })
 
 /** The catalog entry fields every pack carries (the small, always-loaded part). */
