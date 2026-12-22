@@ -3,7 +3,7 @@ import type { Events } from '../../shared/contracts.js';
 import { packImages, packProblems } from './checks.js';
 import { uploadPackImages } from './import.js';
 import { isPendingOwner, pendingOwner, type DraftRow, type StudioRepository } from './repository.js';
-import type { StudioStore } from './store.js';
+import { dropQuietly, type StudioStore } from './store.js';
 
 // A campaign sent on from the previous stage (CampaignPromoted, dev → prod; the
 // owner's choice, 2026-12-21): only one already published there is sent, and it
@@ -78,8 +78,9 @@ export async function receivePromotion(p: Promotion, deps: PromoteDeps): Promise
   const title = typeof pack.title === 'string' && pack.title ? pack.title : p.title;
 
   if (row) {
-    await store.putPack(row.id, pack);
-    const saved = await repo.save(row.id, row.revision, { title, problems: problems.length, updated, campaignId: p.campaignId, status });
+    const packKey = await store.putPack(row.id, pack);
+    const saved = await repo.save(row.id, row.revision, { title, problems: problems.length, updated, campaignId: p.campaignId, status, packKey });
+    await dropQuietly(store, saved ? row : { id: row.id, packKey });
     // Someone changed it meanwhile: try again (the event is redelivered).
     if (!saved) throw new Error(`the copy of ${p.campaignId} changed while it was replaced`);
     await repo.setStatus(row.id, [status], status, updated, note, p.rights ?? undefined);
@@ -87,9 +88,10 @@ export async function receivePromotion(p: Promotion, deps: PromoteDeps): Promise
     return { outcome: 'replaced', draftId: row.id, problems: problems.length };
   }
   const id = deps.newId();
-  await store.putPack(id, pack);
+  const packKey = await store.putPack(id, pack);
   await repo.create({
     id,
+    packKey,
     owner,
     ...(email ? { ownerEmail: email } : {}),
     title,

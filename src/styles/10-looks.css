@@ -1,0 +1,123 @@
+/* ---------- Campaign looks (unlocked by days played in a campaign) ---------- */
+/* Paper, dice and edge are chosen once for the whole desk (Customize); the attributes sit on the day page and calendar wrapper. */
+/* Desk-wide look, earned by an achievement (Full circle): a worn, folded map. */
+[data-paper='desk-worn-map'] { --paper: color-mix(in srgb, #b99a63 14%, var(--panel));
+  --paper-art: linear-gradient(90deg, transparent 49.6%, color-mix(in srgb, var(--text) 10%, transparent) 50%, transparent 50.4%) 0 0 / 50% 100%,
+    linear-gradient(0deg, transparent 49.6%, color-mix(in srgb, var(--text) 10%, transparent) 50%, transparent 50.4%) 0 0 / 100% 50%; }
+[data-paper='brightwatch-paper'] { --paper: color-mix(in srgb, var(--camp-brightwatch) 10%, var(--panel));
+  --paper-art: repeating-linear-gradient(0deg, color-mix(in srgb, var(--camp-brightwatch) 9%, transparent) 0 1px, transparent 1px 28px); }
+[data-paper='halcyon-paper'] { --paper: color-mix(in srgb, var(--camp-halcyon) 10%, var(--panel));
+  --paper-art: linear-gradient(color-mix(in srgb, var(--camp-halcyon) 10%, transparent) 1px, transparent 1px) 0 0 / 32px 32px,
+    linear-gradient(90deg, color-mix(in srgb, var(--camp-halcyon) 10%, transparent) 1px, transparent 1px) 0 0 / 32px 32px; }
+
+[data-edge='brightwatch-edge'] { --edge: #d9a441; }
+[data-edge='halcyon-edge'] { --edge: var(--camp-halcyon); --edge-glow: 0 0 18px -4px var(--camp-halcyon); }
+
+/* A page edge frames the whole page (a band along the top, a line all round)
+   and the selected campaign tab, which joins the page like a folder tab. The
+   look's attributes sit on the desk, so tabs, calendar and page all see them. */
+[data-edge] .tab.selected { border-color: var(--edge); border-width: 2px; box-shadow: inset 0 4px 0 var(--edge), var(--edge-glow, 0 0 0 transparent); }
+
+[data-dice='desk-brass-pin'] { --die-fill: color-mix(in srgb, #c9a227 24%, var(--panel)); --die-stroke: #a8841c; --die3d-body: #c9a227; --die3d-numbers: #3b2a06; --die3d-material: metal; }
+[data-dice='brightwatch-dice'] { --die-fill: color-mix(in srgb, #4fc3a1 26%, var(--panel)); --die-stroke: #2f9c84; --die3d-body: #7fd6bd; --die3d-numbers: #0e3f35; --die3d-material: glass; }
+[data-dice='halcyon-dice'] { --die-fill: color-mix(in srgb, var(--camp-halcyon) 22%, var(--panel)); --die-stroke: var(--camp-halcyon); --die3d-body: #8ef3ff, #c59bff, #ff9ee0; --die3d-numbers: #1a1330; --die3d-material: glass; }
+
+/* ---------- Shelf, chest, looks picker, toast ---------- */
+.shelf { max-width: 1100px; margin: 0 auto; padding: 18px 20px 48px; display: flex; flex-direction: column; gap: 18px; }
+.shelf > h2 { font-size: clamp(2.2rem, 6vw, 3.2rem); color: var(--accent); }
+.shelf h3 { font-size: 1.5rem; color: var(--accent); }
+.shelf section { display: flex; flex-direction: column; gap: 8px; }
+.shelf p { margin: 0; }
+.chest { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; }
+.chest select { font: inherit; color: var(--text); background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; }
+.story-books { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; }
+.small-book .book-title { font-size: 1rem; }
+.small-book .book-sub { font-size: 0.85rem; }
+.keepsake-list, ul.achievements { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; align-content: start; }
+.keepsake, .ach { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; background: var(--inset); }
+.keepsake strong, .ach strong { font-family: var(--display); font-size: 1.15rem; }
+.keepsake p, .ach p { font-size: 0.9rem; margin: 2px 0; }
+.keepsake.locked, .ach.locked { border-style: dashed; }
+.keepsake.locked strong, .ach.locked strong { color: var(--muted); letter-spacing: 0.2em; }
+.keepsake.locked p, .ach.locked p { color: var(--muted); }
+.ach.earned { border-color: var(--accent); }
+ul.achievements { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+fieldset.looks { border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; display: grid; gap: 8px; margin: 0; }
+fieldset.looks legend { font-family: var(--display); font-size: 1.1rem; padding: 0 6px; }
+.look-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.look-label { min-width: 90px; font-size: 0.9rem; }
+.look-row .segmented { flex-wrap: wrap; }
+
+.toast-region { position: fixed; z-index: 200; left: 50%; bottom: 16px; transform: translateX(-50%); width: min(420px, calc(100vw - 32px)); pointer-events: none; }
+.toast { pointer-events: auto; display: flex; gap: 8px; align-items: flex-start; background: var(--panel); color: var(--text); border: 1px solid var(--accent); border-radius: var(--radius);
+  padding: 12px 14px; box-shadow: 0 10px 30px -8px var(--shadow); animation: toast-in 0.3s ease-out; }
+.toast-body { flex: 1; min-width: 0; }
+.toast-label { font-size: 0.72rem; color: var(--accent); }
+.toast-title { font-family: var(--display); font-size: 1.3rem; }
+.toast-text, .toast-more { margin: 2px 0 0; font-size: 0.9rem; }
+.toast-more { color: var(--muted); font-size: 0.8rem; }
+/* On a wide screen toasts sit at the right, over the hero sheet, away from the page column. */
+@media (min-width: 861px) { .toast-region { left: auto; right: 16px; transform: none; width: min(360px, calc(100vw - 32px)); } }
+@keyframes toast-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .toast { animation: none; } }
+
+/* A new version is ready (offline play, src/ui/UpdatePrompt.tsx). Top centre, clear of the toasts. */
+.update-prompt { position: fixed; z-index: 210; top: max(10px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); width: min(460px, calc(100vw - 24px));
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; background: var(--panel); color: var(--text); border: 1px solid var(--accent);
+  border-radius: var(--radius); padding: 10px 12px; box-shadow: 0 10px 30px -8px var(--shadow); }
+.update-text { flex: 1 1 200px; font-size: 0.92rem; }
+.update-btn, .update-later { min-height: 36px; padding: 6px 12px; border-radius: var(--radius); font: inherit; cursor: pointer; }
+.update-btn { background: var(--accent); color: var(--panel); border: 1px solid var(--accent); font-weight: 600; }
+.update-later { background: transparent; color: var(--text); border: 1px solid var(--muted); }
+
+/* ---------- Player token (top bar) and its picker ---------- */
+.token-btn { border-radius: 50%; padding: 0; background: transparent; border-color: transparent; width: 40px; height: 40px; }
+.token-btn:hover:not(:disabled) { border-color: var(--accent); }
+.token { display: block; }
+.token-picker { max-width: 560px; }
+.token-preview { display: flex; align-items: center; gap: 14px; padding: 6px 4px 10px; }
+.token-preview p { margin: 0; }
+.token-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
+.token-opt button { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 4px; font-size: 0.8rem; text-align: center; }
+.token-opt button.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--panel-2)); }
+.token-opt.locked { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 8px 4px; border: 1px dashed var(--line); border-radius: 8px; text-align: center; min-height: 92px; }
+.token-opt.locked .token-q { font-family: var(--display); font-size: 1.3rem; letter-spacing: 0.2em; color: var(--muted); }
+.token-opt.locked small { color: var(--muted); font-size: 0.72rem; line-height: 1.25; }
+/* The "+N more to find" tile folds far-off locked items away; pressing it toggles them. */
+.more-to-find { padding: 0 !important; }
+.more-to-find button { all: unset; box-sizing: border-box; cursor: pointer; width: 100%; height: 100%; min-height: inherit; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 8px 4px; border-radius: 8px; color: var(--muted); }
+.more-to-find button:hover { color: var(--text); background: color-mix(in srgb, var(--accent) 6%, transparent); }
+.more-to-find button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.more-to-find button small { color: inherit !important; font-weight: 600; }
+.keepsake.more-to-find button, .ach.more-to-find button { align-items: flex-start; padding: 10px 12px; }
+.ach.more-to-find .token-q { font-family: var(--display); font-size: 1.15rem; }
+.unlock.more-to-find button { flex-direction: row; justify-content: flex-start; gap: 10px; padding: 6px 8px; }
+.unlock.more-to-find .token-q { width: 40px; text-align: center; }
+
+/* ---------- New campaign: switching and rules ---------- */
+.switch-note { max-width: 60ch; margin: -8px 0 0; color: var(--muted); line-height: 1.5; }
+.rules-explainer {
+  width: 100%;
+  max-width: 720px;
+  text-align: left;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 14px 18px;
+  background: var(--panel);
+}
+.rules-explainer h2 { font-size: 1.15rem; margin: 0 0 6px; }
+.rules-explainer p { margin: 0 0 8px; }
+.rules-explainer ul { margin: 0 0 8px; padding-left: 1.2em; line-height: 1.5; }
+
+/* ---------- End of a page ---------- */
+.day-footer { justify-content: stretch; }
+.page-end { width: 100%; }
+.page-end h3 { margin: 0 0 6px; }
+.page-end p { margin: 0 0 10px; }
+.page-end ul { margin: 0; padding-left: 1.2em; line-height: 1.5; }
+/* Page complete is a quiet footer: the step results above carry the page. */
+.page-end.done { border: 0; border-radius: 0; padding: 0; background: none; }
+.page-end.done h3 { color: var(--good); font-family: var(--body); font-size: 0.95rem; font-weight: 600; margin-bottom: 4px; }
+.page-end.done p { color: var(--muted); font-size: 0.95rem; }
+.page-end.done p b { color: var(--text); }
+.page-end.done .primary.big { width: 100%; max-width: 360px; }

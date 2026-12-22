@@ -10,17 +10,23 @@ for (const width of [360, 390]) {
     test('fits every view label without overlap or scrolling', async ({ page }) => {
       await openDesk(page)
       await startCampaign(page, 'The Lamp at Brightwatch')
-      const fit = await page.evaluate(() => {
+      const fit = await page.evaluate(async () => {
+        // Measure the real font, not the fallback it replaces.
+        await document.fonts.ready
         const sw = document.querySelector('.topbar .view-switch') as HTMLElement
         const buttons = [...sw.querySelectorAll('.segmented button')] as HTMLElement[]
         const boxes = buttons.map((b) => b.getBoundingClientRect())
+        // Room left beside the last button. Machines measure text a pixel or two apart, so a fit with none
+        // to spare passes here and fails on the release (0.76.7): ask for it now.
+        const spare = sw.getBoundingClientRect().right - Math.max(...[...sw.children].map((c) => c.getBoundingClientRect().right))
         return {
+          tight: spare < 2 ? `${spare}px to spare` : false,
           clipped: buttons.filter((b) => b.scrollWidth > b.clientWidth).map((b) => b.textContent),
           overlaps: boxes.slice(1).some((b, i) => b.left < boxes[i].right - 0.5),
           scrolls: sw.scrollWidth > sw.clientWidth ? `${sw.scrollWidth}>${sw.clientWidth} ${buttons.map((b) => b.offsetWidth)}` : false,
         }
       })
-      expect(fit).toEqual({ clipped: [], overlaps: false, scrolls: false })
+      expect(fit).toEqual({ tight: false, clipped: [], overlaps: false, scrolls: false })
     })
 
     test('opens Feedback from the top bar, which stays on one line', async ({ page }) => {

@@ -141,6 +141,12 @@ export function paidPublishProblem(rights: RightsConfirmation | undefined): stri
   return rights?.aiArt ? 'its creator said it uses AI-generated art, which may only be published free' : 'its creator was never asked about AI-generated art (sent before 0.58.1), so it may only be published free until it is sent again'
 }
 
+/**
+ * POST /v1/drafts/{id}/approve: the revision the admin saw. Refused with 409
+ * `conflict` if the draft was saved since, so nothing is approved unseen.
+ */
+export const approveDraftSchema = z.strictObject({ revision: z.int().min(0) })
+
 /** POST /v1/drafts/{id}/return: an owner sends a submitted draft back with a note (it becomes needs_fixes). */
 export const returnDraftSchema = z.strictObject({ note: z.string().trim().min(1).max(REVIEW_NOTE_MAX) })
 

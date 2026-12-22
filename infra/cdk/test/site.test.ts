@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { byType, synth } from './helpers.js';
 
@@ -61,6 +62,21 @@ describe('site stack', () => {
     expect(h.StrictTransportSecurity.AccessControlMaxAgeSec).toBe(31536000);
     expect(h.ContentTypeOptions.Override).toBe(true);
     expect(h.ReferrerPolicy.ReferrerPolicy).toBe('strict-origin-when-cross-origin');
+  });
+
+  it.each(['dev', 'prod'])('lets %s pages run only their own scripts, and call only the hosts that stage is built with', (stage) => {
+    const stack = synth({ stage }).find((s) => byType(s, 'AWS::CloudFront::Function').length)!;
+    const [[, policy]] = byType(stack, 'AWS::CloudFront::ResponseHeadersPolicy');
+    const csp: string = policy.Properties!.ResponseHeadersPolicyConfig.SecurityHeadersConfig.ContentSecurityPolicy.ContentSecurityPolicy;
+    const rule = (name: string) => csp.split('; ').find((r) => r.startsWith(`${name} `))!;
+    expect(rule('script-src')).toBe("script-src 'self'");
+    expect(csp).not.toContain('*');
+    const env = readFileSync(new URL(`../../../.env.${stage === 'prod' ? 'production' : 'development'}`, import.meta.url), 'utf8');
+    const urls = [...env.matchAll(/^VITE_\w+=(https:\S+)/gm)].map((m) => new URL(m[1]!).origin);
+    expect(urls.length).toBeGreaterThan(5);
+    for (const u of urls) expect(rule('connect-src').split(' ')).toContain(u);
+    expect(rule('connect-src')).toContain('https://cognito-idp.us-east-1.amazonaws.com');
+    expect(rule('img-src')).toContain(env.match(/^VITE_ASSETS_URL=(\S+)/m)![1]);
   });
 
   it('lets only the main-branch Pages environment upload, and only to this site', () => {

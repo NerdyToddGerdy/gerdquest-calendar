@@ -1,0 +1,160 @@
+/* ---------- The Bookshop (#3): badges, what a campaign earns, cards not startable yet ---------- */
+.shop-badge { align-self: flex-start; display: inline-block; margin: 0 0 4px; padding: 1px 8px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.03em; border: 1px solid currentColor; }
+.shop-badge.free { color: var(--good, #2e7d32); }
+.shop-badge.owned { color: var(--accent); }
+.shop-badge.later { color: var(--muted); }
+.shop-earns { display: block; margin-top: 6px; color: var(--muted); font-style: italic; }
+
+/* ---------- The Bookshop: books on shelves, and the counter beside them ----------
+   Each campaign is a book standing on a wooden shelf (cover art, title, badge).
+   The one you pick comes forward; the counter on the right says what it is and
+   how to start it. Phones: one column, the counter below, a bar leading to it. */
+.bookshop { max-width: 1240px; text-align: left; align-items: stretch; padding-top: 24px; }
+.shop-head h1 { font-size: clamp(2.2rem, 6vw, 3.2rem); text-shadow: none; }
+.shop-head .switch-note { margin: 4px 0 0; }
+.shop-floor { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 32px; align-items: start; }
+.shop-shelves { min-width: 0; }
+.shop-shelves .picks-h { margin: 22px 0 8px; }
+.shop-start {
+  position: sticky; top: calc(var(--topbar-h) + 16px); max-height: calc(100vh - var(--topbar-h) - 32px); overflow-y: auto; scroll-margin-top: calc(var(--topbar-h) + 12px);
+  display: flex; flex-direction: column; gap: 16px; padding: 18px 20px 22px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+}
+.shop-start:focus { outline: none; }
+.shop-back { display: none; align-self: flex-start; }
+.setup-h { font-size: 1.3rem; color: var(--accent); border-top: 1px solid var(--line); padding-top: 14px; }
+.shop-about { --theme-ink: var(--accent); display: flex; flex-direction: column; gap: 6px; }
+.shop-about .campaign-banner { aspect-ratio: 2 / 1; border-radius: 8px; margin-bottom: 6px; }
+.shop-about h2 { font-size: 1.6rem; color: var(--theme-ink); }
+.shop-about p { margin: 0; line-height: 1.5; }
+.shop-start .start-picks { margin: 0; border: 0; padding: 0; }
+/* In the counter the question is a plain heading over the dates, its note on a line of its own (a wrapped
+   legend breaks the fieldset's border). */
+.shop-start .start-picks legend { padding: 0 0 6px; }
+.start-picks legend .small { display: block; font-family: var(--body); }
+.shop-start .pick-portrait { margin: 8px 0; }
+
+.shop-shelf {
+  --bw: 128px; --bh: 192px; --plank: 14px; --row: 30px;
+  display: grid; grid-template-columns: repeat(auto-fill, var(--bw)); grid-auto-rows: var(--bh); gap: var(--row) 16px;
+  padding: 0 16px var(--plank); margin: 18px 0 0;
+  /* A plank under every row of books (the bottom padding is the last row's plank, so it's painted). */
+  background: linear-gradient(to bottom, transparent var(--bh), var(--wood) var(--bh), var(--wood-edge) calc(var(--bh) + var(--plank)), transparent calc(var(--bh) + var(--plank)))
+    0 0 / 100% calc(var(--bh) + var(--row)) repeat-y;
+  --wood: light-dark(#b5834b, #6b4724); --wood-edge: light-dark(#7d5427, #3e2914);
+}
+.book {
+  --theme-ink: var(--accent);
+  position: relative; width: var(--bw); height: var(--bh); padding: 0; border: 0; overflow: hidden; text-align: left;
+  border-radius: 3px 7px 7px 3px; background: var(--theme-deep, var(--panel-2)); overflow-wrap: normal; hyphens: auto;
+  box-shadow: inset 7px 0 0 rgb(0 0 0 / 0.22), inset 8px 0 0 rgb(255 255 255 / 0.14), 0 6px 10px -4px var(--shadow);
+  transform-origin: 50% 100%; transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+.book:hover:not(:disabled) { transform: translateY(-4px); background: var(--theme-deep, var(--panel-2)); }
+.book.selected { transform: translateY(-12px); box-shadow: inset 7px 0 0 rgb(0 0 0 / 0.22), 0 0 0 2px var(--theme, var(--accent)), 0 14px 18px -8px var(--shadow); }
+.book:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+.book .campaign-banner { position: absolute; inset: 0 0 42% 0; aspect-ratio: auto; }
+.book .campaign-banner .scene { left: 50%; right: auto; height: 100%; width: auto; transform: translateX(-50%); }
+.book .cover-title { position: absolute; inset: auto 0 0 0; min-height: 46%; padding: 8px 9px 9px 16px; display: flex; flex-direction: column; justify-content: space-between; gap: 4px; }
+.book h3 { font-size: 1.02rem; line-height: 1.15; color: var(--theme-ink); }
+.book .shop-badge { margin: 0; font-size: 0.68rem; padding: 0 6px; white-space: nowrap; }
+.book.shelf-only .campaign-banner { filter: saturate(0.55); }
+/* Not open yet: a lock on the cover; its tip (days to go) shows on hover and focus. */
+.book-lock { position: absolute; inset: 0 0 42% 0; display: grid; place-items: center; color: #fffaf0; filter: drop-shadow(0 1px 3px rgb(0 0 0 / 0.6)); }
+.book-lock-tip { position: absolute; top: 6px; padding: 2px 7px; border-radius: 4px; background: rgb(0 0 0 / 0.78); font-size: 0.72rem; font-weight: 600; white-space: nowrap; opacity: 0; }
+.book:is(:hover, :focus-visible) .book-lock-tip { opacity: 1; }
+/* Owned: a sash across the top-right corner, like a shop's sticker. */
+.book-ribbon {
+  position: absolute; top: 15px; right: -32px; width: 116px; padding: 3px 0; transform: rotate(45deg);
+  background: var(--accent); color: var(--accent-ink); text-align: center;
+  font-size: 0.66rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase;
+  box-shadow: 0 2px 4px rgb(0 0 0 / 0.35); border-block: 1px solid rgb(255 255 255 / 0.35); pointer-events: none;
+}
+.book.shelf-only.selected { box-shadow: inset 7px 0 0 rgb(0 0 0 / 0.22), 0 0 0 2px var(--muted), 0 14px 18px -8px var(--shadow); }
+
+/* This season: the event's book face out on its own stand, with a card beside it. */
+.event-highlight {
+  --bw: 128px; --bh: 192px; --wood: light-dark(#b5834b, #6b4724); --wood-edge: light-dark(#7d5427, #3e2914);
+  display: flex; align-items: flex-end; gap: 18px; padding: 16px 16px 14px; margin: 0;
+  background: linear-gradient(to top, var(--wood-edge), var(--wood) 14px, transparent 14px);
+}
+.event-highlight .book { flex: none; }
+.shelf-talker { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding-bottom: 22px; }
+.event-highlight .event-kicker { font-size: 0.85rem; font-weight: 600; color: var(--theme-ink, var(--accent)); }
+.tutorial-pick { margin: 18px 0 0; padding: 10px 14px; border-width: 1px; }
+.tutorial-pick h2 { font-size: 1.05rem; }
+
+@media (max-width: 900px) {
+  .shop-floor { grid-template-columns: 1fr; }
+  .shop-start { position: static; max-height: none; overflow: visible; }
+  .shop-back { display: inline; }
+  .setup-bar { display: flex; }
+}
+@media (max-width: 600px) {
+  .shop-shelf, .event-highlight { --bw: 100px; --bh: 150px; }
+  .shop-shelf { gap: var(--row) 12px; padding: 0 8px var(--plank); }
+  .book h3 { font-size: 0.88rem; }
+}
+@media (prefers-reduced-motion: reduce) { .book { transition: none; } }
+
+/* Opening a book (Open stories, the Bookshelf): the cover swings open on its
+   spine, then the keepsakes settle onto the page one by one. One moment, on
+   the player's own click; reduced motion shows the open book at once. */
+.modal-frame { position: relative; display: flex; width: 100%; max-width: 720px; perspective: 1600px; }
+.book-lid {
+  position: absolute; inset: 0; z-index: 5; pointer-events: none; border-radius: 4px 10px 10px 4px;
+  transform-origin: 0 50%; transform-style: preserve-3d;
+  animation: book-open 0.8s cubic-bezier(0.45, 0.05, 0.25, 1) 0.45s forwards;
+}
+/* The inside of the cover (endpaper), seen once it has swung past upright. */
+/* The inside of the cover is the title page: centred, as in a printed book. Turned so it reads once the cover lies open. */
+.title-page {
+  position: absolute; inset: 0; border-radius: 10px 4px 4px 10px; transform: rotateY(180deg); backface-visibility: hidden;
+  background: var(--panel-2); box-shadow: inset -10px 0 14px -8px rgb(0 0 0 / 0.3); color: var(--text);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 32px 28px; text-align: center;
+}
+.title-page-title { font-family: var(--display); font-size: clamp(1.6rem, 3vw, 2.3rem); font-weight: 700; line-height: 1.15; max-width: 16ch; }
+.title-page-rule { width: 48px; border-top: 1px solid var(--muted); }
+.title-page-credits, .credits { display: flex; flex-direction: column; gap: 2px; margin: 0; }
+.title-page-credits { font-family: var(--display); font-size: 1.1rem; font-style: italic; }
+.credit-names { font-style: normal; font-weight: 600; }
+.title-page-imprint { position: absolute; bottom: 28px; display: flex; flex-direction: column; font-size: 0.8rem; color: var(--muted); letter-spacing: 0.02em; }
+.shop-about .credits { font-size: 0.9rem; color: var(--muted); }
+.shop-about .credit-names { color: var(--text); }
+.book-lid-title {
+  position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; border-radius: inherit; backface-visibility: hidden;
+  background: linear-gradient(90deg, rgb(0 0 0 / 0.28) 0 14px, rgb(255 255 255 / 0.12) 14px 16px, transparent 16px), var(--camp, var(--accent));
+  box-shadow: 0 10px 30px var(--shadow);
+  font-family: var(--display); font-size: 1.6rem; font-weight: 700; text-align: center; color: #fffaf0; text-shadow: 0 1px 2px rgb(0 0 0 / 0.4); }
+/* Hinged on the spine (the left edge), the cover swings over to the left and lies open, then fades. */
+@keyframes book-open {
+  to { transform: rotateY(-180deg); }
+}
+.book-cover .keepsake { animation: keepsake-in 0.35s ease-out both; animation-delay: calc(0.95s + var(--i, 0) * 0.08s); }
+/* Unfolded with "more to find": they settle in at once, not after the book opens. */
+.book-cover .keepsake.unfolded { animation-delay: calc(var(--i, 0) * 0.04s); }
+@keyframes keepsake-in { from { opacity: 0; transform: translateY(6px); } }
+/* Room for two pages: each page takes at most half the screen, and the book
+   slides right as it opens, so the cover lands on screen beside the pages. */
+.title-leaf { display: none; }
+@media (min-width: 700px) {
+  .modal-frame:has(.book-lid) { max-width: min(560px, calc(50vw - 20px)); animation: book-spread 0.8s cubic-bezier(0.45, 0.05, 0.25, 1) 0.45s forwards; }
+  @keyframes book-spread { to { transform: translateX(50%); } }
+}
+/* Phones: no room beside the pages, so the cover turns away and the title page leads the book. */
+@media (max-width: 699.98px) {
+  .book-lid { animation-name: book-turn-away; }
+  @keyframes book-turn-away { 99% { transform: rotateY(-180deg); visibility: visible; } to { transform: rotateY(-180deg); visibility: hidden; } }
+  .title-leaf {
+    display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center;
+    padding: 28px 16px 24px; margin-bottom: 12px; border-bottom: 1px solid var(--line);
+  }
+  .title-leaf .title-page-imprint { position: static; margin-top: 6px; }
+}
+
+/* Open stories: under each book, a way straight to its current page. */
+.story-books li { display: flex; flex-direction: column; gap: 6px; align-items: stretch; }
+.story-go { font-size: 0.85rem; padding: 4px 10px; }
+
+/* The Bookshop open under the header: its button shows where you are. */
+.new-btn[aria-current='page'] { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent); }

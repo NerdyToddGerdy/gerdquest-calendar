@@ -9,6 +9,24 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.76.9] — 2026-12-22
+
+### Fixed
+- **Cloud sync could lose play made while it waited on the network** (`src/cloud/sync.ts`). A calendar note written during a sync was marked as sent, then replaced by the account's older notes. A campaign played on during a download was overwritten by the downloaded copy; that is now a "two copies" question. Slots are compared by "saved at another time" instead of "saved later", so another device's fast clock can't hide play here.
+- **A studio save that lost a race replaced the winner's pack.** Each save writes `drafts/<id>/<packKey>.json`, and the draft's row names the one that counts. Older drafts are read from `drafts/<id>.json` until their next save. Rolling the studio API back past this version would show drafts saved since as empty.
+- **Approving names the revision the admin saw** (`approveDraftSchema`): a draft saved since is refused with 409. Sending for review is tied to the checked revision too.
+- **A full or blocked browser storage was silent.** Saves report whether they were stored, and `SaveNotice` says when they weren't. The slot index no longer gets a new time when the save itself didn't fit.
+
+### Security
+- **Content-Security-Policy on the site** (`infra/cdk/lib/services/site/csp.mjs`): own scripts only, and calls only to the hosts in `.env.production` / `.env.development`. The e2e server sends the same policy, so a page that breaks it fails CI. The landing page's inline scripts are now files.
+
+### Changed
+- **The prod site waits for its backend** (`pages.yml`, `.github/scripts/backend-ready.sh`): nothing is uploaded while the newest backend change on `main` isn't live; approving the BE deploy releases both.
+- The top bar e2e test waits for the real font and asks for 2px to spare.
+- The landing page no longer says nothing is uploaded or that every campaign is a year; the privacy page (2.10) mentions the anonymous counts for players without an account.
+- `LICENSE`: all rights reserved, with third-party parts under their own licences.
+- `App.tsx` is split into `App.tsx`, `Game.tsx`, `settle.ts` and `deskStore.ts`, and `App.css` into `src/styles/`, imported in the same order.
+
 ## [0.76.8] — 2026-12-22
 
 ### Fixed

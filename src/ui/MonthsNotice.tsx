@@ -2,7 +2,7 @@
  * Shown when the next month of a campaign couldn't be downloaded (issue #95):
  * its pages stay locked until it arrives, so say why instead of leaving the
  * desk looking stuck. Retries on its own when the connection or tab comes
- * back (see Game in App.tsx); Try again retries now.
+ * back (see Game.tsx); Try again retries now.
  */
 export function MonthsNotice({ error, onRetry }: { error: string | null; onRetry: () => void }) {
   if (!error) return null

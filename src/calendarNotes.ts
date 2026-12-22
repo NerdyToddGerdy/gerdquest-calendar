@@ -2,7 +2,7 @@
 // localStorage under one key. Entries may sit on any date, including future
 // ones; they never touch campaign content.
 import type { ISODate } from '@questender/engine/calendar'
-import { readJSON, removeKey, writeJSON } from './storage'
+import { readJSON, removeSave, writeSave } from './storage'
 
 const KEY = 'questender.calendar'
 export const CALENDAR_EVENT = 'questender:calendar'
@@ -79,12 +79,16 @@ export function newEntryId(): string {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
 }
 
+/** The notes as last written, while they couldn't be stored: what loadEntries gives until a save works. */
+let unstored: CalendarEntry[] | null = null
+
 export function loadEntries(): CalendarEntry[] {
-  return sanitizeEntries(readJSON<unknown>(KEY, []))
+  return unstored ?? sanitizeEntries(readJSON<unknown>(KEY, []))
 }
 
 export function saveEntries(list: CalendarEntry[]) {
-  writeJSON(KEY, list) // storage unavailable: entries last for this session only
+  // Storage full or blocked: kept for this visit, and the desk says so.
+  unstored = writeSave(KEY, list) ? null : list
   try {
     window.dispatchEvent(new Event(CALENDAR_EVENT))
   } catch {
@@ -94,7 +98,8 @@ export function saveEntries(list: CalendarEntry[]) {
 
 /** Remove every calendar entry on this device (signing out). Quiet: nothing is sent to the cloud. */
 export function clearEntries() {
-  removeKey(KEY)
+  unstored = null
+  removeSave(KEY)
 }
 
 /** Merge entries from an import into storage; returns the merged list. */

@@ -132,6 +132,8 @@ export class StudioStack extends Stack {
       });
       table.grantReadWriteData(receive);
       drafts.grantPut(receive, 'drafts/*');
+      // Replacing a copy deletes the pack it replaced.
+      drafts.grantDelete(receive, 'drafts/*');
       assets.grantPut(receive, 'img/*');
       resultBus?.grantPutEventsTo(receive);
       new Subscription(this, 'OnCampaignPromoted', { config, source: sources.studio, detailType: 'CampaignPromoted', handler: receive });

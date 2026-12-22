@@ -8,7 +8,7 @@
 // - The app shell (scripts, styles, fonts, icons): precached at install, then
 //   cache first (names are content-hashed, or change with VERSION).
 // - Campaign packs (packs/...): content-hashed, so cache first; cached the
-//   first time the game fetches them (the next month a week early; see App.tsx).
+//   first time the game fetches them (the next month a week early; see Game.tsx).
 const VERSION = __VERSION__
 const PRECACHE = __PRECACHE__
 const PACKS = __PACKS__

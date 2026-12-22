@@ -54,7 +54,7 @@ const paidProblem = free ? null : paidPublishProblem(draft.rights);
 if (paidProblem) die(`✗ "${draft.title}" can't be published as paid: ${paidProblem}. Add --free to publish it free for everyone.`);
 
 const s3 = new S3Client({ region, profile });
-const raw = JSON.parse(await (await s3.send(new GetObjectCommand({ Bucket: bucket, Key: draftKey(id) }))).Body!.transformToString('utf8')) as unknown;
+const raw = JSON.parse(await (await s3.send(new GetObjectCommand({ Bucket: bucket, Key: draftKey(draft) }))).Body!.transformToString('utf8')) as unknown;
 const c = await checkWholePack(raw);
 if (!asJson) console.log(`✓ Draft ${id} (revision ${draft.revision}) on ${stage}, approved`);
 

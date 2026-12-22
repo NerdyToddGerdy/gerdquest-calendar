@@ -14,7 +14,7 @@ import { seedBuiltIns } from '../lib/services/studio/seed.js';
 import { adoptBuiltIns } from '../lib/services/studio/adopt.js';
 import { importDraft } from '../lib/services/studio/import.js';
 import { studioRepository, type CreatorRequestRow, type DraftRow, type StudioRepository } from '../lib/services/studio/repository.js';
-import type { StudioStore } from '../lib/services/studio/store.js';
+import type { PackRef, StudioStore } from '../lib/services/studio/store.js';
 import { byType, synth } from './helpers.js';
 
 // Studio service (ADR 0007): who may do what with drafts and images. The
@@ -32,6 +32,10 @@ function memory(extra: Pick<Deps, 'promote'> = {}) {
   const images = new Set<string>();
   const packs = new Map<string, Record<string, unknown>>();
   const live = new Map<string, Record<string, unknown>>();
+  let stored = 0;
+  const at = (d: PackRef) => (d.packKey ? `${d.id}/${d.packKey}` : d.id);
+  /** The pack a draft's row names. */
+  const packOf = (id: string) => packs.get(at(drafts.get(id)!));
   const put: string[] = [];
   const repo: StudioRepository = {
     list: async () => [...drafts.values()].map((d) => ({ ...d })),
@@ -43,9 +47,15 @@ function memory(extra: Pick<Deps, 'promote'> = {}) {
       Object.assign(d, f, { revision: revision + 1 });
       return { ...d };
     },
-    setStatus: async (id, from, to, updated, note, rights, published) => {
+    setPack: async (id, revision, packKey) => {
       const d = drafts.get(id);
-      if (!d || !from.includes(d.status)) return false;
+      if (d?.revision !== revision) return false;
+      d.packKey = packKey;
+      return true;
+    },
+    setStatus: async (id, from, to, updated, note, rights, published, revision) => {
+      const d = drafts.get(id);
+      if (!d || !from.includes(d.status) || (revision !== undefined && d.revision !== revision)) return false;
       Object.assign(d, { status: to, updated }, note !== undefined ? { note } : {}, rights ? { rights } : {}, published ? { published } : {});
       return true;
     },
@@ -92,9 +102,16 @@ function memory(extra: Pick<Deps, 'promote'> = {}) {
     removeRequest: async (sub) => void requests.delete(sub),
   };
   const store: StudioStore = {
-    getPack: async (id) => packs.get(id) ?? null,
-    putPack: async (id, p) => void packs.set(id, JSON.parse(JSON.stringify(p))),
-    deletePack: async (id) => void packs.delete(id),
+    getPack: async (d) => packs.get(at(d)) ?? null,
+    putPack: async (id, p) => {
+      const packKey = `p${++stored}`;
+      packs.set(at({ id, packKey }), JSON.parse(JSON.stringify(p)));
+      return packKey;
+    },
+    dropPack: async (d) => void packs.delete(at(d)),
+    deletePack: async (id) => {
+      for (const k of [...packs.keys()]) if (k === id || k.startsWith(`${id}/`)) packs.delete(k);
+    },
     getLive: async (id) => live.get(id) ?? null,
     putLive: async (id, p) => void live.set(id, JSON.parse(JSON.stringify(p))),
     putImage: async (key) => void put.push(key),
@@ -131,7 +148,7 @@ function memory(extra: Pick<Deps, 'promote'> = {}) {
     await call('PUT /v1/drafts/{id}', { sub, id: body.draft.id, body: { revision: 0, pack } });
     return body.draft.id as string;
   };
-  return { drafts, requests, images, packs, live, put, repo, store, call, draftWith, addresses, asked, announced };
+  return { drafts, requests, images, packs, packOf, live, put, repo, store, call, draftWith, addresses, asked, announced };
 }
 
 /** A tiny WebP file (header only is all the server looks at) and its hash. */
@@ -383,17 +400,64 @@ describe('studio API: review', () => {
     const { call, draftWith, drafts } = memory();
     const id = await draftWith(goodPack());
     const owner = { sub: 'boss', groups: '[owners]' };
-    expect((await call('POST /v1/drafts/{id}/approve', { id })).body.error).toBe('not_owner');
-    expect((await call('POST /v1/drafts/{id}/approve', { sub: 'ed', groups: '[editors]', id })).body.error).toBe('not_owner');
+    expect((await call('POST /v1/drafts/{id}/approve', { id, body: { revision: drafts.get(id)!.revision } })).body.error).toBe('not_owner');
+    expect((await call('POST /v1/drafts/{id}/approve', { sub: 'ed', groups: '[editors]', id, body: { revision: drafts.get(id)!.revision } })).body.error).toBe('not_owner');
     // Not sent yet: there's nothing to approve.
-    expect((await call('POST /v1/drafts/{id}/approve', { ...owner, id })).body.error).toBe('wrong_status');
+    expect((await call('POST /v1/drafts/{id}/approve', { ...owner, id, body: { revision: drafts.get(id)!.revision } })).body.error).toBe('wrong_status');
     await call('POST /v1/drafts/{id}/submit', { id, body: RIGHTS });
     expect((await call('GET /v1/drafts', owner)).body.drafts.map((d: { id: string; mine: boolean }) => [d.id, d.mine])).toEqual([[id, false]]);
     expect((await call('POST /v1/drafts/{id}/return', { ...owner, id, body: { note: 'Day 3 needs a picture.' } })).status).toBe(204);
     expect(drafts.get(id)).toMatchObject({ status: 'needs_fixes', note: 'Day 3 needs a picture.' });
     await call('POST /v1/drafts/{id}/submit', { id, body: RIGHTS });
-    expect((await call('POST /v1/drafts/{id}/approve', { ...owner, id })).status).toBe(204);
+    expect((await call('POST /v1/drafts/{id}/approve', { ...owner, id, body: { revision: drafts.get(id)!.revision } })).status).toBe(204);
     expect(drafts.get(id)!.status).toBe('approved');
+  });
+
+  it('approves only the revision the admin saw', async () => {
+    const { call, draftWith, drafts } = memory();
+    const id = await draftWith(goodPack());
+    const owner = { sub: 'boss', groups: '[owners]' };
+    await call('POST /v1/drafts/{id}/submit', { id, body: RIGHTS });
+    const seen = drafts.get(id)!.revision;
+    // Its creator saves and sends it again while the admin is still reading.
+    await call('PUT /v1/drafts/{id}', { id, body: { revision: seen, pack: { ...goodPack(), title: 'Not what you read' } } });
+    await call('POST /v1/drafts/{id}/submit', { id, body: RIGHTS });
+    expect(await call('POST /v1/drafts/{id}/approve', { ...owner, id, body: { revision: seen } })).toMatchObject({ status: 409, body: { error: 'conflict' } });
+    expect(drafts.get(id)!.status).toBe('submitted');
+    // Without saying which (a page from before this): refused, not guessed.
+    expect((await call('POST /v1/drafts/{id}/approve', { ...owner, id })).status).toBe(400);
+    expect((await call('POST /v1/drafts/{id}/approve', { ...owner, id, body: { revision: seen + 1 } })).status).toBe(204);
+    expect(drafts.get(id)!.status).toBe('approved');
+  });
+
+  it('keeps the pack that won when two saves race, and one stored pack per draft', async () => {
+    const { call, draftWith, repo, packs, packOf } = memory();
+    const id = await draftWith(goodPack());
+    // Another tab's save lands between this one's check and its write.
+    const real = repo.save;
+    repo.save = async (...a) => {
+      repo.save = real;
+      expect((await call('PUT /v1/drafts/{id}', { id, body: { revision: 1, pack: { ...goodPack(), title: 'Winner' } } })).status).toBe(200);
+      return real(...a);
+    };
+    expect((await call('PUT /v1/drafts/{id}', { id, body: { revision: 1, pack: { ...goodPack(), title: 'Loser' } } })).status).toBe(409);
+    expect((await call('GET /v1/drafts/{id}', { id })).body.pack.title).toBe('Winner');
+    expect(packOf(id)!.title).toBe('Winner');
+    expect(packs.size).toBe(1);
+    await call('DELETE /v1/drafts/{id}', { id });
+    expect(packs.size).toBe(0);
+  });
+
+  it('reads and saves a draft stored before packs had names of their own', async () => {
+    const { call, draftWith, drafts, packs, packOf } = memory();
+    const id = await draftWith(goodPack());
+    packs.set(id, packOf(id)!);
+    packs.delete(`${id}/${drafts.get(id)!.packKey}`);
+    delete drafts.get(id)!.packKey;
+    expect((await call('GET /v1/drafts/{id}', { id })).body.pack.title).toBe('Studio One');
+    expect((await call('PUT /v1/drafts/{id}', { id, body: { revision: 1, pack: { ...goodPack(), title: 'Saved again' } } })).status).toBe(200);
+    expect([...packs.keys()]).toEqual([`${id}/${drafts.get(id)!.packKey}`]);
+    expect(packOf(id)!.title).toBe('Saved again');
   });
 
   it('moves a sent draft to in review when an admin opens it, and approves or returns it from there', async () => {
@@ -412,7 +476,7 @@ describe('studio API: review', () => {
     expect(drafts.get(id)!.status).toBe('needs_fixes');
     await call('POST /v1/drafts/{id}/submit', { id, body: RIGHTS });
     await call('POST /v1/drafts/{id}/review', { ...owner, id });
-    expect((await call('POST /v1/drafts/{id}/approve', { ...owner, id })).status).toBe(204);
+    expect((await call('POST /v1/drafts/{id}/approve', { ...owner, id, body: { revision: drafts.get(id)!.revision } })).status).toBe(204);
     expect(drafts.get(id)!.status).toBe('approved');
   });
 
@@ -435,7 +499,7 @@ describe('studio API: review', () => {
     await call('POST /v1/drafts/{id}/submit', { id, body: RIGHTS });
     // Not approved yet.
     expect((await call('POST /v1/drafts/{id}/published', { ...owner, id, body: mark })).body.error).toBe('wrong_status');
-    await call('POST /v1/drafts/{id}/approve', { ...owner, id });
+    await call('POST /v1/drafts/{id}/approve', { ...owner, id, body: { revision: drafts.get(id)!.revision } });
     expect((await call('POST /v1/drafts/{id}/published', { id, body: mark })).body.error).toBe('not_owner');
     expect((await call('POST /v1/drafts/{id}/published', { ...owner, id, body: { campaignId: 'Bad Id', free: true } })).status).toBe(400);
     const done = await call('POST /v1/drafts/{id}/published', { ...owner, id, body: mark });
@@ -458,7 +522,7 @@ describe('studio API: review', () => {
 
   it('sends a published campaign on to the next stage (admins, dev only), recording it', async () => {
     const sent: Promotion[] = [];
-    const promote = { from: 'dev' as const, to: 'prod' as const, assetsUrl: 'https://img.dev.example', packUrl: async (id: string) => `https://signed.example/${id}`, send: async (p: Promotion) => void sent.push(p) };
+    const promote = { from: 'dev' as const, to: 'prod' as const, assetsUrl: 'https://img.dev.example', packUrl: async (d: PackRef) => `https://signed.example/${d.id}`, send: async (p: Promotion) => void sent.push(p) };
     const { call, draftWith, drafts } = memory({ promote });
     const id = await draftWith(goodPack());
     const owner = { sub: 'boss', groups: '[owners]' };
@@ -467,7 +531,7 @@ describe('studio API: review', () => {
     // Only once it's published here, and only by an admin.
     expect((await call('POST /v1/drafts/{id}/promote', { ...owner, id })).body.error).toBe('wrong_status');
     await call('POST /v1/drafts/{id}/submit', { id, body: RIGHTS });
-    await call('POST /v1/drafts/{id}/approve', { ...owner, id });
+    await call('POST /v1/drafts/{id}/approve', { ...owner, id, body: { revision: drafts.get(id)!.revision } });
     await call('POST /v1/drafts/{id}/published', { ...owner, id, body: { campaignId: 'studio-one', free: true } });
     expect((await call('POST /v1/drafts/{id}/promote', { id })).body.error).toBe('not_owner');
     const out = await call('POST /v1/drafts/{id}/promote', { ...owner, id });
@@ -543,7 +607,7 @@ describe('studio API: review', () => {
     const { call, draftWith, drafts } = memory();
     const id = await draftWith(goodPack());
     await call('POST /v1/drafts/{id}/submit', { id, body: RIGHTS });
-    await call('POST /v1/drafts/{id}/approve', { sub: 'boss', groups: '[owners]', id });
+    await call('POST /v1/drafts/{id}/approve', { sub: 'boss', groups: '[owners]', id, body: { revision: drafts.get(id)!.revision } });
     await call('PUT /v1/drafts/{id}', { id, body: { revision: 1, pack: goodPack() } });
     expect(drafts.get(id)!.status).toBe('draft');
   });
@@ -820,13 +884,21 @@ describe.skipIf(!endpoint)('studio repository on DynamoDB Local', () => {
     await repo.create(row);
     await expect(repo.create(row)).rejects.toThrow();
     expect((await repo.list()).map((d) => d.id)).toEqual(['d1']);
-    const saved = await repo.save('d1', 0, { title: 'New', problems: 0, updated: '2026-12-12T01:00:00.000Z', status: 'draft' });
-    expect(saved).toMatchObject({ title: 'New', revision: 1, problems: 0 });
-    expect(await repo.save('d1', 0, { title: 'Stale', problems: 0, updated: 'x', status: 'draft' })).toBe(false);
-    expect(await repo.save('missing', 0, { title: 'x', problems: 0, updated: 'x', status: 'draft' })).toBe(false);
+    const saved = await repo.save('d1', 0, { title: 'New', problems: 0, updated: '2026-12-12T01:00:00.000Z', status: 'draft', packKey: 'k1' });
+    expect(saved).toMatchObject({ title: 'New', revision: 1, problems: 0, packKey: 'k1' });
+    expect(await repo.save('d1', 0, { title: 'Stale', problems: 0, updated: 'x', status: 'draft', packKey: 'k2' })).toBe(false);
+    expect(await repo.save('missing', 0, { title: 'x', problems: 0, updated: 'x', status: 'draft', packKey: 'k2' })).toBe(false);
+  });
+
+  it('points a draft at a new pack only at the revision given, without a new revision', async () => {
+    expect(await repo.setPack('d1', 0, 'k3')).toBe(false);
+    expect(await repo.setPack('d1', 1, 'k3')).toBe(true);
+    expect(await repo.get('d1')).toMatchObject({ revision: 1, packKey: 'k3' });
   });
 
   it('moves status only from the allowed ones, with a note', async () => {
+    // At a revision that has moved on: refused, whatever the status.
+    expect(await repo.setStatus('d1', ['draft'], 'submitted', 'x', undefined, undefined, undefined, 0)).toBe(false);
     expect(await repo.setStatus('d1', ['submitted'], 'approved', 'x')).toBe(false);
     expect(await repo.setStatus('d1', ['draft'], 'submitted', 'x')).toBe(true);
     expect(await repo.setStatus('d1', ['submitted', 'approved'], 'draft', 'y', 'Fix day 2')).toBe(true);
@@ -961,7 +1033,7 @@ describe('built-in campaigns', () => {
     expect((await seed(m)).find((l) => l.id === 'santa')!.outcome).toBe('kept edits');
     m.live.set('santa', { ...m.live.get('santa')!, title: 'older' });
     expect((await seed(m)).find((l) => l.id === 'santa')!.outcome).toBe('kept edits; the repo changed too');
-    expect(m.packs.get(id)!.title).toBe('Edited in the studio');
+    expect(m.packOf(id)!.title).toBe('Edited in the studio');
   });
 
   it('builtInProblems: words and new pages at the end are fine; moved pages and lost ids are not', () => {
@@ -1004,7 +1076,7 @@ describe('studio access levels', () => {
     pack.pages[0].title = 'Edited by a live editor';
     expect((await m.call('PUT /v1/drafts/{id}', { ...editor, id: m.live, body: { revision: 0, pack } })).status).toBe(200);
     expect((await m.call('POST /v1/drafts/{id}/submit', { ...editor, id: m.live, body: RIGHTS })).status).toBe(200);
-    expect((await m.call('POST /v1/drafts/{id}/approve', { ...editor, id: m.live })).body.error).toBe('not_owner');
+    expect((await m.call('POST /v1/drafts/{id}/approve', { ...editor, id: m.live, body: { revision: m.drafts.get(m.live)!.revision } })).body.error).toBe('not_owner');
     expect((await m.call('DELETE /v1/drafts/{id}', { ...editor, id: m.live })).body.error).toBe('built_in');
     // They write campaigns of their own, too.
     expect((await m.call('POST /v1/drafts', { ...editor, body: { title: 'Mine' } })).status).toBe(201);
@@ -1029,7 +1101,7 @@ describe('studio access levels', () => {
     expect(m.drafts.get(theirs)!.title).toBe('Fixed by an admin');
     expect((await m.call('PUT /v1/drafts/{id}/testers', { ...admin, id: theirs, body: { testers: ['x@example.test'] } })).status).toBe(200);
     expect((await m.call('POST /v1/drafts/{id}/submit', { ...admin, id: theirs, body: RIGHTS })).status).toBe(200);
-    expect((await m.call('POST /v1/drafts/{id}/approve', { ...admin, id: theirs })).status).toBe(204);
+    expect((await m.call('POST /v1/drafts/{id}/approve', { ...admin, id: theirs, body: { revision: m.drafts.get(theirs)!.revision } })).status).toBe(204);
     expect((await m.call('DELETE /v1/drafts/{id}', { ...admin, id: theirs })).status).toBe(204);
     expect(m.drafts.has(theirs)).toBe(false);
     // Live campaigns stay: re-seeding is how one would come back, so none is deleted here.
@@ -1058,7 +1130,7 @@ describe('importing a pack as a draft', () => {
     const row = m.drafts.get(line.draftId!)!;
     expect(row).toMatchObject({ owner: 'boss', ownerEmail: me.email, title: 'Studio One', status: 'draft', revision: 0, problems: 0, campaignId: 'studio-one' });
     expect(row.builtIn).toBeUndefined();
-    expect(m.packs.get(line.draftId!)).toEqual(goodPack());
+    expect(m.packOf(line.draftId!)).toEqual(goodPack());
     const list = (await m.call('GET /v1/drafts', { sub: 'boss' })).body.drafts as { id: string }[];
     expect(list.map((d) => d.id)).toContain(line.draftId);
   });

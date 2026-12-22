@@ -67,10 +67,15 @@ function device(server: ReturnType<typeof fakeServer>, signedIn = () => true) {
   let calendar: CalendarEntry[] = []
   let progress = emptyProgress()
   let ledger: Ledger = emptyLedger()
+  const room = { full: false }
   const local: LocalSide = {
     metas: () => [...slots.values()].map((s) => s.meta),
     read: (id) => slots.get(id)?.state ?? null,
-    write: (meta, state) => slots.set(meta.slotId, { meta, state }),
+    write: (meta, state) => {
+      if (room.full) return false
+      slots.set(meta.slotId, { meta, state })
+      return true
+    },
     remove: (id) => void slots.delete(id),
     loadCalendar: () => calendar,
     saveCalendar: (e) => (calendar = e),
@@ -82,6 +87,8 @@ function device(server: ReturnType<typeof fakeServer>, signedIn = () => true) {
   return {
     sync,
     slots,
+    /** Set `full` and nothing from the cloud can be stored here. */
+    room,
     /** Play a day: save the slot here, as save.ts does (a later `updated`). */
     play(campaignId: string, startDate: string, dayIndex: number) {
       const slotId = `${campaignId}-${startDate}`
@@ -505,5 +512,110 @@ describe('cloud config', () => {
   it('returns players to the page they signed in from', () => {
     expect(redirectUri({ origin: 'https://nerdytoddgerdy.github.io', pathname: '/gerdquest-calendar/play/index.html' })).toBe('https://nerdytoddgerdy.github.io/gerdquest-calendar/play/')
     expect(redirectUri({ origin: 'http://localhost:5173', pathname: '/play/' })).toBe('http://localhost:5173/play/')
+  })
+})
+
+// The player keeps playing while a sync waits on the network: what they do
+// then must never be replaced by what the sync was carrying.
+describe('changes made while a sync is in flight', () => {
+  const note = (id: string): CalendarEntry => ({ id, date: '2026-12-22', text: id })
+  const ids = (e: CalendarEntry[]) => e.map((x) => x.id)
+  /** Runs `then` once, just after the server has answered the next call of `method`. */
+  function during(server: ReturnType<typeof fakeServer>, method: keyof SavesApi, then: () => void) {
+    const real = server.api[method] as (...a: unknown[]) => Promise<unknown>
+    ;(server.api as unknown as Record<string, unknown>)[method] = async (...a: unknown[]) => {
+      server.api[method] = real as never
+      const out = await real(...a)
+      then()
+      return out
+    }
+  }
+
+  it.each(['putCalendar', 'getCalendar'] as const)('keeps a note written during %s, and sends it', async (method) => {
+    const server = fakeServer()
+    const d = device(server)
+    await d.sync.syncAll()
+    if (method === 'putCalendar') d.setCalendar([note('first')])
+    during(server, method, () => d.setCalendar([...d.calendar(), note('second')]))
+    await d.sync.syncAll()
+    await tick()
+    await d.sync.syncAll()
+    const want = method === 'putCalendar' ? ['first', 'second'] : ['second']
+    expect(ids(d.calendar())).toEqual(want)
+    expect(ids(server.calendar())).toEqual(want)
+  })
+
+  it('keeps a note written during the very first sync', async () => {
+    const server = fakeServer()
+    const d = device(server)
+    during(server, 'getCalendar', () => d.setCalendar([note('early')]))
+    await d.sync.syncAll()
+    expect(ids(d.calendar())).toEqual(['early'])
+    expect(ids(server.calendar())).toEqual(['early'])
+  })
+
+  it('asks, rather than rolling back, when the player plays on during a download', async () => {
+    const server = fakeServer()
+    const laptop = device(server)
+    const phone = device(server)
+    const id = laptop.play('brightwatch', '2026-11-23', 5)
+    await laptop.sync.syncAll()
+    await phone.sync.syncAll()
+    phone.setClock(50_000)
+    phone.play('brightwatch', '2026-11-23', 6)
+    await phone.sync.syncAll()
+
+    during(server, 'getSlot', () => void laptop.play('brightwatch', '2026-11-23', 9))
+    await laptop.sync.syncAll()
+    expect(laptop.day(id)).toBe(9)
+    expect(laptop.sync.conflicts()).toMatchObject([{ slotId: id, mine: { dayIndex: 9 }, theirs: { dayIndex: 6 }, further: 'mine' }])
+    // Choosing the account's copy still takes it.
+    await laptop.sync.choose(id, 'theirs')
+    expect(laptop.day(id)).toBe(6)
+    expect(laptop.sync.conflicts()).toEqual([])
+  })
+
+  it('sends play here even when the other device’s clock was ahead', async () => {
+    const server = fakeServer()
+    const ahead = device(server)
+    ahead.setClock(9_000_000)
+    const id = ahead.play('brightwatch', '2026-11-23', 3)
+    await ahead.sync.syncAll()
+    const d = device(server)
+    await d.sync.syncAll()
+    d.play('brightwatch', '2026-11-23', 4)
+    await d.sync.syncAll()
+    expect((server.slots.get(id)!.state as { dayIndex: number }).dayIndex).toBe(4)
+  })
+
+  it('never sends the old copy back up when the new one had no room here', async () => {
+    const server = fakeServer()
+    const laptop = device(server)
+    const phone = device(server)
+    const id = laptop.play('brightwatch', '2026-11-23', 3)
+    await laptop.sync.syncAll()
+    await phone.sync.syncAll()
+    phone.setClock(50_000)
+    phone.play('brightwatch', '2026-11-23', 8)
+    await phone.sync.syncAll()
+    laptop.room.full = true
+    await laptop.sync.syncAll()
+    await laptop.sync.syncAll()
+    expect((server.slots.get(id)!.state as { dayIndex: number }).dayIndex).toBe(8)
+    laptop.room.full = false
+    await laptop.sync.syncAll()
+    expect(laptop.day(id)).toBe(8)
+  })
+
+  it('merges progress earned during the download', async () => {
+    const server = fakeServer()
+    const d = device(server)
+    await d.sync.syncAll()
+    const day = (date: string): Progress => syncProgress({ ...emptyProgress(), days: [date] } as Progress, [], date)
+    d.setProgress(day('2026-12-20'))
+    during(server, 'getProgress', () => d.setProgress(mergeProgress(d.progress(), day('2026-12-21'))))
+    await d.sync.syncAll()
+    expect(d.progress().days).toEqual(expect.arrayContaining(['2026-12-20', '2026-12-21']))
+    expect(server.progress()!.progress.days).toEqual(d.progress().days)
   })
 })

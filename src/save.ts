@@ -12,7 +12,7 @@ import { sanitizeProgress, type Progress } from '@questender/engine/progress'
 import { loadProgress } from './progressStore'
 import { fromStored, isStored, SAVE_FORMAT, toStored, type StoredState } from '@questender/engine/saveFormat'
 import { decodeSave, looksLikeCode } from './saveCode'
-import { readJSON, removeKey, writeJSON } from './storage'
+import { readJSON, removeSave, writeSave } from './storage'
 
 const INDEX_KEY = 'questender.slots'
 const SLOT_PREFIX = 'questender.slot.'
@@ -30,10 +30,10 @@ export function slotIdFor(campaignId: string, startDate: string): string {
   return `${campaignId}-${startDate}`
 }
 
-// Storage unavailable (private mode etc.): play continues unsaved.
+// Storage unavailable (private mode etc.) or full: play continues unsaved, and the desk says so (ui/SaveNotice.tsx).
 const read = <T>(key: string): T | null => readJSON<T | null>(key, null)
-const write = writeJSON
-const remove = removeKey
+const write = writeSave
+const remove = removeSave
 
 /** Shape of saves from before start dates replaced play years. */
 type LegacyFields = { playYear?: number }
@@ -122,13 +122,14 @@ export function loadSlot(slotId: string, today: ISODate): GameState | null {
   return s
 }
 
+/** Save a campaign. Its slot id, or null when it wasn't saved (no hero yet, or no room). */
 export function saveSlot(s: GameState): string | null {
   if (!s.hero) return null
   const slotId = slotIdFor(s.campaignId, s.startDate)
-  write(SLOT_PREFIX + slotId, toStored(s))
+  // The index only ever names what is stored: a new time beside an old save would sync the old one as new.
+  if (!write(SLOT_PREFIX + slotId, toStored(s))) return null
   const meta: SlotMeta = { slotId, campaignId: s.campaignId, startDate: s.startDate, heroName: s.hero.name, updated: Date.now() }
-  write(INDEX_KEY, [meta, ...listSlots().filter((m) => m.slotId !== slotId)])
-  return slotId
+  return write(INDEX_KEY, [meta, ...listSlots().filter((m) => m.slotId !== slotId)]) ? slotId : null
 }
 
 /** A slot as stored (not decoded), for cloud sync: decoding needs its campaign's pages loaded. */
@@ -137,10 +138,9 @@ export function readStoredSlot(slotId: string): GameState | StoredState | null {
   return validState(raw) ? raw : null
 }
 
-/** Put a slot from the cloud on this device, keeping its own `updated` time. */
-export function writeStoredSlot(meta: SlotMeta, stored: StoredState) {
-  write(SLOT_PREFIX + meta.slotId, stored)
-  write(INDEX_KEY, [meta, ...listSlots().filter((m) => m.slotId !== meta.slotId)])
+/** Put a slot from the cloud on this device, keeping its own `updated` time. False when there's no room for it. */
+export function writeStoredSlot(meta: SlotMeta, stored: StoredState): boolean {
+  return write(SLOT_PREFIX + meta.slotId, stored) && write(INDEX_KEY, [meta, ...listSlots().filter((m) => m.slotId !== meta.slotId)])
 }
 
 /** Remove every campaign saved on this device, and the old single save (signing out). */
@@ -177,7 +177,10 @@ export function migrateLegacySave(today: ISODate): string | null {
   const legacy = read<GameState>(LEGACY_KEY)
   if (!validState(legacy)) return null
   const s = normalizeState(legacy, today)
-  const id = slotExists(s.campaignId, s.startDate) ? null : saveSlot(s)
+  const exists = slotExists(s.campaignId, s.startDate)
+  const id = exists ? null : saveSlot(s)
+  // No room for the new copy: keep the old save, and try again next time.
+  if (!exists && !id) return null
   remove(LEGACY_KEY)
   return id
 }
