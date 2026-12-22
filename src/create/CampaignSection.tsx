@@ -1,6 +1,8 @@
 import { WEEKDAY_NAMES } from '@questender/engine/calendar'
 import type { Credit, RulesetId } from '@questender/engine/types'
+import { CoverImage } from './CoverImage'
 import { Area, Check, Field, MultiSelect, Num, Pick, Tags, Text } from './fields'
+import type { StudioClient } from './studioClient'
 import { datePages, datingOf, daysInMonth, monthName, seasonLabel, slug, type DraftPack } from './model'
 
 const RULESETS: readonly (readonly [RulesetId, string])[] = [
@@ -9,7 +11,7 @@ const RULESETS: readonly (readonly [RulesetId, string])[] = [
   ['classic', 'Classic (2022 rules: spell and chi points, followers)'],
 ]
 
-export function CampaignSection({ pack, onChange }: { pack: DraftPack; onChange: (p: DraftPack) => void }) {
+export function CampaignSection({ pack, onChange, client = null }: { pack: DraftPack; onChange: (p: DraftPack) => void; client?: StudioClient | null }) {
   const dating = datingOf(pack)
   const season = dating.season
   const redate = (d: Partial<typeof dating>) => onChange(datePages(pack, { ...dating, ...d }))
@@ -112,6 +114,16 @@ export function CampaignSection({ pack, onChange }: { pack: DraftPack; onChange:
         <Field label="Colour (light theme)">{(id) => <input id={id} type="color" value={theme.color.light} onChange={(e) => onChange({ ...pack, theme: { ...theme, color: { ...theme.color, light: e.target.value } } })} />}</Field>
         <Field label="Colour (dark theme)">{(id) => <input id={id} type="color" value={theme.color.dark} onChange={(e) => onChange({ ...pack, theme: { ...theme, color: { ...theme.color, dark: e.target.value } } })} />}</Field>
       </div>
+      <CoverImage
+        cover={theme.cover}
+        firstDay={pack.pages.find((p) => p.image)?.image}
+        title={pack.title}
+        client={client}
+        onChange={(cover) => {
+          const { cover: _old, ...rest } = theme
+          onChange({ ...pack, theme: cover ? { ...rest, cover } : rest })
+        }}
+      />
       </div>
       </div>
     </div>

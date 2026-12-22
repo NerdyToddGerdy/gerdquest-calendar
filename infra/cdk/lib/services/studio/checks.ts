@@ -25,8 +25,9 @@ export async function packProblems(pack: unknown, hasImage: (hash: string) => Pr
 
 /** Every uploaded picture a pack names (pages, heroes, foes): where, and its hash. */
 export function packImages(pack: unknown): { path: string; hash: string }[] {
-  const p = (pack ?? {}) as { pages?: unknown; content?: { heroes?: unknown; enemies?: unknown } | null };
-  const lists: [string, unknown][] = [['pages', p.pages], ['content.heroes', p.content?.heroes], ['content.enemies', p.content?.enemies]];
+  const p = (pack ?? {}) as { pages?: unknown; content?: { heroes?: unknown; enemies?: unknown } | null; theme?: { cover?: unknown } | null };
+  // The Bookshop cover is a picture like any other: checked, and copied when sent on.
+  const lists: [string, unknown][] = [['pages', p.pages], ['content.heroes', p.content?.heroes], ['content.enemies', p.content?.enemies], ['theme', p.theme?.cover ? [{ image: p.theme.cover }] : []]];
   const out: { path: string; hash: string }[] = [];
   for (const [path, entries] of lists) {
     if (!Array.isArray(entries)) continue;

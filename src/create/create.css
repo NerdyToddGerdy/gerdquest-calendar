@@ -315,3 +315,9 @@
 .st-pill-note.st-pill-refused { border-style: solid; border-color: var(--bad); color: var(--bad); }
 .st-confirm-warn { border-left-color: var(--bad); }
 .st-confirm-warn p { margin: 4px 0; }
+/* Bookshop cover: previews in the shelf book's banner shape and the counter's 2:1. */
+.st-cover-crops { display: flex; gap: 12px; align-items: end; flex-wrap: wrap; }
+.st-cover-crops figure { margin: 0; display: grid; gap: 4px; }
+.st-preview.st-cover-shelf { width: 128px; aspect-ratio: 128 / 111; }
+.st-preview.st-cover-counter { width: 220px; aspect-ratio: 2 / 1; }
+.st-cover-crops img { width: 100%; height: 100%; object-fit: cover; display: block; }

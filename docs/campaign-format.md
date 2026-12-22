@@ -25,7 +25,7 @@ page is the short version.
 | `weekendPages` | `true`: Saturday and Sunday share one page. |
 | `pageCount` | The number of days in `pages`. |
 | `heroIds` | Heroes a player may pick. Leave it out to offer the base heroes. |
-| `theme` | How the campaign looks on the New Campaign screen: `scene`, `mood`, `tags` and `color` (`light` and `dark` hex colours). |
+| `theme` | How the campaign looks on the New Campaign screen: `scene`, `mood`, `tags` and `color` (`light` and `dark` hex colours). In the studio, also `cover` (`key`, `alt`): the Bookshop cover, an uploaded picture. Publishing moves it out of the pack and into the catalog listing's `cover`, next to `entry`, so players' packs and entries never carry it and older apps still read them. Without one, the listing uses the first page that has a picture. With no picture at all, the Bookshop draws `scene`. |
 | `content` | The campaign's own `heroes`, `abilities`, `items`, `enemies` (foes) and, under frontier rules, `craft`. |
 | `achievements` | Each one has `id`, `name`, `hint` and `text`, and `when` says what unlocks it: `{kind: "finish"}`, `{kind: "page", page}`, `{kind: "flag", id}`, `{kind: "daysPlayed", n}`, `{kind: "fightsWon", n}`, `{kind: "flagCount", prefix, n}` (at least n story flags starting with prefix) or, for a seasonal campaign, `{kind: "seasons", n}` (played in n different years: "Back next April"). |
 

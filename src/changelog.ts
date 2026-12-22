@@ -14,6 +14,15 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.76.7',
+    date: '2026-12-22',
+    title: 'Bookshop covers',
+    changes: [
+      'Studio campaigns in the Bookshop show their own cover picture, or their first day’s picture, instead of a drawn scene.',
+      'For creators: upload a Bookshop cover in the studio’s Campaign tab, with a preview of how the shelf and the counter crop it.',
+    ],
+  },
+  {
     version: '0.76.6',
     date: '2026-12-22',
     title: 'Send to prod checks before it replaces anything',
