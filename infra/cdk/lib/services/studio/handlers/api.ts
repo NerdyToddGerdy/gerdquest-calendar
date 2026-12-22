@@ -1,9 +1,10 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
 import { CognitoIdentityProviderClient } from '@aws-sdk/client-cognito-identity-provider';
-import { S3Client } from '@aws-sdk/client-s3';
+import { GetObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb';
-import { EventBridgeClient } from '@aws-sdk/client-eventbridge';
+import { EventBridgeClient, PutEventsCommand } from '@aws-sdk/client-eventbridge';
 import type { APIGatewayProxyEventV2WithJWTAuthorizer } from 'aws-lambda';
 import {
   accountSubSchema,
@@ -44,8 +45,9 @@ import { builtInProblems, isWebp, packProblems } from '../checks.js';
 import { cognitoEmailOf, type EmailOf } from '../emails.js';
 import { groupsOf } from '../../../shared/groups.js';
 import { busAnnouncer, type Announce } from '../announce.js';
-import { BUILT_IN_OWNER, studioRepository, type DraftRow, type StudioRepository } from '../repository.js';
-import { s3StudioStore, type StudioStore } from '../store.js';
+import { BUILT_IN_OWNER, isPendingOwner, pendingOwner, studioRepository, type DraftRow, type StudioRepository } from '../repository.js';
+import { draftKey, s3StudioStore, type StudioStore } from '../store.js';
+import { sources, type Events } from '../../../shared/contracts.js';
 
 // Studio API (ADR 0007): drafts of campaign packs and their page images. The
 // access levels (Cognito groups, each including the ones before it; see
@@ -93,6 +95,19 @@ export interface Deps {
   emailOf: EmailOf;
   /** Announces a published campaign's owner on the bus (CampaignOwnerSet); null owner for a built-in. */
   announceOwner?: Announce;
+  /** Sending a published campaign on to the next stage's studio (dev → prod); absent on a stage that sends nothing on. */
+  promote?: Promoter;
+}
+
+/** How this stage sends a campaign on (CampaignPromoted). */
+export interface Promoter {
+  from: 'dev' | 'prod';
+  to: 'dev' | 'prod';
+  /** This stage's image host, where the next stage fetches the pictures. */
+  assetsUrl: string;
+  /** A short-lived link to a draft's pack. */
+  packUrl: (id: string) => Promise<string>;
+  send: (detail: Events['CampaignPromoted']) => Promise<void>;
 }
 
 /** How long a caller's email address is remembered by a warm Lambda (ms). */
@@ -122,9 +137,11 @@ const summary = (d: DraftRow, sub?: string, admin = false): DraftSummary => ({
   ...(admin && d.ownerEmail ? { ownerEmail: d.ownerEmail } : {}),
   ...(admin && d.owner !== BUILT_IN_OWNER ? { owner: d.owner } : {}),
   ...(admin && (d.campaignId ?? d.builtIn) ? { campaignId: d.campaignId ?? d.builtIn } : {}),
+  ...(d.sentTo ? { sentTo: d.sentTo } : {}),
+  ...(d.sentFrom ? { sentFrom: d.sentFrom } : {}),
 });
 
-export function makeHandler({ repo, store, emailOf, announceOwner = async () => {}, now = () => new Date(), newId = () => randomBytes(16).toString('base64url') }: Deps) {
+export function makeHandler({ repo, store, emailOf, announceOwner = async () => {}, promote, now = () => new Date(), newId = () => randomBytes(16).toString('base64url') }: Deps) {
   const at = () => now().toISOString();
   const emails = new Map<string, { email: string | null; until: number }>();
 
@@ -166,6 +183,14 @@ export function makeHandler({ repo, store, emailOf, announceOwner = async () => 
     switch (event.routeKey) {
       case 'GET /v1/drafts': {
         const all = await repo.list();
+        // A campaign sent here from another stage before its creator signed in here becomes theirs now.
+        if (all.some((d) => isPendingOwner(d.owner))) {
+          const me = await myEmail();
+          for (const d of me ? all.filter((x) => x.owner === pendingOwner(me)) : []) {
+            await repo.setOwner(d.id, sub, me!);
+            Object.assign(d, { owner: sub, ownerEmail: me });
+          }
+        }
         const shown = creator ? all.filter(mayEdit) : [];
         // Note the caller's address on their own drafts that don't have it yet, so admins can see whose they are.
         const unnamed = shown.filter((d) => d.owner === sub && !d.ownerEmail);
@@ -175,7 +200,7 @@ export function makeHandler({ repo, store, emailOf, announceOwner = async () => 
         const shared = email ? all.filter((d) => d.owner !== sub && !shown.includes(d) && d.testers?.includes(email)) : [];
         const byNewest = (a: DraftRow, b: DraftRow) => b.updated.localeCompare(a.updated);
         const drafts = [...shown.sort(byNewest).map((d) => summary(d, editor ? sub : undefined, admin)), ...shared.sort(byNewest).map(sharedSummary)];
-        return json(200, { drafts, reviewer: admin, liveEditor: editor, creator } satisfies DraftListResponse);
+        return json(200, { drafts, reviewer: admin, liveEditor: editor, creator, ...(admin && promote ? { promoteTo: promote.to } : {}) } satisfies DraftListResponse);
       }
 
       case 'POST /v1/drafts': {
@@ -292,6 +317,34 @@ export function makeHandler({ repo, store, emailOf, announceOwner = async () => 
         if (!(await repo.setStatus(id, ['approved', 'published', 'taken_down'], 'published', at(), undefined, undefined, published))) return fail(409, 'wrong_status', `it is ${d.status}`);
         await announceOwner({ campaignId: published.campaignId, owner: d.owner === BUILT_IN_OWNER ? null : d.owner });
         return json(200, { draft: summary({ ...d, status: 'published', updated: at(), published }) });
+      }
+
+      case 'POST /v1/drafts/{id}/promote': {
+        // Send a campaign published here on to the next stage's studio, where it arrives ready to publish.
+        if (!admin) return fail(403, 'not_owner');
+        if (!promote) return fail(404, 'not_found', 'this stage sends nothing on');
+        const d = await editable();
+        if (!isRow(d)) return d;
+        if (d.builtIn) return fail(409, 'built_in', 'a built-in campaign ships with the game');
+        const campaignId = d.published?.campaignId ?? d.campaignId;
+        if (d.status !== 'published' || !campaignId) return fail(409, 'wrong_status', `it is ${d.status}: only a campaign published here is sent on`);
+        const by = await myEmail();
+        const sentTo = { stage: promote.to, at: at(), ...(by ? { by } : {}) };
+        await promote.send({
+          from: promote.from,
+          to: promote.to,
+          draftId: id,
+          campaignId,
+          title: d.title,
+          ownerEmail: d.ownerEmail ?? null,
+          by: sentTo.by ?? null,
+          rights: d.rights ?? null,
+          packUrl: await promote.packUrl(id),
+          assetsUrl: promote.assetsUrl,
+          at: sentTo.at,
+        });
+        await repo.setSent(id, 'sentTo', sentTo);
+        return json(200, { draft: summary({ ...d, sentTo }, sub, admin) });
       }
 
       case 'POST /v1/drafts/{id}/taken-down': {
@@ -415,11 +468,31 @@ let live: ReturnType<typeof makeHandler> | undefined;
 
 /** Lambda entry point: real DynamoDB and S3, created once per container. */
 export const handler = (event: Event): Promise<Result> => {
-  live ??= makeHandler({
-    repo: studioRepository(DynamoDBDocumentClient.from(new DynamoDBClient({})), process.env.TABLE_NAME!),
-    store: s3StudioStore(new S3Client({}), process.env.DRAFTS_BUCKET!, process.env.ASSETS_BUCKET!),
-    emailOf: cognitoEmailOf(new CognitoIdentityProviderClient({})),
-    announceOwner: busAnnouncer(new EventBridgeClient({}), process.env.BUS_NAME!),
-  });
+  if (!live) {
+    const s3 = new S3Client({});
+    const events = new EventBridgeClient({});
+    const drafts = process.env.DRAFTS_BUCKET!;
+    const to = process.env.PROMOTE_TO as 'dev' | 'prod' | undefined;
+    live = makeHandler({
+      repo: studioRepository(DynamoDBDocumentClient.from(new DynamoDBClient({})), process.env.TABLE_NAME!),
+      store: s3StudioStore(s3, drafts, process.env.ASSETS_BUCKET!),
+      emailOf: cognitoEmailOf(new CognitoIdentityProviderClient({})),
+      announceOwner: busAnnouncer(events, process.env.BUS_NAME!),
+      ...(to && process.env.PROMOTE_BUS
+        ? {
+            promote: {
+              from: process.env.STAGE as 'dev' | 'prod',
+              to,
+              assetsUrl: process.env.ASSETS_URL!,
+              packUrl: (id: string) => getSignedUrl(s3, new GetObjectCommand({ Bucket: drafts, Key: draftKey(id) }), { expiresIn: 3600 }),
+              send: async (detail: Events['CampaignPromoted']) => {
+                const out = await events.send(new PutEventsCommand({ Entries: [{ EventBusName: process.env.PROMOTE_BUS, Source: sources.studio, DetailType: 'CampaignPromoted', Detail: JSON.stringify(detail) }] }));
+                if (out.FailedEntryCount) throw new Error(`CampaignPromoted not sent: ${out.Entries?.[0]?.ErrorCode ?? 'unknown'}`);
+              },
+            },
+          }
+        : {}),
+    });
+  }
   return live(event);
 };

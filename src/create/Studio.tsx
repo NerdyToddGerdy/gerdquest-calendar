@@ -292,7 +292,7 @@ function Shell({ children }: { children: React.ReactNode }) {
 /** Every campaign the viewer can see, as one table (CampaignTable.tsx). */
 export function DraftList({ list, client, admin, loadStats, onOpen, onChanged, initial }: { list: DraftListResponse | null; client: StudioClient; admin?: AdminClient; loadStats?: (days: number) => Promise<CampaignStatsResponse>; onOpen: (id: string, readOnly?: boolean) => void; onChanged: () => void; initial?: CampaignTableProps['initial'] }) {
   if (!list) return <output>Loading your campaigns…</output>
-  return <CampaignTable list={list} client={client} admin={admin} viewer={{ admin: list.reviewer, stage: PAGE_STAGE }} loadStats={loadStats} onOpen={onOpen} onChanged={onChanged} initial={initial} />
+  return <CampaignTable list={list} client={client} admin={admin} viewer={{ admin: list.reviewer, stage: PAGE_STAGE, ...(list.promoteTo ? { promoteTo: list.promoteTo } : {}) }} loadStats={loadStats} onOpen={onOpen} onChanged={onChanged} initial={initial} />
 }
 
 function Editor({ client, id, readOnly, onClose }: { client: StudioClient; id: string; readOnly: boolean; onClose: () => void }) {

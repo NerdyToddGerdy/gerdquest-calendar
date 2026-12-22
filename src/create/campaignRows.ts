@@ -31,6 +31,8 @@ export interface Viewer {
   admin: boolean
   /** The stage this page publishes to (dev or prod). */
   stage: string
+  /** The stage a published campaign can be sent on to (dev's studio sends to prod's); none on prod. */
+  promoteTo?: string
 }
 
 const ownerOf = (d: DraftSummary): [OwnerKind, string] =>
@@ -121,7 +123,7 @@ export function statusCounts(rows: CampaignRow[], f: Filters): Map<DraftStatus, 
 
 // ---------- Actions on a selection ----------
 
-export type ActionId = 'sendForReview' | 'startReview' | 'approve' | 'needsFixes' | 'publishFree' | 'publishSale' | 'takeDown' | 'restore' | 'export' | 'delete'
+export type ActionId = 'sendForReview' | 'startReview' | 'approve' | 'needsFixes' | 'publishFree' | 'publishSale' | 'takeDown' | 'restore' | 'sendOn' | 'export' | 'delete'
 
 export interface Action {
   id: ActionId
@@ -139,7 +141,7 @@ export interface Action {
 /** The live campaign id of a row: what to archive or restore. */
 export const liveId = (r: CampaignRow) => r.catalog?.campaignId ?? r.draft?.published?.campaignId
 
-const ADMIN_ACTIONS: ActionId[] = ['sendForReview', 'startReview', 'approve', 'needsFixes', 'publishFree', 'publishSale', 'takeDown', 'restore']
+const ADMIN_ACTIONS: ActionId[] = ['sendForReview', 'startReview', 'approve', 'needsFixes', 'publishFree', 'publishSale', 'takeDown', 'restore', 'sendOn']
 
 /**
  * The toolbar's buttons for these selected rows. Admin-only actions aren't
@@ -172,6 +174,12 @@ export function actionsFor(selected: CampaignRow[], viewer: Viewer): Action[] {
     publishSale: all('Publish for sale…', (r) => publishable(r) ?? (paidPublishProblem(r.draft?.rights) ? 'may only be published free' : null), { confirm: true, hint: `Publish on ${viewer.stage}, for sale` }),
     takeDown: all('Take down…', (r) => (r.status === 'published' && liveId(r) ? null : `is ${statusLabel(r).toLowerCase()}, not published`), { confirm: true, danger: true }),
     restore: all('Restore', (r) => (r.status === 'taken_down' && liveId(r) ? null : `is ${statusLabel(r).toLowerCase()}, not taken down`)),
+    // Only what's live here goes on: it arrives in the next stage's studio ready to publish.
+    sendOn: all(
+      `Send to ${viewer.promoteTo ?? 'the next stage'}…`,
+      (r) => isDraft(r) ?? (r.draft?.builtIn ? 'ships with the game' : r.status === 'published' ? null : `is ${statusLabel(r).toLowerCase()}, not published here`),
+      { confirm: true, hint: `Copy to the ${viewer.promoteTo} studio, ready to publish there` },
+    ),
     export: all('Export JSON', (r) => (r.draft ? null : 'has no studio draft to export')),
     delete: all(
       'Delete…',
@@ -179,7 +187,7 @@ export function actionsFor(selected: CampaignRow[], viewer: Viewer): Action[] {
       { confirm: true, danger: true },
     ),
   }
-  const ids = (Object.keys(actions) as ActionId[]).filter((id) => viewer.admin || !ADMIN_ACTIONS.includes(id))
+  const ids = (Object.keys(actions) as ActionId[]).filter((id) => (viewer.admin || !ADMIN_ACTIONS.includes(id)) && (id !== 'sendOn' || !!viewer.promoteTo))
   return ids.map((id) => ({ id, ...actions[id] }))
 }
 

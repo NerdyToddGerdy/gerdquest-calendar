@@ -261,6 +261,13 @@ export function CampaignTable({ list, client, admin, viewer, loadStats, onOpen, 
         return void each('Taking down', rows, (r) => setDown(r, true), (n) => `Took down ${plural(n)}: no longer offered to new players. Anyone who has one keeps it.`)
       case 'restore':
         return void each('Restoring', rows, (r) => setDown(r, false), (n) => `${plural(n)} offered again.`)
+      case 'sendOn':
+        return void each(
+          `Sending to ${viewer.promoteTo}`,
+          rows,
+          async (r) => void (await client.sendOn(r.draft!.id)),
+          (n) => `Sent ${plural(n)} to ${viewer.promoteTo}. ${n === 1 ? 'It arrives' : 'They arrive'} in the ${viewer.promoteTo} studio as Ready to publish within a minute: publish ${n === 1 ? 'it' : 'them'} there.`,
+        )
       case 'export':
         return void each(
           'Exporting',
@@ -452,6 +459,16 @@ function StatusPill({ row }: { row: CampaignRow }) {
           note
         </span>
       )}
+      {d?.sentTo && (
+        <span className="st-pill-note" title={`Sent to ${d.sentTo.stage} ${shortTime(d.sentTo.at)}${d.sentTo.by ? ` by ${d.sentTo.by}` : ''}`}>
+          sent to {d.sentTo.stage}
+        </span>
+      )}
+      {d?.sentFrom && (
+        <span className="st-pill-note" title={`Sent from ${d.sentFrom.stage} ${shortTime(d.sentFrom.at)}${d.sentFrom.by ? ` by ${d.sentFrom.by}` : ''}`}>
+          from {d.sentFrom.stage}
+        </span>
+      )}
       {liveBehind && (
         <span className="st-pill-note" title="A version of it is published; this is a newer one being written">
           live
@@ -635,12 +652,14 @@ function ConfirmDialog({ action, rows, viewer, busy, onConfirm, onCancel }: { ac
     publishSale: `Publish on ${viewer.stage}, for sale. Each is checked again before it goes out.`,
     takeDown: 'Stop offering these to new players. Anyone with a run of one, or who bought it, keeps it. Nothing is deleted, and Restore offers it again.',
     delete: "Delete these drafts and their saved work. This can't be undone. Published campaigns stay published.",
+    sendOn: `Copy these to the ${viewer.promoteTo} studio, with their pictures. Each arrives there as Ready to publish, so you publish it on ${viewer.promoteTo} after a last look. Sending one again replaces the copy there.`,
   }
   return (
     <Modal title={publishing ? `${action.label.replace(/…$/, '')} on ${viewer.stage}` : action.label.replace(/…$/, '')} onCancel={onCancel}>
       <p>{text[action.id]}</p>
       <Titles rows={rows} />
-      {publishing && (
+      {publishing && viewer.promoteTo && <p className="st-hint">Once it&apos;s published here, Send to {viewer.promoteTo} copies it to the {viewer.promoteTo} studio.</p>}
+      {publishing && !viewer.promoteTo && (
         <details className="st-hint">
           <summary>Publish on {other} too</summary>
           From the admin tool, or run:

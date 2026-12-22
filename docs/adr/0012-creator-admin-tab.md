@@ -84,7 +84,7 @@ A pack that fails comes back as `422 pack_problems`, with the list of problems.
 - **Risk:** admin powers are now on the internet. They're limited to studio levels and reading counts, behind Cognito sign-in and a server-side group check on every call. Nothing here deletes an account or any player data.
 - **Publishing and archiving** are on the page too (0.70.0). Publishing to the other stage stays in the admin tool.
 
-## Update (0.75.0): one campaigns table
+## Update (0.76.0): one campaigns table
 
 Owner's decision (2026-12-21): "I want to be able to select multiple campaigns at once w/ buttons at the top of the table for things I can do with selected campaigns. It should be a single table. Filterable. sortable. It also needs to have the owner as a column. Instead of its own section, there should be a 'Status'"; "there should also be a needs fixes to go back to creator from admin"; "a tab that changes the columns to a monitoring table, so the admin/creators can see stats of their stories."
 
@@ -93,3 +93,12 @@ Owner's decision (2026-12-21): "I want to be able to select multiple campaigns a
 - The Admin tab's people table counts To review, Needs fixes, Ready to publish and Published.
 - Creators see their own campaigns' numbers too: ADR 0013.
 
+
+## Update (0.76.4): dev campaigns go on to prod
+
+Owner's decision (2026-12-21): "I want campaigns in dev to be able to be upgraded to prod." Asked how, they chose: it arrives in prod's studio as **Ready to publish** (prod's admin publishes it after a last look), and only a campaign **already published on dev** can be sent.
+
+- **On dev:** a **Send to prod…** toolbar action (admins; published rows only, never a built-in) calls `POST /v1/drafts/{id}/promote`. Dev's studio puts a `CampaignPromoted` event on **prod's** bus (dev and prod share one AWS account, `sharedAccount`; with separate accounts the route is off). The event carries a presigned link to the pack (an hour) and dev's image host URL. Nothing from prod is read or written by dev. The draft records `sentTo`, and the row shows "sent to prod".
+- **On prod:** a `Promote` function (subscribed to `CampaignPromoted`) fetches the pack. It fetches each picture prod doesn't have yet from dev's public image host and checks it as an upload (WebP, size, hash). Then it stores the pack as a draft: **Ready to publish** (approved, with the creator's rights confirmation from dev), or **Needs fixes** with a note if prod's checks find problems. It records `sentFrom`, and the row shows "from dev". Sending again replaces the copy; a draft written on prod is never replaced. A refusal is logged; a failed fetch is retried (the shared dead-letter queue keeps what still fails).
+- **Owner on prod:** accounts differ per stage, so the creator is found by email: a prod draft or creator request with that address. If none is found, the draft is held as `pending:<email>` and becomes theirs the first time they list their drafts on prod.
+- The admin tool's `studio:publish --stage dev --to prod` still works. The page's publish dialog on dev now points to Send to prod instead of the command.

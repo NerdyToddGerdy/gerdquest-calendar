@@ -14,6 +14,12 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.76.4',
+    date: '2026-12-21',
+    title: 'Send campaigns from dev to prod',
+    changes: ["For admins on the dev studio: tick campaigns published on dev and choose Send to prod. Each one is copied to prod's studio with its pictures and waits there as Ready to publish."],
+  },
+  {
     version: '0.76.3',
     date: '2026-12-21',
     title: 'Bookshop and Studio in the header',

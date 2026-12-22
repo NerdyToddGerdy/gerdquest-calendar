@@ -101,6 +101,17 @@ describe('actions on the ticked campaigns', () => {
     expect(actionsFor(rows(d('a')), creator).map((a) => a.id)).not.toContain('sendForReview')
   })
 
+  it('sends only campaigns published here on to the next stage, and only where there is one', () => {
+    const pub = { campaignId: 'alpha', at: 'x', free: true }
+    const dev = { admin: true, stage: 'dev', promoteTo: 'prod' }
+    expect(can(rows(d('a', { status: 'published', published: pub })), dev)).toMatchObject({ sendOn: true })
+    expect(actionsFor(rows(d('a', { status: 'published', published: pub })), dev).find((a) => a.id === 'sendOn')!.label).toBe('Send to prod…')
+    expect(can(rows(d('a', { status: 'approved' })), dev)).toMatchObject({ sendOn: false })
+    expect(can(rows(d('a', { status: 'published', published: pub, builtIn: 'santa' })), dev)).toMatchObject({ sendOn: false })
+    expect(actionsFor(rows(d('a')), admin).map((a) => a.id)).not.toContain('sendOn')
+    expect(actionsFor(rows(d('a')), { ...creator, promoteTo: 'prod' }).map((a) => a.id)).not.toContain('sendOn')
+  })
+
   it('enables an action only when it applies to every row, naming the first that stops it', () => {
     const acts = actionsFor(rows(d('Ready', { status: 'approved' }), d('Rough')), admin)
     const approve = acts.find((a) => a.id === 'publishFree')!
