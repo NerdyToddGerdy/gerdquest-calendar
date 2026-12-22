@@ -3,6 +3,7 @@ import { Area, Field, Item, ListBox, MultiSelect, Num, Pick, Text } from './fiel
 import { removeAt, replaceAt } from './lists'
 import { DICE, newHero, uniqueId, type DraftPack } from './model'
 import { PortraitImage } from './PortraitImage'
+import { imageUrl } from '../ui/imageUrl'
 import type { StudioClient } from './studioClient'
 
 /** A stat is a bonus on d20 rolls; this is the usual span for one. */
@@ -29,6 +30,7 @@ export function CharactersSection({ pack, onChange, baseHeroes, client }: { pack
   return (
     <div className="st-section">
       <h2>Characters</h2>
+      <div className="st-cols">
       <MultiSelect
         label="Heroes a player can start with"
         values={all.filter((h) => offered.has(h.id)).map((h) => h.id)}
@@ -43,39 +45,60 @@ export function CharactersSection({ pack, onChange, baseHeroes, client }: { pack
         onChange={(v) => onChange({ ...pack, startHero: v || undefined })}
         hint="For a prologue: play starts as this hero, and the pick above is skipped."
       />
+      </div>
 
       <ListBox title="This campaign's heroes" addLabel="Add a hero" onAdd={() => setHeroes([...heroes, newHero(uniqueId(pack.id, 'hero', heroes.map((h) => h.id)))])}>
         {heroes.map((h, i) => {
           const set = (patch: Partial<HeroDef>) => setHeroes(replaceAt(heroes, i, { ...h, ...patch }))
           return (
-            <Item key={h.id} title={h.name || h.id} onRemove={() => setHeroes(removeAt(heroes, i))}>
-              <Text label="Name" value={h.name} onChange={(name) => set({ name })} />
-              <Text label="Title" value={h.title} onChange={(title) => set({ title })} hint='Like "Lighthouse keeper".' />
-              <Area label="About them" value={h.blurb} onChange={(blurb) => set({ blurb })} rows={2} />
-              <Field label="Colour">{(id) => <input id={id} type="color" value={h.color} onChange={(e) => set({ color: e.target.value })} />}</Field>
-              <p className="st-hint">Stats are added to the hero's d20 rolls: 0 is average, from {TRAIT_MIN} to +{TRAIT_MAX}. The built-in heroes run from −1 to +3.</p>
-              <div className="st-grid">
-                {TRAITS.map((t) => (
-                  <Num key={t} label={TRAIT_NAMES[t]} value={h.traits[t]} min={TRAIT_MIN} max={TRAIT_MAX} onChange={(v) => set({ traits: { ...h.traits, [t]: v } })} />
-                ))}
+            <Item
+              key={h.id}
+              title={h.name || h.id}
+              meta={[h.title, `${h.maxHp} health`, `d${h.dmgDie} ${h.weapon || 'weapon'}`, `${h.abilities.length} abilit${h.abilities.length === 1 ? 'y' : 'ies'}`].filter(Boolean).join(', ')}
+              thumb={h.image ? imageUrl(h.image.key) : null}
+              onRemove={() => setHeroes(removeAt(heroes, i))}
+            >
+              <div className="st-cols">
+                <div className="st-col">
+                  <Text label="Name" value={h.name} onChange={(name) => set({ name })} />
+                  <Text label="Title" value={h.title} onChange={(title) => set({ title })} hint='Like "Lighthouse keeper".' />
+                  <Area label="About them" value={h.blurb} onChange={(blurb) => set({ blurb })} rows={3} />
+                  <div className="st-row">
+                    <Text label="Weapon" value={h.weapon} onChange={(weapon) => set({ weapon })} />
+                    <Field label="Colour">{(id) => <input id={id} type="color" value={h.color} onChange={(e) => set({ color: e.target.value })} />}</Field>
+                  </div>
+                  <MultiSelect
+                    label="Abilities"
+                    values={h.abilities}
+                    options={abilities.map((a) => [a.id, a.name || a.id, a.kind === 'passive' ? `+${a.bonus} to ${a.tags.join(', ') || 'no tags yet'}` : undefined] as const)}
+                    onChange={(abilities) => set({ abilities })}
+                    empty="No abilities yet: add them on the Abilities page."
+                    hint="Search this campaign's abilities. Make new ones on the Abilities page."
+                  />
+                </div>
+                <div className="st-col">
+                  <fieldset className="st-stats">
+                    <legend>Stats</legend>
+                    <p className="st-hint">Added to the hero's d20 rolls: 0 is average, from {TRAIT_MIN} to +{TRAIT_MAX}. The built-in heroes run from −1 to +3.</p>
+                    <div className="st-grid st-grid-tight">
+                      {TRAITS.map((t) => (
+                        <Num key={t} label={TRAIT_NAMES[t]} value={h.traits[t]} min={TRAIT_MIN} max={TRAIT_MAX} onChange={(v) => set({ traits: { ...h.traits, [t]: v } })} />
+                      ))}
+                    </div>
+                  </fieldset>
+                  <fieldset className="st-stats">
+                    <legend>In a fight</legend>
+                    <div className="st-grid st-grid-tight">
+                      <Num label="Health" value={h.maxHp} min={1} onChange={(maxHp) => set({ maxHp })} />
+                      <Num label="Attack bonus" value={h.atk} onChange={(atk) => set({ atk })} />
+                      <Num label="Defense" value={h.def} onChange={(def) => set({ def })} />
+                      <Pick label="Damage die" value={String(h.dmgDie)} options={DICE} onChange={(d) => set({ dmgDie: Number(d) })} />
+                      <Num label="Starting coin" value={h.glint} min={0} onChange={(glint) => set({ glint })} />
+                    </div>
+                  </fieldset>
+                  <PortraitImage image={h.image} name={h.name} client={client} onChange={(image) => set({ image })} />
+                </div>
               </div>
-              <div className="st-grid">
-                <Num label="Health" value={h.maxHp} min={1} onChange={(maxHp) => set({ maxHp })} />
-                <Num label="Attack bonus" value={h.atk} onChange={(atk) => set({ atk })} />
-                <Num label="Defense" value={h.def} onChange={(def) => set({ def })} />
-                <Pick label="Damage die" value={String(h.dmgDie)} options={DICE} onChange={(d) => set({ dmgDie: Number(d) })} />
-                <Num label="Starting coin" value={h.glint} min={0} onChange={(glint) => set({ glint })} />
-              </div>
-              <Text label="Weapon" value={h.weapon} onChange={(weapon) => set({ weapon })} />
-              <PortraitImage image={h.image} name={h.name} client={client} onChange={(image) => set({ image })} />
-              <MultiSelect
-                label="Abilities"
-                values={h.abilities}
-                options={abilities.map((a) => [a.id, a.name || a.id, a.kind === 'passive' ? `+${a.bonus} to ${a.tags.join(', ') || 'no tags yet'}` : undefined] as const)}
-                onChange={(abilities) => set({ abilities })}
-                empty="No abilities yet: add them on the Abilities page."
-                hint="Search this campaign's abilities. Make new ones on the Abilities page."
-              />
             </Item>
           )
         })}

@@ -14,6 +14,14 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.76.2',
+    date: '2026-12-21',
+    title: 'A roomier campaign studio',
+    changes: ['For creators: Campaign, heroes and foes use two columns on wide screens, so there is less scrolling.',
+      'For creators: on Days, each tile shows its whole picture small, and the open day is split into Words, Picture and What happens, under a bar that stays in view, with buttons for the previous and next day.',
+      'For creators: heroes, foes and achievements show a summary while closed, and each achievement shows how it looks on the player\'s shelf.'],
+  },
+  {
     version: '0.76.1',
     date: '2026-12-21',
     title: 'Seasonal campaigns from the studio',

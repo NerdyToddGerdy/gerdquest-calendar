@@ -172,7 +172,7 @@ test('a creator builds a week from a Wednesday, adds a fight and an achievement,
   // Achievements: one for finishing.
   await page.getByRole('button', { name: 'Achievements', exact: true }).click()
   await page.getByRole('button', { name: 'Add an achievement' }).click()
-  await expect(page.getByText('New achievement (Finish the campaign)', { exact: true })).toBeVisible()
+  await expect(page.locator('.st-item summary', { hasText: 'New achievement' })).toContainText('Finish the campaign')
 
   // Saved as it goes.
   await expect(page.getByText('All changes saved')).toBeVisible({ timeout: 10_000 })

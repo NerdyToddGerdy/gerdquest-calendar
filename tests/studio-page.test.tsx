@@ -178,7 +178,9 @@ describe('campaign studio page', () => {
   it('offers every unlock point for achievements', () => {
     const p = { ...week(), achievements: [{ id: 'one', name: 'One', hint: 'h', text: 't', when: { kind: 'finish' as const } }] }
     const html = renderToStaticMarkup(<AchievementsSection pack={p} onChange={noop} />)
-    expect(html).toContain('One (Finish the campaign)')
+    // Closed, it shows its unlock and hint; open, how the shelf shows it, locked and earned.
+    expect(html).toContain('<span class="st-unlock">Finish the campaign</span> <q>h</q>')
+    expect(html).toMatch(/st-ach-locked.*\?\?\?.*<p>h<\/p>.*<strong>One<\/strong><p>t<\/p>/)
   })
 
   it('holds back review while there are problems, and words them for people', () => {
