@@ -1,6 +1,7 @@
 // The creator page's Admin tab (ADR 0012). Each service answers for what it
 // owns: the identity service for studio people (its account groups), the
-// analytics service for campaign totals. Both need an admin's access token.
+// analytics service for campaign totals. All need an admin's access token,
+// except `myStats`: a creator's own campaigns' numbers (ADR 0013).
 import type { SetStudioLevels, StudioPeopleResponse, StudioPerson } from '@gerdquest/api-types/account'
 import type { CampaignStatsResponse } from '@gerdquest/api-types/analytics'
 import type { PublishPackResponse, PublishedResponse } from '@gerdquest/api-types/commerce'
@@ -30,6 +31,8 @@ export function adminClient(cfg: CloudConfig, identityBase: string | null, analy
     publish: async (pack: Record<string, unknown>, free: boolean) => (await (await need(commerce, 'Publishing')('POST', '/v1/admin/packs', { body: { pack, free } })).json()) as PublishPackResponse,
     archive: async (campaignId: string, archived: boolean) => void (await need(commerce, 'Publishing')('POST', `/v1/admin/packs/${encodeURIComponent(campaignId)}/archive`, { body: { archived } })),
     stats: async (days: number) => (await (await need(analytics, 'Campaign analytics')('GET', `/v1/admin/campaigns?days=${days}`)).json()) as CampaignStatsResponse,
+    /** Any creator, not only admins: the numbers of their own published campaigns (ADR 0013). */
+    myStats: async (days: number) => (await (await need(analytics, 'Campaign analytics')('GET', `/v1/creator/campaigns?days=${days}`)).json()) as CampaignStatsResponse,
   }
 }
 

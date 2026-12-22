@@ -1,5 +1,5 @@
 import type { CampaignStats } from '@gerdquest/api-types/analytics'
-import type { DraftSummary } from '@gerdquest/api-types/studio'
+import { STATUS_LABELS, STATUS_ORDER, type DraftSummary } from '@gerdquest/api-types/studio'
 import type { Column } from './SortTable'
 
 // The columns of the creator page's draft tables (DraftTable.tsx).
@@ -7,7 +7,6 @@ import type { Column } from './SortTable'
 /** One column of a draft table: how to show a draft, and how to sort by it. */
 export type DraftColumn = Column<DraftSummary>
 
-export const STATUS_LABEL: Record<DraftSummary['status'], string> = { draft: 'Draft', submitted: 'Sent for review', approved: 'Approved' }
 
 /** "2026-12-14 09:30" in the reader's own time. */
 export const shortTime = (iso: string) => {
@@ -30,7 +29,7 @@ export const COLUMNS = {
     ),
   }),
   owner: { key: 'owner', label: 'Owner', sort: (d) => (d.builtIn ? 'the game' : d.mine ? 'you' : (d.ownerEmail ?? '').toLocaleLowerCase()), cell: (d) => (d.builtIn ? 'The game' : d.mine ? 'You' : (d.ownerEmail ?? '—')) } satisfies DraftColumn,
-  status: { key: 'status', label: 'Status', sort: (d) => (d.builtIn && d.revision === 0 ? 'As in the game' : STATUS_LABEL[d.status]) } satisfies DraftColumn,
+  status: { key: 'status', label: 'Status', sort: (d) => STATUS_ORDER[d.status], cell: (d) => (d.builtIn && d.revision === 0 && d.status === 'draft' ? 'As in the game' : STATUS_LABELS[d.status]) } satisfies DraftColumn,
   problems: { key: 'problems', label: 'To fix', sort: (d) => d.problems, cell: (d) => (d.problems ? d.problems : '—') } satisfies DraftColumn,
   edits: { key: 'edits', label: 'Saves', sort: (d) => d.revision } satisfies DraftColumn,
   updated: { key: 'updated', label: 'Last saved', sort: (d) => d.updated, cell: (d) => shortTime(d.updated) } satisfies DraftColumn,

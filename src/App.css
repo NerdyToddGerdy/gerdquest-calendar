@@ -1982,6 +1982,13 @@ fieldset.looks legend { font-family: var(--display); font-size: 1.1rem; padding:
 .book-lock { position: absolute; inset: 0 0 42% 0; display: grid; place-items: center; color: #fffaf0; filter: drop-shadow(0 1px 3px rgb(0 0 0 / 0.6)); }
 .book-lock-tip { position: absolute; top: 6px; padding: 2px 7px; border-radius: 4px; background: rgb(0 0 0 / 0.78); font-size: 0.72rem; font-weight: 600; white-space: nowrap; opacity: 0; }
 .book:is(:hover, :focus-visible) .book-lock-tip { opacity: 1; }
+/* Owned: a sash across the top-right corner, like a shop's sticker. */
+.book-ribbon {
+  position: absolute; top: 15px; right: -32px; width: 116px; padding: 3px 0; transform: rotate(45deg);
+  background: var(--accent); color: var(--accent-ink); text-align: center;
+  font-size: 0.66rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase;
+  box-shadow: 0 2px 4px rgb(0 0 0 / 0.35); border-block: 1px solid rgb(255 255 255 / 0.35); pointer-events: none;
+}
 .book.shelf-only.selected { box-shadow: inset 7px 0 0 rgb(0 0 0 / 0.22), 0 0 0 2px var(--muted), 0 14px 18px -8px var(--shadow); }
 
 /* This season: the event's book face out on its own stand, with a card beside it. */

@@ -13,10 +13,14 @@
 // answer about it) without --free; checks it exactly as the app would, then
 // publishes it like `npm run pack:upload`. A campaign that was archived stays
 // archived (`npm run pack:archive -- <id> --restore` offers it again).
+// Afterwards the draft is marked published in the studio (its creator sees
+// it), and its owner is announced for creator-visible analytics (ADR 0013).
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
 import { CopyObjectCommand, GetObjectCommand, HeadObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb';
+import { EventBridgeClient } from '@aws-sdk/client-eventbridge';
 import { draftIdSchema, imageKey, paidPublishProblem } from '@gerdquest/api-types/studio';
+import { busAnnouncer } from '../lib/services/studio/announce.js';
 import { packImages } from '../lib/services/studio/checks.js';
 import { studioRepository } from '../lib/services/studio/repository.js';
 import { draftKey } from '../lib/services/studio/store.js';
@@ -75,5 +79,12 @@ for (const dest of stages) {
     if (!asJson) console.log(`✓ Pictures on ${dest}: ${keys.length} (${copied} copied from ${stage})`);
   }
   published.push({ stage: dest, version: await publishPack(c, { ...target, stage: dest }, free, asJson ? console.error : console.log) });
+}
+// Recorded on the draft's own stage only: the studio there is where its creator looks.
+if (stages.includes(stage)) {
+  const record = { campaignId: c.id, at: new Date().toISOString(), free };
+  await repo.setStatus(id, ['approved', 'published', 'taken_down'], 'published', record.at, undefined, undefined, record);
+  await busAnnouncer(new EventBridgeClient({ region, profile }), await param(params.eventBusName(stage)))({ campaignId: c.id, owner: draft.builtIn ? null : draft.owner });
+  if (!asJson) console.log(`✓ Marked published in the studio on ${stage}`);
 }
 if (asJson) console.log(JSON.stringify({ ok: true, campaignId: c.id, draftId: id, from: stage, published }));

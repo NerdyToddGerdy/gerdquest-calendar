@@ -15,7 +15,7 @@ import { SortTable, type Column } from './SortTable'
 // person's next sign-in, when their token carries the new groups.
 
 const lastSaved = (r: PersonRow) => r.drafts.reduce((m, d) => (d.updated > m ? d.updated : m), '')
-const count = (r: PersonRow, s: DraftSummary['status']) => r.drafts.filter((d) => d.status === s).length
+const count = (r: PersonRow, ...s: DraftSummary['status'][]) => r.drafts.filter((d) => s.includes(d.status)).length
 const tick = (on: boolean) => (on ? '✓' : '—')
 
 export function AdminTab({ admin, studio, drafts, stats, days, me, onOpen, onRefreshDrafts }: { admin: AdminClient; studio?: Pick<StudioClient, 'creatorRequests' | 'decideCreatorRequest'>; drafts: DraftSummary[]; stats: StatsById; days: number; me: string | null; onOpen: (id: string) => void; onRefreshDrafts: () => void }) {
@@ -64,8 +64,10 @@ export function AdminTab({ admin, studio, drafts, stats, days, me, onOpen, onRef
     },
     ...STUDIO_GROUPS.map((g) => ({ key: g, label: STUDIO_GROUP_LABELS[g], sort: (r: PersonRow) => (r.levels.includes(g) ? 1 : 0), cell: (r: PersonRow) => tick(r.levels.includes(g)) })),
     { key: 'drafts', label: 'Campaigns', sort: (r) => r.drafts.length },
-    { key: 'review', label: 'In review', sort: (r) => count(r, 'submitted') },
-    { key: 'approved', label: 'Approved', sort: (r) => count(r, 'approved') },
+    { key: 'review', label: 'To review', sort: (r) => count(r, 'submitted', 'in_review') },
+    { key: 'fixes', label: 'Needs fixes', sort: (r) => count(r, 'needs_fixes') },
+    { key: 'approved', label: 'Ready to publish', sort: (r) => count(r, 'approved') },
+    { key: 'published', label: 'Published', sort: (r) => count(r, 'published') },
     { key: 'updated', label: 'Last saved', sort: lastSaved, cell: (r) => (lastSaved(r) ? shortTime(lastSaved(r)) : '—') },
     { key: 'account', label: 'Account', sort: (r) => (r.levels.length ? (r.enabled ? 'active' : 'disabled') : 'no access'), cell: (r) => (r.levels.length ? (r.enabled ? 'Active' : 'Disabled') : 'No access') },
   ]

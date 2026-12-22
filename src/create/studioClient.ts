@@ -18,7 +18,14 @@ export function studioClient(cfg: CloudConfig, base: string) {
     /** Sends a draft for review; only after its creator has confirmed the rights statement (`RightsDialog`). */
     submit: async (id: string, aiArt: boolean) => json<{ draft: DraftSummary }>(await request('POST', `/v1/drafts/${id}/submit`, { body: { rights: { confirmed: true, version: RIGHTS_STATEMENT_VERSION, aiArt } } })),
     approve: async (id: string) => void (await request('POST', `/v1/drafts/${id}/approve`)),
+    /** Admins: send back to its creator as "needs fixes", with a note. */
     sendBack: async (id: string, note: string) => void (await request('POST', `/v1/drafts/${id}/return`, { body: { note } })),
+    /** Admins: a sent draft is in review (opening it does this too). */
+    startReview: async (id: string) => void (await request('POST', `/v1/drafts/${id}/review`)),
+    /** Admins: record that the commerce service published this approved draft. */
+    markPublished: async (id: string, campaignId: string, free: boolean) => json<{ draft: DraftSummary }>(await request('POST', `/v1/drafts/${id}/published`, { body: { campaignId, free } })),
+    /** Admins: record that its published campaign was taken down (or restored). */
+    takeDown: async (id: string, down: boolean) => void (await request('POST', `/v1/drafts/${id}/taken-down`, { body: { down } })),
     uploadImage: async (hash: string, data: string) => json<ImageResponse>(await request('PUT', `/v1/images/${hash}`, { body: { data } })),
     /** Admins: players asking to become creators, oldest first. */
     creatorRequests: async () => (await json<CreatorRequestsResponse>(await request('GET', '/v1/admin/creator-requests'))).requests ?? [],

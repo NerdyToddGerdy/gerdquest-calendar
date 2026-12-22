@@ -69,7 +69,9 @@ export function counterKey(e: AnalyticsEvent): string {
 
 export const dayKey = (isoDate: string) => `DAY#${isoDate}`
 
-// ---------- Campaign stats (ADR 0012): admins only, for the creator page ----------
+// ---------- Campaign stats (ADR 0012, 0013): for the creator page ----------
+//   GET /v1/admin/campaigns?days=N    admins: every campaign
+//   GET /v1/creator/campaigns?days=N  creators: only the campaigns they own (CampaignOwnerSet from the studio)
 
 /** Most days the stats may cover (counters expire after about 400). */
 export const MAX_STATS_DAYS = 365
@@ -87,6 +89,8 @@ export interface CampaignStats {
   /** How many runs were rated, and their mean stars (1–5, one decimal; null when none). */
   ratings: number
   stars: number | null
+  /** Pages played on each of those days, oldest first (for a trend line). */
+  daily?: number[]
 }
 
 export interface CampaignStatsResponse {

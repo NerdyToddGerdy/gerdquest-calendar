@@ -9,6 +9,22 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.76.0] — 2026-12-21
+
+### Added
+- **One campaigns table in the studio** (`CampaignTable.tsx`, `campaignRows.ts`): the separate sections (Your campaigns, Built-in, Other creators' drafts, Shared with you, To review, Published) are now one table with Owner and Status columns. Admins also see catalog entries that have no studio draft, as read-only rows. It has a search box, status chips with counts and an owner select, and every column sorts. The view, filters and sort are kept in the page address. Each row has a checkbox, with select-all for the rows shown. The toolbar's actions are enabled only when they apply to every ticked row, and a disabled button's tooltip names the row that stops it (`actionsFor`). Bulk runs go one row at a time, and the rows that failed stay ticked. A Columns menu shows or hides columns per view, remembered in localStorage.
+- **Monitoring view**: started, finished, completion %, pages played, pages per run, rating, a sparkline trend (second half of the period against the first) and the published date, over 7/30/90/365 days.
+- **Campaign lifecycle** (`api-types/studio`, `DRAFT_STATUSES`): `draft → submitted (Needs review) → in_review → approved (Ready to publish) → published → taken_down`, plus `needs_fixes`. Opening a sent draft as an admin calls `POST /v1/drafts/{id}/review`. Sending back now goes to `needs_fixes` (it used to go to `draft`), which survives saves until the draft is sent again. `POST /v1/drafts/{id}/published` and `/taken-down` record what the commerce service did, so creators see the real status. `DraftSummary.published` keeps the live version while a newer one is written. `studio:publish` records its publishes too.
+- **Creator-visible analytics** (ADR 0013): the studio announces `CampaignOwnerSet { campaignId, owner }` on the bus when a campaign is published, when accounts merge and when an account is deleted. Analytics keeps the owners in its own table (`OWNERS / CAMPAIGN#<id>`), and `GET /v1/creator/campaigns` returns only the caller's own campaigns. Both stats routes add `daily` (pages per day). Run `npm run studio:owners -- --stage <dev|prod> --apply` once per stage after deploying, to backfill campaigns published earlier.
+
+### Removed
+- `Review.tsx` and `Published.tsx`: their actions moved to the toolbar.
+
+## [0.75.9] — 2026-12-21
+
+### Changed
+- **Owned books wear a sash** (`NewCampaign.tsx`, `App.css`): in the Bookshop, a book the player owns (bought or given, `ownedCampaigns()`) gets a diagonal "Owned" ribbon across its top-right corner, in place of the small badge on its cover. The counter keeps the Owned badge.
+
 ## [0.75.8] — 2026-12-21
 
 ### Added

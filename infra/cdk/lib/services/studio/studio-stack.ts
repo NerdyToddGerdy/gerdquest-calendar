@@ -4,6 +4,7 @@ import { HttpMethod } from 'aws-cdk-lib/aws-apigatewayv2';
 import { HttpLambdaIntegration } from 'aws-cdk-lib/aws-apigatewayv2-integrations';
 import { AllowedMethods, CachePolicy, Distribution, HttpVersion, PriceClass, ViewerProtocolPolicy } from 'aws-cdk-lib/aws-cloudfront';
 import { S3BucketOrigin } from 'aws-cdk-lib/aws-cloudfront-origins';
+import { EventBus } from 'aws-cdk-lib/aws-events';
 import { BlockPublicAccess, Bucket, BucketEncryption, ObjectOwnership } from 'aws-cdk-lib/aws-s3';
 import { StringParameter } from 'aws-cdk-lib/aws-ssm';
 import type { Construct } from 'constructs';
@@ -68,15 +69,18 @@ export class StudioStack extends Stack {
     });
     const assetsUrl = `https://${cdn.distributionDomainName}`;
 
+    const bus = EventBus.fromEventBusName(this, 'Bus', StringParameter.valueForStringParameter(this, params.eventBusName(config.stage)));
     const fn = new ServiceFunction(this, 'Api', {
       entry: fileURLToPath(new URL('./handlers/api.ts', import.meta.url)),
       description: 'Studio API: creators\' drafts, page images, review',
-      environment: { TABLE_NAME: table.tableName, DRAFTS_BUCKET: drafts.bucketName, ASSETS_BUCKET: assets.bucketName },
+      environment: { TABLE_NAME: table.tableName, DRAFTS_BUCKET: drafts.bucketName, ASSETS_BUCKET: assets.bucketName, BUS_NAME: bus.eventBusName },
       // Checks a whole pack on every save.
       memorySize: 512,
       timeout: Duration.seconds(10),
     });
     table.grantReadWriteData(fn);
+    // CampaignOwnerSet, when an admin records a publish (creator-visible analytics, ADR 0013).
+    bus.grantPutEventsTo(fn);
     drafts.grantReadWrite(fn, 'drafts/*');
     drafts.grantDelete(fn, 'drafts/*');
     // Images are only ever added: the function can't read back or delete one.
@@ -85,10 +89,11 @@ export class StudioStack extends Stack {
     const merge = new ServiceFunction(this, 'Merge', {
       entry: fileURLToPath(new URL('./handlers/merge.ts', import.meta.url)),
       description: 'Studio: move a merged account\'s drafts onto the account it joined',
-      environment: { TABLE_NAME: table.tableName },
+      environment: { TABLE_NAME: table.tableName, BUS_NAME: bus.eventBusName },
       timeout: Duration.seconds(10),
     });
     table.grantReadWriteData(merge);
+    bus.grantPutEventsTo(merge);
     new Subscription(this, 'OnAccountsMerged', { config, source: sources.identity, detailType: 'AccountsMerged', handler: merge });
 
     // A few creators editing: far below the default throttle.
@@ -101,6 +106,9 @@ export class StudioStack extends Stack {
     api.route('/v1/drafts/{id}/submit', [HttpMethod.POST], integration);
     api.route('/v1/drafts/{id}/approve', [HttpMethod.POST], integration);
     api.route('/v1/drafts/{id}/return', [HttpMethod.POST], integration);
+    api.route('/v1/drafts/{id}/review', [HttpMethod.POST], integration);
+    api.route('/v1/drafts/{id}/published', [HttpMethod.POST], integration);
+    api.route('/v1/drafts/{id}/taken-down', [HttpMethod.POST], integration);
     api.route('/v1/images/{hash}', [HttpMethod.PUT], integration);
     api.route('/v1/me', [HttpMethod.DELETE], integration);
     api.route('/v1/creator-requests', [HttpMethod.POST], integration);
