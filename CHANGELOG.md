@@ -9,6 +9,11 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.76.8] — 2026-12-22
+
+### Fixed
+- **The top bar overflowed a 360px phone by 1px.** The prod FE deploy of the 0.76.7 release failed `topbar.e2e.ts` ("207>206"): the CI machine measured "Calendar" 2px wider than local runs did, and the 0.76.3 fit had left no room to spare. At 380px and below, the view switch's gap is now 2px and the Bookshop/Studio buttons are 32px wide, leaving about 5px spare.
+
 ## [0.76.7] — 2026-12-22
 
 ### Added

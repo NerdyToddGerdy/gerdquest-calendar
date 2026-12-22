@@ -2202,5 +2202,10 @@ button.primary:active:not(:disabled) { transform: translate(1px, 2px); box-shado
   .topbar .home-link ~ .view-switch { gap: 4px; }
   .topbar .home-link ~ .view-switch .new-btn { width: 36px; }
 }
+/* The narrowest phones (360px): a few pixels to spare, since label widths vary a little with the font as it loads. */
+@media (max-width: 380px) {
+  .topbar .home-link ~ .view-switch { gap: 2px; }
+  .topbar .home-link ~ .view-switch .new-btn { width: 32px; }
+}
 /* A campaign's own cover picture fills the banner (cropped to fit) where the drawn scene would be. */
 .campaign-banner .campaign-cover { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
