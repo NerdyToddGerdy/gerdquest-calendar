@@ -51,10 +51,24 @@ export function AchievementsSection({ pack, onChange }: { pack: DraftPack; onCha
           const put = (patch: Partial<PackAchievement>) => set(replaceAt(list, i, { ...a, ...patch }))
           const w = a.when
           return (
-            <Item key={a.id} title={`${a.name} (${describeUnlock(w, pages)})`} onRemove={() => set(removeAt(list, i))}>
+            <Item
+              key={a.id}
+              title={a.name || 'Untitled achievement'}
+              meta={
+                <>
+                  <span className="st-unlock">{describeUnlock(w, pages)}</span> {a.hint && <q>{a.hint}</q>}
+                </>
+              }
+              onRemove={() => set(removeAt(list, i))}
+            >
+              <div className="st-cols">
+              <div className="st-col">
               <Text label="Name" value={a.name} onChange={(name) => put({ name })} />
               <Text label="Hint (before it's earned)" value={a.hint} onChange={(hint) => put({ hint })} />
               <Area label="Text (once earned)" value={a.text} onChange={(text) => put({ text })} rows={2} />
+              <ShelfPreview a={a} />
+              </div>
+              <div className="st-col">
               <Pick label="Unlocks when" value={w.kind} options={KINDS} onChange={(k) => put({ when: blank(k) })} />
               {w.kind === 'page' && <Pick label="Day" value={w.page} options={pages.map((p, j) => [p.id, `Day ${j + 1}: ${p.title}`] as const)} onChange={(page) => put({ when: { kind: 'page', page } })} />}
               {w.kind === 'flag' &&
@@ -79,11 +93,32 @@ export function AchievementsSection({ pack, onChange }: { pack: DraftPack; onCha
                 </>
               )}
               {w.kind === 'seasons' && <Num label="Years" value={w.n} min={2} max={10} onChange={(n) => put({ when: { kind: 'seasons', n } })} />}
+              </div>
+              </div>
             </Item>
           )
         })}
       </ListBox>
     </div>
+  )
+}
+
+/** The achievement as the player's shelf shows it: the hint while it's locked, the name and text once earned. */
+function ShelfPreview({ a }: { a: PackAchievement }) {
+  return (
+    <figure className="st-shelf">
+      <figcaption className="st-hint">On the player's shelf</figcaption>
+      <div className="st-shelf-tiles">
+        <div className="st-ach st-ach-locked">
+          <strong aria-label="Not yet earned">???</strong>
+          <p>{a.hint || 'No hint yet.'}</p>
+        </div>
+        <div className="st-ach">
+          <strong>{a.name || 'Untitled achievement'}</strong>
+          <p>{a.text || 'No text yet.'}</p>
+        </div>
+      </div>
+    </figure>
   )
 }
 

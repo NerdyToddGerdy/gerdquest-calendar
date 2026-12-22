@@ -268,12 +268,20 @@ export function ListBox({ title, addLabel, onAdd, children }: { title: string; a
   )
 }
 
-/** One item in a list editor, with a Remove button. */
-export function Item({ title, onRemove, children }: { title: string; onRemove: () => void; children: ReactNode }) {
+/**
+ * One item in a list editor, with a Remove button. `meta` is a line under the
+ * title so the item can be told apart while it's closed; `thumb` is its
+ * picture, shown small beside the title.
+ */
+export function Item({ title, meta, thumb, onRemove, children }: { title: string; meta?: ReactNode; thumb?: string | null; onRemove: () => void; children: ReactNode }) {
   return (
     <details className="st-item">
       <summary>
-        <span>{title}</span>
+        {thumb !== undefined && <span className="st-item-thumb" aria-hidden="true">{thumb && <img src={thumb} alt="" />}</span>}
+        <span className="st-item-name">
+          <span>{title}</span>
+          {meta && <small className="st-item-meta">{meta}</small>}
+        </span>
       </summary>
       <div className="st-item-body">
         {children}

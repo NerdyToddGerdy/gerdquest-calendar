@@ -25,6 +25,8 @@ export function CampaignSection({ pack, onChange }: { pack: DraftPack; onChange:
   return (
     <div className="st-section">
       <h2>Campaign</h2>
+      <div className="st-cols">
+      <div className="st-col">
       <Text label="Title" value={pack.title} onChange={(title) => onChange({ ...pack, title })} />
       <Text
         label="Campaign id"
@@ -54,6 +56,8 @@ export function CampaignSection({ pack, onChange }: { pack: DraftPack; onChange:
         empty="No names yet: type one."
       />
 
+      </div>
+      <div className="st-col">
       <h3>Calendar</h3>
       <fieldset className="st-weekdays">
         <legend>When a run starts</legend>
@@ -107,6 +111,8 @@ export function CampaignSection({ pack, onChange }: { pack: DraftPack; onChange:
       <div className="st-row">
         <Field label="Colour (light theme)">{(id) => <input id={id} type="color" value={theme.color.light} onChange={(e) => onChange({ ...pack, theme: { ...theme, color: { ...theme.color, light: e.target.value } } })} />}</Field>
         <Field label="Colour (dark theme)">{(id) => <input id={id} type="color" value={theme.color.dark} onChange={(e) => onChange({ ...pack, theme: { ...theme, color: { ...theme.color, dark: e.target.value } } })} />}</Field>
+      </div>
+      </div>
       </div>
     </div>
   )

@@ -9,6 +9,14 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.76.2] — 2026-12-21
+
+### Changed
+- **Studio editor layout** (`create.css`, `CampaignSection`, `CharactersSection`, `FoesSection`, `PortraitImage`): two columns on wide screens (one under 760px). A hero's words and abilities go on the left, and its stats, fight numbers and picture on the right. A portrait sits beside its upload controls.
+- **Days** (`DaysSection`, `DayImage`): a calendar tile shows its whole picture as a small thumbnail above the title, not a zoomed-in crop behind it. The open day has a sticky bar (day, date, previous/next, move, remove) and three panels: Words, Picture (with the drawn background) and What happens.
+- **List items** (`fields.tsx` `Item`): an optional `meta` line and `thumb` picture in the summary. Heroes show their title, health, weapon and abilities; foes show their numbers; achievements show their unlock and hint, plus a preview of the shelf tiles (locked and earned).
+- **Load budget**: the studio's styles budget goes from 6.2 to 6.8 KB for this layout (6.2 now).
+
 ## [0.76.1] — 2026-12-21
 
 ### Fixed

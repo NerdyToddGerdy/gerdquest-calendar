@@ -3,6 +3,7 @@ import { Area, Item, ListBox, Num, Text } from './fields'
 import { removeAt, replaceAt } from './lists'
 import { newCraft, newEnemy, uniqueId, type DraftPack } from './model'
 import { PortraitImage } from './PortraitImage'
+import { imageUrl } from '../ui/imageUrl'
 import type { StudioClient } from './studioClient'
 
 /** Foes and enemy craft: what combat and dogfight pages pick from. */
@@ -19,16 +20,28 @@ export function FoesSection({ pack, onChange, client }: { pack: DraftPack; onCha
         {enemies.map((e, i) => {
           const put = (patch: Partial<EnemyDef>) => set({ enemies: replaceAt(enemies, i, { ...e, ...patch }) })
           return (
-            <Item key={e.id} title={e.name || e.id} onRemove={() => set({ enemies: removeAt(enemies, i) })}>
-              <Text label="Name" value={e.name} onChange={(name) => put({ name })} />
-              <Area label="Description" value={e.text} onChange={(text) => put({ text })} rows={2} />
-              <div className="st-grid">
-                <Num label="Armour (attack to hit)" value={e.ac} min={1} onChange={(ac) => put({ ac })} />
-                <Num label="Toughness" value={e.toughness} min={1} onChange={(toughness) => put({ toughness })} hint="Its health is a multiple of this." />
-                <Num label="Hits (defense to halve damage)" value={e.hits} min={1} onChange={(hits) => put({ hits })} />
-                <Num label="Damage" value={e.dmg} min={0} onChange={(dmg) => put({ dmg })} />
+            <Item
+              key={e.id}
+              title={e.name || e.id}
+              meta={`Armour ${e.ac}, toughness ${e.toughness}, hits ${e.hits}, damage ${e.dmg}`}
+              thumb={e.image ? imageUrl(e.image.key) : null}
+              onRemove={() => set({ enemies: removeAt(enemies, i) })}
+            >
+              <div className="st-cols">
+                <div className="st-col">
+                  <Text label="Name" value={e.name} onChange={(name) => put({ name })} />
+                  <Area label="Description" value={e.text} onChange={(text) => put({ text })} rows={3} />
+                  <div className="st-grid st-grid-tight">
+                    <Num label="Armour (attack to hit)" value={e.ac} min={1} onChange={(ac) => put({ ac })} />
+                    <Num label="Toughness" value={e.toughness} min={1} onChange={(toughness) => put({ toughness })} hint="Its health is a multiple of this." />
+                    <Num label="Hits (defense to halve damage)" value={e.hits} min={1} onChange={(hits) => put({ hits })} />
+                    <Num label="Damage" value={e.dmg} min={0} onChange={(dmg) => put({ dmg })} />
+                  </div>
+                </div>
+                <div className="st-col">
+                  <PortraitImage image={e.image} name={e.name} client={client} onChange={(image) => put({ image })} />
+                </div>
               </div>
-              <PortraitImage image={e.image} name={e.name} client={client} onChange={(image) => put({ image })} />
             </Item>
           )
         })}
@@ -39,7 +52,7 @@ export function FoesSection({ pack, onChange, client }: { pack: DraftPack; onCha
           {craft.map((c, i) => {
             const put = (patch: Partial<CraftDef>) => set({ craft: replaceAt(craft, i, { ...c, ...patch }) })
             return (
-              <Item key={c.id} title={c.name || c.id} onRemove={() => set({ craft: removeAt(craft, i) })}>
+              <Item key={c.id} title={c.name || c.id} meta={`Evade ${c.evade}, aim ${c.aim}, damage ${c.dmg}`} onRemove={() => set({ craft: removeAt(craft, i) })}>
                 <Text label="Name" value={c.name} onChange={(name) => put({ name })} />
                 <Area label="Description" value={c.text} onChange={(text) => put({ text })} rows={2} />
                 <div className="st-grid">
