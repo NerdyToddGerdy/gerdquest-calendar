@@ -20,6 +20,7 @@
     "studio:users": "tsx scripts/studio-users.ts",
     "studio:publish": "tsx scripts/studio-publish.ts",
     "studio:seed": "tsx scripts/studio-seed.ts",
+    "studio:adopt": "tsx scripts/studio-adopt.ts",
     "studio:owners": "tsx scripts/studio-owners.ts",
     "costs": "tsx scripts/cost-report.ts"
   },

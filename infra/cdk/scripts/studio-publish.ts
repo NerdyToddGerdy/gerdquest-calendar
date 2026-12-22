@@ -22,7 +22,7 @@ import { EventBridgeClient } from '@aws-sdk/client-eventbridge';
 import { draftIdSchema, imageKey, paidPublishProblem } from '@gerdquest/api-types/studio';
 import { busAnnouncer } from '../lib/services/studio/announce.js';
 import { packImages } from '../lib/services/studio/checks.js';
-import { studioRepository } from '../lib/services/studio/repository.js';
+import { BUILT_IN_OWNER, studioRepository } from '../lib/services/studio/repository.js';
 import { draftKey } from '../lib/services/studio/store.js';
 import type { Stage } from '../lib/shared/config.js';
 import { params } from '../lib/shared/contracts.js';
@@ -84,7 +84,7 @@ for (const dest of stages) {
 if (stages.includes(stage)) {
   const record = { campaignId: c.id, at: new Date().toISOString(), free };
   await repo.setStatus(id, ['approved', 'published', 'taken_down'], 'published', record.at, undefined, undefined, record);
-  await busAnnouncer(new EventBridgeClient({ region, profile }), await param(params.eventBusName(stage)))({ campaignId: c.id, owner: draft.builtIn ? null : draft.owner });
+  await busAnnouncer(new EventBridgeClient({ region, profile }), await param(params.eventBusName(stage)))({ campaignId: c.id, owner: draft.owner === BUILT_IN_OWNER ? null : draft.owner });
   if (!asJson) console.log(`✓ Marked published in the studio on ${stage}`);
 }
 if (asJson) console.log(JSON.stringify({ ok: true, campaignId: c.id, draftId: id, from: stage, published }));

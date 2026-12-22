@@ -14,6 +14,14 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.76.3',
+    date: '2026-12-21',
+    title: 'Bookshop and Studio in the header',
+    changes: ['The Bookshop button sits beside Day, Calendar and Shelf. Creators also get a Studio button there, which opens the campaign studio.',
+      'For admins: tick several drafts in the studio and send them all for review at once.',
+      "For admins: the game's own campaigns can belong to an account, and the ones already published as packs show as Published."],
+  },
+  {
     version: '0.76.2',
     date: '2026-12-21',
     title: 'A roomier campaign studio',

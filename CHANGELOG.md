@@ -9,6 +9,16 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.76.3] — 2026-12-21
+
+### Changed
+- **Header** (`TopBar`, `Desk`, `Studio`): the Bookshop button moves into the view switch beside Day / Calendar / Shelf. A new **Studio** button (`StudioLink`) follows it for accounts with creator access (`signedInCreator`), and it's marked current on the creator page.
+
+### Added
+- **Bulk Send for review** (`campaignRows` `sendForReview`, admins): sends every ticked draft or Needs fixes campaign to Needs review, after one rights confirmation (`RightsDialog`). It's held back while a ticked draft has problems.
+- **`npm run studio:adopt -- --owner <email> [--stage] [--apply]`** (`lib/services/studio/adopt.ts`): gives the built-in drafts ("The game") to an account and announces it as their owner, so their numbers show in its Monitoring. A built-in already in the stage's catalog (published as a pack) is recorded as published, or taken down if the catalog archived it. An edited one stays a draft, with the live version recorded. They stay built-ins: still guarded, still undeletable, not counted against the draft limit. Deleting the owning account hands them back to the game (`repo.setOwner`).
+- **Load budget**: the play page's styles budget goes from 23 to 23.5 KB for the Studio button (23.0 now).
+
 ## [0.76.2] — 2026-12-21
 
 ### Changed

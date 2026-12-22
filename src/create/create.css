@@ -310,3 +310,5 @@
   .st-day-bar { position: static; }
   .st-day-bar h3 { flex-basis: 100%; flex-direction: column; gap: 0; }
 }
+.topbar .view-switch { display: flex; gap: 8px; align-items: center; }
+.topbar .new-btn[aria-current='page'] { border-color: var(--accent); background: var(--panel); color: var(--text); }

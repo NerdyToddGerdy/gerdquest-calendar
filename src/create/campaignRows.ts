@@ -1,6 +1,6 @@
 import type { CampaignStats } from '@gerdquest/api-types/analytics'
 import type { PublishedCampaign } from '@gerdquest/api-types/commerce'
-import { APPROVABLE, paidPublishProblem, RETURNABLE, STATUS_LABELS, STATUS_ORDER, type DraftStatus, type DraftSummary } from '@gerdquest/api-types/studio'
+import { APPROVABLE, paidPublishProblem, RETURNABLE, SENDABLE, STATUS_LABELS, STATUS_ORDER, type DraftStatus, type DraftSummary } from '@gerdquest/api-types/studio'
 
 // The campaign studio's one table (CampaignTable.tsx): every campaign the
 // viewer can see, as rows with a lifecycle status, who owns it, and what can be
@@ -34,7 +34,14 @@ export interface Viewer {
 }
 
 const ownerOf = (d: DraftSummary): [OwnerKind, string] =>
-  d.shared ? ['shared', 'Shared with you'] : d.builtIn ? ['game', 'The game'] : d.mine !== false ? ['you', 'You'] : ['other', d.ownerEmail ?? 'Another creator']
+  d.shared
+    ? ['shared', 'Shared with you']
+    : // A built-in is the game's until an account owns it (studio:adopt); then it reads like any other campaign.
+      d.builtIn && d.mine !== true && !d.ownerEmail
+      ? ['game', 'The game']
+      : d.mine !== false
+        ? ['you', 'You']
+        : ['other', d.ownerEmail ?? 'Another creator']
 
 /**
  * Every draft as a row, plus (for admins) each catalog entry no draft matches.
@@ -114,7 +121,7 @@ export function statusCounts(rows: CampaignRow[], f: Filters): Map<DraftStatus, 
 
 // ---------- Actions on a selection ----------
 
-export type ActionId = 'startReview' | 'approve' | 'needsFixes' | 'publishFree' | 'publishSale' | 'takeDown' | 'restore' | 'export' | 'delete'
+export type ActionId = 'sendForReview' | 'startReview' | 'approve' | 'needsFixes' | 'publishFree' | 'publishSale' | 'takeDown' | 'restore' | 'export' | 'delete'
 
 export interface Action {
   id: ActionId
@@ -132,7 +139,7 @@ export interface Action {
 /** The live campaign id of a row: what to archive or restore. */
 export const liveId = (r: CampaignRow) => r.catalog?.campaignId ?? r.draft?.published?.campaignId
 
-const ADMIN_ACTIONS: ActionId[] = ['startReview', 'approve', 'needsFixes', 'publishFree', 'publishSale', 'takeDown', 'restore']
+const ADMIN_ACTIONS: ActionId[] = ['sendForReview', 'startReview', 'approve', 'needsFixes', 'publishFree', 'publishSale', 'takeDown', 'restore']
 
 /**
  * The toolbar's buttons for these selected rows. Admin-only actions aren't
@@ -152,6 +159,12 @@ export function actionsFor(selected: CampaignRow[], viewer: Viewer): Action[] {
   const status = (ok: readonly DraftStatus[], what: string) => (r: CampaignRow) => isDraft(r) ?? (ok.includes(r.status) ? null : `is ${statusLabel(r).toLowerCase()}, not ${what}`)
   const publishable = (r: CampaignRow) => status(['approved'], 'ready to publish')(r) ?? (r.draft?.builtIn ? 'ships with the game (ADR 0011)' : null)
   const actions: Record<ActionId, Omit<Action, 'id'>> = {
+    // For a creator's own campaign this is Check and send; admins can send several at once (as Needs review).
+    sendForReview: all(
+      'Send for review…',
+      (r) => status(SENDABLE, 'a draft')(r) ?? (r.draft?.problems ? `has ${r.draft.problems} problem${r.draft.problems === 1 ? '' : 's'} to fix first` : null),
+      { confirm: true, hint: 'Put them in Needs review, with your rights confirmation' },
+    ),
     startReview: all('Start review', status(['submitted'], 'waiting for review')),
     approve: all('Approve', status(APPROVABLE, 'in review')),
     needsFixes: all('Needs fixes…', status(RETURNABLE, 'in review'), { confirm: true }),

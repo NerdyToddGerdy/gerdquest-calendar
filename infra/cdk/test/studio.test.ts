@@ -10,6 +10,7 @@ import { makeHandler } from '../lib/services/studio/handlers/api.js';
 import { makeHandler as makeMerge } from '../lib/services/studio/handlers/merge.js';
 import { builtInProblems } from '../lib/services/studio/checks.js';
 import { seedBuiltIns } from '../lib/services/studio/seed.js';
+import { adoptBuiltIns } from '../lib/services/studio/adopt.js';
 import { importDraft } from '../lib/services/studio/import.js';
 import { studioRepository, type CreatorRequestRow, type DraftRow, type StudioRepository } from '../lib/services/studio/repository.js';
 import type { StudioStore } from '../lib/services/studio/store.js';
@@ -53,6 +54,13 @@ function memory() {
       if (testers.length) d.testers = [...testers];
       else delete d.testers;
       return true;
+    },
+    setOwner: async (id, owner, email) => {
+      const d = drafts.get(id);
+      if (!d) return;
+      d.owner = owner;
+      if (email) d.ownerEmail = email;
+      else delete d.ownerEmail;
     },
     reassign: async (from, to) => {
       const mine = [...drafts.values()].filter((d) => d.owner === from);
@@ -776,6 +784,44 @@ describe('built-in campaigns', () => {
     expect((await m.call('DELETE /v1/drafts/{id}', { ...owner, id })).body.error).toBe('built_in');
     // A built-in draft counts against nobody's draft limit, and isn't up for review until it's sent.
     expect((await m.call('POST /v1/drafts', { ...owner, body: { title: 'Mine' } })).status).toBe(201);
+  });
+
+  it('studio:adopt gives them to an account; ones in the catalog become published; deleting the account hands them back', async () => {
+    const m = memory();
+    await seed(m);
+    const santa = [...m.drafts.values()].find((d) => d.builtIn === 'santa')!;
+    const thaw = [...m.drafts.values()].find((d) => d.builtIn === 'thaw')!;
+    // An edited one stays a draft, with its live version recorded.
+    Object.assign(thaw, { revision: 3 });
+    const catalog = new Map([
+      ['santa', { archived: false, free: true, updated: '2026-12-01T00:00:00.000Z' }],
+      ['thaw', { archived: false, free: true, updated: '2026-12-02T00:00:00.000Z' }],
+    ]);
+    const me = { sub: 'boss', email: 'boss@example.test' };
+    const dry = await adoptBuiltIns({ repo: m.repo, owner: me, catalog, announceOwner: async () => {}, apply: false });
+    expect(dry.length).toBe(builtIns.length);
+    expect(m.drafts.get(santa.id)!.owner).toBe('builtin');
+    const said: unknown[] = [];
+    const lines = await adoptBuiltIns({ repo: m.repo, owner: me, catalog, announceOwner: async (x) => void said.push(x), apply: true });
+    expect(lines.find((l) => l.campaignId === 'santa')).toMatchObject({ from: 'draft', to: 'published', adopted: true, inCatalog: true });
+    expect(lines.find((l) => l.campaignId === 'thaw')).toMatchObject({ from: 'draft', to: 'draft', inCatalog: true });
+    expect(m.drafts.get(santa.id)).toMatchObject({ owner: 'boss', ownerEmail: 'boss@example.test', status: 'published', published: { campaignId: 'santa', free: true } });
+    expect(m.drafts.get(thaw.id)).toMatchObject({ status: 'draft', published: { campaignId: 'thaw' } });
+    // Bundled ones keep their status but are the account's.
+    const verdant = [...m.drafts.values()].find((d) => d.builtIn === 'verdant')!;
+    expect(verdant).toMatchObject({ owner: 'boss', status: 'draft' });
+    expect(said).toContainEqual({ campaignId: 'verdant', owner: 'boss' });
+    // Listed as theirs; still not deletable, and not counted against their draft limit.
+    const list = (await m.call('GET /v1/drafts', owner)).body.drafts as { builtIn?: string; mine?: boolean }[];
+    expect(list.filter((d) => d.builtIn).every((d) => d.mine)).toBe(true);
+    expect((await m.call('DELETE /v1/drafts/{id}', { ...owner, id: santa.id })).body.error).toBe('built_in');
+    // Again: nothing more to take.
+    expect((await adoptBuiltIns({ repo: m.repo, owner: me, catalog, announceOwner: async () => {}, apply: false })).every((l) => !l.adopted)).toBe(true);
+    // Deleting the account gives them back to the game, never deletes them.
+    expect((await m.call('DELETE /v1/me', owner)).status).toBe(204);
+    expect(m.drafts.get(santa.id)).toMatchObject({ owner: 'builtin', status: 'published' });
+    expect(m.drafts.get(santa.id)!.ownerEmail).toBeUndefined();
+    expect(m.drafts.size).toBe(builtIns.length);
   });
 
   it('an edit that would break saved runs is listed and cannot be sent', async () => {
