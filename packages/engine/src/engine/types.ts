@@ -851,12 +851,12 @@ export interface StyleLook {
 
 export interface CampaignRewards {
   /**
-   * Five days-played milestones, ascending. Keepsake n comes at milestone n;
+   * Five to eight days-played milestones, ascending. Keepsake n comes at milestone n;
    * the edge, paper and dice looks at milestones 1–3; the rims at 1 and 3;
    * the emblem token at 5.
    */
   milestones: number[]
-  /** Five keepsakes, one per milestone. The second is the free weekly reroll. */
+  /** One keepsake per milestone (five to eight). The second is the free weekly reroll. */
   keepsakes: { name: string; text: string }[]
   styles: { paper: StyleLook; dice: StyleLook; edge: StyleLook }
   rims: [RimLook, RimLook]
@@ -939,6 +939,10 @@ export type AchievementUnlock =
   | { kind: 'daysPlayed'; n: number }
   /** This many fight pages won. */
   | { kind: 'fightsWon'; n: number }
+  /** At least `n` story flags starting with `prefix` are set in the run ("five of the twelve faces freed"). */
+  | { kind: 'flagCount'; prefix: string; n: number }
+  /** A seasonal campaign played in `n` different years (a run started in each): "Back next April". */
+  | { kind: 'seasons'; n: number }
 
 /** An achievement a campaign brings as data (shown with its campaign, like the finish achievement). */
 export interface PackAchievement {

@@ -34,3 +34,17 @@ export function BookshopIcon() {
     </svg>
   )
 }
+
+/** The header's way into the campaign studio, for creators: a pen nib. */
+export function StudioLink({ href = '../create/', current = false }: { href?: string; current?: boolean }) {
+  return (
+    <a className="new-btn studio-btn" href={href} aria-current={current ? 'page' : undefined} title="Studio: write and publish campaigns">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M12 3.5 18.5 10 12 20.5 5.5 10z" />
+        <path d="M12 20.5v-7" />
+        <circle cx="12" cy="11.5" r="1.6" />
+      </svg>
+      <span className="new-label">Studio</span>
+    </a>
+  )
+}

@@ -1,6 +1,7 @@
 import { lazy, Suspense, useState, type CSSProperties, type ReactNode } from 'react'
 import { MoreMenu } from './MoreMenu'
-import { BookshopIcon, TopBar } from './TopBar'
+import { BookshopIcon, StudioLink, TopBar } from './TopBar'
+import { signedInCreator } from '../cloud/auth'
 import { VIEWS, type View } from './views'
 import { formatCompactSpan } from './format'
 import { formatLong, formatShort, formatSpan, parseISO, type ISODate } from '@questender/engine/calendar'
@@ -177,15 +178,33 @@ export function Desk(p: Props) {
       <TopBar
         home="../?stay"
         views={
-          p.slots.length + p.books.length > 0 && (
-            <div className="segmented" role="tablist" aria-label="View">
-              {VIEWS.map(([m, label]) => (
-                <button key={m} role="tab" aria-selected={!p.shop && mode === m} className={!p.shop && mode === m ? 'active' : ''} onClick={() => go(m)}>
-                  {label}
-                </button>
-              ))}
-            </div>
-          )
+          <>
+            {p.slots.length + p.books.length > 0 && (
+              <div className="segmented" role="tablist" aria-label="View">
+                {VIEWS.map(([m, label]) => (
+                  <button key={m} role="tab" aria-selected={!p.shop && mode === m} className={!p.shop && mode === m ? 'active' : ''} onClick={() => go(m)}>
+                    {label}
+                  </button>
+                ))}
+              </div>
+            )}
+            <button
+              // Dressed for whichever month's event is open: its own look when App.css has one, else its colours.
+              className={festive ? `new-btn festive festive-${festive.id}` : 'new-btn'}
+              style={festive?.theme ? ({ '--fest': festive.theme.color.light } as CSSProperties) : undefined}
+              onClick={p.onNew}
+              aria-current={p.shop ? 'page' : undefined}
+              aria-label={festive ? `Bookshop (${festive.title} is here)` : 'Bookshop'}
+              title={festive ? `Bookshop · ${festive.title} is here` : 'Bookshop: start a campaign'}
+            >
+              {festive && <FestiveMark id={festive.id} />}
+              {/* An open book: every campaign, free and paid, starts from the Bookshop. */}
+              <BookshopIcon />
+              <span className="new-label">Bookshop</span>
+            </button>
+            {/* Creators (and editors and admins) go to the campaign studio from here. */}
+            {signedInCreator() && <StudioLink />}
+          </>
         }
         actions={
           <>
@@ -214,20 +233,6 @@ export function Desk(p: Props) {
               <path d="M4 5.5h16v10H9l-4.5 4v-4H4z" />
               <path d="M8 9.5h8M8 12.5h5" />
             </svg>
-          </button>
-          <button
-            // Dressed for whichever month's event is open: its own look when App.css has one, else its colours.
-            className={festive ? `new-btn festive festive-${festive.id}` : 'new-btn'}
-            style={festive?.theme ? ({ '--fest': festive.theme.color.light } as CSSProperties) : undefined}
-            onClick={p.onNew}
-            aria-current={p.shop ? 'page' : undefined}
-            aria-label={festive ? `Bookshop (${festive.title} is here)` : 'Bookshop'}
-            title={festive ? `Bookshop · ${festive.title} is here` : 'Bookshop: start a campaign'}
-          >
-            {festive && <FestiveMark id={festive.id} />}
-            {/* An open book: every campaign, free and paid, starts from the Bookshop. */}
-            <BookshopIcon />
-            <span className="new-label">Bookshop</span>
           </button>
           <TokenMenu token={p.progress.token} news={news} onCustomize={() => setPanel('customize')} onSettings={() => setPanel('settings')} onNews={openNews} />
           </>

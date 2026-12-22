@@ -42,6 +42,15 @@ invited creators use it; players never see it.
    approves or sends back with a note; any later save puts the draft back to `draft`, so what is published is
    what was approved. `npm run studio:publish` then does what `pack:upload`
    does. The studio service never writes commerce's bucket or table.
+
+   **Lifecycle (0.75.0):** `draft → submitted` (Needs review) `→ in_review`
+   (an admin opened it, `POST …/review`) `→ approved` (Ready to publish) `→
+   published → taken_down`. An admin may send it back from review as
+   `needs_fixes`, with a note, and it stays that way through saves until its
+   creator sends it again. Once commerce has published or archived it, an
+   admin records that here (`POST …/published`, `POST …/taken-down`; the page
+   and `studio:publish` do this themselves), so its creator sees the real
+   status. `published` keeps the live version while a newer one is written.
 6. **The creator page is its own entry** (`create/index.html`, ADR 0003), never
    loaded by the game. Its sections: campaign (title, rules, start weekday,
    year, weekend pages, card look), characters, foes and goods, days (a

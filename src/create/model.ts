@@ -36,14 +36,33 @@ export interface Dating {
   startWeekday: number
   /** Saturday and Sunday share one page. */
   weekendPages: boolean
+  /**
+   * A seasonal campaign (`season` in the pack): every run starts on the 1st of
+   * this month (1–12), each year, with one page a day. Then `startWeekday`
+   * and `weekendPages` don't apply.
+   */
+  season?: { month: number; label: string }
 }
+
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+/** A month's name, 1–12. */
+export const monthName = (m: number) => MONTHS[m - 1] ?? ''
+/** What the Bookshop calls a seasonal campaign until its writer names it: "April event". */
+export const seasonLabel = (m: number) => `${monthName(m)} event`
+/** Days in a month of a year. */
+export const daysInMonth = (year: number, m: number) => new Date(Date.UTC(year, m, 0)).getUTCDate()
 
 /**
  * How a pack is dated now: its first date, and its saved weekend setting (for
  * an older draft without one, whether any page already covers a weekend).
  */
-export function datingOf(p: Pick<Campaign, 'firstDate' | 'authoredYear' | 'pages' | 'weekendPages'>): Dating {
-  return { year: p.authoredYear, startWeekday: weekday(p.firstDate), weekendPages: p.weekendPages ?? p.pages.some((d) => (d.span ?? 1) > 1) }
+export function datingOf(p: Pick<Campaign, 'firstDate' | 'authoredYear' | 'pages' | 'weekendPages' | 'season'>): Dating {
+  return {
+    year: p.authoredYear,
+    startWeekday: weekday(p.firstDate),
+    weekendPages: p.weekendPages ?? p.pages.some((d) => (d.span ?? 1) > 1),
+    ...(p.season ? { season: { month: p.season.month, label: p.season.label } } : {}),
+  }
 }
 
 /**
@@ -52,17 +71,20 @@ export function datingOf(p: Pick<Campaign, 'firstDate' | 'authoredYear' | 'pages
  * Also sets `firstDate`, `authoredYear`, `pageCount` and `weekendPages` (kept
  * so the choice holds while no page reaches a Saturday yet).
  */
-export function datePages<T extends Pick<Campaign, 'pages' | 'firstDate' | 'authoredYear' | 'pageCount' | 'weekendPages'>>(p: T, d: Dating): T {
-  const first = firstWeekdayOf(d.year, d.startWeekday)
+export function datePages<T extends Pick<Campaign, 'pages' | 'firstDate' | 'authoredYear' | 'pageCount' | 'weekendPages'> & { season?: Campaign['season'] }>(p: T, d: Dating): T {
+  // A seasonal campaign starts on the 1st of its month, one page a day; otherwise on the first `startWeekday` of the year.
+  const first = d.season ? toISO(d.year, d.season.month, 1) : firstWeekdayOf(d.year, d.startWeekday)
+  const weekends = !d.season && d.weekendPages
   let at = first
   const pages = p.pages.map((page) => {
     const { year: _y, month, day } = parseISO(at)
-    const span = d.weekendPages && weekday(at) === 6 ? 2 : 1
+    const span = weekends && weekday(at) === 6 ? 2 : 1
     at = addDays(at, span)
     const { span: _old, ...rest } = page
     return { ...rest, month, day, ...(span > 1 ? { span } : {}) }
   })
-  return { ...p, pages, firstDate: first, authoredYear: d.year, pageCount: pages.length, weekendPages: d.weekendPages }
+  const { season: _season, ...rest } = p
+  return { ...rest, pages, firstDate: first, authoredYear: d.year, pageCount: pages.length, weekendPages: weekends, ...(d.season ? { season: { month: d.season.month, label: d.season.label.trim() || seasonLabel(d.season.month) } } : {}) } as T
 }
 
 /** The real dates a page covers, for labels in the editor. */
@@ -267,5 +289,9 @@ export function describeUnlock(w: AchievementUnlock, pages: { id: string; title:
       return `Play ${w.n} days`
     case 'fightsWon':
       return `Win ${w.n} fights`
+    case 'flagCount':
+      return `${w.n} story flags starting "${w.prefix}" set`
+    case 'seasons':
+      return `Play it in ${w.n} different years`
   }
 }

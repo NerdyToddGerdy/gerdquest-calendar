@@ -9,6 +9,103 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.76.5] — 2026-12-21
+
+### Fixed
+- **Built-in campaigns failed with a 500 in the studio on AWS** (`studio-stack.ts`). Opening, saving and sending a built-in check its edits against its live copy (`builtin/<id>.json` in the drafts bucket, ADR 0011), but the API function was only allowed `drafts/*`. S3 answered Access Denied, which the page showed as "studio API 500" (seen on bulk Send for review). This dates from 0.65.0; the in-memory tests couldn't catch it. The function now has read access to `builtin/*`, and the stack test checks it.
+
+## [0.76.4] — 2026-12-21
+
+### Added
+- **Send to prod** (ADR 0012, update 0.76.4). On the dev studio, admins can send campaigns published on dev to prod: `POST /v1/drafts/{id}/promote` puts `CampaignPromoted` on prod's bus (shared account only), with a presigned pack link and dev's image host. On prod, the `Promote` function (`lib/services/studio/promote.ts`) copies the pictures, checking each, and stores the campaign as Ready to publish (or Needs fixes with a note). The creator is found by email or held as `pending:<email>` until they sign in. Sending again replaces the copy. Rows show "sent to prod" / "from dev" (`sentTo` / `sentFrom`). New dev dependency: `@aws-sdk/s3-request-presigner` (infra).
+
+## [0.76.3] — 2026-12-21
+
+### Changed
+- **Header** (`TopBar`, `Desk`, `Studio`): the Bookshop button moves into the view switch beside Day / Calendar / Shelf. A new **Studio** button (`StudioLink`) follows it for accounts with creator access (`signedInCreator`), and it's marked current on the creator page.
+
+### Added
+- **Bulk Send for review** (`campaignRows` `sendForReview`, admins): sends every ticked draft or Needs fixes campaign to Needs review, after one rights confirmation (`RightsDialog`). It's held back while a ticked draft has problems.
+- **`npm run studio:adopt -- --owner <email> [--stage] [--apply]`** (`lib/services/studio/adopt.ts`): gives the built-in drafts ("The game") to an account and announces it as their owner, so their numbers show in its Monitoring. A built-in already in the stage's catalog (published as a pack) is recorded as published, or taken down if the catalog archived it. An edited one stays a draft, with the live version recorded. They stay built-ins: still guarded, still undeletable, not counted against the draft limit. Deleting the owning account hands them back to the game (`repo.setOwner`).
+- **Load budget**: the play page's styles budget goes from 23 to 23.5 KB for the Studio button (23.0 now).
+
+## [0.76.2] — 2026-12-21
+
+### Changed
+- **Studio editor layout** (`create.css`, `CampaignSection`, `CharactersSection`, `FoesSection`, `PortraitImage`): two columns on wide screens (one under 760px). A hero's words and abilities go on the left, and its stats, fight numbers and picture on the right. A portrait sits beside its upload controls.
+- **Days** (`DaysSection`, `DayImage`): a calendar tile shows its whole picture as a small thumbnail above the title, not a zoomed-in crop behind it. The open day has a sticky bar (day, date, previous/next, move, remove) and three panels: Words, Picture (with the drawn background) and What happens.
+- **List items** (`fields.tsx` `Item`): an optional `meta` line and `thumb` picture in the summary. Heroes show their title, health, weapon and abilities; foes show their numbers; achievements show their unlock and hint, plus a preview of the shelf tiles (locked and earned).
+- **Load budget**: the studio's styles budget goes from 6.2 to 6.8 KB for this layout (6.2 now).
+
+## [0.76.1] — 2026-12-21
+
+### Fixed
+- **Sending for review stuck** (`Studio.tsx`): "Back to your campaigns" always saved, even with nothing new. A save resets a sent campaign to `draft` on the server, so sending and then going back undid the send. It now saves only edits not saved yet.
+
+### Added
+- **Seasonal campaigns in the studio** (`CampaignSection.tsx`, `model.ts`): Campaign → Calendar now asks when a run starts. "Every year, on the 1st of a month" sets the pack's `season: { month, label }` (the label defaults to "<Month> event") and dates pages one a day from the 1st, without weekend pages. "Any time" keeps the start weekday as before. For example, Fool's Errand is April, starting April 1.
+
+### Changed
+- **Check and send is the last section** of a campaign, after Campaign JSON and Testers.
+
+## [0.76.0] — 2026-12-21
+
+### Added
+- **One campaigns table in the studio** (`CampaignTable.tsx`, `campaignRows.ts`): the separate sections (Your campaigns, Built-in, Other creators' drafts, Shared with you, To review, Published) are now one table with Owner and Status columns. Admins also see catalog entries that have no studio draft, as read-only rows. It has a search box, status chips with counts and an owner select, and every column sorts. The view, filters and sort are kept in the page address. Each row has a checkbox, with select-all for the rows shown. The toolbar's actions are enabled only when they apply to every ticked row, and a disabled button's tooltip names the row that stops it (`actionsFor`). Bulk runs go one row at a time, and the rows that failed stay ticked. A Columns menu shows or hides columns per view, remembered in localStorage.
+- **Monitoring view**: started, finished, completion %, pages played, pages per run, rating, a sparkline trend (second half of the period against the first) and the published date, over 7/30/90/365 days.
+- **Campaign lifecycle** (`api-types/studio`, `DRAFT_STATUSES`): `draft → submitted (Needs review) → in_review → approved (Ready to publish) → published → taken_down`, plus `needs_fixes`. Opening a sent draft as an admin calls `POST /v1/drafts/{id}/review`. Sending back now goes to `needs_fixes` (it used to go to `draft`), which survives saves until the draft is sent again. `POST /v1/drafts/{id}/published` and `/taken-down` record what the commerce service did, so creators see the real status. `DraftSummary.published` keeps the live version while a newer one is written. `studio:publish` records its publishes too.
+- **Creator-visible analytics** (ADR 0013): the studio announces `CampaignOwnerSet { campaignId, owner }` on the bus when a campaign is published, when accounts merge and when an account is deleted. Analytics keeps the owners in its own table (`OWNERS / CAMPAIGN#<id>`), and `GET /v1/creator/campaigns` returns only the caller's own campaigns. Both stats routes add `daily` (pages per day). Run `npm run studio:owners -- --stage <dev|prod> --apply` once per stage after deploying, to backfill campaigns published earlier.
+
+### Removed
+- `Review.tsx` and `Published.tsx`: their actions moved to the toolbar.
+
+### Changed
+- **Load budget** (`load-budget.json`): the creator page's first load is raised to js 140 / css 6.2 (from 132 / 5) for the campaigns table, which measures 135.4 / 5.6.
+
+## [0.75.9] — 2026-12-21
+
+### Changed
+- **Owned books wear a sash** (`NewCampaign.tsx`, `App.css`): in the Bookshop, a book the player owns (bought or given, `ownedCampaigns()`) gets a diagonal "Owned" ribbon across its top-right corner, in place of the small badge on its cover. The counter keeps the Owned badge.
+
+## [0.75.8] — 2026-12-21
+
+### Added
+- **`studio:import --images <dir>`: a campaign's pictures come with it** (`infra/cdk/lib/services/studio/import.ts`, `scripts/studio-import.ts`): pictures can only be uploaded from the creator page in a browser, one at a time, and the eight monthly campaigns have drawn art (about 20 pictures each). With `--images`, every picture a pack names (`img/<sha256>.webp`: pages, heroes, foes) that isn't on the stage's assets host yet is read from `<dir>/<sha256>.webp`, checked exactly as the upload route checks it (`imageProblem`: a WebP, at most `MAX_IMAGE_BYTES`, bytes matching the hash), sent to the assets bucket and recorded as the owner's upload, before the draft is stored. A missing or failing picture refuses the pack and uploads nothing. `--check --images <dir>` counts a picture as uploaded if its file is there and would pass.
+
+### Tests
+- `infra/cdk/test/studio.test.ts`: pictures are uploaded from the files beside the pack, once, as the owner's (one already uploaded is skipped; importing again sends nothing); a picture that is missing, over 1 MB, not WebP or doesn't match its hash refuses the pack, uploading nothing and storing no draft.
+
+## [0.75.7] — 2026-12-21
+
+### Added
+- **Counted requirements** (`packages/engine/src/engine/state.ts`, `requirement.ts`): an option's `requires` may be `<prefix>*>=<n>`, "at least n of the run's flags or legacy marks starting with prefix" (`tb_guest_*>=12`); `!` in front asks for fewer. Before, "all of them" goals needed a chain of miss flags. The pack check (`countProblems` in `packSchema.ts`) refuses a count the pages can never reach and names a malformed one.
+- **Two new achievement unlocks** (`achievements.ts`, `packSchema.ts`): `{kind: "flagCount", prefix, n}`, and `{kind: "seasons", n}`, a seasonal campaign played in n different years ("Back next April", as the built-in "Back next March" does with `seasonYears`). The pack check makes sure a flag count is reachable and that `seasons` is only on a seasonal campaign. The creator's Achievements section offers both.
+- **Five to eight keepsakes** (`packSchema.ts`): `rewards.milestones` and `rewards.keepsakes` may each have 5–8 entries, one keepsake per milestone (was exactly 5). Ids stay `<campaign>-k<days>`; the looks still come at milestones 1–3.
+
+### Changed
+- The creator's "Only with" hint and `docs/campaign-format.md` explain counts.
+
+### Tests
+- `tests/pack-achievements.test.ts`: a counted requirement needs that many distinct flags or marks and `!` asks for fewer; the pack check refuses an unreachable or malformed count; `flagCount` unlocks at its number and must be reachable; `seasons` needs a seasonal campaign and runs started in that many years.
+- `tests/pack-rewards.test.tsx`: five to eight keepsakes, one per milestone; nine, or a mismatch, are refused.
+
+## [0.75.6] — 2026-12-21
+
+### Added
+- **`npm run studio:import`: a campaign written as a pack file becomes a studio draft** (`infra/cdk/lib/services/studio/import.ts`, `scripts/studio-import.ts`; ADR 0011, decision 4): the monthly campaigns from April on are written for the creator, not the repo. `studio:import -- <pack.json>... --owner <email> [--stage dev|prod]` checks each file as the creator does (`packProblems`) and stores it as that account's draft, with its problems counted (saving never fails on them). A campaign the game ships with is refused (that's `studio:seed`'s job), and so is a second copy unless `--replace`, which only ever overwrites a draft still in `draft` (never one submitted or approved). `--check` runs only the checks, with no AWS calls.
+- **`SIM_PACKS`: the balance simulator plays pack files** (`tests/sim/balance.sim.ts`): `SIM_PACKS=<pack.json>[,…] npm run sim` checks each file as the game does and simulates it alone, beside the shared base content, so a studio campaign is balanced before it's imported.
+
+### Tests
+- `infra/cdk/test/studio.test.ts`: an imported pack is the owner's draft, checked, and in their list; a pack with problems is stored and counted; a shipped campaign and a second copy are refused, and `--replace` overwrites the draft in place; a submitted draft is never replaced.
+
+## [0.75.5] — 2026-12-21
+
+### Changed
+- **The Bookshop's event banner names the month** (`src/ui/NewCampaign.tsx`): "Holiday event · starts on the 1st every year" didn't say which 1st. It now reads "starts December 1 every year", taken from the campaign's `season.month` (January for the New Year event, February for the thaw, and so on).
+
+### Tests
+- `tests/e2e/holiday.e2e.ts`, `newyear.e2e.ts`, `thaw.e2e.ts`: each banner names its month.
+
 ## [0.75.4] — 2026-12-19
 
 ### Fixed

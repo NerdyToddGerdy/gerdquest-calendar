@@ -6,6 +6,7 @@
 // handed over through SSM parameters, resolved at deploy time, so any stack
 // can be redeployed or replaced on its own. See docs/adr/0005-service-boundaries.md.
 
+import type { RightsConfirmation } from '@gerdquest/api-types/studio';
 import type { Stage } from './config.js';
 
 export const params = {
@@ -54,12 +55,13 @@ export const sources = {
   identity: 'gerdquest.identity',
   saves: 'gerdquest.saves',
   commerce: 'gerdquest.commerce',
+  studio: 'gerdquest.studio',
 } as const;
 
 /**
  * Events published on the shared bus. `detail-type` → `detail`. Consumers
  * subscribe with their own rules; a publisher never knows who listens.
- * AccountsMerged is emitted; the others are planned, not yet emitted.
+ * AccountsMerged, CampaignOwnerSet and CampaignPromoted are emitted; the others are planned, not yet emitted.
  */
 export interface Events {
   /**
@@ -73,6 +75,35 @@ export interface Events {
   UserDeleted: { sub: string; deletedAt: string };
   /** Commerce → release: a campaign was bought, gifted or granted. */
   EntitlementGranted: { sub: string; campaignId: string; source: 'stripe' | 'gift' | 'promo' | 'free' };
+  /**
+   * Studio → analytics: a published campaign belongs to this account (`null`:
+   * a built-in, the game's own), so its creator may see its numbers. Sent on
+   * every publish, and again for each published draft when accounts merge.
+   * Idempotent: the last one for a campaign wins.
+   */
+  CampaignOwnerSet: { campaignId: string; owner: string | null };
+  /**
+   * Studio (dev) → studio (prod): an admin sent a campaign published on dev on
+   * to prod (dev and prod share one account, so dev's studio puts this on
+   * prod's bus). Prod's studio fetches the pack from `packUrl` (a presigned
+   * link, good for an hour) and its pictures from dev's image host, checks
+   * them, and stores it as a draft ready to publish. Sent again, it replaces
+   * the copy. `ownerEmail` finds the creator's account on prod (accounts
+   * differ per stage).
+   */
+  CampaignPromoted: {
+    from: Stage;
+    to: Stage;
+    draftId: string;
+    campaignId: string;
+    title: string;
+    ownerEmail: string | null;
+    by: string | null;
+    rights: RightsConfirmation | null;
+    packUrl: string;
+    assetsUrl: string;
+    at: string;
+  };
   /** Discord → saves (lookup only): a Discord account was linked to a user. */
   DiscordLinked: { sub: string; discordId: string };
 }

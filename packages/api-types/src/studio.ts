@@ -45,8 +45,43 @@ export const MAX_TESTERS_PER_DRAFT = 20
 /** Longest review note an owner can leave when sending a draft back. */
 export const REVIEW_NOTE_MAX = 2000
 
-export const DRAFT_STATUSES = ['draft', 'submitted', 'approved'] as const
+/**
+ * A campaign's place in its lifecycle, in order:
+ * draft → submitted (needs review) → in_review → approved (ready to publish)
+ * → published → taken_down. From review an admin may send it back as
+ * `needs_fixes`, with a note; its creator fixes it and sends it again.
+ */
+export const DRAFT_STATUSES = ['draft', 'submitted', 'in_review', 'needs_fixes', 'approved', 'published', 'taken_down'] as const
 export type DraftStatus = (typeof DRAFT_STATUSES)[number]
+
+/** Each status as people see it. */
+export const STATUS_LABELS: Record<DraftStatus, string> = {
+  draft: 'Draft',
+  submitted: 'Needs review',
+  in_review: 'In review',
+  needs_fixes: 'Needs fixes',
+  approved: 'Ready to publish',
+  published: 'Published',
+  taken_down: 'Taken down',
+}
+
+/** Where a status sits in the lifecycle (for sorting): needs fixes sorts beside in review. */
+export const STATUS_ORDER: Record<DraftStatus, number> = { draft: 0, submitted: 1, in_review: 2, needs_fixes: 3, approved: 4, published: 5, taken_down: 6 }
+
+/** Statuses a creator may send for review from. */
+export const SENDABLE: readonly DraftStatus[] = ['draft', 'needs_fixes']
+/** Statuses an admin may approve from. */
+export const APPROVABLE: readonly DraftStatus[] = ['submitted', 'in_review']
+/** Statuses an admin may send back (as needs fixes) from. */
+export const RETURNABLE: readonly DraftStatus[] = ['submitted', 'in_review', 'approved']
+
+/** The version of a campaign that is live, as the studio recorded it when it was published. */
+export interface PublishedRecord {
+  campaignId: string
+  /** ISO time it was published. */
+  at: string
+  free: boolean
+}
 
 /** Draft ids are made by the server: 22 url-safe characters. */
 export const draftIdSchema = z.string().regex(/^[A-Za-z0-9_-]{22}$/)
@@ -106,8 +141,17 @@ export function paidPublishProblem(rights: RightsConfirmation | undefined): stri
   return rights?.aiArt ? 'its creator said it uses AI-generated art, which may only be published free' : 'its creator was never asked about AI-generated art (sent before 0.58.1), so it may only be published free until it is sent again'
 }
 
-/** POST /v1/drafts/{id}/return: an owner sends a submitted draft back with a note. */
+/** POST /v1/drafts/{id}/return: an owner sends a submitted draft back with a note (it becomes needs_fixes). */
 export const returnDraftSchema = z.strictObject({ note: z.string().trim().min(1).max(REVIEW_NOTE_MAX) })
+
+/** A published campaign's id, as the commerce catalog keys it. */
+export const campaignIdSchema = z.string().regex(/^[a-z0-9-]{1,64}$/)
+
+/** POST /v1/drafts/{id}/published: an admin published this approved draft (from the creator page or `studio:publish`). */
+export const markPublishedSchema = z.strictObject({ campaignId: campaignIdSchema, free: z.boolean() })
+
+/** POST /v1/drafts/{id}/taken-down: an admin archived (`down: true`) or restored its published campaign. */
+export const takeDownSchema = z.strictObject({ down: z.boolean() })
 
 /**
  * PUT /v1/drafts/{id}/testers: the whole list of email addresses the draft is
@@ -122,6 +166,13 @@ export interface TestersResponse {
   testers: string[]
 }
 
+/** A campaign copied from one stage's studio to another's (dev → prod): where, when, and which admin sent it. */
+export interface StageCopy {
+  stage: 'dev' | 'prod'
+  at: string
+  by?: string
+}
+
 export interface DraftSummary {
   id: string
   title: string
@@ -134,6 +185,8 @@ export interface DraftSummary {
   updated: string
   /** The owner's note from the last time it was sent back, if any. */
   note?: string
+  /** The version that is live, once published: it stays while a newer version is being written. */
+  published?: PublishedRecord
   /** Only in a live editor's or admin's list: whether this draft is someone else's. */
   mine?: boolean
   /** Only for admins: the email address of the draft's creator, when the studio has seen it. */
@@ -154,6 +207,10 @@ export interface DraftSummary {
    * nobody else sees it, and it can't be deleted here.
    */
   builtIn?: string
+  /** Sent on to the next stage's studio (`/promote`): on the stage it was sent from. */
+  sentTo?: StageCopy
+  /** Arrived from the previous stage's studio: on the stage it was sent to. */
+  sentFrom?: StageCopy
 }
 
 export interface DraftListResponse {
@@ -164,6 +221,8 @@ export interface DraftListResponse {
   liveEditor?: boolean
   /** The caller may write drafts of their own (creators and owners); testers may only read what is shared with them. */
   creator: boolean
+  /** Only for admins: the stage a published campaign can be sent on to (dev's studio sends to prod's). */
+  promoteTo?: 'dev' | 'prod'
 }
 
 export interface DraftResponse {

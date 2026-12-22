@@ -4,6 +4,7 @@ import { HttpMethod } from 'aws-cdk-lib/aws-apigatewayv2';
 import { HttpLambdaIntegration } from 'aws-cdk-lib/aws-apigatewayv2-integrations';
 import { AllowedMethods, CachePolicy, Distribution, HttpVersion, PriceClass, ViewerProtocolPolicy } from 'aws-cdk-lib/aws-cloudfront';
 import { S3BucketOrigin } from 'aws-cdk-lib/aws-cloudfront-origins';
+import { EventBus } from 'aws-cdk-lib/aws-events';
 import { BlockPublicAccess, Bucket, BucketEncryption, ObjectOwnership } from 'aws-cdk-lib/aws-s3';
 import { StringParameter } from 'aws-cdk-lib/aws-ssm';
 import type { Construct } from 'constructs';
@@ -23,9 +24,11 @@ export interface StudioStackProps extends StackProps {
  * (the `creators` Cognito group) keep drafts of campaign packs here and upload
  * page images; owners review them. A draft can be shared with testers by
  * email; the function learns a caller's own address from Cognito with their
- * own token (GetUser), so it needs no access to the user pool. Publishing stays with the owner's own AWS
- * sign-in (`npm run studio:publish`), so this service never writes another
- * service's data.
+ * own token (GetUser), so it needs no access to the user pool. Publishing is
+ * the commerce service's (the creator page calls it), so this service never
+ * writes another service's data. Dev's studio sends published campaigns on to
+ * prod's (CampaignPromoted, on prod's bus in the shared account), where they
+ * arrive ready to publish.
  *
  * - Drafts bucket: private, like commerce's pack bucket.
  * - Assets bucket: private too, read only by CloudFront (origin access
@@ -68,28 +71,62 @@ export class StudioStack extends Stack {
     });
     const assetsUrl = `https://${cdn.distributionDomainName}`;
 
+    const bus = EventBus.fromEventBusName(this, 'Bus', StringParameter.valueForStringParameter(this, params.eventBusName(config.stage)));
+    // Dev's studio sends published campaigns on to prod's (CampaignPromoted), on prod's bus: only when both share one account.
+    const promoteTo = config.stage === 'dev' && config.sharedAccount ? ('prod' as const) : undefined;
+    const promoteBus = promoteTo ? EventBus.fromEventBusName(this, 'PromoteBus', StringParameter.valueForStringParameter(this, params.eventBusName(promoteTo))) : undefined;
     const fn = new ServiceFunction(this, 'Api', {
       entry: fileURLToPath(new URL('./handlers/api.ts', import.meta.url)),
       description: 'Studio API: creators\' drafts, page images, review',
-      environment: { TABLE_NAME: table.tableName, DRAFTS_BUCKET: drafts.bucketName, ASSETS_BUCKET: assets.bucketName },
+      environment: {
+        TABLE_NAME: table.tableName,
+        DRAFTS_BUCKET: drafts.bucketName,
+        ASSETS_BUCKET: assets.bucketName,
+        BUS_NAME: bus.eventBusName,
+        STAGE: config.stage,
+        ASSETS_URL: assetsUrl,
+        ...(promoteTo ? { PROMOTE_TO: promoteTo, PROMOTE_BUS: promoteBus!.eventBusName } : {}),
+      },
       // Checks a whole pack on every save.
       memorySize: 512,
       timeout: Duration.seconds(10),
     });
     table.grantReadWriteData(fn);
+    // CampaignOwnerSet, when an admin records a publish (creator-visible analytics, ADR 0013).
+    bus.grantPutEventsTo(fn);
+    promoteBus?.grantPutEventsTo(fn);
     drafts.grantReadWrite(fn, 'drafts/*');
     drafts.grantDelete(fn, 'drafts/*');
+    // A built-in campaign's live copy (ADR 0011): its edits are checked against it on open, save and send. Read only: studio:seed writes it.
+    drafts.grantRead(fn, 'builtin/*');
     // Images are only ever added: the function can't read back or delete one.
     assets.grantPut(fn, 'img/*');
 
     const merge = new ServiceFunction(this, 'Merge', {
       entry: fileURLToPath(new URL('./handlers/merge.ts', import.meta.url)),
       description: 'Studio: move a merged account\'s drafts onto the account it joined',
-      environment: { TABLE_NAME: table.tableName },
+      environment: { TABLE_NAME: table.tableName, BUS_NAME: bus.eventBusName },
       timeout: Duration.seconds(10),
     });
     table.grantReadWriteData(merge);
+    bus.grantPutEventsTo(merge);
     new Subscription(this, 'OnAccountsMerged', { config, source: sources.identity, detailType: 'AccountsMerged', handler: merge });
+
+    // Prod's studio takes campaigns sent on from dev's (CampaignPromoted): the pack from a presigned link, pictures from dev's image host.
+    if (config.stage === 'prod') {
+      const receive = new ServiceFunction(this, 'Promote', {
+        entry: fileURLToPath(new URL('./handlers/promote.ts', import.meta.url)),
+        description: 'Studio: store a campaign sent on from dev, ready to publish',
+        environment: { TABLE_NAME: table.tableName, DRAFTS_BUCKET: drafts.bucketName, ASSETS_BUCKET: assets.bucketName, STAGE: config.stage },
+        // Fetches and checks every picture the pack names (in parallel); a retry skips the ones already here.
+        memorySize: 512,
+        timeout: Duration.seconds(10),
+      });
+      table.grantReadWriteData(receive);
+      drafts.grantPut(receive, 'drafts/*');
+      assets.grantPut(receive, 'img/*');
+      new Subscription(this, 'OnCampaignPromoted', { config, source: sources.studio, detailType: 'CampaignPromoted', handler: receive });
+    }
 
     // A few creators editing: far below the default throttle.
     const api = new ServiceApi(this, 'Http', { config, service: 'studio', rateLimit: 5, burstLimit: 20 });
@@ -101,6 +138,10 @@ export class StudioStack extends Stack {
     api.route('/v1/drafts/{id}/submit', [HttpMethod.POST], integration);
     api.route('/v1/drafts/{id}/approve', [HttpMethod.POST], integration);
     api.route('/v1/drafts/{id}/return', [HttpMethod.POST], integration);
+    api.route('/v1/drafts/{id}/review', [HttpMethod.POST], integration);
+    api.route('/v1/drafts/{id}/published', [HttpMethod.POST], integration);
+    api.route('/v1/drafts/{id}/taken-down', [HttpMethod.POST], integration);
+    api.route('/v1/drafts/{id}/promote', [HttpMethod.POST], integration);
     api.route('/v1/images/{hash}', [HttpMethod.PUT], integration);
     api.route('/v1/me', [HttpMethod.DELETE], integration);
     api.route('/v1/creator-requests', [HttpMethod.POST], integration);

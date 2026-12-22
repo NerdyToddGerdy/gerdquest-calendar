@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import type { CampaignStatsResponse } from '@gerdquest/api-types/analytics'
 import type { DraftListResponse, DraftSummary } from '@gerdquest/api-types/studio'
 import { localISO } from '@questender/engine/calendar'
 import { ENEMIES } from '@questender/engine/content/enemies'
@@ -6,8 +7,7 @@ import { HEROES } from '@questender/engine/content/heroes'
 import { ITEMS } from '@questender/engine/content/items'
 import { completeSignIn, isSignedIn, signIn, signOut, signedInEmail, subscribeAuth, takeSignInError } from '../cloud/auth'
 import { cloudConfig, commerceApiUrl, identityApiUrl, studioApiUrl } from '../cloud/config'
-import { Published } from './Published'
-import { BookshopIcon, TopBar } from '../ui/TopBar'
+import { BookshopIcon, StudioLink, TopBar } from '../ui/TopBar'
 import { VIEWS } from '../ui/views'
 import { adminClient, analyticsApiUrl, type AdminClient } from './adminClient'
 import { ApiError, SignedOut } from '../cloud/request'
@@ -21,9 +21,8 @@ import { CheckSection } from './CheckSection'
 import { DaysSection, type DayChoices } from './DaysSection'
 import { JsonSection } from './JsonSection'
 import { asDraftPack, toSaved, type DraftPack } from './model'
-import { DraftTable } from './DraftTable'
-import { COLUMNS, statsColumns, type DraftColumn, type StatsById } from './draftColumns'
-import { Review } from './Review'
+import { CampaignTable, type CampaignTableProps } from './CampaignTable'
+import { PAGE_STAGE, type StatsById } from './draftColumns'
 import { studioClient, type StudioClient } from './studioClient'
 import { rollTagsIn } from './tags'
 import { TestersSection } from './TestersSection'
@@ -39,9 +38,10 @@ const SECTIONS = [
   ['goods', 'Goods'],
   ['days', 'Days'],
   ['achievements', 'Achievements'],
-  ['check', 'Check and send'],
   ['json', 'Campaign JSON'],
   ['testers', 'Testers'],
+  // Last: it's for when the campaign is done.
+  ['check', 'Check and send'],
 ] as const
 type Section = (typeof SECTIONS)[number][0]
 
@@ -92,6 +92,8 @@ export function Studio() {
   const [stats, setStats] = useState<StatsById>(new Map())
   const [statsError, setStatsError] = useState<string | null>(null)
   const isAdmin = !!list?.reviewer
+  // Monitoring's numbers: every campaign's for admins, a creator's own otherwise (ADR 0013).
+  const loadStats = useMemo(() => (admin && analyticsApiUrl ? (n: number) => (isAdmin ? admin.stats(n) : admin.myStats(n)) : undefined), [admin, isAdmin])
 
   useEffect(() => {
     if (!isAdmin || !admin) return
@@ -201,16 +203,18 @@ export function Studio() {
               Admin
             </button>
           </div>
-          <label>
-            Analytics over the last{' '}
-            <select value={days} onChange={(e) => setDays(Number(e.target.value))}>
-              {[7, 30, 90, 365].map((n) => (
-                <option key={n} value={n}>
-                  {n} days
-                </option>
-              ))}
-            </select>
-          </label>
+          {view === 'admin' && (
+            <label>
+              Analytics over the last{' '}
+              <select value={days} onChange={(e) => setDays(Number(e.target.value))}>
+                {[7, 30, 90, 365].map((n) => (
+                  <option key={n} value={n}>
+                    {n} days
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
         </div>
       )}
       {statsError && isAdmin && <p role="alert" className="st-error">{statsError}</p>}
@@ -220,7 +224,7 @@ export function Studio() {
             <AdminTab admin={admin} studio={client} drafts={list?.drafts ?? []} stats={stats} days={days} me={signedInEmail()} onOpen={(id) => openDraft(id)} onRefreshDrafts={refresh} />
           </Suspense>
         ) : (
-          <DraftList list={list} client={client} admin={isAdmin ? (admin ?? undefined) : undefined} onOpen={openDraft} onChanged={() => refresh()} stats={isAdmin ? stats : undefined} />
+          <DraftList list={list} client={client} admin={isAdmin ? (admin ?? undefined) : undefined} loadStats={loadStats} onOpen={openDraft} onChanged={() => refresh()} />
         )}
       </div>
     </Shell>
@@ -238,20 +242,23 @@ function StudioBar() {
     <TopBar
       home="../?stay"
       views={
-        <div className="segmented">
-          {VIEWS.map(([m, label]) => (
-            <a key={m} href={`../play/?view=${m}`}>
-              {label}
-            </a>
-          ))}
-        </div>
-      }
-      actions={
         <>
+          <div className="segmented">
+            {VIEWS.map(([m, label]) => (
+              <a key={m} href={`../play/?view=${m}`}>
+                {label}
+              </a>
+            ))}
+          </div>
           <a className="new-btn" href="../play/?bookshop" title="Bookshop: start a campaign">
             <BookshopIcon />
             <span className="new-label">Bookshop</span>
           </a>
+          <StudioLink href="./" current />
+        </>
+      }
+      actions={
+        <>
           {email && cfg && (
             <span className="st-account">
               <span className="st-email" title={`Signed in as ${email}`}>
@@ -282,83 +289,10 @@ function Shell({ children }: { children: React.ReactNode }) {
   )
 }
 
-export function DraftList({ list, client, admin, onOpen, onChanged, stats }: { list: DraftListResponse | null; client: StudioClient; admin?: AdminClient; onOpen: (id: string, readOnly?: boolean) => void; onChanged: () => void; stats?: StatsById }) {
-  const [title, setTitle] = useState('')
-  // Bumped after a publish, so the Published table reads the catalog again.
-  const [published, setPublished] = useState(0)
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  if (!list) return <output>Loading your drafts…</output>
-  const shared = list.drafts.filter((d) => d.shared)
-  const mine = list.drafts.filter((d) => !d.shared && !d.builtIn && d.mine !== false)
-  // Someone else's draft (or a live campaign) is up for review once it's sent.
-  const toReview = list.drafts.filter((d) => !d.shared && d.mine === false && d.status !== 'draft')
-  // Admins see every creator's drafts, and may open and change them.
-  const others = list.drafts.filter((d) => !d.shared && !d.builtIn && d.mine === false && d.status === 'draft')
-  const builtIn = list.drafts.filter((d) => !d.shared && d.builtIn)
-  const open = COLUMNS.title((id) => onOpen(id))
-  const note: DraftColumn = { key: 'note', label: 'Review note', sort: (d) => (d.note ? 1 : 0), cell: (d) => (d.note ? 'Has a note' : '—') }
-  // Admins see each campaign's analytics beside it (ADR 0012).
-  const counted = stats ? statsColumns(stats) : []
-
-  async function create() {
-    setBusy(true)
-    try {
-      const r = await client.create(title.trim())
-      onOpen(r.draft.id)
-    } catch (e) {
-      setError((e as Error).message)
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  return (
-    <>
-      {list.creator !== false && (
-      <section>
-        <h2>Your campaigns</h2>
-        {mine.length === 0 ? <p>No drafts yet.</p> : <DraftTable label="Your campaigns" drafts={mine} columns={[open, COLUMNS.status, COLUMNS.problems, note, ...counted, COLUMNS.updated]} />}
-        <form
-          className="st-row"
-          onSubmit={(e) => {
-            e.preventDefault()
-            if (title.trim()) void create()
-          }}
-        >
-          <label>
-            New campaign title <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} />
-          </label>
-          <button type="submit" disabled={busy || !title.trim()}>Start a campaign</button>
-        </form>
-        {error && <p role="alert" className="st-error">{error}</p>}
-      </section>
-      )}
-      {builtIn.length > 0 && (
-        <section>
-          <h2>Built-in campaigns</h2>
-          <p className="st-hint">The game's own campaigns, for live editors and admins to edit. Changes are checked so players' saved runs keep working: keep every page on its date and every id, and add new pages at the end. Players don't see changes made here yet.</p>
-          <DraftTable label="Built-in campaigns" initial="title" drafts={builtIn} columns={[open, COLUMNS.status, COLUMNS.edits, COLUMNS.problems, ...counted, COLUMNS.updated]} />
-        </section>
-      )}
-      {others.length > 0 && (
-        <section>
-          <h2>Other creators' drafts</h2>
-          <p className="st-hint">As an admin you can open and change any creator's draft. They'll see your changes the next time they open it.</p>
-          <DraftTable label="Other creators' drafts" drafts={others} columns={[open, COLUMNS.owner, COLUMNS.status, COLUMNS.problems, ...counted, COLUMNS.updated]} />
-        </section>
-      )}
-      {shared.length > 0 && (
-        <section>
-          <h2>Shared with you</h2>
-          <p className="st-hint">Campaigns their creators asked you to try before they're published. You can read them and play them in the play-test (under "Check and send"), but not change them.</p>
-          <DraftTable label="Shared with you" drafts={shared} columns={[COLUMNS.title((id) => onOpen(id, true)), COLUMNS.updated]} />
-        </section>
-      )}
-      {list.reviewer && <Review drafts={toReview} client={client} admin={admin} onChanged={onChanged} onPublished={() => setPublished((n) => n + 1)} onRead={(id) => onOpen(id, true)} />}
-      {list.reviewer && admin && <Published admin={admin} version={published} />}
-    </>
-  )
+/** Every campaign the viewer can see, as one table (CampaignTable.tsx). */
+export function DraftList({ list, client, admin, loadStats, onOpen, onChanged, initial }: { list: DraftListResponse | null; client: StudioClient; admin?: AdminClient; loadStats?: (days: number) => Promise<CampaignStatsResponse>; onOpen: (id: string, readOnly?: boolean) => void; onChanged: () => void; initial?: CampaignTableProps['initial'] }) {
+  if (!list) return <output>Loading your campaigns…</output>
+  return <CampaignTable list={list} client={client} admin={admin} viewer={{ admin: list.reviewer, stage: PAGE_STAGE, ...(list.promoteTo ? { promoteTo: list.promoteTo } : {}) }} loadStats={loadStats} onOpen={onOpen} onChanged={onChanged} initial={initial} />
 }
 
 function Editor({ client, id, readOnly, onClose }: { client: StudioClient; id: string; readOnly: boolean; onClose: () => void }) {
@@ -534,7 +468,8 @@ function Editor({ client, id, readOnly, onClose }: { client: StudioClient; id: s
       <header className="st-top">
         <h1>{pack.title}</h1>
         <output className="st-saved">{status}</output>
-        <button type="button" onClick={() => (readOnly ? onClose() : void save().then(onClose))}>Back to your campaigns</button>
+        {/* Saves only edits not yet saved: a save with nothing new would still take a sent campaign back to a draft. */}
+        <button type="button" onClick={() => (readOnly || (!dirty && !timer.current) ? onClose() : void save().then(onClose))}>Back to your campaigns</button>
       </header>
       {error && <p role="alert" className="st-error">{error}</p>}
       {conflict && (

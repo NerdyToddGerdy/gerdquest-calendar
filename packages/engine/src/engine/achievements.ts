@@ -8,7 +8,7 @@ import { FEAT_BOSS_CRIT, FEAT_NAT1_WON, hasFeat } from './feats'
 import type { Progress } from './progress'
 import { cosmetics } from './tokens'
 import { keepsakesEarned, rewardTheme } from './rewards'
-import { playedDates } from './state'
+import { countWithPrefix, playedDates } from './state'
 import type { AchievementUnlock, GameState } from './types'
 import { addDays, type ISODate } from './calendar'
 import { firstSeals } from './rank'
@@ -350,6 +350,11 @@ export function unlockMet(s: GameState, when: AchievementUnlock): boolean {
       return completedPages(s).size >= when.n
     case 'fightsWon':
       return (s.flags ?? []).filter((f) => f.startsWith('won:')).length >= when.n
+    case 'flagCount':
+      return countWithPrefix(s, when.prefix) >= when.n
+    case 'seasons':
+      // Needs every run of the campaign, not one: packAchievements checks it with seasonYears.
+      return false
     case 'page': {
       const index = campaign(s.campaignId).pages.findIndex((p) => p.id === when.page)
       return index >= 0 && completedPages(s).has(index)
@@ -370,7 +375,7 @@ export function packAchievements(): AchievementDef[] {
       name: a.name,
       hint: a.hint,
       text: a.text,
-      check: (c) => anyRun(c, (s) => s.campaignId === e.id && unlockMet(s, a.when)),
+      check: (c) => (a.when.kind === 'seasons' ? seasonYears(c.states, e.id) >= a.when.n : anyRun(c, (s) => s.campaignId === e.id && unlockMet(s, a.when))),
     })),
   )
 }

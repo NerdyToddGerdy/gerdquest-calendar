@@ -1,9 +1,9 @@
 import { useId, useState } from 'react'
-import { WEEKDAY_NAMES, weekday } from '@questender/engine/calendar'
+import { WEEKDAY_NAMES, formatLong, weekday } from '@questender/engine/calendar'
 import type { Day, Fight } from '@questender/engine/types'
 import { Area, Check, MultiSelect, Num, Pick, Text } from './fields'
 import { replaceAt } from './lists'
-import { focusPosition, imageUrl } from '../ui/imageUrl'
+import { imageUrl } from '../ui/imageUrl'
 import { DayImage } from './DayImage'
 import { monthTabs } from './dayLayout'
 import { ACTION_LABELS, ACTIONS, actionOf, datePages, datingOf, newDay, pageDates, setAction, type DraftPack } from './model'
@@ -93,18 +93,16 @@ export function DaysSection({ pack, onChange, choices, client }: { pack: DraftPa
             const pic = d.image ? imageUrl(d.image.key) : null
             return (
               <li key={d.id} className={dates.length > 1 ? 'st-cal-weekend' : undefined}>
-                <button
-                  type="button"
-                  className={pic ? 'st-cal-pic' : undefined}
-                  style={pic ? { backgroundImage: `url("${pic}")`, backgroundPosition: focusPosition(d.image!.focus) } : undefined}
-                  aria-current={j === i ? 'true' : undefined}
-                  onClick={() => setAt(j)}
-                >
-                  <span className="st-cal-day">
-                    {wd === null ? '' : WEEKDAY_NAMES[wd].slice(0, 3)}
-                    {dates.length > 1 ? '+Sun' : ''}
+                <button type="button" aria-current={j === i ? 'true' : undefined} onClick={() => setAt(j)}>
+                  <span className="st-cal-top">
+                    <span className="st-cal-num">{j + 1}</span>
+                    <span className="st-cal-day">
+                      {wd === null ? '' : WEEKDAY_NAMES[wd].slice(0, 3)}
+                      {dates.length > 1 ? '+Sun' : ''}
+                    </span>
                   </span>
-                  <span className="st-cal-num">{j + 1}</span>
+                  {/* The whole picture, small: the tile is for finding a day, not for framing. */}
+                  {pic && <img className="st-cal-thumb" src={pic} alt="" loading="lazy" />}
                   <span className="st-cal-title">{d.title}</span>
                   <span className="st-cal-kind">{ACTION_LABELS[actionOf(d)].split(' ')[0]}</span>
                 </button>
@@ -115,61 +113,95 @@ export function DaysSection({ pack, onChange, choices, client }: { pack: DraftPa
       </div>
       <div className="st-day-tools">
         <button type="button" onClick={() => { setPages([...pack.pages, newDay(pack)]); setAt(pack.pages.length) }}>Add a day at the end</button>
-        <button type="button" onClick={() => move(i, i - 1)} disabled={i === 0}>Move this day earlier</button>
-        <button type="button" onClick={() => move(i, i + 1)} disabled={i === pack.pages.length - 1}>Move this day later</button>
-        <button type="button" className="st-danger" disabled={pack.pages.length === 1} onClick={() => { setPages(pack.pages.filter((_, j) => j !== i)); setAt(Math.max(0, i - 1)) }}>
-          Remove this day
-        </button>
+        <p className="st-hint">Once a campaign is published, players' saved runs need every day to stay where it is: add new days at the end.</p>
       </div>
-      <p className="st-hint">Once a campaign is published, players' saved runs need every day to stay where it is: add new days at the end.</p>
 
-      {day && <DayEditor key={day.id} day={day} pack={pack} onChange={(d) => onChange({ ...pack, pages: replaceAt(pack.pages, i, d) })} choices={choices} client={client} />}
+      {day && (
+        <DayEditor
+          key={day.id}
+          day={day}
+          pack={pack}
+          onChange={(d) => onChange({ ...pack, pages: replaceAt(pack.pages, i, d) })}
+          choices={choices}
+          client={client}
+          bar={
+            <>
+              <button type="button" className="st-small" onClick={() => setAt(i - 1)} disabled={i === 0} aria-label="Previous day">◀</button>
+              <button type="button" className="st-small" onClick={() => setAt(i + 1)} disabled={i === pack.pages.length - 1} aria-label="Next day">▶</button>
+              <span className="st-divider" />
+              <button type="button" className="st-small" onClick={() => move(i, i - 1)} disabled={i === 0}>Move this day earlier</button>
+              <button type="button" className="st-small" onClick={() => move(i, i + 1)} disabled={i === pack.pages.length - 1}>Move this day later</button>
+              <button type="button" className="st-small st-danger" disabled={pack.pages.length === 1} onClick={() => { setPages(pack.pages.filter((_, j) => j !== i)); setAt(Math.max(0, i - 1)) }}>
+                Remove this day
+              </button>
+            </>
+          }
+        />
+      )}
     </div>
   )
 }
 
-function DayEditor({ day, pack, onChange, choices, client }: { day: Day; pack: DraftPack; onChange: (d: Day) => void; choices: DayChoices; client: StudioClient | null }) {
+/**
+ * One day, in three panels: the words, the picture, and what the player does.
+ * The bar on top stays in view while the steps scroll, so it's always clear
+ * which day is open.
+ */
+function DayEditor({ day, pack, onChange, choices, client, bar }: { day: Day; pack: DraftPack; onChange: (d: Day) => void; choices: DayChoices; client: StudioClient | null; bar: React.ReactNode }) {
   const kind = actionOf(day)
   const dates = pageDates(pack, day)
+  const when = dates[0] ? (dates.length > 1 ? `${formatLong(dates[0])}, and Sunday` : formatLong(dates[0])) : null
   return (
     <div className="st-day">
-      <h3>
-        Day {pack.pages.indexOf(day) + 1}
-        {dates[0] && <small> · {dates.map((d) => WEEKDAY_NAMES[weekday(d)]).join(' and ')} in {pack.authoredYear}</small>}
-      </h3>
-      <Text label="Title" value={day.title} onChange={(title) => onChange({ ...day, title })} />
-      <Area label="Text" value={day.text} onChange={(text) => onChange({ ...day, text })} rows={6} hint="What the player reads. Don't name weekdays: they come from the real calendar." />
-      <Area label="Note (optional)" value={day.note ?? ''} onChange={(note) => onChange({ ...day, note: note || undefined })} rows={2} />
-      <DayImage day={day} onChange={onChange} client={client} explore={kind === 'explore'} />
-      <Pick label="Drawn background (when there's no picture)" value={(day.scene as (typeof SCENES)[number][0]) ?? 'inn'} options={SCENES} onChange={(scene) => onChange({ ...day, scene })} />
-
-      <Pick
-        label="What the player does"
-        value={kind}
-        options={ACTIONS.map((a) => [a, ACTION_LABELS[a]] as const)}
-        onChange={(k) => onChange(setAction(day, k, choices.enemies[0]?.[0], choices.craft[0]?.[0]))}
-      />
-      {day.combat && <FightEditor what="Foes" fight={day.combat} picks={day.combat.enemies} all={choices.enemies} choices={choices} onChange={(f, enemies) => onChange({ ...day, combat: { ...f, enemies } })} />}
-      {day.dogfight && <FightEditor what="Enemy craft" fight={day.dogfight} picks={day.dogfight.craft} all={choices.craft} choices={choices} onChange={(f, craft) => onChange({ ...day, dogfight: { ...f, craft } })} />}
-      {day.shop && (
-        <fieldset>
-          <legend>For sale</legend>
-          {choices.items.map(([id, name]) => {
-            const row = day.shop!.items.find((x) => x.id === id)
-            return (
-              <div key={id} className="st-row">
-                <Check label={name} checked={!!row} onChange={(on) => onChange({ ...day, shop: { ...day.shop!, items: on ? [...day.shop!.items, { id, price: 5 }] : day.shop!.items.filter((x) => x.id !== id) } })} />
-                {row && <Num label={`Price of ${name}`} value={row.price} min={0} onChange={(price) => onChange({ ...day, shop: { ...day.shop!, items: day.shop!.items.map((x) => (x.id === id ? { ...x, price } : x)) } })} />}
-              </div>
-            )
-          })}
+      <div className="st-day-bar">
+        <h3>
+          Day {pack.pages.indexOf(day) + 1}
+          {when && <small>{when}</small>}
+        </h3>
+        <div className="st-day-actions">{bar}</div>
+      </div>
+      <div className="st-day-grid">
+        <fieldset className="st-panel">
+          <legend>Words</legend>
+          <Text label="Title" value={day.title} onChange={(title) => onChange({ ...day, title })} />
+          <Area label="Text" value={day.text} onChange={(text) => onChange({ ...day, text })} rows={9} hint="What the player reads. Don't name weekdays: they come from the real calendar." />
+          <Area label="Note (optional)" value={day.note ?? ''} onChange={(note) => onChange({ ...day, note: note || undefined })} rows={2} />
         </fieldset>
-      )}
-      {day.rest && <p className="st-hint">A rest day: the hero recovers health and uses of their abilities.</p>}
+        <DayImage className="st-panel" day={day} onChange={onChange} client={client} explore={kind === 'explore'}>
+          <Pick label="Drawn background (when there's no picture)" value={(day.scene as (typeof SCENES)[number][0]) ?? 'inn'} options={SCENES} onChange={(scene) => onChange({ ...day, scene })} />
+        </DayImage>
+      </div>
 
-      <h4>{kind === 'combat' || kind === 'dogfight' ? 'Before the fight' : 'Steps'}</h4>
-      {kind === 'explore' && <p className="st-hint">On an explore day the player can do these steps in any order.</p>}
-      <StepsEditor steps={day.steps} onChange={(steps) => onChange({ ...day, steps })} choices={choices} />
+      <fieldset className="st-panel">
+        <legend>What happens</legend>
+        <Pick
+          label="What the player does"
+          value={kind}
+          options={ACTIONS.map((a) => [a, ACTION_LABELS[a]] as const)}
+          onChange={(k) => onChange(setAction(day, k, choices.enemies[0]?.[0], choices.craft[0]?.[0]))}
+        />
+        {day.combat && <FightEditor what="Foes" fight={day.combat} picks={day.combat.enemies} all={choices.enemies} choices={choices} onChange={(f, enemies) => onChange({ ...day, combat: { ...f, enemies } })} />}
+        {day.dogfight && <FightEditor what="Enemy craft" fight={day.dogfight} picks={day.dogfight.craft} all={choices.craft} choices={choices} onChange={(f, craft) => onChange({ ...day, dogfight: { ...f, craft } })} />}
+        {day.shop && (
+          <fieldset>
+            <legend>For sale</legend>
+            {choices.items.map(([id, name]) => {
+              const row = day.shop!.items.find((x) => x.id === id)
+              return (
+                <div key={id} className="st-row">
+                  <Check label={name} checked={!!row} onChange={(on) => onChange({ ...day, shop: { ...day.shop!, items: on ? [...day.shop!.items, { id, price: 5 }] : day.shop!.items.filter((x) => x.id !== id) } })} />
+                  {row && <Num label={`Price of ${name}`} value={row.price} min={0} onChange={(price) => onChange({ ...day, shop: { ...day.shop!, items: day.shop!.items.map((x) => (x.id === id ? { ...x, price } : x)) } })} />}
+                </div>
+              )
+            })}
+          </fieldset>
+        )}
+        {day.rest && <p className="st-hint">A rest day: the hero recovers health and uses of their abilities.</p>}
+
+        <h4>{kind === 'combat' || kind === 'dogfight' ? 'Before the fight' : 'Steps'}</h4>
+        {kind === 'explore' && <p className="st-hint">On an explore day the player can do these steps in any order.</p>}
+        <StepsEditor steps={day.steps} onChange={(steps) => onChange({ ...day, steps })} choices={choices} />
+      </fieldset>
     </div>
   )
 }

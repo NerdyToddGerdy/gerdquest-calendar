@@ -6,10 +6,13 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ALL_PACKS } from '@questender/engine/content/allPacks';
 import { MAX_DRAFTS_PER_CREATOR, MAX_IMAGE_BYTES, paidPublishProblem, RIGHTS_STATEMENT_VERSION } from '@gerdquest/api-types/studio';
 import { groupsOf } from '../lib/shared/groups.js';
-import { makeHandler } from '../lib/services/studio/handlers/api.js';
+import { makeHandler, type Deps } from '../lib/services/studio/handlers/api.js';
+import { receivePromotion, type Promotion } from '../lib/services/studio/promote.js';
 import { makeHandler as makeMerge } from '../lib/services/studio/handlers/merge.js';
 import { builtInProblems } from '../lib/services/studio/checks.js';
 import { seedBuiltIns } from '../lib/services/studio/seed.js';
+import { adoptBuiltIns } from '../lib/services/studio/adopt.js';
+import { importDraft } from '../lib/services/studio/import.js';
 import { studioRepository, type CreatorRequestRow, type DraftRow, type StudioRepository } from '../lib/services/studio/repository.js';
 import type { StudioStore } from '../lib/services/studio/store.js';
 import { byType, synth } from './helpers.js';
@@ -23,7 +26,7 @@ const RIGHTS = { rights: { confirmed: true, version: RIGHTS_STATEMENT_VERSION, a
 /** A pack that passes every check: the tutorial's pages under a new id. */
 const goodPack = () => ({ ...JSON.parse(JSON.stringify(ALL_PACKS.find((p) => p.id === 'tutorial'))), id: 'studio-one', title: 'Studio One', tutorial: undefined });
 
-function memory() {
+function memory(extra: Pick<Deps, 'promote'> = {}) {
   const drafts = new Map<string, DraftRow>();
   const requests = new Map<string, CreatorRequestRow>();
   const images = new Set<string>();
@@ -40,10 +43,10 @@ function memory() {
       Object.assign(d, f, { revision: revision + 1 });
       return { ...d };
     },
-    setStatus: async (id, from, to, updated, note, rights) => {
+    setStatus: async (id, from, to, updated, note, rights, published) => {
       const d = drafts.get(id);
       if (!d || !from.includes(d.status)) return false;
-      Object.assign(d, { status: to, updated }, note !== undefined ? { note } : {}, rights ? { rights } : {});
+      Object.assign(d, { status: to, updated }, note !== undefined ? { note } : {}, rights ? { rights } : {}, published ? { published } : {});
       return true;
     },
     setTesters: async (id, testers) => {
@@ -52,6 +55,17 @@ function memory() {
       if (testers.length) d.testers = [...testers];
       else delete d.testers;
       return true;
+    },
+    setSent: async (id, field, copy) => {
+      const d = drafts.get(id);
+      if (d) d[field] = { ...copy };
+    },
+    setOwner: async (id, owner, email) => {
+      const d = drafts.get(id);
+      if (!d) return;
+      d.owner = owner;
+      if (email) d.ownerEmail = email;
+      else delete d.ownerEmail;
     },
     reassign: async (from, to) => {
       const mine = [...drafts.values()].filter((d) => d.owner === from);
@@ -93,7 +107,8 @@ function memory() {
     asked.push(token);
     return addresses[token.replace(/^token-/, '')]?.toLowerCase() ?? null;
   };
-  const handler = makeHandler({ repo, store, emailOf, now: () => new Date('2026-12-12T12:00:00Z'), newId: () => `draft${String(++n).padStart(17, '0')}` });
+  const announced: unknown[] = [];
+  const handler = makeHandler({ repo, store, emailOf, ...extra, announceOwner: async (d) => void announced.push(d), now: () => new Date('2026-12-12T12:00:00Z'), newId: () => `draft${String(++n).padStart(17, '0')}` });
   const call = async (routeKey: string, o: { sub?: string | null; groups?: string; id?: string; hash?: string; who?: string; body?: unknown } = {}) => {
     const sub = o.sub === undefined ? 'maker' : o.sub;
     const claims: Record<string, string> = sub ? { sub } : {};
@@ -116,7 +131,7 @@ function memory() {
     await call('PUT /v1/drafts/{id}', { sub, id: body.draft.id, body: { revision: 0, pack } });
     return body.draft.id as string;
   };
-  return { drafts, requests, images, packs, live, put, repo, store, call, draftWith, addresses, asked };
+  return { drafts, requests, images, packs, live, put, repo, store, call, draftWith, addresses, asked, announced };
 }
 
 /** A tiny WebP file (header only is all the server looks at) and its hash. */
@@ -375,10 +390,127 @@ describe('studio API: review', () => {
     await call('POST /v1/drafts/{id}/submit', { id, body: RIGHTS });
     expect((await call('GET /v1/drafts', owner)).body.drafts.map((d: { id: string; mine: boolean }) => [d.id, d.mine])).toEqual([[id, false]]);
     expect((await call('POST /v1/drafts/{id}/return', { ...owner, id, body: { note: 'Day 3 needs a picture.' } })).status).toBe(204);
-    expect(drafts.get(id)).toMatchObject({ status: 'draft', note: 'Day 3 needs a picture.' });
+    expect(drafts.get(id)).toMatchObject({ status: 'needs_fixes', note: 'Day 3 needs a picture.' });
     await call('POST /v1/drafts/{id}/submit', { id, body: RIGHTS });
     expect((await call('POST /v1/drafts/{id}/approve', { ...owner, id })).status).toBe(204);
     expect(drafts.get(id)!.status).toBe('approved');
+  });
+
+  it('moves a sent draft to in review when an admin opens it, and approves or returns it from there', async () => {
+    const { call, draftWith, drafts } = memory();
+    const id = await draftWith(goodPack());
+    const owner = { sub: 'boss', groups: '[owners]' };
+    // Not sent: nothing to review. Creators may not start a review.
+    expect((await call('POST /v1/drafts/{id}/review', { ...owner, id })).body.error).toBe('wrong_status');
+    await call('POST /v1/drafts/{id}/submit', { id, body: RIGHTS });
+    expect((await call('POST /v1/drafts/{id}/review', { id })).body.error).toBe('not_owner');
+    expect((await call('POST /v1/drafts/{id}/review', { ...owner, id })).status).toBe(204);
+    expect(drafts.get(id)!.status).toBe('in_review');
+    // Opening it again changes nothing.
+    expect((await call('POST /v1/drafts/{id}/review', { ...owner, id })).status).toBe(204);
+    expect((await call('POST /v1/drafts/{id}/return', { ...owner, id, body: { note: 'Fix day 2.' } })).status).toBe(204);
+    expect(drafts.get(id)!.status).toBe('needs_fixes');
+    await call('POST /v1/drafts/{id}/submit', { id, body: RIGHTS });
+    await call('POST /v1/drafts/{id}/review', { ...owner, id });
+    expect((await call('POST /v1/drafts/{id}/approve', { ...owner, id })).status).toBe(204);
+    expect(drafts.get(id)!.status).toBe('approved');
+  });
+
+  it('keeps a draft sent back as needs fixes through saves, with its note, until it is sent again', async () => {
+    const { call, draftWith, drafts } = memory();
+    const id = await draftWith(goodPack());
+    await call('POST /v1/drafts/{id}/submit', { id, body: RIGHTS });
+    await call('POST /v1/drafts/{id}/return', { sub: 'boss', groups: '[owners]', id, body: { note: 'Fix day 2.' } });
+    await call('PUT /v1/drafts/{id}', { id, body: { revision: 1, pack: goodPack() } });
+    expect(drafts.get(id)).toMatchObject({ status: 'needs_fixes', note: 'Fix day 2.' });
+    expect((await call('POST /v1/drafts/{id}/submit', { id, body: RIGHTS })).status).toBe(200);
+    expect(drafts.get(id)!.status).toBe('submitted');
+  });
+
+  it('records a publish and a take-down, admins only, and announces the owner', async () => {
+    const { call, draftWith, drafts, announced } = memory();
+    const id = await draftWith(goodPack());
+    const owner = { sub: 'boss', groups: '[owners]' };
+    const mark = { campaignId: 'studio-one', free: true };
+    await call('POST /v1/drafts/{id}/submit', { id, body: RIGHTS });
+    // Not approved yet.
+    expect((await call('POST /v1/drafts/{id}/published', { ...owner, id, body: mark })).body.error).toBe('wrong_status');
+    await call('POST /v1/drafts/{id}/approve', { ...owner, id });
+    expect((await call('POST /v1/drafts/{id}/published', { id, body: mark })).body.error).toBe('not_owner');
+    expect((await call('POST /v1/drafts/{id}/published', { ...owner, id, body: { campaignId: 'Bad Id', free: true } })).status).toBe(400);
+    const done = await call('POST /v1/drafts/{id}/published', { ...owner, id, body: mark });
+    expect(done.status).toBe(200);
+    expect(done.body.draft).toMatchObject({ status: 'published', published: { campaignId: 'studio-one', free: true } });
+    expect(announced).toEqual([{ campaignId: 'studio-one', owner: 'maker' }]);
+    // Its creator sees it published.
+    expect((await call('GET /v1/drafts')).body.drafts[0]).toMatchObject({ status: 'published', published: { campaignId: 'studio-one' } });
+    expect((await call('POST /v1/drafts/{id}/taken-down', { id, body: { down: true } })).body.error).toBe('not_owner');
+    expect((await call('POST /v1/drafts/{id}/taken-down', { ...owner, id, body: { down: true } })).status).toBe(204);
+    expect(drafts.get(id)!.status).toBe('taken_down');
+    expect((await call('POST /v1/drafts/{id}/taken-down', { ...owner, id, body: { down: true } })).status).toBe(204);
+    expect((await call('POST /v1/drafts/{id}/taken-down', { ...owner, id, body: { down: false } })).status).toBe(204);
+    expect(drafts.get(id)!.status).toBe('published');
+    // Writing a new version: a draft again, and the live one is still recorded.
+    await call('PUT /v1/drafts/{id}', { id, body: { revision: 1, pack: goodPack() } });
+    expect(drafts.get(id)).toMatchObject({ status: 'draft', published: { campaignId: 'studio-one' } });
+    expect((await call('POST /v1/drafts/{id}/taken-down', { ...owner, id, body: { down: true } })).body.error).toBe('wrong_status');
+  });
+
+  it('sends a published campaign on to the next stage (admins, dev only), recording it', async () => {
+    const sent: Promotion[] = [];
+    const promote = { from: 'dev' as const, to: 'prod' as const, assetsUrl: 'https://img.dev.example', packUrl: async (id: string) => `https://signed.example/${id}`, send: async (p: Promotion) => void sent.push(p) };
+    const { call, draftWith, drafts } = memory({ promote });
+    const id = await draftWith(goodPack());
+    const owner = { sub: 'boss', groups: '[owners]' };
+    expect((await call('GET /v1/drafts', owner)).body.promoteTo).toBe('prod');
+    expect((await call('GET /v1/drafts')).body.promoteTo).toBeUndefined();
+    // Only once it's published here, and only by an admin.
+    expect((await call('POST /v1/drafts/{id}/promote', { ...owner, id })).body.error).toBe('wrong_status');
+    await call('POST /v1/drafts/{id}/submit', { id, body: RIGHTS });
+    await call('POST /v1/drafts/{id}/approve', { ...owner, id });
+    await call('POST /v1/drafts/{id}/published', { ...owner, id, body: { campaignId: 'studio-one', free: true } });
+    expect((await call('POST /v1/drafts/{id}/promote', { id })).body.error).toBe('not_owner');
+    const out = await call('POST /v1/drafts/{id}/promote', { ...owner, id });
+    expect(out.status).toBe(200);
+    expect(out.body.draft.sentTo).toEqual({ stage: 'prod', at: '2026-12-12T12:00:00.000Z', by: 'boss@example.test' });
+    expect(sent).toEqual([
+      expect.objectContaining({ from: 'dev', to: 'prod', draftId: id, campaignId: 'studio-one', ownerEmail: 'maker@example.test', by: 'boss@example.test', packUrl: `https://signed.example/${id}`, assetsUrl: 'https://img.dev.example', rights: expect.objectContaining({ aiArt: false }) }),
+    ]);
+    expect(drafts.get(id)!.sentTo?.stage).toBe('prod');
+    // A stage that sends nothing on has no such route.
+    const plain = memory();
+    expect((await plain.call('POST /v1/drafts/{id}/promote', { ...owner, id: 'x'.repeat(22) })).status).toBe(404);
+  });
+
+  it('takes a campaign sent on: ready to publish, its pictures copied, its creator found by email or later', async () => {
+    const m = memory();
+    const img = webp();
+    const pack = goodPack();
+    pack.packFormat = 5;
+    pack.pages[0].image = { key: `img/${img.hash}.webp`, alt: 'A view' };
+    const files: Record<string, Uint8Array | null> = { 'https://signed.example/p1': new TextEncoder().encode(JSON.stringify(pack)), [`https://img.dev.example/img/${img.hash}.webp`]: Buffer.from(img.data, 'base64') };
+    let n = 0;
+    const deps = { repo: m.repo, store: m.store, stage: 'prod' as const, fetchBytes: async (u: string) => files[u] ?? null, now: () => new Date('2026-12-21T12:00:00Z'), newId: () => `copy${String(++n).padStart(18, '0')}` };
+    const p: Promotion = { from: 'dev', to: 'prod', draftId: 'd'.repeat(22), campaignId: 'studio-one', title: 'Studio One', ownerEmail: 'Maker@Example.test', by: 'boss@example.test', rights: { confirmed: true, version: RIGHTS_STATEMENT_VERSION, at: 'x', aiArt: false } as never, packUrl: 'https://signed.example/p1', assetsUrl: 'https://img.dev.example/', at: '2026-12-21T11:00:00Z' };
+    expect(await receivePromotion({ ...p, to: 'dev' }, deps)).toMatchObject({ outcome: 'refused' });
+    const added = await receivePromotion(p, deps);
+    expect(added).toMatchObject({ outcome: 'added', problems: 0 });
+    const row = m.drafts.get((added as { draftId: string }).draftId)!;
+    expect(row).toMatchObject({ status: 'approved', owner: 'pending:maker@example.test', ownerEmail: 'maker@example.test', campaignId: 'studio-one', sentFrom: { stage: 'dev', by: 'boss@example.test' }, rights: { aiArt: false } });
+    expect(m.put).toEqual([`img/${img.hash}.webp`]);
+    // The creator signs in here: it's theirs.
+    expect((await m.call('GET /v1/drafts')).body.drafts.map((d: { id: string }) => d.id)).toContain(row.id);
+    expect(m.drafts.get(row.id)!.owner).toBe('maker');
+    // Sent again: the copy is replaced (still theirs), not duplicated.
+    expect(await receivePromotion(p, deps)).toMatchObject({ outcome: 'replaced', draftId: row.id });
+    expect(m.drafts.get(row.id)).toMatchObject({ owner: 'maker', status: 'approved', revision: 1 });
+    expect([...m.drafts.values()].filter((d) => d.campaignId === 'studio-one')).toHaveLength(1);
+    // A missing picture refuses it; a draft written here is never replaced by a copy.
+    const other = memory();
+    const deps2 = { ...deps, repo: other.repo, store: other.store };
+    expect(await receivePromotion(p, { ...deps2, fetchBytes: async (u: string) => (u.includes('/img/') ? null : files[u]!) })).toMatchObject({ outcome: 'refused', reason: expect.stringContaining('pictures') });
+    await other.draftWith(goodPack());
+    expect(await receivePromotion(p, deps2)).toMatchObject({ outcome: 'refused', reason: expect.stringContaining('written here') });
   });
 
   it('puts an approved draft back to draft when it is saved again', async () => {
@@ -455,6 +587,16 @@ describe('studio: merged accounts', () => {
     await draftWith(goodPack(), 'google-acct');
     await makeMerge(repo)({ detail: { from: 'google-acct', to: 'email-acct' } } as never);
     expect([...drafts.values()].map((d) => d.owner)).toEqual(['email-acct']);
+  });
+
+  it('announces the new owner of each published campaign that moved', async () => {
+    const { draftWith, repo, drafts } = memory();
+    const a = await draftWith(goodPack(), 'google-acct');
+    await draftWith(goodPack(), 'google-acct');
+    drafts.get(a)!.published = { campaignId: 'studio-one', at: 'x', free: true };
+    const said: unknown[] = [];
+    await makeMerge(repo, async (d) => void said.push(d))({ detail: { from: 'google-acct', to: 'email-acct' } } as never);
+    expect(said).toEqual([{ campaignId: 'studio-one', owner: 'email-acct' }]);
   });
 });
 
@@ -542,6 +684,8 @@ describe.each(['dev', 'prod'])('studio stack (%s)', (stage) => {
     const iam = JSON.stringify(byType(studio(stage), 'AWS::IAM::Policy').map(([, p]) => p.Properties!.PolicyDocument));
     expect(iam).toContain('/img/*');
     expect(iam).toContain('/drafts/*');
+    // Built-in campaigns are checked against their live copy: without this, opening one fails with Access Denied.
+    expect(iam).toContain('/builtin/*');
   });
 
   it('serves images over HTTPS from the cheapest edge class', () => {
@@ -563,14 +707,34 @@ describe.each(['dev', 'prod'])('studio stack (%s)', (stage) => {
       'POST /v1/creator-requests',
       'POST /v1/drafts',
       'POST /v1/drafts/{id}/approve',
+      'POST /v1/drafts/{id}/promote',
+      'POST /v1/drafts/{id}/published',
       'POST /v1/drafts/{id}/return',
+      'POST /v1/drafts/{id}/review',
       'POST /v1/drafts/{id}/submit',
+      'POST /v1/drafts/{id}/taken-down',
       'PUT /v1/admin/creator-requests/{sub}',
       'PUT /v1/drafts/{id}',
       'PUT /v1/drafts/{id}/testers',
       'PUT /v1/images/{hash}',
     ]);
     for (const r of routes) expect(r.AuthorizationType ?? 'NONE', r.RouteKey).toBe(r.RouteKey === 'GET /v1/health' ? 'NONE' : 'JWT');
+  });
+
+  it(`${stage === 'dev' ? 'sends published campaigns on to prod' : 'takes campaigns sent on from dev'} (CampaignPromoted)`, () => {
+    const s = studio(stage);
+    const env = byType(s, 'AWS::Lambda::Function').map(([, f]) => f.Properties!.Environment?.Variables ?? {});
+    const rules = byType(s, 'AWS::Events::Rule').map(([, r]) => r.Properties!.EventPattern);
+    const iam = JSON.stringify(byType(s, 'AWS::IAM::Policy').map(([, p]) => p.Properties!.PolicyDocument));
+    if (stage === 'dev') {
+      expect(env.some((v) => v.PROMOTE_TO === 'prod' && v.PROMOTE_BUS)).toBe(true);
+      expect(JSON.stringify(s.json)).toContain('/gerdquest/prod/platform');
+      expect(rules.some((r) => r['detail-type']?.includes('CampaignPromoted'))).toBe(false);
+    } else {
+      expect(env.some((v) => v.PROMOTE_TO)).toBe(false);
+      expect(rules.some((r) => r['detail-type']?.includes('CampaignPromoted') && r.source?.includes('gerdquest.studio'))).toBe(true);
+    }
+    expect(iam).toContain('events:PutEvents');
   });
 
   it('publishes its URLs, bucket and table through SSM', () => {
@@ -639,6 +803,9 @@ describe.skipIf(!endpoint)('studio repository on DynamoDB Local', () => {
     expect(await repo.setStatus('d1', ['draft'], 'submitted', 'z', undefined, rights)).toBe(true);
     expect(await repo.get('d1')).toMatchObject({ status: 'submitted', rights });
     expect(await repo.setStatus('d1', ['submitted'], 'draft', 'z2', 'Again')).toBe(true);
+    const published = { campaignId: 'studio-one', at: 'z3', free: true };
+    expect(await repo.setStatus('d1', ['draft'], 'published', 'z3', undefined, undefined, published)).toBe(true);
+    expect(await repo.get('d1')).toMatchObject({ status: 'published', published });
   });
 
   it('shares a draft without changing its revision, and unshares it', async () => {
@@ -698,6 +865,44 @@ describe('built-in campaigns', () => {
     expect((await m.call('DELETE /v1/drafts/{id}', { ...owner, id })).body.error).toBe('built_in');
     // A built-in draft counts against nobody's draft limit, and isn't up for review until it's sent.
     expect((await m.call('POST /v1/drafts', { ...owner, body: { title: 'Mine' } })).status).toBe(201);
+  });
+
+  it('studio:adopt gives them to an account; ones in the catalog become published; deleting the account hands them back', async () => {
+    const m = memory();
+    await seed(m);
+    const santa = [...m.drafts.values()].find((d) => d.builtIn === 'santa')!;
+    const thaw = [...m.drafts.values()].find((d) => d.builtIn === 'thaw')!;
+    // An edited one stays a draft, with its live version recorded.
+    Object.assign(thaw, { revision: 3 });
+    const catalog = new Map([
+      ['santa', { archived: false, free: true, updated: '2026-12-01T00:00:00.000Z' }],
+      ['thaw', { archived: false, free: true, updated: '2026-12-02T00:00:00.000Z' }],
+    ]);
+    const me = { sub: 'boss', email: 'boss@example.test' };
+    const dry = await adoptBuiltIns({ repo: m.repo, owner: me, catalog, announceOwner: async () => {}, apply: false });
+    expect(dry.length).toBe(builtIns.length);
+    expect(m.drafts.get(santa.id)!.owner).toBe('builtin');
+    const said: unknown[] = [];
+    const lines = await adoptBuiltIns({ repo: m.repo, owner: me, catalog, announceOwner: async (x) => void said.push(x), apply: true });
+    expect(lines.find((l) => l.campaignId === 'santa')).toMatchObject({ from: 'draft', to: 'published', adopted: true, inCatalog: true });
+    expect(lines.find((l) => l.campaignId === 'thaw')).toMatchObject({ from: 'draft', to: 'draft', inCatalog: true });
+    expect(m.drafts.get(santa.id)).toMatchObject({ owner: 'boss', ownerEmail: 'boss@example.test', status: 'published', published: { campaignId: 'santa', free: true } });
+    expect(m.drafts.get(thaw.id)).toMatchObject({ status: 'draft', published: { campaignId: 'thaw' } });
+    // Bundled ones keep their status but are the account's.
+    const verdant = [...m.drafts.values()].find((d) => d.builtIn === 'verdant')!;
+    expect(verdant).toMatchObject({ owner: 'boss', status: 'draft' });
+    expect(said).toContainEqual({ campaignId: 'verdant', owner: 'boss' });
+    // Listed as theirs; still not deletable, and not counted against their draft limit.
+    const list = (await m.call('GET /v1/drafts', owner)).body.drafts as { builtIn?: string; mine?: boolean }[];
+    expect(list.filter((d) => d.builtIn).every((d) => d.mine)).toBe(true);
+    expect((await m.call('DELETE /v1/drafts/{id}', { ...owner, id: santa.id })).body.error).toBe('built_in');
+    // Again: nothing more to take.
+    expect((await adoptBuiltIns({ repo: m.repo, owner: me, catalog, announceOwner: async () => {}, apply: false })).every((l) => !l.adopted)).toBe(true);
+    // Deleting the account gives them back to the game, never deletes them.
+    expect((await m.call('DELETE /v1/me', owner)).status).toBe(204);
+    expect(m.drafts.get(santa.id)).toMatchObject({ owner: 'builtin', status: 'published' });
+    expect(m.drafts.get(santa.id)!.ownerEmail).toBeUndefined();
+    expect(m.drafts.size).toBe(builtIns.length);
   });
 
   it('an edit that would break saved runs is listed and cannot be sent', async () => {
@@ -797,5 +1002,105 @@ describe('studio access levels', () => {
     expect(m.drafts.has(theirs)).toBe(false);
     // Live campaigns stay: re-seeding is how one would come back, so none is deleted here.
     expect((await m.call('DELETE /v1/drafts/{id}', { ...admin, id: m.live })).body.error).toBe('built_in');
+  });
+});
+
+// ADR 0011, decision 4: campaigns written as pack files come into the studio as the owner's drafts.
+describe('importing a pack as a draft', () => {
+  const me = { sub: 'boss', email: 'owner@example.com' };
+  let n = 0;
+  const deps = (m: ReturnType<typeof memory>, extra: { replace?: boolean } = {}) => ({
+    repo: m.repo,
+    store: m.store,
+    owner: me,
+    shipped: new Set(ALL_PACKS.map((p) => p.id)),
+    now: () => new Date('2026-12-21T12:00:00Z'),
+    newId: () => `imp${String(++n).padStart(19, '0')}`,
+    ...extra,
+  });
+
+  it('adds it as the owner’s draft, checked, and the owner sees it in their list', async () => {
+    const m = memory();
+    const line = await importDraft(goodPack(), deps(m));
+    expect(line).toMatchObject({ campaignId: 'studio-one', outcome: 'added', problems: [] });
+    const row = m.drafts.get(line.draftId!)!;
+    expect(row).toMatchObject({ owner: 'boss', ownerEmail: me.email, title: 'Studio One', status: 'draft', revision: 0, problems: 0, campaignId: 'studio-one' });
+    expect(row.builtIn).toBeUndefined();
+    expect(m.packs.get(line.draftId!)).toEqual(goodPack());
+    const list = (await m.call('GET /v1/drafts', { sub: 'boss' })).body.drafts as { id: string }[];
+    expect(list.map((d) => d.id)).toContain(line.draftId);
+  });
+
+  it('stores a pack with problems too, and counts them (saving never fails on problems)', async () => {
+    const m = memory();
+    const line = await importDraft({ ...goodPack(), pages: [] }, deps(m));
+    expect(line.outcome).toBe('added');
+    expect(line.problems.length).toBeGreaterThan(0);
+    expect(m.drafts.get(line.draftId!)!.problems).toBe(line.problems.length);
+  });
+
+  it('refuses a campaign the game ships with, and a second copy unless asked to replace it', async () => {
+    const m = memory();
+    expect((await importDraft({ ...goodPack(), id: 'santa' }, deps(m))).reason).toMatch(/ships with the game/);
+    const first = await importDraft(goodPack(), deps(m));
+    const again = await importDraft({ ...goodPack(), title: 'Studio One, again' }, deps(m));
+    expect(again.outcome).toBe('refused');
+    expect(again.reason).toMatch(/--replace/);
+    const replaced = await importDraft({ ...goodPack(), title: 'Studio One, again' }, deps(m, { replace: true }));
+    expect(replaced).toMatchObject({ outcome: 'replaced', draftId: first.draftId });
+    expect(m.drafts.get(first.draftId!)).toMatchObject({ title: 'Studio One, again', revision: 1 });
+    expect(m.drafts.size).toBe(1);
+  });
+
+  it('uploads the pictures a pack names from the files beside it, once, as the owner’s', async () => {
+    const m = memory();
+    const a = webp(1), b = webp(2);
+    const files = new Map([a, b].map((x) => [x.hash, new Uint8Array(Buffer.from(x.data, 'base64'))]));
+    const pack = { ...goodPack(), packFormat: 3 };
+    pack.pages[0].image = { key: `img/${a.hash}.webp`, alt: 'A' };
+    pack.pages[1].image = { key: `img/${b.hash}.webp`, alt: 'B' };
+    await m.repo.addImage(b.hash, 'someone', 'earlier');
+    const line = await importDraft(pack, { ...deps(m), readImage: (h) => files.get(h) ?? null });
+    expect(line).toMatchObject({ outcome: 'added', uploaded: 1, problems: [] });
+    expect(m.put).toEqual([`img/${a.hash}.webp`]);
+    expect(m.images.has(a.hash)).toBe(true);
+    // Importing again sends nothing more.
+    const again = await importDraft(pack, { ...deps(m, { replace: true }), readImage: (h) => files.get(h) ?? null });
+    expect(again).toMatchObject({ outcome: 'replaced', uploaded: 0 });
+    expect(m.put).toHaveLength(1);
+  });
+
+  it('refuses, uploading nothing, when a picture is missing or fails the upload checks', async () => {
+    const m = memory();
+    const good = webp(1), big = webp(1024 * 1024);
+    const notWebp = new Uint8Array(Buffer.from('not a picture'));
+    const notWebpHash = createHash('sha256').update(notWebp).digest('hex');
+    const files = new Map<string, Uint8Array>([
+      [good.hash, new Uint8Array(Buffer.from(good.data, 'base64'))],
+      [big.hash, new Uint8Array(Buffer.from(big.data, 'base64'))],
+      [notWebpHash, notWebp],
+      ['f'.repeat(64), new Uint8Array(Buffer.from(good.data, 'base64'))],
+    ]);
+    const pack = goodPack();
+    const keys = [good.hash, big.hash, notWebpHash, 'f'.repeat(64), 'e'.repeat(64)];
+    keys.forEach((h, i) => (pack.pages[i].image = { key: `img/${h}.webp`, alt: 'x' }));
+    const line = await importDraft(pack, { ...deps(m), readImage: (h) => files.get(h) ?? null });
+    expect(line.outcome).toBe('refused');
+    const all = line.problems.join('\n');
+    expect(all).toMatch(/over the 1048576-byte limit/);
+    expect(all).toMatch(/not a WebP image/);
+    expect(all).toMatch(/don't match its hash/);
+    expect(all).toMatch(/no file e{64}\.webp beside the pack/);
+    expect(m.put).toEqual([]);
+    expect(m.drafts.size).toBe(0);
+  });
+
+  it('never replaces a draft that has been sent for review or approved', async () => {
+    const m = memory();
+    const first = await importDraft(goodPack(), deps(m));
+    m.drafts.get(first.draftId!)!.status = 'submitted';
+    const line = await importDraft(goodPack(), deps(m, { replace: true }));
+    expect(line.outcome).toBe('refused');
+    expect(line.reason).toMatch(/submitted/);
   });
 });

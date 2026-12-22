@@ -13,8 +13,6 @@ import { MultiSelect } from '../src/create/fields'
 import { FoesSection } from '../src/create/FoesSection'
 import { GoodsSection } from '../src/create/GoodsSection'
 import { parseTags, rollTagsIn, tagOptions, tidyTag } from '../src/create/tags'
-import { Review } from '../src/create/Review'
-import type { AdminClient } from '../src/create/adminClient'
 import type { StudioClient } from '../src/create/studioClient'
 import { datePages, emptyPack, newDay, newEnemy, newHero, newItem, setAction, type DraftPack } from '../src/create/model'
 import { DraftList, Studio } from '../src/create/Studio'
@@ -180,7 +178,9 @@ describe('campaign studio page', () => {
   it('offers every unlock point for achievements', () => {
     const p = { ...week(), achievements: [{ id: 'one', name: 'One', hint: 'h', text: 't', when: { kind: 'finish' as const } }] }
     const html = renderToStaticMarkup(<AchievementsSection pack={p} onChange={noop} />)
-    expect(html).toContain('One (Finish the campaign)')
+    // Closed, it shows its unlock and hint; open, how the shelf shows it, locked and earned.
+    expect(html).toContain('<span class="st-unlock">Finish the campaign</span> <q>h</q>')
+    expect(html).toMatch(/st-ach-locked.*\?\?\?.*<p>h<\/p>.*<strong>One<\/strong><p>t<\/p>/)
   })
 
   it('holds back review while there are problems, and words them for people', () => {
@@ -189,31 +189,6 @@ describe('campaign studio page', () => {
     expect(html).toContain('Day 1, title: Too small')
     expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Send for review/)
     expect(html).toContain('Fix the problems above first')
-  })
-
-  it('tells owners an AI-art draft (or one never asked) may only be published free', () => {
-    const base = { title: 'T', status: 'approved' as const, revision: 1, problems: 0, updated: '' }
-    const drafts = [
-      { ...base, id: 'a'.repeat(22), title: 'Painted', rights: { version: 2, at: '', aiArt: false } },
-      { ...base, id: 'b'.repeat(22), title: 'Generated', rights: { version: 2, at: '', aiArt: true } },
-      { ...base, id: 'c'.repeat(22), title: 'Older', rights: { version: 1, at: '' } },
-    ]
-    const admin = {} as AdminClient
-    const html = renderToStaticMarkup(<Review drafts={drafts} client={{} as StudioClient} admin={admin} onChanged={noop} onRead={noop} stage="prod" />)
-    // Publishing here is this page's own stage: free for any, for sale only for own art.
-    const rows = html.split('<tr>').slice(2)
-    const row = (title: string) => rows.find((r) => r.includes(`>${title}<`))!
-    expect(row('Painted')).toMatch(/<button[^>]*>Publish free on prod/)
-    expect(row('Painted')).not.toMatch(/<button[^>]*disabled=""[^>]*>Publish for sale on prod/)
-    for (const t of ['Generated', 'Older']) {
-      expect(row(t)).toMatch(/<button[^>]*disabled=""[^>]*>Publish for sale on prod/)
-      expect(row(t)).toContain('Free only:')
-    }
-    // The other stage stays the admin tool's.
-    expect(row('Painted')).toContain(`studio:publish -- ${'a'.repeat(22)} --stage prod --to dev</code>`)
-    expect(row('Generated')).toContain(`studio:publish -- ${'b'.repeat(22)} --free --stage prod --to dev</code>`)
-    expect(html).toContain('AI art: free only')
-    expect(html).toContain('Not asked: free only')
   })
 
   it('every draft table sorts by any column, both ways, and says which', async () => {
@@ -234,39 +209,83 @@ describe('campaign studio page', () => {
   })
 })
 
-describe('built-in campaigns on the creator page (ADR 0011)', () => {
-  const d = (id: string, title: string, extra: object = {}) => ({ id, title, status: 'draft' as const, revision: 0, problems: 0, updated: '2026-12-14T12:00:00Z', mine: false, ...extra })
-  const html = (drafts: ReturnType<typeof d>[]) =>
-    renderToStaticMarkup(<DraftList list={{ drafts, reviewer: true, creator: true }} client={{} as StudioClient} onOpen={noop} onChanged={noop} />)
+describe('the campaigns table', () => {
+  const d = (id: string, title: string, extra: object = {}) => ({ id, title, status: 'draft' as const, revision: 1, problems: 0, updated: '2026-12-14T12:00:00Z', mine: true, ...extra })
+  type Row = ReturnType<typeof d>
+  const html = (drafts: Row[], o: { reviewer?: boolean; initial?: Parameters<typeof DraftList>[0]['initial'] } = {}) =>
+    renderToStaticMarkup(<DraftList list={{ drafts, reviewer: !!o.reviewer, liveEditor: !!o.reviewer, creator: true }} client={{} as StudioClient} onOpen={noop} onChanged={noop} initial={o.initial} />)
+  /** The table's body rows, as text with tags removed. */
+  const rows = (out: string) => out.slice(out.indexOf('<tbody>')).split('<tr').slice(1).map((r) => `<tr${r}`.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim())
 
-  it('lists them on their own, by title, and not as drafts to review until one is sent', () => {
-    const out = html([d('b1', 'The Starwake', { builtIn: 'starwake' }), d('b2', 'Saving Santa', { builtIn: 'santa', revision: 3 }), d('m1', 'My own', { mine: true })])
-    expect(out).toContain('Built-in campaigns')
-    expect(out.indexOf('Saving Santa')).toBeLessThan(out.indexOf('The Starwake'))
-    expect(out).toContain('As in the game')
-    const yours = out.slice(out.indexOf('Your campaigns'), out.indexOf('Built-in campaigns'))
-    expect(yours).toContain('My own')
-    expect(yours).not.toContain('Starwake')
-    // Not sent, so not up for review as well: it's listed once.
-    expect(out.split('The Starwake').length - 1).toBe(1)
+  it('is one table, with a checkbox, an Owner and a Status column, for every kind of campaign', () => {
+    const out = html(
+      [d('m1', 'My own'), d('o1', 'Their draft', { mine: false, ownerEmail: 'amy@example.test', status: 'submitted' }), d('b1', 'The Starwake', { builtIn: 'starwake', revision: 0, mine: false }), d('s1', 'Lent to me', { shared: true, mine: undefined })],
+      { reviewer: true },
+    )
+    expect(out.match(/<table/g)).toHaveLength(1)
+    expect(out).toMatch(/<th[^>]*><button[^>]*>Owner/)
+    expect(out).toMatch(/<th[^>]*><button[^>]*>Status/)
+    expect(out).toContain('aria-label="Select every campaign shown"')
+    const text = rows(out)
+    expect(text.find((r) => r.includes('My own'))).toContain('You')
+    expect(text.find((r) => r.includes('Their draft'))).toContain('amy@example.test Needs review')
+    expect(text.find((r) => r.includes('The Starwake'))).toContain('The game As in the game')
+    expect(text.find((r) => r.includes('Lent to me'))).toContain('Shared with you')
+    // Every row has its own checkbox.
+    expect(out.match(/aria-label="Select [^"]+"/g)).toHaveLength(5)
   })
 
-  it('a creator who is not an owner never gets the section', () => {
-    expect(html([d('m1', 'My own', { mine: true })])).not.toContain('Built-in campaigns')
+  it('shows every status in its words, with the review note on one that needs fixes', () => {
+    const statuses = ['draft', 'submitted', 'in_review', 'needs_fixes', 'approved', 'published', 'taken_down'] as const
+    const out = html(statuses.map((s, i) => d(`d${i}`, `C${i}`, { status: s, ...(s === 'needs_fixes' ? { note: 'Day 3 needs a picture.' } : {}) })))
+    for (const label of ['Draft', 'Needs review', 'In review', 'Needs fixes', 'Ready to publish', 'Published', 'Taken down']) expect(out).toContain(`>${label}</span>`)
+    expect(out).toContain('title="Review note: Day 3 needs a picture."')
   })
-})
 
-describe('admins on the creator page', () => {
-  const d = (id: string, title: string, extra: object = {}) => ({ id, title, status: 'draft' as const, revision: 1, problems: 0, updated: '2026-12-14T12:00:00Z', mine: false, ...extra })
-  const html = (drafts: ReturnType<typeof d>[]) =>
-    renderToStaticMarkup(<DraftList list={{ drafts, reviewer: true, liveEditor: true, creator: true }} client={{} as StudioClient} onOpen={noop} onChanged={noop} />)
+  it('narrows the rows by status, owner and search', () => {
+    const drafts = [d('a', 'Alpha', { status: 'submitted' }), d('b', 'Beta'), d('c', 'Gamma', { mine: false, ownerEmail: 'amy@example.test', status: 'submitted' })]
+    const titles = (out: string) => rows(out).map((r) => r.split(' ')[0])
+    expect(titles(html(drafts, { reviewer: true, initial: { filters: { q: '', statuses: ['submitted'], owner: 'all' } } })).sort()).toEqual(['Alpha', 'Gamma'])
+    expect(titles(html(drafts, { reviewer: true, initial: { filters: { q: '', statuses: [], owner: 'email:amy@example.test' } } }))).toEqual(['Gamma'])
+    expect(titles(html(drafts, { reviewer: true, initial: { filters: { q: 'bet', statuses: [], owner: 'all' } } }))).toEqual(['Beta'])
+    expect(html(drafts, { initial: { filters: { q: 'zzz', statuses: [], owner: 'all' } } })).toContain('No campaigns match these filters.')
+  })
 
-  it("lists other creators' unsent drafts to open and change; sent ones are up for review", () => {
-    const out = html([d('o1', 'Their work in progress'), d('o2', 'Their finished one', { status: 'submitted' })])
-    const others = out.slice(out.indexOf("Other creators"))
-    expect(out).toContain("Other creators&#x27; drafts")
-    expect(others).toContain('Their work in progress')
-    expect(out.split('Their work in progress').length - 1).toBe(1)
-    expect(out.slice(0, out.indexOf("Other creators"))).not.toContain('Their finished one')
+  it('offers admins the review and publishing actions, and creators only export and delete', () => {
+    const drafts = [d('a', 'Alpha', { status: 'submitted', mine: false })]
+    const admin = html(drafts, { reviewer: true })
+    for (const a of ['Start review', 'Approve', 'Needs fixes…', 'Take down…', 'Export JSON', 'Delete…']) expect(admin).toContain(`>${a}</button>`)
+    const creator = html([d('a', 'Alpha')])
+    expect(creator).toContain('>Export JSON</button>')
+    expect(creator).not.toContain('>Approve</button>')
+    // Nothing ticked: nothing to do yet.
+    expect(creator).toMatch(/disabled=""[^>]*title="Select campaigns first"[^>]*>Export JSON/)
+    // Ticked: enabled only when it applies to every row ticked.
+    const ticked = html(drafts, { reviewer: true, initial: { selected: ['a'] } })
+    expect(ticked).not.toMatch(/disabled=""[^>]*>Approve</)
+    expect(ticked).toMatch(/disabled=""[^>]*>Restore</)
+  })
+
+  it('switches to Monitoring: how each campaign plays, sortable by any number', () => {
+    const drafts = [d('a', 'Alpha', { status: 'published', campaignId: 'alpha', published: { campaignId: 'alpha', at: '2026-12-01T00:00:00Z', free: true } }), d('b', 'Beta')]
+    const stats = { days: 4, campaigns: [{ campaign: 'alpha', started: 8, finished: 2, pages: 40, ratings: 2, stars: 4.5, daily: [0, 2, 10, 28] }] }
+    const out = html(drafts, { initial: { view: 'monitoring', stats } })
+    expect(out).toMatch(/role="tab" aria-selected="true"[^>]*>Monitoring/)
+    for (const c of ['Started', 'Finished', 'Completion', 'Pages played', 'Pages per run', 'Rating', 'Trend']) expect(out).toMatch(new RegExp(`<button[^>]*>${c}<`))
+    const alpha = rows(out).find((r) => r.startsWith('Alpha'))!
+    expect(alpha).toContain('8 2 25% 40 5 4.5 ★ (2)')
+    expect(alpha).toContain('▲ 1800%')
+    expect(rows(out).find((r) => r.startsWith('Beta'))).toContain('— — — —')
+    // Workflow's columns are gone.
+    expect(out).not.toMatch(/<button[^>]*>To fix</)
+  })
+
+  it('lists every column in the Columns menu, with Title always shown', () => {
+    const out = html([d('a', 'Alpha')])
+    const menu = out.slice(out.indexOf('<summary>Columns'))
+    for (const c of ['Title', 'Owner', 'Status', 'To fix', 'Price', 'Saves', 'Last saved']) expect(menu).toContain(`${c}</label>`)
+    expect(menu).toMatch(/<input type="checkbox" disabled="" checked=""\/>Title/)
+    // Saves starts hidden.
+    expect(out).not.toMatch(/<button[^>]*>Saves</)
   })
 })

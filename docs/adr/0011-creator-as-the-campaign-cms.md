@@ -24,6 +24,8 @@ The creator (ADR 0007) edits a draft that **is** a campaign pack (`DraftPack = C
 
 ### 1. Every written campaign in the creator (read and edit, nothing published yet)
 
+*Owned (0.76.3, owner's choice 2026-12-21):* `npm run studio:adopt -- --owner <email>` gives the built-in drafts to the owner's account, so the studio lists them as theirs and Monitoring shows their numbers. One already in the catalog (published as a pack, like the other campaigns) is recorded as published. They stay built-ins (guarded, undeletable), and they go back to the game if that account is deleted.
+
 *Built in 0.65.0:* `studio:seed`, `lib/services/studio/seed.ts`, `builtInProblems`. The draft id stays a random studio id; `DraftRow.builtIn` holds the campaign id. The live copy is `builtin/<id>.json` in the drafts bucket.
 
 - **A one-off seed script.** `npm run studio:seed -- --stage dev|prod` builds each built-in pack and stores it as a studio draft with the **same id**, marked `builtIn`. Only owners see these drafts, in a "Built-in campaigns" list.
@@ -67,3 +69,4 @@ The creator (ADR 0007) edits a draft that **is** a campaign pack (`DraftPack = C
 2. **Art: yes.** Built-in campaigns' portraits and scenes move to studio assets in phase 3.
 3. **Tutorial: yes.** It stays bundled, so a first visit works offline and tests have a pack.
 4. **Outlines: yes.** Campaigns from April onwards are written in the creator once phase 1 ships.
+   *Tooling (0.75.6):* a campaign written outside the page, as a pack JSON file kept out of the repo, comes in with `npm run studio:import -- <pack.json>... --owner <email> [--stage dev|prod] [--replace]` as the owner's own draft (`lib/services/studio/import.ts`); from there it's edited, play-tested, reviewed and published like any other. `--check` runs only the creator's checks, offline. `SIM_PACKS=<pack.json> npm run sim` plays such a file in the balance simulator. With `--images <dir>` (0.75.8) the pictures the pack names come from `<dir>/<sha256>.webp`: each one not yet on the stage's assets host is checked as the upload route checks it (WebP, at most 1 MB, bytes matching the hash) and uploaded as the owner's, before the draft is stored; one bad or missing picture refuses the pack and uploads nothing.

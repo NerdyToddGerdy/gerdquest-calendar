@@ -16,7 +16,7 @@ describe('analytics stack', () => {
 
   it('takes events publicly, and gives campaign totals only behind the JWT authorizer (ADR 0012)', () => {
     const routes = byType(analytics(), 'AWS::ApiGatewayV2::Route').map(([, r]) => r.Properties!);
-    expect(routes.map((r) => `${r.RouteKey}:${r.AuthorizationType ?? 'NONE'}`).sort()).toEqual(['GET /v1/admin/campaigns:JWT', 'POST /v1/events:NONE']);
+    expect(routes.map((r) => `${r.RouteKey}:${r.AuthorizationType ?? 'NONE'}`).sort()).toEqual(['GET /v1/admin/campaigns:JWT', 'GET /v1/creator/campaigns:JWT', 'POST /v1/events:NONE']);
   });
 
   it('allows only the site origins, tightly throttled', () => {
@@ -27,14 +27,22 @@ describe('analytics stack', () => {
     expect(stage.Properties!.DefaultRouteSettings.ThrottlingBurstLimit).toBeLessThanOrEqual(10);
   });
 
-  it('lets the public function only update counters, and the admin one only read them', () => {
-    const policies = byType(analytics(), 'AWS::IAM::Policy').map(([, p]) => JSON.stringify(p.Properties!.PolicyDocument));
+  it('lets the public function only update counters, the totals one only read them, and the owners one only put and delete', () => {
+    const policies = byType(analytics(), 'AWS::IAM::Policy').map(([, p]) => JSON.stringify(p.Properties!.PolicyDocument)).filter((d) => d.includes('dynamodb:'));
     const writer = policies.filter((d) => d.includes('dynamodb:UpdateItem'));
     const reader = policies.filter((d) => d.includes('dynamodb:Query'));
+    const owners = policies.filter((d) => d.includes('dynamodb:PutItem'));
     expect(writer).toHaveLength(1);
     expect(reader).toHaveLength(1);
+    expect(owners).toHaveLength(1);
     expect(writer[0]).not.toMatch(/dynamodb:(Get|Query|Scan|BatchGet|Delete|Put)/);
     expect(reader[0]).not.toMatch(/dynamodb:(Update|Delete|Put|BatchWrite)/);
+    expect(owners[0]).not.toMatch(/dynamodb:(Get|Query|Scan|BatchGet|Update)/);
+  });
+
+  it('hears who owns a published campaign from the studio (ADR 0013)', () => {
+    const rules = byType(analytics(), 'AWS::Events::Rule').map(([, r]) => r.Properties!.EventPattern);
+    expect(rules).toContainEqual({ source: ['gerdquest.studio'], 'detail-type': ['CampaignOwnerSet'] });
   });
 
   it('publishes its URL to SSM', () => {

@@ -12,7 +12,7 @@ import { markOf, placeables, withSpot } from './mapSpots'
  * page names it by hash. Clicking the picture places a hidden find there (on
  * an explore page) or a step's option as a map choice.
  */
-export function DayImage({ day, onChange, client, explore }: { day: Day; onChange: (d: Day) => void; client: StudioClient | null; explore: boolean }) {
+export function DayImage({ day, onChange, client, explore, className, children }: { day: Day; onChange: (d: Day) => void; client: StudioClient | null; explore: boolean; className?: string; children?: React.ReactNode }) {
   const { busy, error, upload, preview } = useUpload(client)
   const targets = placeables(day, explore)
   const [targetKey, setTargetKey] = useState(targets[0]?.key ?? '')
@@ -50,9 +50,8 @@ export function DayImage({ day, onChange, client, explore }: { day: Day; onChang
   const spots = day.steps.flatMap((st, i) => st.options.flatMap((o, j) => (o.at ? [{ ...o.at, mark: markOf(day, i, j) }] : [])))
 
   return (
-    <fieldset className="st-image">
+    <fieldset className={`st-image${className ? ` ${className}` : ''}`}>
       <legend>Picture</legend>
-      <p className="st-hint">Your picture is shrunk to WebP (1600 pixels wide at most) and stored on the game's image host. Anyone with its link can see it once it's uploaded, so only upload pictures you made and are happy to share.</p>
       {client ? (
         <label className="st-upload">
           {image ? 'Replace the picture' : 'Upload a picture'}
@@ -121,6 +120,8 @@ export function DayImage({ day, onChange, client, explore }: { day: Day; onChang
           </ul>
         </div>
       )}
+      {children}
+      <p className="st-hint">Your picture is shrunk to WebP (1600 pixels wide at most) and stored on the game's image host. Anyone with its link can see it once it's uploaded, so only upload pictures you made and are happy to share.</p>
     </fieldset>
   )
 }
