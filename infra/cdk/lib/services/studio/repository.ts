@@ -1,11 +1,11 @@
 import { ConditionalCheckFailedException } from '@aws-sdk/client-dynamodb';
 import { DeleteCommand, GetCommand, PutCommand, UpdateCommand, type DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb';
-import type { CreatorRequestStatus, DraftStatus, PublishedRecord, RightsConfirmation } from '@gerdquest/api-types/studio';
+import type { CreatorRequestStatus, DraftStatus, PublishedRecord, RightsConfirmation, StageCopy } from '@gerdquest/api-types/studio';
 import { queryAll } from '../../shared/dynamo.js';
 
 // Studio table (ADR 0005, 0007). Owned by this service alone:
 //
-//   DRAFTS   DRAFT#<id>    owner (sub), title, status, revision, problems, updated, note?, testers?, builtIn?, ownerEmail?, published?
+//   DRAFTS   DRAFT#<id>    owner (sub), title, status, revision, problems, updated, note?, testers?, builtIn?, ownerEmail?, published?, sentTo?, sentFrom?
 //   IMAGES   IMG#<hash>    uploader (sub), at
 //   REQUESTS REQ#<sub>     sub, email, message?, at, status (pending | dismissed), decided?
 //
@@ -34,6 +34,10 @@ export interface DraftRow {
   ownerEmail?: string;
   /** The live version, once published; kept while a newer version is written. */
   published?: PublishedRecord;
+  /** Sent on to the next stage's studio. */
+  sentTo?: StageCopy;
+  /** Arrived from the previous stage's studio. */
+  sentFrom?: StageCopy;
 }
 
 /** A player's request to become a creator (one per account). */
@@ -50,6 +54,13 @@ export interface CreatorRequestRow {
 /** The owner of every built-in campaign's draft: no account, so it counts against nobody's limit; owners edit it. */
 export const BUILT_IN_OWNER = 'builtin';
 
+/**
+ * The owner of a draft that arrived from another stage before its creator has
+ * signed in here: it is theirs (by email) the first time they list their drafts.
+ */
+export const pendingOwner = (email: string) => `pending:${email.trim().toLowerCase()}`;
+export const isPendingOwner = (owner: string) => owner.startsWith('pending:');
+
 export interface StudioRepository {
   list(): Promise<DraftRow[]>;
   get(id: string): Promise<DraftRow | null>;
@@ -62,6 +73,8 @@ export interface StudioRepository {
   setTesters(id: string, testers: string[]): Promise<boolean>;
   /** Records the creator's email address on a draft (no revision change). */
   setOwnerEmail(id: string, email: string): Promise<void>;
+  /** Records a copy between stages on a draft (no revision change). */
+  setSent(id: string, field: 'sentTo' | 'sentFrom', copy: StageCopy): Promise<void>;
   /** Gives one draft to `owner` (with their email, or none); no revision change. */
   setOwner(id: string, owner: string, email?: string): Promise<void>;
   /** Gives every draft of `from` to `to` (AccountsMerged). */
@@ -176,6 +189,19 @@ export function studioRepository(db: DynamoDBDocumentClient, table: string): Stu
       } catch (e) {
         if (!failedCondition(e)) throw e;
       }
+    },
+
+    async setSent(id, field, copy) {
+      await db.send(
+        new UpdateCommand({
+          TableName: table,
+          Key: { pk: DRAFTS, sk: draftSk(id) },
+          UpdateExpression: 'SET #f = :c',
+          ConditionExpression: 'attribute_exists(pk)',
+          ExpressionAttributeNames: { '#f': field },
+          ExpressionAttributeValues: { ':c': copy },
+        }),
+      );
     },
 
     async setOwner(id, owner, email) {

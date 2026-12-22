@@ -166,6 +166,13 @@ export interface TestersResponse {
   testers: string[]
 }
 
+/** A campaign copied from one stage's studio to another's (dev → prod): where, when, and which admin sent it. */
+export interface StageCopy {
+  stage: 'dev' | 'prod'
+  at: string
+  by?: string
+}
+
 export interface DraftSummary {
   id: string
   title: string
@@ -200,6 +207,10 @@ export interface DraftSummary {
    * nobody else sees it, and it can't be deleted here.
    */
   builtIn?: string
+  /** Sent on to the next stage's studio (`/promote`): on the stage it was sent from. */
+  sentTo?: StageCopy
+  /** Arrived from the previous stage's studio: on the stage it was sent to. */
+  sentFrom?: StageCopy
 }
 
 export interface DraftListResponse {
@@ -210,6 +221,8 @@ export interface DraftListResponse {
   liveEditor?: boolean
   /** The caller may write drafts of their own (creators and owners); testers may only read what is shared with them. */
   creator: boolean
+  /** Only for admins: the stage a published campaign can be sent on to (dev's studio sends to prod's). */
+  promoteTo?: 'dev' | 'prod'
 }
 
 export interface DraftResponse {

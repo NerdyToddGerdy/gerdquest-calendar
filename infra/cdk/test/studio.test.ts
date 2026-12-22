@@ -6,7 +6,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ALL_PACKS } from '@questender/engine/content/allPacks';
 import { MAX_DRAFTS_PER_CREATOR, MAX_IMAGE_BYTES, paidPublishProblem, RIGHTS_STATEMENT_VERSION } from '@gerdquest/api-types/studio';
 import { groupsOf } from '../lib/shared/groups.js';
-import { makeHandler } from '../lib/services/studio/handlers/api.js';
+import { makeHandler, type Deps } from '../lib/services/studio/handlers/api.js';
+import { receivePromotion, type Promotion } from '../lib/services/studio/promote.js';
 import { makeHandler as makeMerge } from '../lib/services/studio/handlers/merge.js';
 import { builtInProblems } from '../lib/services/studio/checks.js';
 import { seedBuiltIns } from '../lib/services/studio/seed.js';
@@ -25,7 +26,7 @@ const RIGHTS = { rights: { confirmed: true, version: RIGHTS_STATEMENT_VERSION, a
 /** A pack that passes every check: the tutorial's pages under a new id. */
 const goodPack = () => ({ ...JSON.parse(JSON.stringify(ALL_PACKS.find((p) => p.id === 'tutorial'))), id: 'studio-one', title: 'Studio One', tutorial: undefined });
 
-function memory() {
+function memory(extra: Pick<Deps, 'promote'> = {}) {
   const drafts = new Map<string, DraftRow>();
   const requests = new Map<string, CreatorRequestRow>();
   const images = new Set<string>();
@@ -54,6 +55,10 @@ function memory() {
       if (testers.length) d.testers = [...testers];
       else delete d.testers;
       return true;
+    },
+    setSent: async (id, field, copy) => {
+      const d = drafts.get(id);
+      if (d) d[field] = { ...copy };
     },
     setOwner: async (id, owner, email) => {
       const d = drafts.get(id);
@@ -103,7 +108,7 @@ function memory() {
     return addresses[token.replace(/^token-/, '')]?.toLowerCase() ?? null;
   };
   const announced: unknown[] = [];
-  const handler = makeHandler({ repo, store, emailOf, announceOwner: async (d) => void announced.push(d), now: () => new Date('2026-12-12T12:00:00Z'), newId: () => `draft${String(++n).padStart(17, '0')}` });
+  const handler = makeHandler({ repo, store, emailOf, ...extra, announceOwner: async (d) => void announced.push(d), now: () => new Date('2026-12-12T12:00:00Z'), newId: () => `draft${String(++n).padStart(17, '0')}` });
   const call = async (routeKey: string, o: { sub?: string | null; groups?: string; id?: string; hash?: string; who?: string; body?: unknown } = {}) => {
     const sub = o.sub === undefined ? 'maker' : o.sub;
     const claims: Record<string, string> = sub ? { sub } : {};
@@ -451,6 +456,63 @@ describe('studio API: review', () => {
     expect((await call('POST /v1/drafts/{id}/taken-down', { ...owner, id, body: { down: true } })).body.error).toBe('wrong_status');
   });
 
+  it('sends a published campaign on to the next stage (admins, dev only), recording it', async () => {
+    const sent: Promotion[] = [];
+    const promote = { from: 'dev' as const, to: 'prod' as const, assetsUrl: 'https://img.dev.example', packUrl: async (id: string) => `https://signed.example/${id}`, send: async (p: Promotion) => void sent.push(p) };
+    const { call, draftWith, drafts } = memory({ promote });
+    const id = await draftWith(goodPack());
+    const owner = { sub: 'boss', groups: '[owners]' };
+    expect((await call('GET /v1/drafts', owner)).body.promoteTo).toBe('prod');
+    expect((await call('GET /v1/drafts')).body.promoteTo).toBeUndefined();
+    // Only once it's published here, and only by an admin.
+    expect((await call('POST /v1/drafts/{id}/promote', { ...owner, id })).body.error).toBe('wrong_status');
+    await call('POST /v1/drafts/{id}/submit', { id, body: RIGHTS });
+    await call('POST /v1/drafts/{id}/approve', { ...owner, id });
+    await call('POST /v1/drafts/{id}/published', { ...owner, id, body: { campaignId: 'studio-one', free: true } });
+    expect((await call('POST /v1/drafts/{id}/promote', { id })).body.error).toBe('not_owner');
+    const out = await call('POST /v1/drafts/{id}/promote', { ...owner, id });
+    expect(out.status).toBe(200);
+    expect(out.body.draft.sentTo).toEqual({ stage: 'prod', at: '2026-12-12T12:00:00.000Z', by: 'boss@example.test' });
+    expect(sent).toEqual([
+      expect.objectContaining({ from: 'dev', to: 'prod', draftId: id, campaignId: 'studio-one', ownerEmail: 'maker@example.test', by: 'boss@example.test', packUrl: `https://signed.example/${id}`, assetsUrl: 'https://img.dev.example', rights: expect.objectContaining({ aiArt: false }) }),
+    ]);
+    expect(drafts.get(id)!.sentTo?.stage).toBe('prod');
+    // A stage that sends nothing on has no such route.
+    const plain = memory();
+    expect((await plain.call('POST /v1/drafts/{id}/promote', { ...owner, id: 'x'.repeat(22) })).status).toBe(404);
+  });
+
+  it('takes a campaign sent on: ready to publish, its pictures copied, its creator found by email or later', async () => {
+    const m = memory();
+    const img = webp();
+    const pack = goodPack();
+    pack.packFormat = 5;
+    pack.pages[0].image = { key: `img/${img.hash}.webp`, alt: 'A view' };
+    const files: Record<string, Uint8Array | null> = { 'https://signed.example/p1': new TextEncoder().encode(JSON.stringify(pack)), [`https://img.dev.example/img/${img.hash}.webp`]: Buffer.from(img.data, 'base64') };
+    let n = 0;
+    const deps = { repo: m.repo, store: m.store, stage: 'prod' as const, fetchBytes: async (u: string) => files[u] ?? null, now: () => new Date('2026-12-21T12:00:00Z'), newId: () => `copy${String(++n).padStart(18, '0')}` };
+    const p: Promotion = { from: 'dev', to: 'prod', draftId: 'd'.repeat(22), campaignId: 'studio-one', title: 'Studio One', ownerEmail: 'Maker@Example.test', by: 'boss@example.test', rights: { confirmed: true, version: RIGHTS_STATEMENT_VERSION, at: 'x', aiArt: false } as never, packUrl: 'https://signed.example/p1', assetsUrl: 'https://img.dev.example/', at: '2026-12-21T11:00:00Z' };
+    expect(await receivePromotion({ ...p, to: 'dev' }, deps)).toMatchObject({ outcome: 'refused' });
+    const added = await receivePromotion(p, deps);
+    expect(added).toMatchObject({ outcome: 'added', problems: 0 });
+    const row = m.drafts.get((added as { draftId: string }).draftId)!;
+    expect(row).toMatchObject({ status: 'approved', owner: 'pending:maker@example.test', ownerEmail: 'maker@example.test', campaignId: 'studio-one', sentFrom: { stage: 'dev', by: 'boss@example.test' }, rights: { aiArt: false } });
+    expect(m.put).toEqual([`img/${img.hash}.webp`]);
+    // The creator signs in here: it's theirs.
+    expect((await m.call('GET /v1/drafts')).body.drafts.map((d: { id: string }) => d.id)).toContain(row.id);
+    expect(m.drafts.get(row.id)!.owner).toBe('maker');
+    // Sent again: the copy is replaced (still theirs), not duplicated.
+    expect(await receivePromotion(p, deps)).toMatchObject({ outcome: 'replaced', draftId: row.id });
+    expect(m.drafts.get(row.id)).toMatchObject({ owner: 'maker', status: 'approved', revision: 1 });
+    expect([...m.drafts.values()].filter((d) => d.campaignId === 'studio-one')).toHaveLength(1);
+    // A missing picture refuses it; a draft written here is never replaced by a copy.
+    const other = memory();
+    const deps2 = { ...deps, repo: other.repo, store: other.store };
+    expect(await receivePromotion(p, { ...deps2, fetchBytes: async (u: string) => (u.includes('/img/') ? null : files[u]!) })).toMatchObject({ outcome: 'refused', reason: expect.stringContaining('pictures') });
+    await other.draftWith(goodPack());
+    expect(await receivePromotion(p, deps2)).toMatchObject({ outcome: 'refused', reason: expect.stringContaining('written here') });
+  });
+
   it('puts an approved draft back to draft when it is saved again', async () => {
     const { call, draftWith, drafts } = memory();
     const id = await draftWith(goodPack());
@@ -643,6 +705,7 @@ describe.each(['dev', 'prod'])('studio stack (%s)', (stage) => {
       'POST /v1/creator-requests',
       'POST /v1/drafts',
       'POST /v1/drafts/{id}/approve',
+      'POST /v1/drafts/{id}/promote',
       'POST /v1/drafts/{id}/published',
       'POST /v1/drafts/{id}/return',
       'POST /v1/drafts/{id}/review',
@@ -654,6 +717,22 @@ describe.each(['dev', 'prod'])('studio stack (%s)', (stage) => {
       'PUT /v1/images/{hash}',
     ]);
     for (const r of routes) expect(r.AuthorizationType ?? 'NONE', r.RouteKey).toBe(r.RouteKey === 'GET /v1/health' ? 'NONE' : 'JWT');
+  });
+
+  it(`${stage === 'dev' ? 'sends published campaigns on to prod' : 'takes campaigns sent on from dev'} (CampaignPromoted)`, () => {
+    const s = studio(stage);
+    const env = byType(s, 'AWS::Lambda::Function').map(([, f]) => f.Properties!.Environment?.Variables ?? {});
+    const rules = byType(s, 'AWS::Events::Rule').map(([, r]) => r.Properties!.EventPattern);
+    const iam = JSON.stringify(byType(s, 'AWS::IAM::Policy').map(([, p]) => p.Properties!.PolicyDocument));
+    if (stage === 'dev') {
+      expect(env.some((v) => v.PROMOTE_TO === 'prod' && v.PROMOTE_BUS)).toBe(true);
+      expect(JSON.stringify(s.json)).toContain('/gerdquest/prod/platform');
+      expect(rules.some((r) => r['detail-type']?.includes('CampaignPromoted'))).toBe(false);
+    } else {
+      expect(env.some((v) => v.PROMOTE_TO)).toBe(false);
+      expect(rules.some((r) => r['detail-type']?.includes('CampaignPromoted') && r.source?.includes('gerdquest.studio'))).toBe(true);
+    }
+    expect(iam).toContain('events:PutEvents');
   });
 
   it('publishes its URLs, bucket and table through SSM', () => {

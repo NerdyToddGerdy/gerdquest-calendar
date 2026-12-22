@@ -16,6 +16,8 @@ export function studioClient(cfg: CloudConfig, base: string) {
     remove: async (id: string) => void (await request('DELETE', `/v1/drafts/${id}`)),
     setTesters: async (id: string, testers: string[]) => json<TestersResponse>(await request('PUT', `/v1/drafts/${id}/testers`, { body: { testers } })),
     /** Sends a draft for review; only after its creator has confirmed the rights statement (`RightsDialog`). */
+    /** Admins, on a stage that sends on (dev): copy a campaign published here to the next stage's studio, ready to publish there. */
+    sendOn: async (id: string) => json<{ draft: DraftSummary }>(await request('POST', `/v1/drafts/${id}/promote`)),
     submit: async (id: string, aiArt: boolean) => json<{ draft: DraftSummary }>(await request('POST', `/v1/drafts/${id}/submit`, { body: { rights: { confirmed: true, version: RIGHTS_STATEMENT_VERSION, aiArt } } })),
     approve: async (id: string) => void (await request('POST', `/v1/drafts/${id}/approve`)),
     /** Admins: send back to its creator as "needs fixes", with a note. */

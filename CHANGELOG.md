@@ -9,6 +9,11 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.76.4] — 2026-12-21
+
+### Added
+- **Send to prod** (ADR 0012, update 0.76.4). On the dev studio, admins can send campaigns published on dev to prod: `POST /v1/drafts/{id}/promote` puts `CampaignPromoted` on prod's bus (shared account only), with a presigned pack link and dev's image host. On prod, the `Promote` function (`lib/services/studio/promote.ts`) copies the pictures, checking each, and stores the campaign as Ready to publish (or Needs fixes with a note). The creator is found by email or held as `pending:<email>` until they sign in. Sending again replaces the copy. Rows show "sent to prod" / "from dev" (`sentTo` / `sentFrom`). New dev dependency: `@aws-sdk/s3-request-presigner` (infra).
+
 ## [0.76.3] — 2026-12-21
 
 ### Changed
