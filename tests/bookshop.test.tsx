@@ -3,10 +3,15 @@
 // playing (never sold). Campaigns are picked by data traits, not by story.
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
-import { comingUp, listCatalog, nextSeasonOpen } from '@questender/engine/campaign'
+import { campaignEntry, comingUp, listCatalog, nextSeasonOpen } from '@questender/engine/campaign'
 import type { CampaignEntry } from '@questender/engine/types'
+import type { LibraryEntry } from '@gerdquest/api-types/commerce'
 import { fetchListings, opensIn, rewardsLine } from '../src/bookshop'
+import type { CommerceApi } from '../src/cloud/commerceClient'
+import { registerLibrary } from '../src/paidCampaigns'
+import { writeJSON } from '../src/storage'
 import { NewCampaign } from '../src/ui/NewCampaign'
+import { stubStorage } from './helpers/storage'
 
 const seasonal = () => listCatalog().filter((c): c is CampaignEntry & { season: NonNullable<CampaignEntry['season']> } => !!c.season)
 const pad = (n: number) => String(n).padStart(2, '0')
@@ -87,6 +92,26 @@ describe('the Bookshop screen', () => {
     // The date itself is on the counter, not on the books.
     expect(shelf).toContain('<span class="shop-badge later">Coming soon</span>')
     expect(shelf).not.toMatch(/shop-badge later">Opens/)
+  })
+
+  it('wears an Owned sash on a book the player owns, in place of its badge, and the counter still says Owned', () => {
+    stubStorage()
+    // Any bundled entry stands in for a server campaign the player bought.
+    const entry = { ...campaignEntry(listCatalog().find((e) => !e.season && !e.tutorial)!.id), id: 'shop-owned', title: 'A Bought One' }
+    const lib: LibraryEntry[] = [{ entry, version: 'v', access: 'owned' }]
+    const api = { library: async () => ({ campaigns: [] }), registerRun: async () => ({}), pages: async () => null, deleteMe: async () => {} } as unknown as CommerceApi
+    const cache = { get: async () => undefined, put: async () => {}, clear: async () => {} }
+    registerLibrary(lib, api, cache)
+    writeJSON('gerdquest.library', lib)
+    const page = html('2027-06-15', 'shop-owned')
+    const book = page.match(/<button class="campaign-pick book [^"]*owned[^"]*"[\s\S]*?<\/button>/)?.[0]
+    expect(book).toContain('<span class="book-ribbon">Owned</span>')
+    expect(book).toContain('A Bought One')
+    expect(book).not.toContain('shop-badge')
+    // Only the owned book wears it.
+    expect(page.match(/class="book-ribbon"/g)).toHaveLength(1)
+    const counter = page.slice(page.indexOf('<aside'))
+    expect(counter).toContain('class="shop-badge owned">Owned</span>')
   })
 
   it('counts the days until a locked book opens', () => {

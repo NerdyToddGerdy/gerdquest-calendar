@@ -83,3 +83,13 @@ A pack that fails comes back as `422 pack_problems`, with the list of problems.
 - **Cost:** about $0, all pay-per-use. The stats route reads at most 365 day partitions per call, and browsers cache the answer.
 - **Risk:** admin powers are now on the internet. They're limited to studio levels and reading counts, behind Cognito sign-in and a server-side group check on every call. Nothing here deletes an account or any player data.
 - **Publishing and archiving** are on the page too (0.70.0). Publishing to the other stage stays in the admin tool.
+
+## Update (0.75.0): one campaigns table
+
+Owner's decision (2026-12-21): "I want to be able to select multiple campaigns at once w/ buttons at the top of the table for things I can do with selected campaigns. It should be a single table. Filterable. sortable. It also needs to have the owner as a column. Instead of its own section, there should be a 'Status'"; "there should also be a needs fixes to go back to creator from admin"; "a tab that changes the columns to a monitoring table, so the admin/creators can see stats of their stories."
+
+- The Campaigns tab is one table (`CampaignTable.tsx`) instead of the per-kind tables, To review and Published. The review and publishing buttons are toolbar actions on the ticked rows, and each runs once per row. The lifecycle is described in ADR 0007.
+- Its Workflow and Monitoring views show the same rows. The analytics columns moved from Workflow to Monitoring, which adds completion, pages per run and a trend line. Monitoring has its own period select; the Admin tab keeps its own.
+- The Admin tab's people table counts To review, Needs fixes, Ready to publish and Published.
+- Creators see their own campaigns' numbers too: ADR 0013.
+

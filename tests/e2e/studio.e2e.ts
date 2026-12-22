@@ -6,7 +6,8 @@ import { PACK_FORMAT } from '@questender/engine/packFormat'
 // door for signed-out and uninvited people, then a creator who builds a week
 // starting on a Wednesday, adds a fight and an achievement, and opens it in
 // the play-test (the real game, in a frame that keeps nothing); sharing a
-// draft with a tester, and what the tester sees; the JSON editor.
+// draft with a tester, and what the tester sees; the JSON editor; the one
+// campaigns table (filters, ticked rows and the toolbar, Monitoring).
 
 const DRAFT = 'abcdefghijklmnopqrstuv'
 const idToken = `x.${Buffer.from(JSON.stringify({ email: 'maker@example.test' })).toString('base64url')}.y`
@@ -14,6 +15,13 @@ const session = { accessToken: 'a', idToken, refreshToken: 'r', expiresAt: Date.
 
 async function signedIn(page: Page) {
   await page.addInitScript((s) => localStorage.setItem('gerdquest.auth', JSON.stringify(s)), session)
+}
+
+/** Starts a campaign from the campaigns table's New campaign button. */
+async function startCampaign(page: Page, title: string) {
+  await page.getByRole('button', { name: 'New campaign' }).click()
+  await page.getByLabel('New campaign title').fill(title)
+  await page.getByRole('button', { name: 'Start a campaign' }).click()
 }
 
 /** A studio API that keeps one draft in memory and finds no problems. */
@@ -137,8 +145,7 @@ test('a creator builds a week from a Wednesday, adds a fight and an achievement,
   const api = await studioApi(page)
   await page.goto(`${baseURL}create/`)
 
-  await page.getByLabel('New campaign title').fill('Seven Doors')
-  await page.getByRole('button', { name: 'Start a campaign' }).click()
+  await startCampaign(page, 'Seven Doors')
   await expect(page.getByRole('heading', { name: 'Seven Doors' })).toBeVisible()
 
   // Campaign: start on Wednesdays.
@@ -212,7 +219,7 @@ test('a creator builds a week from a Wednesday, adds a fight and an achievement,
   await expect(rights.getByText('Campaigns with AI-generated art may be published free, but won\'t be sold at this time.')).toBeVisible()
   await rights.getByRole('group', { name: 'AI-generated art' }).getByRole('radio', { name: /Some or all of its pictures were made with AI/ }).check()
   await confirm.click()
-  await expect(page.getByText('Sent for review.')).toBeVisible()
+  await expect(page.getByText('Sent: waiting for an admin to review it.')).toBeVisible()
   expect(api.submitted()).toEqual({ rights: { confirmed: true, version: 2, aiArt: true } })
 })
 
@@ -220,8 +227,7 @@ test('a creator makes an ability on its own page, gives it to a hero, and tags a
   await signedIn(page)
   const api = await studioApi(page)
   await page.goto(`${baseURL}create/`)
-  await page.getByLabel('New campaign title').fill('Seven Doors')
-  await page.getByRole('button', { name: 'Start a campaign' }).click()
+  await startCampaign(page, 'Seven Doors')
 
   // Foes and goods have a page each.
   await page.getByRole('button', { name: 'Foes', exact: true }).click()
@@ -293,8 +299,7 @@ test('a creator shares a draft with a tester by email, and can take it back', as
   await signedIn(page)
   const api = await studioApi(page)
   await page.goto(`${baseURL}create/`)
-  await page.getByLabel('New campaign title').fill('Seven Doors')
-  await page.getByRole('button', { name: 'Start a campaign' }).click()
+  await startCampaign(page, 'Seven Doors')
 
   await page.getByRole('button', { name: 'Testers', exact: true }).click()
   await expect(page.getByText('Not shared with anyone yet.')).toBeVisible()
@@ -312,9 +317,11 @@ test('a tester who is not a creator finds the shared draft, reads it and opens t
   await signedIn(page)
   await studioApi(page, { creator: false, sharedPack: { title: 'Their Campaign', firstDate: '2026-03-16', pages: [{ title: 'Morning', text: 'A quiet start.', steps: [] }] } })
   await page.goto(`${baseURL}create/`)
-  await expect(page.getByRole('heading', { name: 'Shared with you' })).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Your campaigns' })).toHaveCount(0)
-  await page.getByRole('table', { name: 'Shared with you' }).getByRole('button', { name: 'Their Campaign' }).click()
+  const table = page.getByRole('table', { name: 'Campaigns' })
+  await expect(table.getByRole('row', { name: /Their Campaign/ })).toContainText('Shared with you')
+  // Not a creator: nothing to start.
+  await expect(page.getByRole('button', { name: 'New campaign' })).toHaveCount(0)
+  await table.getByRole('button', { name: 'Their Campaign' }).click()
   await expect(page.getByRole('heading', { name: 'Their Campaign' })).toBeVisible()
   await expect(page.getByText('Reading: changes here are not saved')).toBeVisible()
   // Only its creator manages who has it.
@@ -330,8 +337,7 @@ test('a creator edits the campaign JSON in the editor, with the phone toolbar, a
   await signedIn(page)
   const api = await studioApi(page)
   await page.goto(`${baseURL}create/`)
-  await page.getByLabel('New campaign title').fill('Seven Doors')
-  await page.getByRole('button', { name: 'Start a campaign' }).click()
+  await startCampaign(page, 'Seven Doors')
   await expect(page.getByText('All changes saved')).toBeVisible({ timeout: 10_000 })
 
   await page.getByRole('button', { name: 'Campaign JSON', exact: true }).click()
@@ -367,8 +373,7 @@ test('a creator moves between months, and frames a day\'s picture for the game\'
   await signedIn(page)
   const api = await studioApi(page)
   await page.goto(`${baseURL}create/`)
-  await page.getByLabel('New campaign title').fill('Seven Doors')
-  await page.getByRole('button', { name: 'Start a campaign' }).click()
+  await startCampaign(page, 'Seven Doors')
   await page.getByRole('radio', { name: 'Wednesday' }).check()
   await page.getByRole('button', { name: 'Days', exact: true }).click()
 
@@ -415,7 +420,7 @@ test('a creator moves between months, and frames a day\'s picture for the game\'
   if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT, fullPage: true })
 })
 
-test('an admin sorts the draft tables by any column, both ways', async ({ page, baseURL }) => {
+test('an admin sorts the campaigns table by any column, both ways', async ({ page, baseURL }) => {
   await signedIn(page)
   const d = (id: string, title: string, ownerEmail: string, problems: number, updated: string) =>
     ({ id: id.padEnd(22, 'x'), title, status: 'draft', revision: 1, problems, updated, mine: false, ownerEmail, testers: [] })
@@ -429,8 +434,8 @@ test('an admin sorts the draft tables by any column, both ways', async ({ page, 
   )
   await adminApis(page, [])
   await page.goto(`${baseURL}create/`)
-  const table = page.getByRole('table', { name: "Other creators' drafts" })
-  const titles = () => table.locator('tbody tr td:first-child').allTextContents()
+  const table = page.getByRole('table', { name: 'Campaigns' })
+  const titles = () => table.locator('tbody tr td:nth-child(2)').allTextContents()
   // Newest first to start with.
   await expect.poll(titles).toEqual(['Alpha Keep', 'Gamma Isle', 'Beta Road'])
   await table.getByRole('button', { name: 'Owner' }).click()
@@ -463,9 +468,9 @@ test('an admin sees who made what, changes access, and reads each campaign\'s nu
   const calls = await adminApis(page, people, [{ campaign: 'sunken-bells', started: 12, finished: 3, pages: 340, ratings: 4, stars: 4.5 }])
   await page.goto(`${baseURL}create/`)
 
-  // The campaigns page: each campaign's numbers beside it.
-  const others = page.getByRole('table', { name: "Other creators' drafts" })
-  await expect(others).toBeVisible()
+  // The campaigns page: each campaign's numbers under Monitoring.
+  await page.getByRole('tab', { name: 'Monitoring' }).click()
+  await expect(page.getByRole('table', { name: 'Campaigns' }).getByRole('row', { name: /Sunken Bells/ })).toContainText('4.5 ★ (4)')
   await page.getByRole('tab', { name: 'Admin' }).click()
 
   // Everyone with access, and anyone who made campaigns here (gone@ has none now).
@@ -506,36 +511,144 @@ test('an admin sees who made what, changes access, and reads each campaign\'s nu
   problems.splice(0, problems.length, ...problems.filter((p) => !p.includes('404')))
 })
 
-test('an admin publishes an approved draft on this page\'s own stage, then archives and restores it', async ({ page, baseURL }) => {
-  await signedIn(page)
-  const id = 'p'.repeat(22)
-  const draft = { id, title: 'Sunken Bells', status: 'approved', revision: 4, problems: 0, updated: '2026-12-10T10:00:00Z', mine: false, owner: 's-amy', ownerEmail: 'amy@example.test', testers: [], rights: { version: 2, at: '', aiArt: true } }
-  const pack = { id: 'sunken-bells', title: 'Sunken Bells' }
+/** A studio API for admins over these drafts, which moves them through review and publishing as asked. */
+async function adminStudio(page: Page, drafts: Record<string, unknown>[]) {
+  const calls: string[] = []
   await page.route('https://studio.e2e.invalid/**', (route) => {
-    const path = new URL(route.request().url()).pathname
-    const body = path === `/v1/drafts/${id}` ? { draft, pack, problemList: [] } : { drafts: [draft], reviewer: true, liveEditor: true, creator: true }
-    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) })
+    const r = route.request()
+    const path = new URL(r.url()).pathname
+    const json = (body: unknown, status = 200) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) })
+    if (path === '/v1/drafts') return json({ drafts, reviewer: true, liveEditor: true, creator: true })
+    const [, , , id, verb] = path.split('/')
+    const d = drafts.find((x) => x.id === id)
+    if (!d) return json({ error: 'not_found' }, 404)
+    calls.push(`${r.method()} ${verb ?? 'draft'} ${d.title}`)
+    if (!verb) return json({ draft: d, pack: { id: d.campaignId ?? 'sunken-bells', title: d.title }, problemList: [] })
+    const body = (r.postDataJSON() ?? {}) as { note?: string; campaignId?: string; free?: boolean; down?: boolean }
+    if (verb === 'review') d.status = 'in_review'
+    if (verb === 'approve') d.status = 'approved'
+    if (verb === 'return') Object.assign(d, { status: 'needs_fixes', note: body.note })
+    if (verb === 'published') Object.assign(d, { status: 'published', published: { campaignId: body.campaignId, at: '2026-12-14T10:00:00Z', free: body.free } })
+    if (verb === 'taken-down') d.status = body.down ? 'taken_down' : 'published'
+    return verb === 'published' ? json({ draft: d }) : route.fulfill({ status: 204 })
   })
-  const calls = await adminApis(page, [], [], [])
+  return calls
+}
+
+const sent = (id: string, title: string, extra: object = {}) => ({ id: id.padEnd(22, 'x'), title, status: 'submitted', revision: 2, problems: 0, updated: '2026-12-10T10:00:00Z', mine: false, owner: 's-amy', ownerEmail: 'amy@example.test', testers: [], ...extra })
+
+test('an admin ticks two sent campaigns and approves both, and sends one back as needs fixes with a note', async ({ page, baseURL }) => {
+  await signedIn(page)
+  const calls = await adminStudio(page, [sent('a', 'Sunken Bells'), sent('b', 'Glass Orchard'), sent('c', 'Old Mill', { status: 'draft' })])
+  await adminApis(page, [])
   await page.goto(`${baseURL}create/`)
+  const table = page.getByRole('table', { name: 'Campaigns' })
+  const toolbar = page.getByRole('toolbar', { name: 'With the campaigns ticked' })
 
-  const review = page.getByRole('table', { name: 'To review' })
+  // Only the ones that need review.
+  await page.getByRole('group', { name: 'Status' }).getByRole('button', { name: /Needs review/ }).click()
+  await expect(table.locator('tbody tr')).toHaveCount(2)
+  await expect(toolbar.getByRole('button', { name: 'Approve' })).toBeDisabled()
+  await table.getByRole('checkbox', { name: 'Select every campaign shown' }).check()
+  await expect(toolbar).toContainText('2 selected')
+  await toolbar.getByRole('button', { name: 'Approve' }).click()
+  await expect(page.getByText('2 campaigns ready to publish.')).toBeVisible()
+  expect(calls).toEqual(['POST approve Sunken Bells', 'POST approve Glass Orchard'])
+
+  // Every status again: both are ready to publish now.
+  await page.getByRole('button', { name: 'Clear filters' }).click()
+  await expect(table.getByRole('row', { name: /Sunken Bells/ })).toContainText('Ready to publish')
+  await expect(table.getByRole('row', { name: /Glass Orchard/ })).toContainText('Ready to publish')
+
+  // A draft can't be approved: the button says why.
+  await table.getByRole('checkbox', { name: 'Select Old Mill' }).check()
+  await expect(toolbar.getByRole('button', { name: 'Approve' })).toHaveAttribute('title', '"Old Mill" is draft, not in review')
+  await table.getByRole('checkbox', { name: 'Select Old Mill' }).uncheck()
+
+  await table.getByRole('checkbox', { name: 'Select Glass Orchard' }).check()
+  await toolbar.getByRole('button', { name: 'Needs fixes…' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Needs fixes' })
+  await expect(dialog.getByRole('button', { name: 'Send back' })).toBeDisabled()
+  await dialog.getByLabel('Note for the creator').fill('Day 3 needs a picture.')
+  await dialog.getByRole('button', { name: 'Send back' }).click()
+  await expect(table.getByRole('row', { name: /Glass Orchard/ })).toContainText('Needs fixes')
+  await expect(table.getByRole('row', { name: /Glass Orchard/ }).getByLabel('Review note: Day 3 needs a picture.')).toBeVisible()
+})
+
+test('an admin opening a sent campaign puts it in review', async ({ page, baseURL }) => {
+  await signedIn(page)
+  const calls = await adminStudio(page, [sent('a', 'Sunken Bells')])
+  await adminApis(page, [])
+  await page.goto(`${baseURL}create/`)
+  await page.getByRole('table', { name: 'Campaigns' }).getByRole('button', { name: 'Sunken Bells' }).click()
+  await expect(page.getByText('Reading: changes here are not saved')).toBeVisible()
+  await expect.poll(() => calls).toContain('POST review Sunken Bells')
+  await page.getByRole('button', { name: 'Back to your campaigns' }).click()
+  await expect(page.getByRole('table', { name: 'Campaigns' }).getByRole('row', { name: /Sunken Bells/ })).toContainText('In review')
+})
+
+test('an admin publishes a ready campaign on this page\'s own stage, then takes it down and restores it', async ({ page, baseURL }) => {
+  await signedIn(page)
+  const calls = await adminStudio(page, [sent('p', 'Sunken Bells', { status: 'approved', campaignId: 'sunken-bells', rights: { version: 2, at: '', aiArt: true } })])
+  const commerce = await adminApis(page, [], [], [])
+  await page.goto(`${baseURL}create/`)
+  const table = page.getByRole('table', { name: 'Campaigns' })
+  const toolbar = page.getByRole('toolbar', { name: 'With the campaigns ticked' })
+  const row = table.getByRole('row', { name: /Sunken Bells/ })
+
+  await table.getByRole('checkbox', { name: 'Select Sunken Bells' }).check()
   // AI art: free only, so "for sale" is held back and says why.
-  await expect(review.getByRole('button', { name: 'Publish for sale on prod' })).toBeDisabled()
-  await expect(review).toContainText('Free only:')
-  await review.getByRole('button', { name: 'Publish free on prod' }).click()
-  await expect(page.getByText('Published "Sunken Bells" on prod as sunken-bells, free for everyone.')).toBeVisible()
-  expect(calls).toContain('POST /v1/admin/packs')
+  await expect(toolbar.getByRole('button', { name: 'Publish for sale…' })).toBeDisabled()
+  await expect(toolbar.getByRole('button', { name: 'Publish for sale…' })).toHaveAttribute('title', '"Sunken Bells" may only be published free')
+  await toolbar.getByRole('button', { name: 'Publish free…' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Publish free on prod' })
+  // The other stage stays the admin tool's.
+  await dialog.getByText('Publish on dev too').click()
+  await expect(dialog).toContainText(`studio:publish -- ${'p'.padEnd(22, 'x')} --free --stage prod --to dev`)
+  await dialog.getByRole('button', { name: 'Publish free on prod' }).click()
+  await expect(page.getByText('Published 1 campaign on prod, free for everyone.')).toBeVisible()
+  expect(commerce).toContain('POST /v1/admin/packs')
+  expect(calls).toContain('POST published Sunken Bells')
+  await expect(row).toContainText('Published')
+  await expect(row).toContainText('Free')
 
-  // It's in the Published table; archiving takes a second click, and restore brings it back.
-  const published = page.getByRole('table', { name: 'Published on prod' })
-  await expect(published.getByRole('row', { name: /Sunken Bells/ })).toContainText('Offered')
-  await published.getByRole('button', { name: 'Archive Sunken Bells' }).click()
-  await published.getByRole('button', { name: 'Yes, archive' }).click()
-  await expect(page.getByText('Sunken Bells is archived')).toBeVisible()
-  await expect(published.getByRole('row', { name: /Sunken Bells/ })).toContainText('Archived')
-  await published.getByRole('button', { name: 'Restore' }).click()
-  await expect(published.getByRole('row', { name: /Sunken Bells/ })).toContainText('Offered')
+  // Taking down asks first; Restore offers it again.
+  await table.getByRole('checkbox', { name: 'Select Sunken Bells' }).check()
+  await toolbar.getByRole('button', { name: 'Take down…' }).click()
+  await page.getByRole('dialog', { name: 'Take down' }).getByRole('button', { name: 'Take down' }).click()
+  await expect(page.getByText(/Took down 1 campaign/)).toBeVisible()
+  await expect(row).toContainText('Taken down')
+  expect(commerce).toContain('POST /v1/admin/packs/sunken-bells/archive')
+  await table.getByRole('checkbox', { name: 'Select Sunken Bells' }).check()
+  await toolbar.getByRole('button', { name: 'Restore' }).click()
+  await expect(row).toContainText('Published')
+})
+
+test('a creator sees how their own published campaign plays, under Monitoring', async ({ page, baseURL }) => {
+  await signedIn(page)
+  const mine = { id: DRAFT, title: 'Seven Doors', status: 'published', revision: 3, problems: 0, updated: '2026-12-10T10:00:00Z', testers: [], published: { campaignId: 'seven-doors', at: '2026-12-01T10:00:00Z', free: true } }
+  await page.route('https://studio.e2e.invalid/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ drafts: [mine], reviewer: false, creator: true }) }))
+  const asked: string[] = []
+  await page.route(/\/v1\/creator\/campaigns/, (route) => {
+    asked.push(new URL(route.request().url()).search)
+    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ days: 30, campaigns: [{ campaign: 'seven-doors', started: 10, finished: 4, pages: 120, ratings: 3, stars: 4.7, daily: [...Array(28).fill(1), 20, 30] }] }) })
+  })
+  await page.goto(`${baseURL}create/?view=monitoring`)
+  const row = page.getByRole('table', { name: 'Campaigns' }).getByRole('row', { name: /Seven Doors/ })
+  await expect(row).toContainText('40%')
+  await expect(row).toContainText('4.7 ★ (3)')
+  await expect(row).toContainText('▲')
+  // The period is the creator's to choose.
+  await page.getByLabel('Over the last').selectOption('90')
+  await expect.poll(() => asked).toContain('?days=90')
+  // A column can be hidden, and stays hidden.
+  await page.getByText('Columns', { exact: true }).click()
+  await page.getByRole('checkbox', { name: 'Pages per run' }).uncheck()
+  await expect(page.getByRole('columnheader', { name: /Pages per run/ })).toHaveCount(0)
+  await page.reload()
+  await expect(page.getByRole('tab', { name: 'Monitoring' })).toHaveAttribute('aria-selected', 'true')
+  await expect(page.getByRole('columnheader', { name: /Pages played/ })).toBeVisible()
+  await expect(page.getByRole('columnheader', { name: /Pages per run/ })).toHaveCount(0)
 })
 
 // Drafts across devices: what one device saves, another picks up; edits never
@@ -555,8 +668,7 @@ const expectedDraftFailures = (problems: string[]) => {
 
 async function openStarted(page: Page, baseURL: string | undefined) {
   await page.goto(`${baseURL}create/`)
-  await page.getByLabel('New campaign title').fill('Seven Doors')
-  await page.getByRole('button', { name: 'Start a campaign' }).click()
+  await startCampaign(page, 'Seven Doors')
   await expect(page.getByLabel('Title', { exact: true })).toHaveValue('Seven Doors')
 }
 
@@ -613,7 +725,7 @@ test('the list of drafts catches up when the page comes back', async ({ page, ba
   await signedIn(page)
   const api = await studioApi(page)
   await page.goto(`${baseURL}create/`)
-  await expect(page.getByLabel('New campaign title')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'New campaign' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Started on the Phone' })).toHaveCount(0)
   api.elsewhere({ title: 'Started on the Phone' })
   await seen(page, 'visible')

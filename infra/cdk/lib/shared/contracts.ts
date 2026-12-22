@@ -54,12 +54,13 @@ export const sources = {
   identity: 'gerdquest.identity',
   saves: 'gerdquest.saves',
   commerce: 'gerdquest.commerce',
+  studio: 'gerdquest.studio',
 } as const;
 
 /**
  * Events published on the shared bus. `detail-type` → `detail`. Consumers
  * subscribe with their own rules; a publisher never knows who listens.
- * AccountsMerged is emitted; the others are planned, not yet emitted.
+ * AccountsMerged and CampaignOwnerSet are emitted; the others are planned, not yet emitted.
  */
 export interface Events {
   /**
@@ -73,6 +74,13 @@ export interface Events {
   UserDeleted: { sub: string; deletedAt: string };
   /** Commerce → release: a campaign was bought, gifted or granted. */
   EntitlementGranted: { sub: string; campaignId: string; source: 'stripe' | 'gift' | 'promo' | 'free' };
+  /**
+   * Studio → analytics: a published campaign belongs to this account (`null`:
+   * a built-in, the game's own), so its creator may see its numbers. Sent on
+   * every publish, and again for each published draft when accounts merge.
+   * Idempotent: the last one for a campaign wins.
+   */
+  CampaignOwnerSet: { campaignId: string; owner: string | null };
   /** Discord → saves (lookup only): a Discord account was linked to a user. */
   DiscordLinked: { sub: string; discordId: string };
 }

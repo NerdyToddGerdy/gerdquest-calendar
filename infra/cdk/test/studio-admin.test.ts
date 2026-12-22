@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import type { StudioGroup } from '@gerdquest/api-types/studio';
 import { makeHandler as identityHandler } from '../lib/services/identity/handlers/api.js';
 import { campaignStats, makeHandler as statsHandler } from '../lib/services/analytics/handlers/admin.js';
+import { makeHandler as ownersHandler } from '../lib/services/analytics/handlers/owners.js';
 import type { PeopleDirectory, PoolUser } from '../lib/services/identity/studioPeople.js';
 import type { Directory } from '../lib/services/identity/linking.js';
 import { byType, synth } from './helpers.js';
@@ -118,21 +119,43 @@ describe('campaign totals (analytics service)', () => {
   const read = async (d: string) => counters[d] ?? new Map<string, number>();
   const now = new Date('2027-03-10T12:00:00Z');
 
-  it('sums each campaign over the days asked for, and no further back', async () => {
+  it('sums each campaign over the days asked for, and no further back, with its pages per day oldest first', async () => {
     const out = await campaignStats(read, 7, now);
     expect(out.days).toBe(7);
     expect(out.campaigns).toEqual([
-      { campaign: 'verdant', started: 3, finished: 1, pages: 5, ratings: 1, stars: 4 },
-      { campaign: 'halcyon', started: 0, finished: 0, pages: 7, ratings: 0, stars: null },
+      { campaign: 'verdant', started: 3, finished: 1, pages: 5, ratings: 1, stars: 4, daily: [0, 0, 0, 0, 0, 0, 5] },
+      { campaign: 'halcyon', started: 0, finished: 0, pages: 7, ratings: 0, stars: null, daily: [0, 0, 0, 0, 0, 7, 0] },
     ]);
   });
 
+  const ownedBy = async (sub: string) => new Set(sub === 'maker' ? ['halcyon'] : [])
+
   it('is for admins only, and checks the days', async () => {
-    const h = statsHandler(read, () => now);
+    const h = statsHandler(read, ownedBy, () => now);
     const call = async (claims: Record<string, unknown> | undefined, query?: Record<string, string>) => ((await h(ev('GET /v1/admin/campaigns', claims, { query }))) as APIGatewayProxyStructuredResultV2).statusCode;
     expect(await call(undefined)).toBe(401);
     expect(await call(creator)).toBe(403);
     expect(await call(admin)).toBe(200);
     expect(await call(admin, { days: '400' })).toBe(400);
+  });
+
+  it("gives a creator only their own campaigns' numbers (ADR 0013)", async () => {
+    const h = statsHandler(read, ownedBy, () => now);
+    const call = async (claims: Record<string, unknown> | undefined) => (await h(ev('GET /v1/creator/campaigns', claims, { query: { days: '7' } }))) as APIGatewayProxyStructuredResultV2;
+    expect((await call(undefined)).statusCode).toBe(401);
+    expect((await call({ sub: 'player' })).statusCode).toBe(403);
+    const mine = await call({ ...creator, sub: 'maker' });
+    expect(mine.statusCode).toBe(200);
+    expect(JSON.parse(mine.body!).campaigns.map((c: { campaign: string }) => c.campaign)).toEqual(['halcyon']);
+    expect(JSON.parse((await call({ ...creator, sub: 'someone-else' })).body!).campaigns).toEqual([]);
+  });
+
+  it('records who owns a published campaign, and forgets it with no owner', async () => {
+    const said: string[] = [];
+    const h = ownersHandler({ set: async (id, o) => void said.push(`${id}=${o}`), clear: async (id) => void said.push(`${id}=-`) });
+    await h({ detail: { campaignId: 'halcyon', owner: 'maker' } } as never);
+    await h({ detail: { campaignId: 'halcyon', owner: null } } as never);
+    await expect(h({ detail: { campaignId: 'Not An Id', owner: 'x' } } as never)).rejects.toThrow();
+    expect(said).toEqual(['halcyon=maker', 'halcyon=-']);
   });
 });

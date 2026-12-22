@@ -36,9 +36,12 @@ interface Props {
   initialId?: string
 }
 
+/** Whether this player owns a campaign: bought or given, as this device last heard. */
+const isOwned = (id: string) => isServerReleased(id) && ownedCampaigns().has(id)
+
 /** A campaign's badge in the Bookshop: free, or owned (bought or given). */
 function Badge({ id }: { id: string }) {
-  const owned = isServerReleased(id) && ownedCampaigns().has(id)
+  const owned = isOwned(id)
   return <span className={`shop-badge ${owned ? 'owned' : 'free'}`}>{owned ? 'Owned' : 'Free'}</span>
 }
 
@@ -94,9 +97,11 @@ type Later = { entry: Pick<CampaignEntry, 'id' | 'title' | 'blurb' | 'credits' |
 /** `later`: can't be started here yet, said in the book's name. `locked`: and it isn't open yet, so a lock covers it, `later` as its tip. */
 function Book({ entry, badge, selected, later, locked, onClick }: { entry: Pick<CampaignEntry, 'id' | 'title' | 'theme'>; badge: React.ReactNode; selected: boolean; later?: string; locked?: boolean; onClick: () => void }) {
   const theme = later !== undefined ? cardTheme((entry as { theme?: CampaignEntry['theme'] }).theme) : campaignTheme(entry.id)
+  // An owned book wears a sash across its corner instead of the small badge.
+  const owned = later === undefined && isOwned(entry.id)
   return (
     <button
-      className={`campaign-pick book ${later !== undefined ? 'shelf-only' : ''} ${theme?.className ?? ''} ${selected ? 'selected' : ''}`}
+      className={`campaign-pick book ${later !== undefined ? 'shelf-only' : ''} ${owned ? 'owned' : ''} ${theme?.className ?? ''} ${selected ? 'selected' : ''}`}
       style={theme?.style}
       aria-pressed={selected}
       aria-label={later !== undefined ? `${entry.title}: ${later}` : undefined}
@@ -108,9 +113,10 @@ function Book({ entry, badge, selected, later, locked, onClick }: { entry: Pick<
         </span>
       )}
       {locked && later && <Lock tip={later} />}
+      {owned && <span className="book-ribbon">Owned</span>}
       <span className="cover-title">
         <h3>{entry.title}</h3>
-        {badge}
+        {!owned && badge}
       </span>
     </button>
   )

@@ -14,6 +14,20 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.76.0',
+    date: '2026-12-21',
+    title: 'One table for every campaign',
+    changes: ['For creators: the campaign studio lists every campaign in one table, with who owns it and where it is: Draft, Needs review, In review, Needs fixes, Ready to publish, Published or Taken down. Search it, filter it by status or owner, and sort it by any column.',
+      'Tick campaigns to act on several at once from the toolbar above the table: export their JSON or delete them, and for admins, start a review, approve, send back as needs fixes with a note, publish, take down or restore.',
+      'A Monitoring view shows how each published campaign is playing: runs started and finished, completion, pages played, pages per run, rating and a trend line. Creators now see the numbers for their own campaigns. Choose which columns to show from the Columns menu.'],
+  },
+  {
+    version: '0.75.9',
+    date: '2026-12-21',
+    title: 'Owned, at a glance',
+    changes: ['In the Bookshop, campaigns you own wear an “Owned” ribbon across the corner of their book.'],
+  },
+  {
     version: '0.75.8',
     date: '2026-12-21',
     title: 'Behind the scenes: campaigns bring their pictures',

@@ -1,11 +1,11 @@
 import { ConditionalCheckFailedException } from '@aws-sdk/client-dynamodb';
 import { DeleteCommand, GetCommand, PutCommand, UpdateCommand, type DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb';
-import type { CreatorRequestStatus, DraftStatus, RightsConfirmation } from '@gerdquest/api-types/studio';
+import type { CreatorRequestStatus, DraftStatus, PublishedRecord, RightsConfirmation } from '@gerdquest/api-types/studio';
 import { queryAll } from '../../shared/dynamo.js';
 
 // Studio table (ADR 0005, 0007). Owned by this service alone:
 //
-//   DRAFTS   DRAFT#<id>    owner (sub), title, status, revision, problems, updated, note?, testers?, builtIn?, ownerEmail?
+//   DRAFTS   DRAFT#<id>    owner (sub), title, status, revision, problems, updated, note?, testers?, builtIn?, ownerEmail?, published?
 //   IMAGES   IMG#<hash>    uploader (sub), at
 //   REQUESTS REQ#<sub>     sub, email, message?, at, status (pending | dismissed), decided?
 //
@@ -32,6 +32,8 @@ export interface DraftRow {
   campaignId?: string;
   /** The creator's email address, recorded when they create or list their drafts; shown to admins. */
   ownerEmail?: string;
+  /** The live version, once published; kept while a newer version is written. */
+  published?: PublishedRecord;
 }
 
 /** A player's request to become a creator (one per account). */
@@ -54,8 +56,8 @@ export interface StudioRepository {
   create(row: DraftRow): Promise<void>;
   /** Saves new fields if the stored revision is still `revision` (and bumps it); false if it moved on. */
   save(id: string, revision: number, fields: Pick<DraftRow, 'title' | 'problems' | 'updated' | 'campaignId'> & { status: DraftStatus }): Promise<DraftRow | false>;
-  /** Moves a draft from one of `from` to `to` (recording `rights` if given); false if it wasn't in one of them. */
-  setStatus(id: string, from: DraftStatus[], to: DraftStatus, updated: string, note?: string, rights?: RightsConfirmation): Promise<boolean>;
+  /** Moves a draft from one of `from` to `to` (recording `rights` and `published` if given); false if it wasn't in one of them. */
+  setStatus(id: string, from: readonly DraftStatus[], to: DraftStatus, updated: string, note?: string, rights?: RightsConfirmation, published?: PublishedRecord): Promise<boolean>;
   /** Replaces who the draft is shared with; leaves its revision alone (sharing isn't an edit). False if there's no such draft. */
   setTesters(id: string, testers: string[]): Promise<boolean>;
   /** Records the creator's email address on a draft (no revision change). */
@@ -123,17 +125,18 @@ export function studioRepository(db: DynamoDBDocumentClient, table: string): Stu
       }
     },
 
-    async setStatus(id, from, to, updated, note, rights) {
+    async setStatus(id, from, to, updated, note, rights, published) {
       const values: Record<string, unknown> = { ':to': to, ':u': updated };
       from.forEach((s, i) => (values[`:f${i}`] = s));
       if (note !== undefined) values[':n'] = note;
       if (rights) values[':r'] = rights;
+      if (published) values[':pub'] = published;
       try {
         await db.send(
           new UpdateCommand({
             TableName: table,
             Key: { pk: DRAFTS, sk: draftSk(id) },
-            UpdateExpression: `SET #s = :to, updated = :u${note !== undefined ? ', note = :n' : ''}${rights ? ', rights = :r' : ''}`,
+            UpdateExpression: `SET #s = :to, updated = :u${note !== undefined ? ', note = :n' : ''}${rights ? ', rights = :r' : ''}${published ? ', published = :pub' : ''}`,
             ConditionExpression: `attribute_exists(pk) AND #s IN (${from.map((_, i) => `:f${i}`).join(', ')})`,
             ExpressionAttributeNames: { '#s': 'status' },
             ExpressionAttributeValues: values,
