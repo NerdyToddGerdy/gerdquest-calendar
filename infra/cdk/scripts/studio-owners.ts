@@ -14,7 +14,7 @@ import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
 import { EventBridgeClient } from '@aws-sdk/client-eventbridge';
 import { DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb';
 import { busAnnouncer } from '../lib/services/studio/announce.js';
-import { studioRepository } from '../lib/services/studio/repository.js';
+import { BUILT_IN_OWNER, studioRepository } from '../lib/services/studio/repository.js';
 import { commerceRepository } from '../lib/services/commerce/repository.js';
 import { params } from '../lib/shared/contracts.js';
 import { awsTarget, cli, die, ssmReader } from './cli.js';
@@ -38,9 +38,9 @@ for (const d of await studio.list()) {
   if (!id || !live) continue;
   n++;
   const to = d.status === 'approved' || d.status === 'published' || d.status === 'taken_down' ? (live.archived ? 'taken_down' : 'published') : d.status;
-  console.log(`${apply ? '✓' : '·'} ${id}  "${d.title}"  ${d.status} → ${to}  owner ${d.builtIn ? '(the game)' : (d.ownerEmail ?? d.owner)}`);
+  console.log(`${apply ? '✓' : '·'} ${id}  "${d.title}"  ${d.status} → ${to}  owner ${d.owner === BUILT_IN_OWNER ? '(the game)' : (d.ownerEmail ?? d.owner)}`);
   if (!apply) continue;
   await studio.setStatus(d.id, [d.status], to, d.updated, undefined, undefined, d.published ?? { campaignId: id, at: live.updated, free: live.free });
-  await announce({ campaignId: id, owner: d.builtIn ? null : d.owner });
+  await announce({ campaignId: id, owner: d.owner === BUILT_IN_OWNER ? null : d.owner });
 }
 console.log(`${n} published campaign${n === 1 ? '' : 's'} on ${stage}${apply ? '' : ' (dry run: add --apply)'}`);

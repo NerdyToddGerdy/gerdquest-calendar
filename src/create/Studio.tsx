@@ -7,7 +7,7 @@ import { HEROES } from '@questender/engine/content/heroes'
 import { ITEMS } from '@questender/engine/content/items'
 import { completeSignIn, isSignedIn, signIn, signOut, signedInEmail, subscribeAuth, takeSignInError } from '../cloud/auth'
 import { cloudConfig, commerceApiUrl, identityApiUrl, studioApiUrl } from '../cloud/config'
-import { BookshopIcon, TopBar } from '../ui/TopBar'
+import { BookshopIcon, StudioLink, TopBar } from '../ui/TopBar'
 import { VIEWS } from '../ui/views'
 import { adminClient, analyticsApiUrl, type AdminClient } from './adminClient'
 import { ApiError, SignedOut } from '../cloud/request'
@@ -242,20 +242,23 @@ function StudioBar() {
     <TopBar
       home="../?stay"
       views={
-        <div className="segmented">
-          {VIEWS.map(([m, label]) => (
-            <a key={m} href={`../play/?view=${m}`}>
-              {label}
-            </a>
-          ))}
-        </div>
-      }
-      actions={
         <>
+          <div className="segmented">
+            {VIEWS.map(([m, label]) => (
+              <a key={m} href={`../play/?view=${m}`}>
+                {label}
+              </a>
+            ))}
+          </div>
           <a className="new-btn" href="../play/?bookshop" title="Bookshop: start a campaign">
             <BookshopIcon />
             <span className="new-label">Bookshop</span>
           </a>
+          <StudioLink href="./" current />
+        </>
+      }
+      actions={
+        <>
           {email && cfg && (
             <span className="st-account">
               <span className="st-email" title={`Signed in as ${email}`}>

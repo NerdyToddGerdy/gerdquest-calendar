@@ -23,6 +23,11 @@ describe('campaign rows', () => {
     ])
   })
 
+  it('names a built-in owned by an account (studio:adopt) as that account, not the game', () => {
+    const rows = campaignRows([d('mine', { builtIn: 'santa', mine: true }), d('theirs', { builtIn: 'thaw', mine: false, ownerEmail: 'boss@example.test' }), d('game', { builtIn: 'verdant', mine: false })])
+    expect(rows.map((r) => r.ownerLabel)).toEqual(['You', 'boss@example.test', 'The game'])
+  })
+
   it('adds catalog entries no draft matches, and lets the catalog say whether a published one is taken down', () => {
     const rows = campaignRows([d('a', { status: 'published', published: { campaignId: 'alpha', at: 'x', free: true } }), d('b', { status: 'draft', campaignId: 'beta' })], [live('alpha', '2026-12-10T00:00:00Z'), live('beta'), live('gamma')])
     expect(rows.map((r) => [r.key, r.status])).toEqual([
@@ -86,6 +91,14 @@ describe('actions on the ticked campaigns', () => {
     expect(can(rows(d('a', { status: 'in_review', mine: false })))).toMatchObject({ startReview: false, approve: true, needsFixes: true })
     expect(can(rows(d('a', { status: 'approved', mine: false })))).toMatchObject({ approve: false, needsFixes: true, publishFree: true })
     expect(can(rows(d('a', { status: 'needs_fixes', mine: false })))).toMatchObject({ approve: false, needsFixes: false })
+  })
+
+  it('lets an admin send several drafts for review at once, once their problems are fixed', () => {
+    expect(can(rows(d('a'), d('b', { status: 'needs_fixes', mine: false })))).toMatchObject({ sendForReview: true })
+    const acts = actionsFor(rows(d('a'), d('Broken', { problems: 2 })), admin)
+    expect(acts.find((a) => a.id === 'sendForReview')).toMatchObject({ enabled: false, why: '"Broken" has 2 problems to fix first' })
+    expect(can(rows(d('a', { status: 'submitted' })))).toMatchObject({ sendForReview: false })
+    expect(actionsFor(rows(d('a')), creator).map((a) => a.id)).not.toContain('sendForReview')
   })
 
   it('enables an action only when it applies to every row, naming the first that stops it', () => {

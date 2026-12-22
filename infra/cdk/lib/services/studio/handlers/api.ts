@@ -181,7 +181,8 @@ export function makeHandler({ repo, store, emailOf, announceOwner = async () => 
       case 'POST /v1/drafts': {
         const body = readBody(event, createDraftSchema, 4096);
         if (!body.ok) return body.result;
-        const mine = (await repo.list()).filter((d) => d.owner === sub).length;
+        // Built-ins an account owns (studio:adopt) don't count against its limit.
+        const mine = (await repo.list()).filter((d) => d.owner === sub && !d.builtIn).length;
         if (mine >= MAX_DRAFTS_PER_CREATOR) return fail(429, 'too_many_drafts', `at most ${MAX_DRAFTS_PER_CREATOR}`);
         const pack = { title: body.value.title };
         const problems = await packProblems(pack, (h) => repo.hasImage(h));
@@ -289,7 +290,7 @@ export function makeHandler({ repo, store, emailOf, announceOwner = async () => 
         if (!isRow(d)) return d;
         const published = { campaignId: body.value.campaignId, at: at(), free: body.value.free };
         if (!(await repo.setStatus(id, ['approved', 'published', 'taken_down'], 'published', at(), undefined, undefined, published))) return fail(409, 'wrong_status', `it is ${d.status}`);
-        await announceOwner({ campaignId: published.campaignId, owner: d.builtIn ? null : d.owner });
+        await announceOwner({ campaignId: published.campaignId, owner: d.owner === BUILT_IN_OWNER ? null : d.owner });
         return json(200, { draft: summary({ ...d, status: 'published', updated: at(), published }) });
       }
 
@@ -369,6 +370,12 @@ export function makeHandler({ repo, store, emailOf, announceOwner = async () => 
         // campaign may show them); they hold no personal data.
         const all = await repo.list();
         for (const d of all.filter((x) => x.owner === sub)) {
+          // A built-in campaign the account owned (studio:adopt) goes back to the game: it is never deleted.
+          if (d.builtIn) {
+            await repo.setOwner(d.id, BUILT_IN_OWNER);
+            await announceOwner({ campaignId: d.builtIn, owner: null });
+            continue;
+          }
           // A published campaign stays published, but nobody owns its numbers now.
           if (d.published) await announceOwner({ campaignId: d.published.campaignId, owner: null });
           await repo.remove(d.id);

@@ -62,6 +62,8 @@ export interface StudioRepository {
   setTesters(id: string, testers: string[]): Promise<boolean>;
   /** Records the creator's email address on a draft (no revision change). */
   setOwnerEmail(id: string, email: string): Promise<void>;
+  /** Gives one draft to `owner` (with their email, or none); no revision change. */
+  setOwner(id: string, owner: string, email?: string): Promise<void>;
   /** Gives every draft of `from` to `to` (AccountsMerged). */
   reassign(from: string, to: string): Promise<number>;
   remove(id: string): Promise<void>;
@@ -174,6 +176,19 @@ export function studioRepository(db: DynamoDBDocumentClient, table: string): Stu
       } catch (e) {
         if (!failedCondition(e)) throw e;
       }
+    },
+
+    async setOwner(id, owner, email) {
+      await db.send(
+        new UpdateCommand({
+          TableName: table,
+          Key: { pk: DRAFTS, sk: draftSk(id) },
+          UpdateExpression: email ? 'SET #o = :o, ownerEmail = :e' : 'SET #o = :o REMOVE ownerEmail',
+          ConditionExpression: 'attribute_exists(pk)',
+          ExpressionAttributeNames: { '#o': 'owner' },
+          ExpressionAttributeValues: { ':o': owner, ...(email ? { ':e': email } : {}) },
+        }),
+      );
     },
 
     async reassign(from, to) {

@@ -4,6 +4,7 @@ import type { PublishedCampaign } from '@gerdquest/api-types/commerce'
 import { DRAFT_STATUSES, STATUS_LABELS, type DraftListResponse, type DraftStatus } from '@gerdquest/api-types/studio'
 import { ApiError } from '../cloud/request'
 import type { AdminClient } from './adminClient'
+import { RightsDialog } from './RightsDialog'
 import {
   actionsFor,
   campaignRows,
@@ -240,9 +241,11 @@ export function CampaignTable({ list, client, admin, viewer, loadStats, onOpen, 
     if (r.draft) await client.takeDown(r.draft.id, down)
   }
 
-  function act(a: Action, note?: string) {
+  function act(a: Action, note?: string, aiArt?: boolean) {
     const rows = picked // the rows ticked when the button (or its dialog) was pressed
     switch (a.id) {
+      case 'sendForReview':
+        return void each('Sending for review', rows, async (r) => void (await client.submit(r.draft!.id, !!aiArt)), (n) => `${plural(n)} sent: needs review.`)
       case 'startReview':
         return void each('Starting review', rows, (r) => client.startReview(r.draft!.id), (n) => `${plural(n)} in review.`)
       case 'approve':
@@ -422,7 +425,8 @@ export function CampaignTable({ list, client, admin, viewer, loadStats, onOpen, 
       )}
 
       {asked?.id === 'needsFixes' && <NoteDialog rows={picked} busy={!!run} onCancel={() => setAsking(null)} onConfirm={(note) => act(asked, note)} />}
-      {asked && asked.id !== 'needsFixes' && (
+      {asked?.id === 'sendForReview' && <RightsDialog busy={!!run} onCancel={() => setAsking(null)} onConfirm={(aiArt) => act(asked, undefined, aiArt)} />}
+      {asked && asked.id !== 'needsFixes' && asked.id !== 'sendForReview' && (
         <ConfirmDialog action={asked} rows={picked} viewer={viewer} busy={!!run} onCancel={() => setAsking(null)} onConfirm={() => act(asked)} />
       )}
     </section>
