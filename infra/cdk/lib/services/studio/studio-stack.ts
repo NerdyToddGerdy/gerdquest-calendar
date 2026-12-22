@@ -97,6 +97,8 @@ export class StudioStack extends Stack {
     promoteBus?.grantPutEventsTo(fn);
     drafts.grantReadWrite(fn, 'drafts/*');
     drafts.grantDelete(fn, 'drafts/*');
+    // A built-in campaign's live copy (ADR 0011): its edits are checked against it on open, save and send. Read only: studio:seed writes it.
+    drafts.grantRead(fn, 'builtin/*');
     // Images are only ever added: the function can't read back or delete one.
     assets.grantPut(fn, 'img/*');
 
