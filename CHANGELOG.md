@@ -20,6 +20,9 @@ Versions before 0.5.0 were reconstructed after the fact from the code.
 ### Removed
 - `Review.tsx` and `Published.tsx`: their actions moved to the toolbar.
 
+### Changed
+- **Load budget** (`load-budget.json`): the creator page's first load is raised to js 140 / css 6.2 (from 132 / 5) for the campaigns table, which measures 135.4 / 5.6.
+
 ## [0.75.9] — 2026-12-21
 
 ### Changed
