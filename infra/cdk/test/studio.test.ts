@@ -583,6 +583,11 @@ describe('studio API: review', () => {
     expect(packImages({ pages: [], theme: {} })).toEqual([]);
   });
 
+  it("counts friends' pictures too", () => {
+    const h = 'd'.repeat(64);
+    expect(packImages({ pages: [], content: { friends: [{ id: 'a', image: { key: `img/${h}.webp`, alt: 'A' } }] } })).toEqual([{ path: 'content.friends.0', hash: h }]);
+  });
+
   it('tells dev what prod did, and dev records it on the latest send only', async () => {
     const p = { from: 'dev', to: 'prod', draftId: 'd'.repeat(22), campaignId: 'studio-one', at: '2026-12-21T11:00:00Z' } as Promotion;
     expect(promotionResult(p, { outcome: 'added', draftId: 'x', problems: 0 }, 'now')).toEqual({ from: 'prod', to: 'dev', draftId: p.draftId, campaignId: 'studio-one', sentAt: p.at, result: 'ready', reason: null, at: 'now' });

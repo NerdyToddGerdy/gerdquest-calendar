@@ -16,14 +16,14 @@ describe('precache list', () => {
   const files = [
     f('play/index.html'), f('index.html'), f('privacy.html'), f('404.html'),
     f('assets/play-abc.js'), f('assets/play-abc.css'), f('assets/play-abc.js.map'),
-    f('fonts/inter-400.woff2'), f('fonts/OFL-Inter.txt'), f('og.png'), f('icon-192.png'), f('site.webmanifest'),
+    f('fonts/instrument-sans.woff2'), f('fonts/OFL-Inter.txt'), f('og.png'), f('icon-192.png'), f('site.webmanifest'),
     f('robots.txt'), f('sitemap.xml'), f('sw.js'),
     f('packs/santa/e2207ed2b522.json'), f('packs/verdant/m03-1a2b3c4d5e6f.json'),
   ]
 
   it('keeps pages, scripts, styles, fonts, icons and the manifest, sorted', () => {
     expect(precacheList(files)).toEqual([
-      'assets/play-abc.css', 'assets/play-abc.js', 'fonts/inter-400.woff2', 'icon-192.png',
+      'assets/play-abc.css', 'assets/play-abc.js', 'fonts/instrument-sans.woff2', 'icon-192.png',
       'index.html', 'play/index.html', 'privacy.html', 'site.webmanifest',
     ])
   })
@@ -69,7 +69,7 @@ describe('built sw.js', () => {
     const built = new Set(output.map((o) => o.fileName))
     // Every built page, script and stylesheet is in, and nothing that wasn't built (or isn't in public/).
     for (const o of output) if (/\.(js|css|html)$/.test(o.fileName) && !['sw.js', '404.html'].includes(o.fileName)) expect(list, o.fileName).toContain(o.fileName)
-    for (const n of ['play/index.html', 'index.html', 'fonts/inter-400.woff2', 'fonts/fonts.css', 'site.webmanifest', 'icon-192.png', 'favicon.svg']) expect(list).toContain(n)
+    for (const n of ['play/index.html', 'index.html', 'fonts/instrument-sans.woff2', 'fonts/fonts.css', 'site.webmanifest', 'icon-192.png', 'favicon.svg']) expect(list).toContain(n)
     for (const n of list) expect(built.has(n) || readFileSync(new URL(`../public/${n}`, import.meta.url)).length > 0, n).toBe(true)
     const packs = JSON.parse(/const PACKS = (\[.*\])/.exec(String(sw.source))![1]!) as string[]
     expect(packs.length).toBeGreaterThan(0)

@@ -7,7 +7,7 @@ import { imageKey } from '@gerdquest/api-types/studio';
 // What the engine thinks of a draft: the same checks the app runs on a pack it
 // loads (importing the catalog registers the shared base content, so ids are
 // checked against what the app knows), plus one the app can't make: every
-// picture (page, hero or foe) was uploaded here.
+// picture (page, hero, foe or friend) was uploaded here.
 
 /** Every problem with a draft's pack, as "path: message" lines (none: ready to submit). */
 export async function packProblems(pack: unknown, hasImage: (hash: string) => Promise<boolean>): Promise<string[]> {
@@ -18,16 +18,16 @@ export async function packProblems(pack: unknown, hasImage: (hash: string) => Pr
     if (e instanceof PackError) out.push(...e.problems);
     else out.push(`(pack): ${(e as Error).message}`);
   }
-  // Every picture the pack names (pages, heroes, foes) must be one uploaded here.
+  // Every picture the pack names (pages, heroes, foes, friends) must be one uploaded here.
   for (const { path, hash } of packImages(pack)) if (!(await hasImage(hash))) out.push(`${path}.image: ${imageKey(hash)} hasn't been uploaded`);
   return out;
 }
 
-/** Every uploaded picture a pack names (pages, heroes, foes): where, and its hash. */
+/** Every uploaded picture a pack names (pages, heroes, foes, friends): where, and its hash. */
 export function packImages(pack: unknown): { path: string; hash: string }[] {
-  const p = (pack ?? {}) as { pages?: unknown; content?: { heroes?: unknown; enemies?: unknown } | null; theme?: { cover?: unknown } | null };
+  const p = (pack ?? {}) as { pages?: unknown; content?: { heroes?: unknown; enemies?: unknown; friends?: unknown } | null; theme?: { cover?: unknown } | null };
   // The Bookshop cover is a picture like any other: checked, and copied when sent on.
-  const lists: [string, unknown][] = [['pages', p.pages], ['content.heroes', p.content?.heroes], ['content.enemies', p.content?.enemies], ['theme', p.theme?.cover ? [{ image: p.theme.cover }] : []]];
+  const lists: [string, unknown][] = [['pages', p.pages], ['content.heroes', p.content?.heroes], ['content.enemies', p.content?.enemies], ['content.friends', p.content?.friends], ['theme', p.theme?.cover ? [{ image: p.theme.cover }] : []]];
   const out: { path: string; hash: string }[] = [];
   for (const [path, entries] of lists) {
     if (!Array.isArray(entries)) continue;

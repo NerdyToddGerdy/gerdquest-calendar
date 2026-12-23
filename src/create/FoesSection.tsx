@@ -1,5 +1,5 @@
 import type { CraftDef, EnemyDef } from '@questender/engine/types'
-import { Area, Item, ListBox, Num, Text } from './fields'
+import { Area, Check, Item, ListBox, Num, Text } from './fields'
 import { removeAt, replaceAt } from './lists'
 import { newCraft, newEnemy, uniqueId, type DraftPack } from './model'
 import { PortraitImage } from './PortraitImage'
@@ -23,7 +23,7 @@ export function FoesSection({ pack, onChange, client }: { pack: DraftPack; onCha
             <Item
               key={e.id}
               title={e.name || e.id}
-              meta={`Armour ${e.ac}, toughness ${e.toughness}, hits ${e.hits}, damage ${e.dmg}`}
+              meta={`${e.boss ? 'Boss. ' : ''}Armour ${e.ac}, toughness ${e.toughness}, hits ${e.hits}, damage ${e.dmg}`}
               thumb={e.image ? imageUrl(e.image.key) : null}
               onRemove={() => set({ enemies: removeAt(enemies, i) })}
             >
@@ -31,6 +31,7 @@ export function FoesSection({ pack, onChange, client }: { pack: DraftPack; onCha
                 <div className="st-col">
                   <Text label="Name" value={e.name} onChange={(name) => put({ name })} />
                   <Area label="Description" value={e.text} onChange={(text) => put({ text })} rows={3} />
+                  <Check label="A boss: drawn large, with a Boss tag" checked={!!e.boss} onChange={(boss) => put({ boss: boss || undefined })} />
                   <div className="st-grid st-grid-tight">
                     <Num label="Armour (attack to hit)" value={e.ac} min={1} onChange={(ac) => put({ ac })} />
                     <Num label="Toughness" value={e.toughness} min={1} onChange={(toughness) => put({ toughness })} hint="Its health is a multiple of this." />

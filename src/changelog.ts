@@ -14,6 +14,28 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.78.0',
+    date: '2026-12-22',
+    title: 'Friends on the page',
+    changes: [
+      'A campaign from the creator can now show friends beside your hero in a day’s picture.',
+      'For campaign creators: add friends under Characters, then put up to two on a day under Days → Picture.',
+      'For campaign creators: tick “A boss” on a foe to have it drawn large, with a Boss tag.',
+    ],
+  },
+  {
+    version: '0.77.0',
+    date: '2026-12-22',
+    title: 'A freshly printed calendar',
+    changes: [
+      'The whole game has a new look, drawn from a printed tear-off calendar: bold slab numerals, crisp white pages, navy ink, and lamp yellow for today.',
+      'The month is one ruled sheet with bigger dates, and your hero’s stats are easier to read.',
+      'The front page now opens on today’s page, and shows the art from five campaigns.',
+      'Light, dark or system appearance is now in Settings, at the top. It used to be in Keepsakes.',
+      'The papers, page edges and dice you have earned still work as before.',
+    ],
+  },
+  {
     version: '0.76.9',
     date: '2026-12-22',
     title: 'Safer saves',

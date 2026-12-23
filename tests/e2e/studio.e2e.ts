@@ -425,8 +425,37 @@ test('a creator moves between months, and frames a day\'s picture for the game\'
   await framing.getByRole('radio', { name: /^Tall \(3:4\)/ }).check()
   const box = (await page.locator('.st-preview').first().boundingBox())!
   expect(box.width / box.height).toBeCloseTo(0.75, 1)
-  expect(saved.packFormat).toBe(5)
+  expect(saved.packFormat).toBe(PACK_FORMAT)
   if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT, fullPage: true })
+})
+
+test('a creator adds a friend, puts them in a day\'s scene, and marks a foe as a boss', async ({ page, baseURL }) => {
+  await signedIn(page)
+  const api = await studioApi(page)
+  await page.goto(`${baseURL}create/`)
+  await startCampaign(page, 'Small Company')
+
+  await page.getByRole('button', { name: 'Characters', exact: true }).click()
+  await page.getByRole('button', { name: 'Add a friend' }).click()
+  await page.getByText('Needs a picture').click()
+  await page.getByLabel('Name', { exact: true }).fill('Moth')
+  const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
+  await page.getByLabel('Upload a picture').setInputFiles({ name: 'moth.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') })
+  await expect(page.getByLabel('Describe the picture')).toHaveValue('Moth')
+
+  await page.getByRole('button', { name: 'Foes', exact: true }).click()
+  await page.getByRole('button', { name: 'Add a foe' }).click()
+  await page.locator('summary', { hasText: 'New foe' }).click()
+  await page.getByRole('checkbox', { name: /A boss/ }).check()
+
+  await page.getByRole('button', { name: 'Days', exact: true }).click()
+  await page.getByRole('combobox', { name: 'Friends in the scene' }).click()
+  await page.getByRole('option', { name: /Moth/ }).click()
+  await expect(page.getByText('All changes saved')).toBeVisible({ timeout: 10_000 })
+  const saved = api.saved() as { pages: { friends?: string[] }[]; content: { friends: { id: string; name: string; image?: { alt: string } }[]; enemies: { boss?: boolean }[] } }
+  expect(saved.content.friends).toMatchObject([{ name: 'Moth', image: { alt: 'Moth' } }])
+  expect(saved.content.enemies[0]!.boss).toBe(true)
+  expect(saved.pages[0]!.friends).toEqual([saved.content.friends[0]!.id])
 })
 
 test('an admin sorts the campaigns table by any column, both ways', async ({ page, baseURL }) => {

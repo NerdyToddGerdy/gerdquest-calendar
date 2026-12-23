@@ -930,6 +930,30 @@ export interface HeroDef {
 /** A studio-uploaded portrait, like HeroDef.image. */
 export interface EnemyDef {
   image?: DayImage
+  /** Drawn large in the scene and tagged "Boss" (pack format 6). Campaigns with drawn art don't need it: a hand-drawn foe is a boss. */
+  boss?: boolean
+}
+
+// ---------- Friends on a page (pack format 6) ----------
+
+/** The most friends a page can show: there's no room for more beside the hero and the foes. */
+export const MAX_FRIENDS = 2
+
+/** Someone in the story who can stand beside the hero in a page's scene. Only a picture: no numbers, no part in the rules. */
+export interface FriendDef {
+  id: string
+  name: string
+  /** The checks require one; it's missing only in a draft that isn't finished. */
+  image?: DayImage
+}
+
+export interface ContentPack {
+  friends?: FriendDef[]
+}
+
+export interface Day {
+  /** Friend ids standing in the scene, nearest the hero first (at most MAX_FRIENDS). */
+  friends?: string[]
 }
 
 /** When a campaign's own achievement unlocks (any run of the campaign counts). */

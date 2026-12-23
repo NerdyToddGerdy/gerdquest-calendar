@@ -240,7 +240,7 @@ export function Desk(p: Props) {
       />
 
       {panel === 'customize' && (
-        <Customize progress={p.progress} onToken={p.onToken} onLook={p.onLook} theme={p.theme} onTheme={p.onTheme} onClose={() => setPanel(null)} />
+        <Customize progress={p.progress} onToken={p.onToken} onLook={p.onLook} onClose={() => setPanel(null)} />
       )}
 
       {exporting && <ExportDialog {...exporting} date={p.today} onExported={exported} onClose={() => setExporting(null)} />}
@@ -251,6 +251,8 @@ export function Desk(p: Props) {
 
       {panel === 'settings' && (
         <Settings
+          theme={p.theme}
+          onTheme={p.onTheme}
           sound={p.sound}
           onToggleSound={p.onToggleSound}
           campaigns={p.slots.length}
@@ -282,16 +284,16 @@ export function Desk(p: Props) {
           setMode('day')
         }} />
       ) : p.slots.length === 0 ? (
-        <main className="title-screen">
+        <main className="title-screen first-page">
           <div className="sealed-page"
             // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a labelled non-image (glyph or composed markup) with no image source
             role="img" aria-label={`A calendar page for ${formatLong(p.today)}, not yet opened`}>
-            <div className="sp-rings" aria-hidden="true"><i /><i /><i /></div>
-            <div className="sp-month">{formatLong(p.today).split(', ')[1].split(' ')[0]}</div>
+            <div className="sp-month">{new Date(`${p.today}T12:00:00`).toLocaleDateString('en-US', { month: 'long' })}</div>
             <div className="sp-day">{formatLong(p.today).split(', ')[1].split(' ')[1]}</div>
             <div className="sp-week">{formatLong(p.today).split(',')[0]}</div>
             <div className="sp-seal" aria-hidden="true">Page one is waiting</div>
           </div>
+          <div>
           <h1>GerdQuest Calendar</h1>
           <p className="tagline">One page of adventure for every day on the calendar. Tear off today’s, play it, and the next stays sealed until tomorrow.</p>
           {p.books.length > 0 && (
@@ -315,6 +317,7 @@ export function Desk(p: Props) {
               or import a save code or file
             </button>
           )}
+          </div>
         </main>
       ) : mode === 'calendar' ? (
         <div className="skin">

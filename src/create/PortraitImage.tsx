@@ -6,10 +6,10 @@ import type { StudioClient } from './studioClient'
 import { useUpload } from './useUpload'
 
 /**
- * A hero's or foe's picture: uploaded like a page picture, but smaller. The
+ * A hero's, foe's or friend's picture: uploaded like a page picture, but smaller. The
  * game shows it on cards and in fight scenes in place of the drawn figure.
  */
-export function PortraitImage({ image, name, onChange, client }: { image?: DayImage; name: string; onChange: (i: DayImage | undefined) => void; client: StudioClient | null }) {
+export function PortraitImage({ image, name, onChange, client, friend = false }: { image?: DayImage; name: string; friend?: boolean; onChange: (i: DayImage | undefined) => void; client: StudioClient | null }) {
   const { busy, error, upload, preview } = useUpload(client, PORTRAIT_SIDE)
   const src = image ? (preview(image.key) ?? imageUrl(image.key)) : null
 
@@ -24,7 +24,7 @@ export function PortraitImage({ image, name, onChange, client }: { image?: DayIm
       <legend>Picture</legend>
       <div className="st-portrait-body">
         <div className="st-preview st-portrait">
-          {image && src ? <img src={src} alt={image.alt} /> : <span className="st-hint">{image ? `Uploaded (${image.key}); the preview shows once the image host is set up.` : 'No picture: the game draws a figure.'}</span>}
+          {image && src ? <img src={src} alt={image.alt} /> : <span className="st-hint">{image ? `Uploaded (${image.key}); the preview shows once the image host is set up.` : friend ? 'No picture yet: a friend needs one.' : 'No picture: the game draws a figure.'}</span>}
         </div>
         <div>
           {client ? (
@@ -48,7 +48,7 @@ export function PortraitImage({ image, name, onChange, client }: { image?: DayIm
         </div>
       </div>
       <p className="st-hint">
-        Shown on cards and in fight scenes instead of a drawn figure. Works best as a cut-out (transparent background) of them standing and facing right, about 6:7. It's shrunk to WebP ({PORTRAIT_SIDE} pixels at most) and anyone with its link can see it once it's uploaded, so only upload pictures you made and are happy to share.
+        {friend ? 'Shown in the scene of each day you put them on.' : 'Shown on cards and in fight scenes instead of a drawn figure.'} Works best as a cut-out (transparent background) of them standing and facing right, about 6:7. It's shrunk to WebP ({PORTRAIT_SIDE} pixels at most) and anyone with its link can see it once it's uploaded, so only upload pictures you made and are happy to share.
       </p>
     </fieldset>
   )

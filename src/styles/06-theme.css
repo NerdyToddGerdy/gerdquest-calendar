@@ -11,11 +11,6 @@
 .theme-ocean { --theme: light-dark(#2a8db5, #5cb8de); --theme-ink: light-dark(#17607f, #5cb8de); --theme-ink-dark: #7fd0f0; --theme-deep: light-dark(#d9edf6, #10263a); }
 .theme-space { --theme: light-dark(#7a66e0, #a08cff); --theme-ink: light-dark(#4f3bb8, #a08cff); --theme-ink-dark: #beaeff; --theme-deep: light-dark(#e6e1fa, #120f2a); }
 
-/* Display headings: no halo in light; faint one in dark. */
-.title-screen h1 { text-shadow: none; }
-:root[data-theme='dark'] .title-screen h1 { text-shadow: 0 0 36px rgba(232, 178, 90, 0.22); }
-@media (prefers-color-scheme: dark) { :root[data-theme='system'] .title-screen h1 { text-shadow: 0 0 36px rgba(232, 178, 90, 0.22); } }
-
 /* Top bar: one control height, one radius. */
 :root { --topbar-h: 56px; }
 .topbar { --ctl: 40px; min-height: var(--topbar-h); padding-top: 6px; padding-bottom: 6px; }

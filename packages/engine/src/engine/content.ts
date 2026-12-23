@@ -12,6 +12,7 @@ import type {
   CraftDef,
   CrewDef,
   EnemyDef,
+  FriendDef,
   HeroDef,
   ItemDef,
   MemberDef,
@@ -32,6 +33,7 @@ const WHAT: Record<Kind, string> = {
   crew: 'crew member',
   upgrades: 'ship upgrade',
   craft: 'enemy craft',
+  friends: 'friend',
 }
 
 const tables = new Map<Kind, Map<string, { id: string }>>()
@@ -89,6 +91,7 @@ export const shipDef = lookup<ShipDef>('ships')
 export const crewDef = lookup<CrewDef>('crew')
 export const upgradeDef = lookup<ShipUpgradeDef>('upgrades')
 export const craftDef = lookup<CraftDef>('craft')
+export const friendDef = lookup<FriendDef>('friends')
 
 /** Display names of every registered definition (heroes, enemies, items…), for the save format's name table. */
 export function contentNames(): string[] {

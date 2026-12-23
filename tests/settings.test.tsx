@@ -41,13 +41,14 @@ describe('changelog', () => {
 })
 
 describe('Settings panel', () => {
-  const html = (campaigns = 1) => renderToStaticMarkup(<Settings sound onToggleSound={() => {}} campaigns={campaigns} onImport={() => {}} onExportAll={() => {}} onClose={() => {}} />)
+  const html = (campaigns = 1) => renderToStaticMarkup(<Settings theme="light" onTheme={() => {}} sound onToggleSound={() => {}} campaigns={campaigns} onImport={() => {}} onExportAll={() => {}} onClose={() => {}} />)
 
-  it('offers sound and import/export, but no looks or release notes (Keepsakes and What’s new have those)', () => {
+  it('offers light or dark, sound and import/export, but no earned looks or release notes (Keepsakes and What’s new have those)', () => {
     const out = html()
     for (const label of ['Dice sounds', 'Export all campaigns', 'Import a save…', `v${APP_VERSION}`]) expect(out).toContain(label)
     expect(out).not.toContain(CHANGELOG[0].title)
-    expect(out).not.toContain('aria-label="Appearance"')
+    expect(out).toContain('aria-label="Appearance"')
+    expect(out).toMatch(/aria-checked="true"[^>]*>Light</)
     expect(out).not.toContain('aria-label="Token"')
     expect(out).toContain('aria-label="Settings"')
   })
@@ -69,18 +70,19 @@ describe('What’s new', () => {
 
 describe('Customize panel', () => {
   const html = () =>
-    renderToStaticMarkup(<Customize progress={emptyProgress()} onToken={() => {}} onLook={() => {}} theme="light" onTheme={() => {}} onClose={() => {}} />)
+    renderToStaticMarkup(<Customize progress={emptyProgress()} onToken={() => {}} onLook={() => {}} onClose={() => {}} />)
 
-  it('holds the token, appearance and campaign looks', () => {
+  it('holds the token, borders and campaign looks', () => {
     const out = html()
-    for (const label of ['Your token', 'Tokens', 'Borders', 'System', 'Light', 'Dark']) expect(out).toContain(label)
-    expect(out).toMatch(/aria-checked="true"[^>]*>Light</)
+    for (const label of ['Your token', 'Tokens', 'Borders']) expect(out).toContain(label)
+    // Light or dark isn't earned: it's in Settings.
+    expect(out).not.toContain('aria-label="Appearance"')
     expect(out).toContain('aria-label="Keepsakes"')
   })
 
   it('offers paper, edge and dice: earned ones by name, locked ones from started campaigns as ??? with where to earn them, the rest folded', () => {
     const progress = { ...emptyProgress(), started: ['brightwatch'], looks: [{ id: 'brightwatch-edge', date: '2026-01-11' }], lookChoice: { edge: 'brightwatch-edge' } }
-    const out = renderToStaticMarkup(<Customize progress={progress} onToken={() => {}} onLook={() => {}} theme="light" onTheme={() => {}} onClose={() => {}} />)
+    const out = renderToStaticMarkup(<Customize progress={progress} onToken={() => {}} onLook={() => {}} onClose={() => {}} />)
     for (const label of ['Looks', 'Page paper', 'Page edge', 'Dice', 'Campaign’s own']) expect(out).toContain(label)
     expect(out).toContain('Lamp-gold edge')
     expect(out).toMatch(/aria-checked="true"[^>]*>.*?Lamp-gold edge/)

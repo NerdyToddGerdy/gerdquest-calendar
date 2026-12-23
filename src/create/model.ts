@@ -5,7 +5,7 @@
 import { addDays, parseISO, toISO, weekday } from '@questender/engine/calendar'
 import { PACK_FORMAT } from '@questender/engine/packFormat'
 import template from './campaign-template.json'
-import type { AchievementUnlock, Campaign, Day, EnemyDef, CraftDef, HeroDef, ItemDef, PackAchievement, Step } from '@questender/engine/types'
+import type { AchievementUnlock, Campaign, Day, EnemyDef, FriendDef, CraftDef, HeroDef, ItemDef, PackAchievement, Step } from '@questender/engine/types'
 
 /** A draft as the studio edits it: a pack, with the content lists always present. */
 /** Damage and ability dice, as [value, name] choices. */
@@ -176,6 +176,8 @@ export const newHero = (id: string, name = 'New hero'): HeroDef => ({
 })
 
 export const newEnemy = (id: string, name = 'New foe'): EnemyDef => ({ id, name, text: '', ac: 10, toughness: 1, hits: 12, dmg: 2 })
+/** A friend starts without a picture; the checks ask for one. */
+export const newFriend = (id: string, name = 'New friend'): FriendDef => ({ id, name })
 export const newCraft = (id: string, name = 'New craft'): CraftDef => ({ id, name, text: '', evade: 50, aim: 40, dmg: 2, reduced: 1 })
 export const newItem = (id: string, name = 'New item'): ItemDef => ({ id, name, text: '', price: 5, kind: 'heal', die: 4, bonus: 1 })
 export const newAchievement = (id: string): PackAchievement => ({ id, name: 'New achievement', hint: 'Keep going.', text: 'Well done.', when: { kind: 'finish' } })

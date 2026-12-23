@@ -1,6 +1,6 @@
 import { useId, useState } from 'react'
 import { WEEKDAY_NAMES, formatLong, weekday } from '@questender/engine/calendar'
-import type { Day, Fight } from '@questender/engine/types'
+import { MAX_FRIENDS, type Day, type Fight } from '@questender/engine/types'
 import { Area, Check, MultiSelect, Num, Pick, Text } from './fields'
 import { replaceAt } from './lists'
 import { imageUrl } from '../ui/imageUrl'
@@ -18,6 +18,7 @@ const SCENES = [
 export interface DayChoices extends Choices {
   enemies: (readonly [string, string])[]
   craft: (readonly [string, string])[]
+  friends: (readonly [string, string])[]
 }
 
 /**
@@ -169,6 +170,14 @@ function DayEditor({ day, pack, onChange, choices, client, bar }: { day: Day; pa
         </fieldset>
         <DayImage className="st-panel" day={day} onChange={onChange} client={client} explore={kind === 'explore'}>
           <Pick label="Drawn background (when there's no picture)" value={(day.scene as (typeof SCENES)[number][0]) ?? 'inn'} options={SCENES} onChange={(scene) => onChange({ ...day, scene })} />
+          <MultiSelect
+            label="Friends in the scene"
+            values={day.friends ?? []}
+            options={choices.friends}
+            onChange={(ids) => onChange({ ...day, friends: ids.length ? ids.slice(0, MAX_FRIENDS) : undefined })}
+            empty="None yet: add some on the Characters page."
+            hint={`Up to ${MAX_FRIENDS}, the first nearest the hero. The game adds the hero and any foes itself.`}
+          />
         </DayImage>
       </div>
 

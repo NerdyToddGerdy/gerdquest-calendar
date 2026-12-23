@@ -4,9 +4,9 @@
 /* The day as a tear-off calendar sheet */
 .day:not(.notice) {
   position: relative;
-  /* A chosen page paper (data-paper on the desk) replaces the plain ruled sheet. */
+  /* A chosen page paper (data-paper on the desk) replaces the plain sheet. */
   background:
-    var(--paper-art, repeating-linear-gradient(0deg, transparent 0 27px, color-mix(in srgb, var(--line) 18%, transparent) 27px 28px)),
+    var(--paper-art, none),
     var(--paper, var(--panel));
   border-radius: 4px 4px var(--radius) var(--radius);
   overflow: hidden;
@@ -21,8 +21,7 @@
   z-index: 2;
   pointer-events: none;
   background:
-    radial-gradient(circle at 7px 6px, var(--bg) 0 3px, transparent 3.5px) 0 0 / 14px 14px repeat-x,
-    linear-gradient(var(--line), var(--line)) 0 13px / 100% 1px no-repeat;
+    radial-gradient(circle at 7px 7px, var(--bg) 0 2.5px, transparent 3px) 0 0 / 14px 14px repeat-x;
   opacity: 0.95;
 }
 .day:not(.notice) > .scene { margin-top: 0; }
@@ -30,10 +29,10 @@
 .sheet-date { display: flex; align-items: center; gap: 12px; padding-right: 18px; border-right: 1px solid var(--line); flex: none; }
 .sheet-num {
   font-family: var(--display);
-  font-weight: 700;
-  font-size: clamp(3.4rem, 9vw, 4.8rem);
+  font-weight: 800;
+  font-size: clamp(3.8rem, 9vw, 5.6rem);
   line-height: 0.85;
-  color: var(--accent);
+  color: var(--text);
   font-variant-numeric: lining-nums;
 }
 .sheet-meta { display: flex; flex-direction: column; font-family: var(--display); line-height: 1.15; }
@@ -41,7 +40,7 @@
 .sheet-weekday { font-size: 1.05rem; color: var(--muted); }
 .sheet-title { display: flex; flex-direction: column; justify-content: center; min-width: 0; }
 .sheet-title h2 { font-size: clamp(1.6rem, 4.2vw, 2.2rem); }
-.sheet-title .day-num { font-size: 1.05rem; font-style: italic; }
+.sheet-title .day-num { font-size: 1.05rem; }
 @media (max-width: 640px) {
   .sheet-head { flex-direction: column; gap: 8px; }
   .sheet-date { border-right: 0; padding-right: 0; }

@@ -2,6 +2,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react'
 import { persistenceMessage } from '../backup'
 import { isPersisted, requestPersistence } from '../deviceStorage'
 import { APP_VERSION } from '../appVersion'
+import type { ThemePref } from '../theme'
 import { analyticsAvailable, readAnalyticsOptOut, setAnalyticsOptOut } from '../analytics'
 import { useSignedIn } from '../cloud'
 import { AccountSection } from './AccountSection'
@@ -12,6 +13,9 @@ import { dice3dEnabled, setDice3dEnabled } from './dice3d'
 import { TUTORIAL_DAYS, readTutorial, restartTutorial, skipTutorial, subscribeTutorial } from './tutorialPrefs'
 
 interface Props {
+  /** Light, dark, or whatever the device uses. */
+  theme: ThemePref
+  onTheme: (t: ThemePref) => void
   /** Dice sounds (also a button in the top bar on wider screens). */
   sound: boolean
   onToggleSound: () => void
@@ -22,9 +26,14 @@ interface Props {
   onClose: () => void
 }
 
+const THEMES: { id: ThemePref; label: string; hint: string }[] = [
+  { id: 'system', label: 'System', hint: 'Match your device' },
+  { id: 'light', label: 'Light', hint: 'Light paper' },
+  { id: 'dark', label: 'Dark', hint: 'Lantern-lit' },
+]
 
-/** Settings (from the token menu): sound, tips, account and your data. Looks live in Keepsakes; release notes in What's new. */
-export function Settings({ sound, onToggleSound, campaigns, onImport, onExportAll, onClose }: Props) {
+/** Settings (from the token menu): light or dark, dice, sound, tips, account and your data. Earned looks live in Keepsakes; release notes in What's new. */
+export function Settings({ theme, onTheme, sound, onToggleSound, campaigns, onImport, onExportAll, onClose }: Props) {
   const tips = useSyncExternalStore(subscribeTutorial, readTutorial, readTutorial)
   const [persisted, setPersisted] = useState<boolean | null>(null)
   const [canPersist] = useState(() => typeof navigator !== 'undefined' && !!navigator.storage?.persist)
@@ -38,6 +47,25 @@ export function Settings({ sound, onToggleSound, campaigns, onImport, onExportAl
 
   return (
     <Panel label="Settings" onClose={onClose} className="settings">
+        <section className="settings-section">
+          <h3>Appearance</h3>
+          <div className="segmented" role="radiogroup" aria-label="Appearance">
+            {THEMES.map((t) => (
+              <button
+                key={t.id}
+                // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a styled button in a radiogroup; native radio inputs would need a hidden-input restructure and new CSS
+                role="radio"
+                aria-checked={theme === t.id}
+                className={theme === t.id ? 'active' : ''}
+                title={t.hint}
+                onClick={() => onTheme(t.id)}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+        </section>
+
         <section className="settings-section" aria-label="Dice">
           <h3>Dice</h3>
           <label className="small toggle">

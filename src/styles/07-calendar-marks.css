@@ -71,10 +71,10 @@
 .legend-mark.locked { margin: 0 4px; }
 .dp-status { display: inline-flex; align-items: center; gap: 6px; font-size: 0.85rem; }
 .legend-today, .legend-viewing { font-style: normal; font-size: 0.75rem; font-weight: 700; min-width: 20px; height: 20px; padding: 0 5px; display: inline-grid; place-items: center; border-radius: 99px; }
-.legend-today { background: var(--accent); color: var(--accent-ink); }
+.legend-today { background: var(--mark); color: var(--mark-ink); }
 .legend-viewing { text-decoration: underline 2px; text-underline-offset: 3px; text-decoration-color: var(--accent); }
 
-/* Today = filled accent disc on the number. Viewing = accent underline. */
+/* Today = filled yellow disc on the number. Viewing = accent underline. */
 .cal-cell.today { border-color: var(--line); box-shadow: none; }
 .cal-cell.viewing .cal-num, .cal-cell.wall.viewing .cal-num {
   background: transparent;
@@ -84,15 +84,15 @@
   text-underline-offset: 4px;
 }
 .cal-cell.today .cal-num, .cal-cell.wall.today .cal-num, .cal-cell.wall.viewing.today .cal-num {
-  background: var(--accent);
-  color: var(--accent-ink);
+  background: var(--mark);
+  color: var(--mark-ink);
 }
-.cal-cell.today.viewing .cal-num { text-decoration: none; box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px var(--accent); }
+.cal-cell.today.viewing .cal-num { text-decoration: none; box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px var(--mark); }
 .cal-cell.wall .cal-num, .cal-grid.week .cal-cell.week .cal-num { padding: 2px 8px; }
 .cal-note { background: transparent; color: var(--camp); box-shadow: none; font-size: 0.85rem; min-width: 0; height: auto; padding: 0; }
 .mini-day { padding-bottom: 9px; }
-.mini-day.today { background: transparent; color: var(--accent-ink); font-weight: 700; z-index: 0; }
-.mini-day.today::before { content: ''; position: absolute; z-index: -1; inset: 0 auto auto 50%; width: 1.6em; height: 1.6em; margin-left: -0.8em; top: 0; border-radius: 50%; background: var(--accent); }
+.mini-day.today { background: transparent; color: var(--mark-ink); font-weight: 700; z-index: 0; }
+.mini-day.today::before { content: ''; position: absolute; z-index: -1; inset: 0 auto auto 50%; width: 1.6em; height: 1.6em; margin-left: -0.8em; top: 0; border-radius: 50%; background: var(--mark); }
 .mini-day.viewing:not(.today) { text-decoration: underline 2px; text-underline-offset: 3px; text-decoration-color: var(--accent); }
 .mini-day .dot { width: 6px; height: 6px; bottom: 1px; }
 /* Same marks as the month legend: wax for sealed, grey for caught up, gold, and a hollow ring for a page waiting. */
