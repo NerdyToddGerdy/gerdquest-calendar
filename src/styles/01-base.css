@@ -38,8 +38,6 @@ fieldset[aria-invalid='true'] { border-color: var(--bad); }
 }
 .title-screen h1 {
   font-size: clamp(3rem, 10vw, 5.5rem);
-  color: var(--accent);
-  text-shadow: 0 0 40px rgba(232, 178, 90, 0.35);
 }
 .tagline { color: var(--muted); font-size: 1.1rem; margin: -10px 0 20px; }
 .hero-picks {
@@ -75,7 +73,7 @@ fieldset[aria-invalid='true'] { border-color: var(--bad); }
   top: 0;
   z-index: 10;
 }
-.brand { font-family: var(--display); font-size: 1.5rem; font-weight: 700; color: var(--accent); text-decoration: none; }
+.brand { font-family: var(--display); font-size: 1.5rem; font-weight: 700; color: var(--text); text-decoration: none; }
 a.brand:hover { text-decoration: underline; text-underline-offset: 4px; }
 /* Compact home link: shown only on phones, where the brand is hidden. */
 .home-link { display: none; }

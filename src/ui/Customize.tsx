@@ -1,4 +1,3 @@
-import type { ThemePref } from '../theme'
 import { RANK_UNLOCKS } from '@questender/engine/rank'
 import { nearCosmetic, splitLocked } from './lockedNear'
 import { MoreToFind } from './MoreToFind'
@@ -17,47 +16,20 @@ interface Props {
   onToken: (token: Progress['token']) => void
   /** Choose a look for every campaign (null: each campaign's own). */
   onLook: (category: string, id: string | null) => void
-  theme: ThemePref
-  onTheme: (t: ThemePref) => void
   onClose: () => void
 }
 
-const THEMES: { id: ThemePref; label: string; hint: string }[] = [
-  { id: 'system', label: 'System', hint: 'Match your device' },
-  { id: 'light', label: 'Light', hint: 'Light paper' },
-  { id: 'dark', label: 'Dark', hint: 'Lantern-lit' },
-]
-
 /**
  * Keepsakes (from the token menu; the component keeps its old name, Customize): how the desk looks: your token and border,
- * light or dark, and the page paper, page edge and dice every campaign uses. All of it is earned by
+ * and the page paper, page edge and dice every campaign uses. All of it is earned by
  * playing; nothing here is ever sold.
  */
-export function Customize({ progress, onToken, onLook, theme, onTheme, onClose }: Props) {
+export function Customize({ progress, onToken, onLook, onClose }: Props) {
   return (
     <Panel label="Keepsakes" onClose={onClose} className="customize">
       <TokenChooser progress={progress} onChoose={onToken} />
 
       <RankKeepsakes wearer={{ token: progress.token, lookChoice: progress.lookChoice, onToken, onLook }} />
-
-      <section className="settings-section">
-        <h3>Appearance</h3>
-        <div className="segmented" role="radiogroup" aria-label="Appearance">
-          {THEMES.map((t) => (
-            <button
-              key={t.id}
-              // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a styled button in a radiogroup; native radio inputs would need a hidden-input restructure and new CSS
-              role="radio"
-              aria-checked={theme === t.id}
-              className={theme === t.id ? 'active' : ''}
-              title={t.hint}
-              onClick={() => onTheme(t.id)}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
-      </section>
 
       <LooksChooser progress={progress} onLook={onLook} />
     </Panel>

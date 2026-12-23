@@ -45,7 +45,7 @@ test('the landing hero card shows the real date, and it is not fixed at 24', asy
   await page.clock.install({ time: new Date(2026, 2, 18, 12, 0, 0) })
   await page.goto('?stay')
   await expect(page.locator('#leaf-num')).toHaveText('18')
-  await expect(page.locator('#leaf-head')).toHaveText('Wednesday \u00b7 Mar')
+  await expect(page.locator('#leaf-head')).toHaveText('Wednesday, March')
 })
 
 test('a bogus path gets the 404 page with status 404', async ({ page }) => {

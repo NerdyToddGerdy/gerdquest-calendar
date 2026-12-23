@@ -2,7 +2,7 @@
 .center-text { text-align: center; }
 .home { max-width: 820px; margin: 0 auto; padding: 48px 16px; display: flex; flex-direction: column; gap: 24px; }
 .home-head { text-align: center; }
-.home-head h1 { font-size: clamp(2.6rem, 8vw, 4.5rem); color: var(--accent); }
+.home-head h1 { font-size: clamp(2.6rem, 8vw, 4.5rem); color: var(--text); }
 .home-head .tagline { margin: 4px 0 0; }
 .slot-list { display: flex; flex-direction: column; gap: 10px; }
 .slot-card {
@@ -70,7 +70,7 @@ button.active { border-color: var(--accent); }
   padding: 0 20px;
 }
 .datebar-date { text-align: center; }
-.datebar-date h2 { font-size: clamp(1.35rem, 3vw, 1.75rem); color: var(--accent); }
+.datebar-date h2 { font-size: clamp(1.35rem, 3vw, 1.75rem); color: var(--text); }
 /* Step arrows: frameless, so the date reads first. */
 .arrow {
   width: 44px;

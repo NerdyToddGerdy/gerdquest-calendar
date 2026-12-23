@@ -10,6 +10,8 @@ for (const width of [360, 390]) {
     test('fits every view label without overlap or scrolling', async ({ page }) => {
       await openDesk(page)
       await startCampaign(page, 'The Lamp at Brightwatch')
+      // At rest: a holiday Bookshop button swings now and then, and measures up to 4px wider mid-swing.
+      await page.emulateMedia({ reducedMotion: 'reduce' })
       const fit = await page.evaluate(async () => {
         // Measure the real font, not the fallback it replaces.
         await document.fonts.ready
