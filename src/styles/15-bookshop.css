@@ -6,11 +6,11 @@
 .shop-earns { display: block; margin-top: 6px; color: var(--muted); font-style: italic; }
 
 /* ---------- The Bookshop: books on shelves, and the counter beside them ----------
-   Each campaign is a book standing on a wooden shelf (cover art, title, badge).
+   Each campaign is a book standing on a shelf (cover art, title, badge).
    The one you pick comes forward; the counter on the right says what it is and
    how to start it. Phones: one column, the counter below, a bar leading to it. */
 .bookshop { max-width: 1240px; text-align: left; align-items: stretch; padding-top: 24px; }
-.shop-head h1 { font-size: clamp(2.2rem, 6vw, 3.2rem); text-shadow: none; }
+.shop-head h1 { font-size: clamp(2.2rem, 6vw, 3.2rem); }
 .shop-head .switch-note { margin: 4px 0 0; }
 .shop-floor { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 32px; align-items: start; }
 .shop-shelves { min-width: 0; }
@@ -18,11 +18,11 @@
 .shop-start {
   position: sticky; top: calc(var(--topbar-h) + 16px); max-height: calc(100vh - var(--topbar-h) - 32px); overflow-y: auto; scroll-margin-top: calc(var(--topbar-h) + 12px);
   display: flex; flex-direction: column; gap: 16px; padding: 18px 20px 22px;
-  background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
 }
 .shop-start:focus { outline: none; }
 .shop-back { display: none; align-self: flex-start; }
-.setup-h { font-size: 1.3rem; color: var(--accent); border-top: 1px solid var(--line); padding-top: 14px; }
+.setup-h { font-size: 1.3rem; color: var(--text); border-top: 1px solid var(--line); padding-top: 14px; }
 .shop-about { --theme-ink: var(--accent); display: flex; flex-direction: column; gap: 6px; }
 .shop-about .campaign-banner { aspect-ratio: 2 / 1; border-radius: 8px; margin-bottom: 6px; }
 .shop-about h2 { font-size: 1.6rem; color: var(--theme-ink); }
@@ -35,23 +35,24 @@
 .shop-start .pick-portrait { margin: 8px 0; }
 
 .shop-shelf {
-  --bw: 128px; --bh: 192px; --plank: 14px; --row: 30px;
+  --bw: 128px; --bh: 192px; --plank: 6px; --row: 30px;
   display: grid; grid-template-columns: repeat(auto-fill, var(--bw)); grid-auto-rows: var(--bh); gap: var(--row) 16px;
   padding: 0 16px var(--plank); margin: 18px 0 0;
   /* A plank under every row of books (the bottom padding is the last row's plank, so it's painted). */
   background: linear-gradient(to bottom, transparent var(--bh), var(--wood) var(--bh), var(--wood-edge) calc(var(--bh) + var(--plank)), transparent calc(var(--bh) + var(--plank)))
     0 0 / 100% calc(var(--bh) + var(--row)) repeat-y;
-  --wood: light-dark(#b5834b, #6b4724); --wood-edge: light-dark(#7d5427, #3e2914);
+  --wood: light-dark(#17233a, #3a4a6b); --wood-edge: var(--wood);
 }
 .book {
   --theme-ink: var(--accent);
   position: relative; width: var(--bw); height: var(--bh); padding: 0; border: 0; overflow: hidden; text-align: left;
   border-radius: 3px 7px 7px 3px; background: var(--theme-deep, var(--panel-2)); overflow-wrap: normal; hyphens: auto;
-  box-shadow: inset 7px 0 0 rgb(0 0 0 / 0.22), inset 8px 0 0 rgb(255 255 255 / 0.14), 0 6px 10px -4px var(--shadow);
+  box-shadow: 0 6px 10px -4px var(--shadow);
   transform-origin: 50% 100%; transition: transform 0.18s ease, box-shadow 0.18s ease;
 }
+.book::after { content: ''; position: absolute; inset: 0 auto 0 0; width: 8px; background: linear-gradient(90deg, rgb(0 0 0 / 0.28), rgb(0 0 0 / 0.1) 80%, rgb(255 255 255 / 0.25)); }
 .book:hover:not(:disabled) { transform: translateY(-4px); background: var(--theme-deep, var(--panel-2)); }
-.book.selected { transform: translateY(-12px); box-shadow: inset 7px 0 0 rgb(0 0 0 / 0.22), 0 0 0 2px var(--theme, var(--accent)), 0 14px 18px -8px var(--shadow); }
+.book.selected { transform: translateY(-12px); box-shadow: 0 0 0 2px var(--theme, var(--accent)), 0 14px 18px -8px var(--shadow); }
 .book:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
 .book .campaign-banner { position: absolute; inset: 0 0 42% 0; aspect-ratio: auto; }
 .book .campaign-banner .scene { left: 50%; right: auto; height: 100%; width: auto; transform: translateX(-50%); }
@@ -70,13 +71,13 @@
   font-size: 0.66rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase;
   box-shadow: 0 2px 4px rgb(0 0 0 / 0.35); border-block: 1px solid rgb(255 255 255 / 0.35); pointer-events: none;
 }
-.book.shelf-only.selected { box-shadow: inset 7px 0 0 rgb(0 0 0 / 0.22), 0 0 0 2px var(--muted), 0 14px 18px -8px var(--shadow); }
+.book.shelf-only.selected { box-shadow: 0 0 0 2px var(--muted), 0 14px 18px -8px var(--shadow); }
 
 /* This season: the event's book face out on its own stand, with a card beside it. */
 .event-highlight {
-  --bw: 128px; --bh: 192px; --wood: light-dark(#b5834b, #6b4724); --wood-edge: light-dark(#7d5427, #3e2914);
-  display: flex; align-items: flex-end; gap: 18px; padding: 16px 16px 14px; margin: 0;
-  background: linear-gradient(to top, var(--wood-edge), var(--wood) 14px, transparent 14px);
+  --bw: 128px; --bh: 192px; --wood: light-dark(#17233a, #3a4a6b); --wood-edge: var(--wood);
+  display: flex; align-items: flex-end; gap: 18px; padding: 16px 16px 6px; margin: 0;
+  background: linear-gradient(to top, var(--wood) 6px, transparent 6px);
 }
 .event-highlight .book { flex: none; }
 .shelf-talker { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding-bottom: 22px; }
@@ -116,7 +117,7 @@
 .title-page-title { font-family: var(--display); font-size: clamp(1.6rem, 3vw, 2.3rem); font-weight: 700; line-height: 1.15; max-width: 16ch; }
 .title-page-rule { width: 48px; border-top: 1px solid var(--muted); }
 .title-page-credits, .credits { display: flex; flex-direction: column; gap: 2px; margin: 0; }
-.title-page-credits { font-family: var(--display); font-size: 1.1rem; font-style: italic; }
+.title-page-credits { font-family: var(--display); font-size: 1.1rem; }
 .credit-names { font-style: normal; font-weight: 600; }
 .title-page-imprint { position: absolute; bottom: 28px; display: flex; flex-direction: column; font-size: 0.8rem; color: var(--muted); letter-spacing: 0.02em; }
 .shop-about .credits { font-size: 0.9rem; color: var(--muted); }

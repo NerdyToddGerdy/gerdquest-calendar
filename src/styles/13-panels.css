@@ -36,10 +36,10 @@
 .panel-scrim .panel {
   position: fixed; top: 8px; right: 8px; bottom: 8px; width: min(460px, calc(100vw - 16px)); max-width: none;
   display: flex; flex-direction: column; gap: 20px; overflow-y: auto; overscroll-behavior: contain;
-  background: var(--bg); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 18px 50px var(--shadow);
+  background: var(--panel); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 18px 50px var(--shadow);
   padding: 0 20px 24px; transform-origin: top right; animation: panel-in 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
-.panel-bar { position: sticky; top: 0; z-index: 1; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 0 10px; background: var(--bg); border-bottom: 1px solid var(--line); }
+.panel-bar { position: sticky; top: 0; z-index: 1; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 0 10px; background: var(--panel); border-bottom: 1px solid var(--line); }
 .panel-bar h2 { margin: 0; }
 .token-chooser .token-preview { padding-top: 0; }
 .panel .settings-section h4 { margin: 6px 0 0; font-size: 0.95rem; color: var(--muted); font-weight: 600; }

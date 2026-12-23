@@ -9,6 +9,19 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.77.0] — 2026-12-22
+
+### Changed
+- **New visual design, from a printed tear-off calendar.** Besley (a Clarendon slab) and Instrument Sans replace Cormorant Garamond and Inter. The palette is navy ink, white leaves and a cool grey desk, with lamp yellow (`--mark`) for today. Headings are ink; the accent colour is only for things you can press.
+- `src/styles/16-printed.css` replaces `16-one-lamp.css`: bevelled frames, wooden shelves, sunken wells and the swinging season button are gone. Earned page edges still frame the whole page.
+- The landing page is rebuilt: today's page as the hero, drawn as a tear-off pad (binding, torn strip, curled corner), a real page quoted, and the campaigns shown with their art (`public/art/`, exported from the game's scenes by `scripts/landing-art.mjs`). It no longer talks about where saves are kept.
+- Every site page's footer links to nerdygerdy.net.
+- Appearance (system, light or dark) moved from Keepsakes to the top of Settings.
+- The empty desk, Shelf, month view, studio header and share image (`og.png`) match.
+
+### Fixed
+- The top bar e2e test measures with animations off; it could catch the season button mid-swing.
+
 ## [0.76.9] — 2026-12-22
 
 ### Fixed

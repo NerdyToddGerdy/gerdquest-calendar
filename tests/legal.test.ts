@@ -40,11 +40,10 @@ describe('privacy page', () => {
     expect(p).not.toMatch(/has no accounts|no server of its own/)
   })
 
-  it('claims no more than is true: play is counted anonymously, and an account uploads saves', () => {
+  it('claims no more than is true: play is counted anonymously, and the landing page makes no promise about where saves are', () => {
     expect(p).not.toMatch(/we collect nothing\./)
     const landing = text('index.html')
     expect(landing).not.toMatch(/Nothing is uploaded|Every campaign is a year/)
-    expect(landing).toMatch(/optional account keeps a copy in the cloud/)
   })
 
   it('no longer says Google sign-in is coming, now that it is live', () => {

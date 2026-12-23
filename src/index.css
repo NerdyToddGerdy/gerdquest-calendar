@@ -1,58 +1,62 @@
+/* A printed calendar: white leaves on a cool, foggy desk, navy ink, and lamp yellow (--mark) kept for today and for
+   what to do next. Headings are ink; the accent is for things you can press. */
 :root {
-  --bg: #0e141b;
-  --panel: #161f29;
-  --panel-2: #1d2833;
-  --line: #2b3946;
-  --text: #dfe5ea;
-  --muted: #8796a3;
-  --accent: #e8b25a;
-  --accent-ink: #1a1206;
+  --mark: #f2b84b;
+  --mark-ink: #17233a;
+  --bg: #0c1424;
+  --panel: #152038;
+  --panel-2: #1e2b47;
+  --line: #30405f;
+  --text: #e7ecf4;
+  --muted: #97a6bf;
+  --accent: #f2b84b;
+  --accent-ink: #17233a;
   --good: #6cc48f;
   --bad: #e06a5a;
   --sea: #4fa3c7;
-  --radius: 10px;
-  --display: 'Cormorant Garamond', Georgia, serif;
-  --body: 'Inter', system-ui, -apple-system, sans-serif;
-  --accent-hover: #f3c372;
-  --inset: #121a22;
+  --radius: 6px;
+  --display: 'Besley', Georgia, serif;
+  --body: 'Instrument Sans', system-ui, -apple-system, sans-serif;
+  --accent-hover: #ffcc6b;
+  --inset: #101a2f;
   --shadow: rgba(0, 0, 0, 0.45);
   color-scheme: dark;
 }
 
 /* Light theme: chosen in Settings, or "system" on a device set to light. */
 :root[data-theme='light'] {
-  --bg: #f3eee4;
-  --panel: #fffdf8;
-  --panel-2: #ece4d6;
-  --line: #d6cab6;
-  --text: #2a2520;
-  --muted: #645b50;
-  --accent: #8a5300;
-  --accent-ink: #fffaf0;
-  --accent-hover: #6f4200;
-  --good: #277044;
-  --bad: #b23f2c;
-  --sea: #2a7397;
-  --inset: #f6f0e5;
-  --shadow: rgba(60, 40, 10, 0.18);
+  --bg: #e3e9ee;
+  --panel: #ffffff;
+  --panel-2: #edf2f5;
+  --line: #c6d1db;
+  --text: #17233a;
+  --muted: #4f5f76;
+  --accent: #1f4773;
+  --accent-ink: #ffffff;
+  --accent-hover: #17365a;
+  --good: #23704a;
+  --bad: #b0332a;
+  --sea: #2a6a8c;
+  --inset: #f3f6f8;
+  --shadow: rgba(23, 35, 58, 0.18);
   color-scheme: light;
 }
 @media (prefers-color-scheme: light) {
   :root[data-theme='system'] {
-    --bg: #f3eee4;
-    --panel: #fffdf8;
-    --panel-2: #ece4d6;
-    --line: #d6cab6;
-    --text: #2a2520;
-    --muted: #645b50;
-    --accent: #8a5300;
-    --accent-ink: #fffaf0;
-    --accent-hover: #6f4200;
-    --good: #277044;
-    --bad: #b23f2c;
-    --sea: #2a7397;
-    --inset: #f6f0e5;
-    --shadow: rgba(60, 40, 10, 0.18);
+    --bg: #e3e9ee;
+    --panel: #ffffff;
+    --panel-2: #edf2f5;
+    --line: #c6d1db;
+    --text: #17233a;
+    --muted: #4f5f76;
+    --accent: #1f4773;
+    --accent-ink: #ffffff;
+    --accent-hover: #17365a;
+    --good: #23704a;
+    --bad: #b0332a;
+    --sea: #2a6a8c;
+    --inset: #f3f6f8;
+    --shadow: rgba(23, 35, 58, 0.18);
     color-scheme: light;
   }
 }
@@ -78,7 +82,8 @@ h4 {
   font-family: var(--display);
   font-weight: 700;
   margin: 0;
-  letter-spacing: 0.01em;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
 }
 
 /* Three weights of button, so the one that matters stands out: primary
@@ -89,7 +94,7 @@ button {
   color: var(--text);
   background: var(--panel);
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: 6px;
   padding: 6px 12px;
   cursor: pointer;
   transition: border-color 0.15s, background 0.15s, color 0.15s;

@@ -162,8 +162,11 @@
 
 /* The game's header (src/ui/TopBar.tsx), as links; the game's own styles are in App.css. */
 :root { --topbar-h: 56px; }
-.topbar { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: var(--topbar-h); padding: 6px 20px; box-sizing: border-box; border-bottom: 1px solid var(--line); background: var(--panel); font-family: var(--body); }
-.topbar .brand { font-family: var(--display); font-size: 1.5rem; font-weight: 700; color: var(--accent); text-decoration: none; }
+/* The same navy binding as the game's header (src/styles/16-printed.css). */
+.topbar {
+  --panel: #17233a; --panel-2: #22314f; --line: #3a4a6b; --text: #fff; --muted: #b9c5d8; --accent: #f2b84b; --accent-ink: #17233a;
+  color-scheme: dark; color: var(--text); position: sticky; top: 0; z-index: 10; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: var(--topbar-h); padding: 6px 20px; box-sizing: border-box; border-bottom: 1px solid var(--line); background: var(--panel); font-family: var(--body); }
+.topbar .brand { font-family: var(--display); font-size: 1.45rem; font-weight: 800; letter-spacing: -0.02em; color: var(--text); text-decoration: none; }
 .topbar .home-link { display: none; color: var(--accent); }
 .topbar .segmented { display: flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
 .topbar .segmented a, .topbar .new-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 0 14px; color: var(--muted); text-decoration: none; }

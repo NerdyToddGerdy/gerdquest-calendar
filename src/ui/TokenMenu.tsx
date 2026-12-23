@@ -62,7 +62,7 @@ function Icon({ name }: { name: keyof typeof icons }) {
 
 /**
  * The token in the top corner is the player's menu: a small list that drops
- * down from it with Keepsakes (token, appearance, campaign looks), Settings,
+ * down from it with Keepsakes (token, border, campaign looks), Settings,
  * What's new (with the version), and, last, Sign in or Sign out where cloud
  * saves exist. Keepsakes and Settings open as pop-out panels; What's new is a
  * modal.
@@ -177,7 +177,7 @@ export function TokenMenu({ token, news, onCustomize, onSettings, onNews }: Prop
             <Icon name="customize" />
             <span>
               Keepsakes
-              <small>Token, appearance, campaign looks</small>
+              <small>Token, border, campaign looks</small>
             </span>
           </button>
           {rank && (
@@ -193,7 +193,7 @@ export function TokenMenu({ token, news, onCustomize, onSettings, onNews }: Prop
             <Icon name="settings" />
             <span>
               Settings
-              <small>Sound, tips, your data</small>
+              <small>Light or dark, sound, your data</small>
             </span>
           </button>
           <button role="menuitem" onClick={choose(onNews)}>
