@@ -28,7 +28,9 @@
 /* The narrowest phones (360px): a few pixels to spare, since label widths vary a little with the font as it loads. */
 @media (max-width: 380px) {
   .topbar .home-link ~ .view-switch { gap: 2px; }
-  .topbar .home-link ~ .view-switch .new-btn { width: 32px; }
+  .topbar .home-link ~ .view-switch .new-btn { width: 38px; min-width: 38px !important; }
+  /* Room to spare: fonts measure a pixel or two wider on some phones. */
+  .topbar .home-link ~ .view-switch .segmented button { padding: 0 4px; }
 }
 
 /* The day page: a leaf on its pad, headed by the campaign's colour. A page

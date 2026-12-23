@@ -92,20 +92,20 @@ test('Import dialog still opens an old .json export file', async ({ page, browse
   })
 })
 
-test('customize: the theme choice persists; settings: the legal links work', async ({ page }) => {
+test('settings: the theme choice persists, and the legal links work', async ({ page }) => {
   await openDesk(page)
   await startCampaign(page, 'The Ember Road')
-  const customize = await openPanel(page, 'Keepsakes')
-  await customize.getByRole('radio', { name: 'Dark' }).click()
+  const settings = await openPanel(page, 'Settings')
+  await settings.getByRole('radio', { name: 'Dark' }).click()
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
   await page.reload()
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
-  await openPanel(page, 'Keepsakes')
-  await expect(customize.getByRole('radio', { name: 'Dark' })).toHaveAttribute('aria-checked', 'true')
-  await customize.getByRole('radio', { name: 'Light' }).click()
+  await openPanel(page, 'Settings')
+  await expect(settings.getByRole('radio', { name: 'Dark' })).toHaveAttribute('aria-checked', 'true')
+  await settings.getByRole('radio', { name: 'Light' }).click()
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
   await page.keyboard.press('Escape')
-  await expect(customize).toHaveCount(0)
+  await expect(settings).toHaveCount(0)
 
   const dialog = await openPanel(page, 'Settings')
   await dialog.getByRole('link', { name: 'Privacy' }).click()
