@@ -8,7 +8,7 @@
 // plus the bodies of pages 0…released−1. Every other page is a stub carrying
 // only its date, so the engine sees the full calendar but no future text.
 // Content goes the same way: heroes and abilities always (a run picks its hero
-// on page 1), but items, foes, party members, ships, crew, upgrades and legacy
+// on page 1), but items, foes, friends, party members, ships, crew, upgrades and legacy
 // marks only once a released page, or the catalog entry itself, names them, so
 // a late boss's name and description stay on the server until its page opens.
 import { pageLayout, type PackManifest } from './packChunks'
@@ -32,7 +32,7 @@ function strings(x: unknown, out: Set<string>): Set<string> {
 }
 
 /** Content kinds held back until a released page names them. Heroes and abilities always go. */
-const GATED = ['items', 'enemies', 'members', 'ships', 'crew', 'upgrades', 'craft'] as const
+const GATED = ['items', 'enemies', 'members', 'ships', 'crew', 'upgrades', 'craft', 'friends'] as const
 
 /**
  * The pack a run may have: page bodies 0…through (clamped to the pack), and

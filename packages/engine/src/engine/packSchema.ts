@@ -7,7 +7,7 @@
 // enemy, item or hero no pack defines. Objects are strict, so an unknown key
 // (a misspelt field) fails rather than being silently ignored.
 import { z } from 'zod'
-import { EMBLEM_ARTS, RIM_MOTIFS, type Campaign, type ContentPack } from './types'
+import { EMBLEM_ARTS, MAX_FRIENDS, RIM_MOTIFS, type Campaign, type ContentPack } from './types'
 import { fromManifest, fromReleased, isStub, withMonth, type MonthChunk, type MonthRef, type PackManifest } from './packChunks'
 import { IMAGE_KEY } from './images'
 import { tooNewProblems } from './packFormat'
@@ -104,7 +104,8 @@ const member = z.strictObject({
   follower: z.strictObject({ upkeep: int, grants: z.array(z.string()) }).optional(),
 })
 
-const enemy = z.strictObject({ id, name: text, text, ac: int, toughness: int, health: int.optional(), hits: int, dmg: int, image: image.optional() })
+const enemy = z.strictObject({ id, name: text, text, ac: int, toughness: int, health: int.optional(), hits: int, dmg: int, image: image.optional(), boss: z.boolean().optional() })
+const friend = z.strictObject({ id, name: text, image })
 
 const shipStats = z.strictObject({ aim: int.optional(), evasion: int.optional(), shield: int.optional(), integrity: int.optional() })
 const ship = z.strictObject({ id, name: text, text, aim: int, evasion: int, shield: int, integrity: int })
@@ -122,6 +123,7 @@ const contentPack = z.strictObject({
   crew: z.array(crew).optional(),
   upgrades: z.array(upgrade).optional(),
   craft: z.array(craft).optional(),
+  friends: z.array(friend).optional(),
 })
 
 // ---------- pages ----------
@@ -180,6 +182,7 @@ const day = z.strictObject({
   span: int.min(1).optional(),
   opening: z.array(z.strictObject({ text: text.min(1), if: z.string().min(1).optional() })).min(1).optional(),
   image: pageImage.optional(),
+  friends: z.array(id).max(MAX_FRIENDS).optional(),
 })
 
 const calendar = z.discriminatedUnion('kind', [
@@ -343,7 +346,7 @@ export function referenceProblems(c: Campaign, known: KnownIds): string[] {
   ) as Record<keyof ContentPack, Set<string>>
   const what: Record<keyof ContentPack, string> = {
     heroes: 'hero', abilities: 'ability', items: 'item', enemies: 'enemy', members: 'party member',
-    ships: 'ship', crew: 'crew member', upgrades: 'ship upgrade', craft: 'enemy craft',
+    ships: 'ship', crew: 'crew member', upgrades: 'ship upgrade', craft: 'enemy craft', friends: 'friend',
   }
   const out: string[] = []
   const need = (kind: keyof ContentPack, ref: string, where: string) => {
@@ -374,12 +377,13 @@ export function referenceProblems(c: Campaign, known: KnownIds): string[] {
     }
     for (const e of p.combat?.enemies ?? []) need('enemies', e, at)
     for (const k of p.dogfight?.craft ?? []) need('craft', k, at)
+    for (const f of p.friends ?? []) need('friends', f, at)
     for (const s of p.shop?.items ?? []) need('items', s.id, `${at} shop`)
     for (const h of p.shop?.hires ?? []) need('members', h, `${at} shop`)
     for (const k of p.dock?.crew ?? []) need('crew', k, `${at} dock`)
     for (const u of p.dock?.upgrades ?? []) need('upgrades', u.id, `${at} dock`)
   })
-  out.push(...formatThreeProblems(c), ...formatFourProblems(c), ...formatFiveProblems(c), ...achievementProblems(c), ...countProblems(c))
+  out.push(...formatThreeProblems(c), ...formatFourProblems(c), ...formatFiveProblems(c), ...formatSixProblems(c), ...achievementProblems(c), ...countProblems(c))
   const expected = c.pageCount + (c.season?.leapDayPage ? 1 : 0)
   if (expected !== c.pages.length) out.push(`pageCount is ${c.pageCount}${c.season?.leapDayPage ? ' (+1 leap-day page)' : ''} but the pack has ${c.pages.length} pages`)
   if (c.season?.leapDayPage && c.season.month !== 2) out.push('season.leapDayPage needs season.month 2')
@@ -403,6 +407,13 @@ function formatFourProblems(c: Campaign): string[] {
 /** A page picture's `focus` (where the crop keeps in view) needs pack format 5. */
 function formatFiveProblems(c: Campaign): string[] {
   return c.pages.some((p) => p.image?.focus || p.image?.frame) && (c.packFormat ?? 1) < 5 ? ['packFormat: picture framing (image.frame, image.focus) needs packFormat 5'] : []
+}
+
+/** Friends in a page's scene, and foes marked as bosses, need pack format 6. */
+function formatSixProblems(c: Campaign): string[] {
+  const friends = !!c.content?.friends?.length || c.pages.some((p) => p.friends)
+  const uses = [friends && 'friends', c.content?.enemies?.some((e) => e.boss !== undefined) && 'foes marked as bosses'].filter(Boolean)
+  return uses.length && (c.packFormat ?? 1) < 6 ? [`packFormat: ${uses.join(' and ')} need packFormat 6`] : []
 }
 
 /** Every flag and legacy mark a pack's pages can set (fight pages add won:/lost:<page>). */

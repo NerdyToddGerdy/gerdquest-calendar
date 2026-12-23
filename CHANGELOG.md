@@ -9,6 +9,13 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.78.0] — 2026-12-22
+
+### Added
+- **Friends in a page's scene** (pack format 6): `content.friends` (`id`, `name`, `image`) and a page's `friends` (up to two ids). They stand facing the hero, or smaller at the hero's side in a fight. No part in the rules. A paid campaign's friends stay on the server until a released page names them.
+- **`boss: true` on a foe** (pack format 6): drawn large and tagged, which only foes with built-in drawn art were before. Studio campaigns already published keep their look until their foes are ticked in the creator and published again.
+- The studio edits both: Characters → friends, Days → Picture → Friends in the scene, and a tick on each foe.
+
 ## [0.77.0] — 2026-12-22
 
 ### Changed

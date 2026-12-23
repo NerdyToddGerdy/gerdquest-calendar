@@ -14,6 +14,16 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.78.0',
+    date: '2026-12-22',
+    title: 'Friends on the page',
+    changes: [
+      'A campaign from the creator can now show friends beside your hero in a day’s picture.',
+      'For campaign creators: add friends under Characters, then put up to two on a day under Days → Picture.',
+      'For campaign creators: tick “A boss” on a foe to have it drawn large, with a Boss tag.',
+    ],
+  },
+  {
     version: '0.77.0',
     date: '2026-12-22',
     title: 'A freshly printed calendar',
