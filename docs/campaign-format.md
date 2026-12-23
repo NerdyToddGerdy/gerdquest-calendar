@@ -20,7 +20,7 @@ page is the short version.
 | `id` | Lower-case letters, digits and dashes. It can't change once the campaign is published. Start every other id with it, so ids stay unique across campaigns. |
 | `title`, `blurb` | The name, and one or two sentences for the New Campaign screen. |
 | `rulesetId` | `modern`, `frontier` (ships and dogfights) or `classic`. |
-| `packFormat` | `6`, the newest format. The studio sets it when it saves. |
+| `packFormat` | `7`, the newest format. The studio sets it when it saves. |
 | `authoredYear`, `firstDate` | The year the days are written for, and the date of day 1. Its weekday is the weekday every run starts on. |
 | `weekendPages` | `true`: Saturday and Sunday share one page. |
 | `pageCount` | The number of days in `pages`. |
@@ -60,6 +60,10 @@ The game draws the player's hero in every scene, and the foes in a fight. `frien
 people from `content.friends` (their ids, the one nearest the hero first), so none of them belong
 in the day's picture itself.
 
+`mount` names one more friend, whom the hero rides (they can't also be in `friends`). Everyone in the
+scene is then in the air. Give the friend a picture of them flying to the right, and set their `seat`
+(`x` and `y`, percent of the square the picture is centred in) to where the hero sits.
+
 ## Steps, options and effects
 
 - **A step** has an optional `title` and a list of `options`. With one option the player just does it; with several, the player picks one.
@@ -85,5 +89,5 @@ These go under `content`. The template has one of each with every field it
 needs. Hero `traits` are bonuses added to the hero's d20 rolls: 0 is average,
 and the built-in heroes range from −1 to +3. Foes have `ac`, `toughness`,
 `hits` and `dmg`, and `boss: true` for one that's drawn large with a Boss tag.
-Friends have just an `id`, a `name` and an `image`. Items have a `kind`: `heal`, `slotDie`, `pageBonus`, `boon`,
+Friends have an `id`, a `name`, an `image` and, to be ridden, a `seat`. Items have a `kind`: `heal`, `slotDie`, `pageBonus`, `boon`,
 `reroll`, `ration`, `cure`, `gear` or `upgrade`. Each kind has its own fields.

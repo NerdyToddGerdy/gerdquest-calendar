@@ -1,4 +1,4 @@
-import { TRAIT_NAMES, TRAITS, type FriendDef, type HeroDef } from '@questender/engine/types'
+import { DEFAULT_SEAT, TRAIT_NAMES, TRAITS, type FriendDef, type HeroDef } from '@questender/engine/types'
 import { Area, Field, Item, ListBox, MultiSelect, Num, Pick, Text } from './fields'
 import { removeAt, replaceAt } from './lists'
 import { DICE, newFriend, newHero, uniqueId, type DraftPack } from './model'
@@ -114,10 +114,38 @@ export function CharactersSection({ pack, onChange, baseHeroes, client }: { pack
             <Item key={f.id} title={f.name || f.id} meta={f.image ? undefined : 'Needs a picture'} thumb={f.image ? imageUrl(f.image.key) : null} onRemove={() => setFriends(removeAt(friends, i))}>
               <Text label="Name" value={f.name} onChange={(name) => set({ name })} />
               <PortraitImage friend image={f.image} name={f.name} client={client} onChange={(image) => set({ image })} />
+              {f.image && <Seat friend={f} onChange={(seat) => set({ seat })} />}
             </Item>
           )
         })}
       </ListBox>
     </div>
+  )
+}
+
+/** Where the hero sits on a friend, for days they ride them: click the picture, or type the place. */
+function Seat({ friend, onChange }: { friend: FriendDef; onChange: (s: FriendDef['seat']) => void }) {
+  const seat = friend.seat ?? DEFAULT_SEAT
+  const src = friend.image ? imageUrl(friend.image.key) : null
+  const put = (x: number, y: number) => {
+    const inside = (n: number) => Math.round(Math.min(100, Math.max(0, n)))
+    onChange({ x: inside(x), y: inside(y) })
+  }
+  return (
+    <details className="st-seat">
+      <summary>If the hero rides them</summary>
+      <p className="st-hint">Works best with a picture of them flying to the right, wings behind the seat. The game draws the hero sitting here, with their legs sunk into the friend's back.</p>
+      <div className="st-portrait-body">
+        {/* A shortcut for the mouse; the two numbers do the same. */}
+        <div className="st-preview st-seat-picture st-placing" aria-hidden="true" onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); put(((e.clientX - r.left) / r.width) * 100, ((e.clientY - r.top) / r.height) * 100) }}>
+          {src && <img src={src} alt="" />}
+          <span className="st-pin" style={{ left: `${seat.x}%`, top: `${seat.y}%` }}>✚</span>
+        </div>
+        <div className="st-grid st-grid-tight">
+          <Num label="Seat, across (%)" value={seat.x} min={0} max={100} onChange={(x) => put(x, seat.y)} />
+          <Num label="Seat, down (%)" value={seat.y} min={0} max={100} onChange={(y) => put(seat.x, y)} />
+        </div>
+      </div>
+    </details>
   )
 }

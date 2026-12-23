@@ -14,6 +14,15 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.79.0',
+    date: '2026-12-23',
+    title: 'Up in the air',
+    changes: [
+      'In a campaign from the creator, your hero can now ride a friend through the air.',
+      'For campaign creators: choose who the hero rides under Days → Picture, and where they sit under Characters.',
+    ],
+  },
+  {
     version: '0.78.0',
     date: '2026-12-22',
     title: 'Friends on the page',
