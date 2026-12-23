@@ -137,9 +137,8 @@ describe('image.focus and image.frame in a pack (format 5)', () => {
     }
   }
 
-  it('is accepted on a page picture, and the studio saves it as format 5', () => {
-    expect(PACK_FORMAT).toBe(5)
-    expect(framed({ x: 30, y: 70 }).packFormat).toBe(5)
+  it('is accepted on a page picture, and the studio saves it in a format that has it', () => {
+    expect(framed({ x: 30, y: 70 }).packFormat).toBeGreaterThanOrEqual(5)
     expect(parsePack(framed({ x: 30, y: 70 }), KNOWN_IDS).pages[0]!.image!.focus).toEqual({ x: 30, y: 70 })
   })
 

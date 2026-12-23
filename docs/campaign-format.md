@@ -20,13 +20,13 @@ page is the short version.
 | `id` | Lower-case letters, digits and dashes. It can't change once the campaign is published. Start every other id with it, so ids stay unique across campaigns. |
 | `title`, `blurb` | The name, and one or two sentences for the New Campaign screen. |
 | `rulesetId` | `modern`, `frontier` (ships and dogfights) or `classic`. |
-| `packFormat` | `5`, the newest format. The studio sets it when it saves. |
+| `packFormat` | `6`, the newest format. The studio sets it when it saves. |
 | `authoredYear`, `firstDate` | The year the days are written for, and the date of day 1. Its weekday is the weekday every run starts on. |
 | `weekendPages` | `true`: Saturday and Sunday share one page. |
 | `pageCount` | The number of days in `pages`. |
 | `heroIds` | Heroes a player may pick. Leave it out to offer the base heroes. |
 | `theme` | How the campaign looks on the New Campaign screen: `scene`, `mood`, `tags` and `color` (`light` and `dark` hex colours). In the studio, also `cover` (`key`, `alt`): the Bookshop cover, an uploaded picture. Publishing moves it out of the pack and into the catalog listing's `cover`, next to `entry`, so players' packs and entries never carry it and older apps still read them. Without one, the listing uses the first page that has a picture. With no picture at all, the Bookshop draws `scene`. |
-| `content` | The campaign's own `heroes`, `abilities`, `items`, `enemies` (foes) and, under frontier rules, `craft`. |
+| `content` | The campaign's own `heroes`, `abilities`, `items`, `enemies` (foes), `friends` and, under frontier rules, `craft`. |
 | `achievements` | Each one has `id`, `name`, `hint` and `text`, and `when` says what unlocks it: `{kind: "finish"}`, `{kind: "page", page}`, `{kind: "flag", id}`, `{kind: "daysPlayed", n}`, `{kind: "fightsWon", n}`, `{kind: "flagCount", prefix, n}` (at least n story flags starting with prefix) or, for a seasonal campaign, `{kind: "seasons", n}` (played in n different years: "Back next April"). |
 
 ## Days (`pages`)
@@ -56,6 +56,10 @@ banner. The game crops the picture to its frame; `focus: {x, y}` (percent, like 
 Days → Picture → Framing. Hidden finds and map pins are placed on the cropped view, so frame
 the picture first.
 
+The game draws the player's hero in every scene, and the foes in a fight. `friends` adds up to two
+people from `content.friends` (their ids, the one nearest the hero first), so none of them belong
+in the day's picture itself.
+
 ## Steps, options and effects
 
 - **A step** has an optional `title` and a list of `options`. With one option the player just does it; with several, the player picks one.
@@ -80,5 +84,6 @@ the picture first.
 These go under `content`. The template has one of each with every field it
 needs. Hero `traits` are bonuses added to the hero's d20 rolls: 0 is average,
 and the built-in heroes range from −1 to +3. Foes have `ac`, `toughness`,
-`hits` and `dmg`. Items have a `kind`: `heal`, `slotDie`, `pageBonus`, `boon`,
+`hits` and `dmg`, and `boss: true` for one that's drawn large with a Boss tag.
+Friends have just an `id`, a `name` and an `image`. Items have a `kind`: `heal`, `slotDie`, `pageBonus`, `boon`,
 `reroll`, `ration`, `cure`, `gear` or `upgrade`. Each kind has its own fields.

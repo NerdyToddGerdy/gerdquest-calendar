@@ -1,0 +1,67 @@
+// @vitest-environment node
+// Pack format 6: friends standing in a page's scene, and foes marked as bosses.
+// Uses a test-only campaign built from the tutorial's pages.
+import { renderToStaticMarkup } from 'react-dom/server'
+import { describe, expect, it, vi } from 'vitest'
+import { campaign, registerCampaign } from '@questender/engine/campaign'
+import { KNOWN_IDS } from '@questender/engine/content'
+import { BUNDLED_CATALOG } from '@questender/engine/content/bundled'
+import { releasePack } from '@questender/engine/packRelease'
+import { PackError, parsePack } from '@questender/engine/packSchema'
+import type { Campaign, EnemyDef, FriendDef } from '@questender/engine/types'
+import { Scene } from '../src/ui/Scene'
+import { isBoss } from '../src/ui/portraits/uploaded'
+
+vi.mock('../src/ui/imageUrl', () => ({ imageUrl: (key: string) => `https://img.test/${key}`, focusPosition: () => '50% 50%', frameRatio: () => 2 }))
+
+void BUNDLED_CATALOG
+const key = (c: string) => `img/${c.repeat(64)}.webp`
+const friend = (n: string): FriendDef => ({ id: `fr-${n}`, name: n.toUpperCase(), image: { key: key(n), alt: n } })
+const foe = (id: string, boss?: boolean): EnemyDef => ({ id, name: id, text: '', ac: 10, toughness: 1, hits: 12, dmg: 2, image: { key: key('f'), alt: id }, ...(boss ? { boss } : {}) })
+
+const base = structuredClone(campaign('tutorial'))
+const pack: Campaign = {
+  ...base, id: 'friendtest', title: 'Friend test', tutorial: undefined, packFormat: 6,
+  pages: base.pages.map((p, i) => (i === 0 ? { ...p, friends: ['fr-a', 'fr-b'] } : i === base.pages.length - 1 ? { ...p, friends: ['fr-c'] } : p)),
+  content: { ...base.content, friends: ['a', 'b', 'c'].map(friend), enemies: [...(base.content?.enemies ?? []), foe('fr-big', true), foe('fr-small')] },
+}
+registerCampaign(pack)
+const problems = (patch: (c: Campaign) => void) => {
+  const c = structuredClone(pack)
+  patch(c)
+  try {
+    parsePack(c, KNOWN_IDS, 'friendtest')
+    return ''
+  } catch (e) {
+    return (e as PackError).problems.join('\n')
+  }
+}
+const draw = (actors: Parameters<typeof Scene>[0]['actors']) => renderToStaticMarkup(<Scene scene="inn" icons={[]} found={[]} disabled onFind={() => {}} actors={actors} />)
+const heightOf = (html: string, k: string) => Number(new RegExp(`<image href="https://img\\.test/${key(k)}"[^>]* height="([\\d.]+)"`).exec(html)?.[1])
+
+describe('friends and bosses in a pack', () => {
+  it('are accepted', () => expect(problems(() => {})).toBe(''))
+  it('need format 6', () => expect(problems((c) => { c.packFormat = 5 })).toContain('friends and foes marked as bosses need packFormat 6'))
+  it('need a picture, and an id the pack has', () => {
+    expect(problems((c) => { delete c.content!.friends![0]!.image })).toMatch(/content\.friends\.0\.image/)
+    expect(problems((c) => { c.pages[0]!.friends = ['fr-nobody'] })).toContain('unknown friend "fr-nobody"')
+  })
+  it('are at most two on a page', () => expect(problems((c) => { c.pages[0]!.friends = ['fr-a', 'fr-b', 'fr-c'] })).toMatch(/pages\.0\.friends/))
+  it('stay on the server until a released page names them', () => {
+    expect(releasePack(pack, 0).content!.friends!.map((f) => f.id)).toEqual(['fr-a', 'fr-b'])
+  })
+})
+
+describe('friends and bosses in a scene', () => {
+  it('draws friends, turned to the hero, and smaller in a fight', () => {
+    const calm = draw({ friends: ['fr-a', 'fr-b'] })
+    expect(calm).toContain('scale(-1 1)')
+    const fight = draw({ friends: ['fr-a'], foes: ['fr-small'] })
+    expect(heightOf(fight, 'a')).toBeLessThan(heightOf(calm, 'a'))
+    expect(heightOf(calm, 'b')).toBeGreaterThan(0)
+  })
+  it('knows a foe the creator marked as a boss', () => {
+    expect(isBoss('fr-big')).toBe(true)
+    expect(isBoss('fr-small')).toBe(false)
+  })
+})

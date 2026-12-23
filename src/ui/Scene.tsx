@@ -1,5 +1,5 @@
 import { useState, type CSSProperties, type ReactNode } from 'react'
-import type { ClassicScene, HiddenIcon, PageImage, Scene as SceneKind } from '@questender/engine/types'
+import { MAX_FRIENDS, type ClassicScene, type HiddenIcon, type PageImage, type Scene as SceneKind } from '@questender/engine/types'
 import { focusPosition, frameRatio, imageUrl } from './imageUrl'
 import { drawableScene, FALLBACK_SCENE, SKIES } from './sceneSkies'
 import { loadedScene, sceneCampaign, useCampaignArt } from './sceneArt'
@@ -15,8 +15,10 @@ interface Props {
   /**
    * Characters standing in the scene: the hero on the left, facing up to three
    * foes on the right (the first in front; drawn large when it is a boss).
+   * Friends stand where the foes would, turned to the hero; in a fight they
+   * stand smaller, at the hero's side.
    */
-  actors?: { hero?: string; foes?: string[]; boss?: boolean; craft?: boolean }
+  actors?: { hero?: string; friends?: string[]; foes?: string[]; boss?: boolean; craft?: boolean }
   /**
    * A picture uploaded for this page in the campaign studio. Shown in place of
    * the drawn art; if it can't load (offline, no assets host) the drawn
@@ -76,6 +78,11 @@ export function Scene({ scene: asked, icons, found, disabled, onFind, actors, im
               : [{ x: 300, h: front, y: 197 }, { x: 356, h: front * 0.7, y: 191 }, { x: 236, h: front * 0.62, y: 185 }][i]
             return <SceneActor key={`${id}-${i}`} id={id} x={spot.x} y={spot.y} height={spot.h} flip />
           })}
+        {(actors?.friends ?? []).slice(0, MAX_FRIENDS).map((id, i) => {
+          const fight = !!actors?.foes?.length
+          const spot = fight ? [{ x: 172, h: 74 }, { x: 34, h: 70 }][i]! : [{ x: 214, h: 108 }, { x: 308, h: 104 }][i]!
+          return <SceneActor key={`friend-${id}`} id={id} x={spot.x} y={fight ? 190 : 197} height={spot.h} flip={!fight} />
+        })}
         {actors?.hero && <SceneActor id={actors.hero} x={96} y={197} height={112} />}
       </svg>
       {icons.map((icon, i) =>

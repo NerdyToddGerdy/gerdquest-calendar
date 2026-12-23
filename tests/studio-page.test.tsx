@@ -38,7 +38,7 @@ function week() {
   p.pages[2] = setAction(p.pages[2]!, 'combat', 'thug')
   return datePages(p, { year: 2027, startWeekday: 3, weekendPages: false })
 }
-const choices = { items: [['ration', 'Ration'] as const], heroes: [], enemies: [['thug', 'Thug'] as const], craft: [] }
+const choices = { items: [['ration', 'Ration'] as const], heroes: [], enemies: [['thug', 'Thug'] as const], craft: [], friends: [] }
 
 describe('campaign studio page', () => {
   it('says so when the studio is not switched on (no studio API in this build)', () => {

@@ -1,7 +1,7 @@
-import { TRAIT_NAMES, TRAITS, type HeroDef } from '@questender/engine/types'
+import { TRAIT_NAMES, TRAITS, type FriendDef, type HeroDef } from '@questender/engine/types'
 import { Area, Field, Item, ListBox, MultiSelect, Num, Pick, Text } from './fields'
 import { removeAt, replaceAt } from './lists'
-import { DICE, newHero, uniqueId, type DraftPack } from './model'
+import { DICE, newFriend, newHero, uniqueId, type DraftPack } from './model'
 import { PortraitImage } from './PortraitImage'
 import { imageUrl } from '../ui/imageUrl'
 import type { StudioClient } from './studioClient'
@@ -10,10 +10,12 @@ import type { StudioClient } from './studioClient'
 const TRAIT_MIN = -5
 const TRAIT_MAX = 10
 
-/** Heroes the campaign brings, which heroes a player may pick, and which abilities each has. */
+/** Heroes and friends the campaign brings, which heroes a player may pick, and which abilities each has. */
 export function CharactersSection({ pack, onChange, baseHeroes, client }: { pack: DraftPack; onChange: (p: DraftPack) => void; baseHeroes: { id: string; name: string }[]; client: StudioClient | null }) {
   const heroes = pack.content.heroes ?? []
   const abilities = pack.content.abilities ?? []
+  const friends = pack.content.friends ?? []
+  const setFriends = (fs: FriendDef[]) => onChange({ ...pack, content: { ...pack.content, friends: fs } })
   const setHeroes = (hs: HeroDef[]) => {
     // Keep the pick list in step: a removed hero leaves it.
     const ids = new Set([...hs.map((h) => h.id), ...baseHeroes.map((b) => b.id)])
@@ -99,6 +101,19 @@ export function CharactersSection({ pack, onChange, baseHeroes, client }: { pack
                   <PortraitImage image={h.image} name={h.name} client={client} onChange={(image) => set({ image })} />
                 </div>
               </div>
+            </Item>
+          )
+        })}
+      </ListBox>
+
+      <p className="st-hint">Friends are people in your story who can stand beside the hero in a day's scene. They only show: they don't fight or roll. Put them on a day under Days → Picture.</p>
+      <ListBox title="This campaign's friends" addLabel="Add a friend" onAdd={() => setFriends([...friends, newFriend(uniqueId(pack.id, 'friend', friends.map((f) => f.id)))])}>
+        {friends.map((f, i) => {
+          const set = (patch: Partial<FriendDef>) => setFriends(replaceAt(friends, i, { ...f, ...patch }))
+          return (
+            <Item key={f.id} title={f.name || f.id} meta={f.image ? undefined : 'Needs a picture'} thumb={f.image ? imageUrl(f.image.key) : null} onRemove={() => setFriends(removeAt(friends, i))}>
+              <Text label="Name" value={f.name} onChange={(name) => set({ name })} />
+              <PortraitImage friend image={f.image} name={f.name} client={client} onChange={(image) => set({ image })} />
             </Item>
           )
         })}

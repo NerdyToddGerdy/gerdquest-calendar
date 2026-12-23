@@ -18,7 +18,7 @@ import { BandScale } from './BandScale'
 import { RollPanel } from './RollPanel'
 import { Scene } from './Scene'
 import { mapPlaces } from './mapPlaces'
-import { hasPortrait } from './portraits/art'
+import { isBoss } from './portraits/uploaded'
 import { Shop } from './Shop'
 import { DockView } from './DockView'
 import { DogfightView } from './DogfightView'
@@ -135,7 +135,7 @@ export function DayView({ state, day, dispatch, today, onNext, nextHint, slotId 
     : day.dogfight
       ? (p.dogfight?.craft ?? day.dogfight.craft.map((defId) => ({ defId, downed: false }))).filter((c) => !c.downed).map((c) => c.defId)
       : []
-  const sceneFoes = [...standing].sort((a, b) => Number(hasPortrait(b)) - Number(hasPortrait(a)))
+  const sceneFoes = [...standing].sort((a, b) => Number(isBoss(b)) - Number(isBoss(a)))
 
   // Picking an option, from its button or its pin on the map: a hero handoff asks first.
   const choose = (si: number, oi: number, opt: Option) => {
@@ -157,9 +157,10 @@ export function DayView({ state, day, dispatch, today, onNext, nextHint, slotId 
         onFind={(index) => dispatch({ type: 'ICON', index })}
         actors={{
           hero: state.hero?.defId,
-          // The foes still standing face the hero, bosses (hand-drawn) in front.
+          friends: day.friends,
+          // The foes still standing face the hero, bosses in front.
           foes: sceneFoes,
-          boss: sceneFoes.length > 0 && hasPortrait(sceneFoes[0]),
+          boss: sceneFoes.length > 0 && isBoss(sceneFoes[0]),
           craft: !day.combat && !!day.dogfight,
         }}
       />
@@ -288,9 +289,9 @@ export function DayView({ state, day, dispatch, today, onNext, nextHint, slotId 
               const max = e.max ?? enemyHealth(def, campaignEntry(state.campaignId)?.enemyHealth)
               const hp = e.defeated ? 0 : Math.min(e.hp ?? max, max)
               return (
-                <div key={i} className={`enemy ${e.defeated ? 'defeated' : ''} ${hasPortrait(e.defId) ? 'boss' : ''}`} title={def.text}>
+                <div key={i} className={`enemy ${e.defeated ? 'defeated' : ''} ${isBoss(e.defId) ? 'boss' : ''}`} title={def.text}>
                   <Portrait id={e.defId} name={def.name} className="foe-portrait" decorative />
-                  {hasPortrait(e.defId) && <span className="boss-tag">Boss</span>}
+                  {isBoss(e.defId) && <span className="boss-tag">Boss</span>}
                   <b>{def.name}</b>
                   <span className="foe-hp" aria-hidden="true" style={{ ['--pct' as string]: `${(100 * hp) / max}%` }} />
                   <span>
