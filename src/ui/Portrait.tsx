@@ -1,17 +1,7 @@
-import { useState } from 'react'
-import { PORTRAIT_IMAGES } from './portraits/art'
 import { PortraitArt } from './portraits/draw'
 import { portraitSpec } from './portraits/foes'
 import { BOX } from './portraits/spec'
-import { uploadedPortrait } from './portraits/uploaded'
-
-/** The picture to show for a character: an uploaded one (until it fails to load), else imported art. */
-function usePicture(id: string): { src: string | undefined; alt: string | undefined; onError: (() => void) | undefined } {
-  const [failed, setFailed] = useState<string | null>(null)
-  const up = uploadedPortrait(id)
-  if (up && failed !== up.src) return { src: up.src, alt: up.alt, onError: () => setFailed(up.src) }
-  return { src: PORTRAIT_IMAGES[id], alt: undefined, onError: undefined }
-}
+import { usePicture } from './portraits/usePicture'
 
 interface Props {
   /** Hero or enemy id. */
@@ -38,6 +28,41 @@ export function Portrait({ id, name, className = '', decorative = false }: Props
         </svg>
       )}
     </div>
+  )
+}
+
+/** The square (in scene units) a ridden friend's picture is centred in, and how tall the rider is. */
+const RIDE = { x: 14, y: 14, side: 184, rider: 96 } as const
+
+/**
+ * The hero riding a friend through the air (inside the scene's 400x200 SVG).
+ * Hero pictures stand, so the legs fade out just below the seat, as if sunk in
+ * the friend's fur.
+ */
+export function SceneRider({ src, onError, hero, seat }: { src: string; onError?: () => void; hero?: string; seat: { x: number; y: number } }) {
+  const x = RIDE.x + (RIDE.side * seat.x) / 100
+  // A seat near the top of the picture would put the rider's head out of the scene: the pair fly lower instead.
+  const headroom = RIDE.rider * 0.64 + 4
+  const top = Math.max(RIDE.y, headroom - (RIDE.side * seat.y) / 100)
+  const y = top + (RIDE.side * seat.y) / 100
+  return (
+    <g className="scene-ride">
+      <image href={src} x={RIDE.x} y={top} width={RIDE.side} height={RIDE.side} preserveAspectRatio="xMidYMid meet" onError={onError} />
+      {hero && (
+        <>
+          <linearGradient id="scene-seat" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1={y - 2} y2={y + 8}>
+            <stop offset="0" stopColor="#fff" />
+            <stop offset="1" stopColor="#fff" stopOpacity="0" />
+          </linearGradient>
+          <mask id="scene-rider" maskUnits="userSpaceOnUse" x="0" y="-100" width="400" height="300">
+            <rect x="0" y="-100" width="400" height="300" fill="url(#scene-seat)" />
+          </mask>
+          <g mask="url(#scene-rider)">
+            <SceneActor id={hero} x={x} y={y + RIDE.rider * 0.36} height={RIDE.rider} />
+          </g>
+        </>
+      )}
+    </g>
   )
 }
 

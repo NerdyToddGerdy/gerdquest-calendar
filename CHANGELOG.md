@@ -9,6 +9,12 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.79.0] — 2026-12-23
+
+### Added
+- **The hero can ride a friend** (pack format 7): a page's `mount` names a friend from `content.friends`, and the friend's `seat` says where the rider sits. The hero's legs fade out at the seat (hero pictures stand), and foes and other friends in the scene are lifted into the air. If the friend's picture is missing or can't load, everyone stands as usual.
+- The studio edits both: Days → Picture → The hero rides, and Characters → friends → If the hero rides them.
+
 ## [0.78.0] — 2026-12-22
 
 ### Added
