@@ -442,6 +442,8 @@ test('a creator adds a friend, puts them in a day\'s scene, and marks a foe as a
   const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
   await page.getByLabel('Upload a picture').setInputFiles({ name: 'moth.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') })
   await expect(page.getByLabel('Describe the picture')).toHaveValue('Moth')
+  await page.getByText('If the hero rides them').click()
+  await page.getByLabel('Seat, down (%)').fill('30')
 
   await page.getByRole('button', { name: 'Foes', exact: true }).click()
   await page.getByRole('button', { name: 'Add a foe' }).click()
@@ -450,12 +452,19 @@ test('a creator adds a friend, puts them in a day\'s scene, and marks a foe as a
 
   await page.getByRole('button', { name: 'Days', exact: true }).click()
   await page.getByRole('combobox', { name: 'Friends in the scene' }).click()
-  await page.getByRole('option', { name: /Moth/ }).click()
+  await page.locator('[role=option]', { hasText: 'Moth' }).click()
   await expect(page.getByText('All changes saved')).toBeVisible({ timeout: 10_000 })
   const saved = api.saved() as { pages: { friends?: string[] }[]; content: { friends: { id: string; name: string; image?: { alt: string } }[]; enemies: { boss?: boolean }[] } }
   expect(saved.content.friends).toMatchObject([{ name: 'Moth', image: { alt: 'Moth' } }])
   expect(saved.content.enemies[0]!.boss).toBe(true)
   expect(saved.pages[0]!.friends).toEqual([saved.content.friends[0]!.id])
+
+  // Riding the friend takes them out of the friends standing in the scene.
+  await page.getByLabel('The hero rides').selectOption({ label: 'Moth' })
+  await expect.poll(() => (api.saved() as { pages: { mount?: string }[] }).pages[0]!.mount, { timeout: 10_000 }).toBe(saved.content.friends[0]!.id)
+  const ridden = api.saved() as { pages: { friends?: string[] }[]; content: { friends: { seat?: unknown }[] } }
+  expect(ridden.pages[0]!.friends).toBeUndefined()
+  expect(ridden.content.friends[0]!.seat).toEqual({ x: 50, y: 30 })
 })
 
 test('an admin sorts the campaigns table by any column, both ways', async ({ page, baseURL }) => {

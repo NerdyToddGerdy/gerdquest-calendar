@@ -945,7 +945,15 @@ export interface FriendDef {
   name: string
   /** The checks require one; it's missing only in a draft that isn't finished. */
   image?: DayImage
+  /**
+   * Where a rider sits, when a page has the hero ride this friend (pack format 7):
+   * percent across and down the square the picture is centred in. DEFAULT_SEAT without one.
+   */
+  seat?: { x: number; y: number }
 }
+
+/** The middle of the back, on a picture of someone flying to the right. */
+export const DEFAULT_SEAT = { x: 50, y: 45 } as const
 
 export interface ContentPack {
   friends?: FriendDef[]
@@ -954,6 +962,8 @@ export interface ContentPack {
 export interface Day {
   /** Friend ids standing in the scene, nearest the hero first (at most MAX_FRIENDS). */
   friends?: string[]
+  /** The friend the hero rides in this page's scene, in the air with any foes (pack format 7). Not one of `friends`. */
+  mount?: string
 }
 
 /** When a campaign's own achievement unlocks (any run of the campaign counts). */

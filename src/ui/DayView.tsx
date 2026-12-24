@@ -158,6 +158,7 @@ export function DayView({ state, day, dispatch, today, onNext, nextHint, slotId 
         actors={{
           hero: state.hero?.defId,
           friends: day.friends,
+          mount: day.mount,
           // The foes still standing face the hero, bosses in front.
           foes: sceneFoes,
           boss: sceneFoes.length > 0 && isBoss(sceneFoes[0]),

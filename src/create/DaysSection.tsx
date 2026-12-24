@@ -178,6 +178,15 @@ function DayEditor({ day, pack, onChange, choices, client, bar }: { day: Day; pa
             empty="None yet: add some on the Characters page."
             hint={`Up to ${MAX_FRIENDS}, the first nearest the hero. The game adds the hero and any foes itself.`}
           />
+          {choices.friends.length > 0 && (
+            <Pick
+              label="The hero rides"
+              value={day.mount ?? ''}
+              options={[['', 'Nobody: the hero stands'], ...choices.friends]}
+              onChange={(mount) => onChange({ ...day, mount: mount || undefined, friends: mount && day.friends?.includes(mount) ? (day.friends.length > 1 ? day.friends.filter((f) => f !== mount) : undefined) : day.friends })}
+              hint="For a day in the air. Use a friend whose picture shows them flying; set where the hero sits on the Characters page."
+            />
+          )}
         </DayImage>
       </div>
 

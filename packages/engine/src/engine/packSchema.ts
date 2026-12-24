@@ -105,7 +105,7 @@ const member = z.strictObject({
 })
 
 const enemy = z.strictObject({ id, name: text, text, ac: int, toughness: int, health: int.optional(), hits: int, dmg: int, image: image.optional(), boss: z.boolean().optional() })
-const friend = z.strictObject({ id, name: text, image })
+const friend = z.strictObject({ id, name: text, image, seat: z.strictObject({ x: percent, y: percent }).optional() })
 
 const shipStats = z.strictObject({ aim: int.optional(), evasion: int.optional(), shield: int.optional(), integrity: int.optional() })
 const ship = z.strictObject({ id, name: text, text, aim: int, evasion: int, shield: int, integrity: int })
@@ -183,6 +183,7 @@ const day = z.strictObject({
   opening: z.array(z.strictObject({ text: text.min(1), if: z.string().min(1).optional() })).min(1).optional(),
   image: pageImage.optional(),
   friends: z.array(id).max(MAX_FRIENDS).optional(),
+  mount: id.optional(),
 })
 
 const calendar = z.discriminatedUnion('kind', [
@@ -378,12 +379,14 @@ export function referenceProblems(c: Campaign, known: KnownIds): string[] {
     for (const e of p.combat?.enemies ?? []) need('enemies', e, at)
     for (const k of p.dogfight?.craft ?? []) need('craft', k, at)
     for (const f of p.friends ?? []) need('friends', f, at)
+    if (p.mount) need('friends', p.mount, at)
+    if (p.mount && p.friends?.includes(p.mount)) out.push(`${at}: the hero rides "${p.mount}", so take them out of the page's friends`)
     for (const s of p.shop?.items ?? []) need('items', s.id, `${at} shop`)
     for (const h of p.shop?.hires ?? []) need('members', h, `${at} shop`)
     for (const k of p.dock?.crew ?? []) need('crew', k, `${at} dock`)
     for (const u of p.dock?.upgrades ?? []) need('upgrades', u.id, `${at} dock`)
   })
-  out.push(...formatThreeProblems(c), ...formatFourProblems(c), ...formatFiveProblems(c), ...formatSixProblems(c), ...achievementProblems(c), ...countProblems(c))
+  out.push(...formatThreeProblems(c), ...formatFourProblems(c), ...formatFiveProblems(c), ...formatSixProblems(c), ...formatSevenProblems(c), ...achievementProblems(c), ...countProblems(c))
   const expected = c.pageCount + (c.season?.leapDayPage ? 1 : 0)
   if (expected !== c.pages.length) out.push(`pageCount is ${c.pageCount}${c.season?.leapDayPage ? ' (+1 leap-day page)' : ''} but the pack has ${c.pages.length} pages`)
   if (c.season?.leapDayPage && c.season.month !== 2) out.push('season.leapDayPage needs season.month 2')
@@ -414,6 +417,12 @@ function formatSixProblems(c: Campaign): string[] {
   const friends = !!c.content?.friends?.length || c.pages.some((p) => p.friends)
   const uses = [friends && 'friends', c.content?.enemies?.some((e) => e.boss !== undefined) && 'foes marked as bosses'].filter(Boolean)
   return uses.length && (c.packFormat ?? 1) < 6 ? [`packFormat: ${uses.join(' and ')} need packFormat 6`] : []
+}
+
+/** A friend the hero rides, and where the rider sits, need pack format 7. */
+function formatSevenProblems(c: Campaign): string[] {
+  const uses = c.pages.some((p) => p.mount) || c.content?.friends?.some((f) => f.seat)
+  return uses && (c.packFormat ?? 1) < 7 ? ['packFormat: riding a friend (mount, seat) needs packFormat 7'] : []
 }
 
 /** Every flag and legacy mark a pack's pages can set (fight pages add won:/lost:<page>). */

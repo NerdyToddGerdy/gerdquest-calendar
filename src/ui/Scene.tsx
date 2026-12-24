@@ -1,9 +1,11 @@
 import { useState, type CSSProperties, type ReactNode } from 'react'
-import { MAX_FRIENDS, type ClassicScene, type HiddenIcon, type PageImage, type Scene as SceneKind } from '@questender/engine/types'
+import { DEFAULT_SEAT, MAX_FRIENDS, type ClassicScene, type HiddenIcon, type PageImage, type Scene as SceneKind } from '@questender/engine/types'
 import { focusPosition, frameRatio, imageUrl } from './imageUrl'
 import { drawableScene, FALLBACK_SCENE, SKIES } from './sceneSkies'
 import { loadedScene, sceneCampaign, useCampaignArt } from './sceneArt'
-import { SceneActor } from './Portrait'
+import { friendDef, hasContent } from '@questender/engine/content'
+import { SceneActor, SceneRider } from './Portrait'
+import { usePicture } from './portraits/usePicture'
 import type { MapPlace } from './mapPlaces'
 
 interface Props {
@@ -16,9 +18,10 @@ interface Props {
    * Characters standing in the scene: the hero on the left, facing up to three
    * foes on the right (the first in front; drawn large when it is a boss).
    * Friends stand where the foes would, turned to the hero; in a fight they
-   * stand smaller, at the hero's side.
+   * stand smaller, at the hero's side. With a `mount`, the hero rides that
+   * friend, and everyone else is in the air too.
    */
-  actors?: { hero?: string; friends?: string[]; foes?: string[]; boss?: boolean; craft?: boolean }
+  actors?: { hero?: string; friends?: string[]; mount?: string; foes?: string[]; boss?: boolean; craft?: boolean }
   /**
    * A picture uploaded for this page in the campaign studio. Shown in place of
    * the drawn art; if it can't load (offline, no assets host) the drawn
@@ -48,6 +51,11 @@ export function Scene({ scene: asked, icons, found, disabled, onFind, actors, im
   const [top, bottom] = hit ? hit.sky : SKIES[scene as ClassicScene]
   // A framed picture sets the box's shape; the drawn art (and its fallback) stays 2:1.
   const frame = picture ? image!.frame : undefined
+  // Without the ridden friend's picture (not uploaded yet, or it can't load) nobody is in the air: everyone stands as usual.
+  const ridden = usePicture(actors?.mount ?? '')
+  const mount = actors?.mount && ridden.src && hasContent('friends', actors.mount) ? friendDef(actors.mount) : undefined
+  const lift = mount ? 24 : 0
+  const standingHero = actors?.hero ? <SceneActor id={actors.hero} x={96} y={197} height={112} /> : null
   return (
     <div className={frame ? 'scene scene-framed' : 'scene'} style={frame ? ({ '--frame': String(frameRatio(frame)) } as CSSProperties) : undefined}>
       {picture && <img className="scene-image" src={picture} alt={image!.alt} style={{ objectPosition: focusPosition(image!.focus) }} loading="lazy" decoding="async" onError={() => setFailed(picture)} />}
@@ -71,19 +79,22 @@ export function Scene({ scene: asked, icons, found, disabled, onFind, actors, im
           .reverse()
           .map(({ id, i }) => {
             // The front foe stands at 300; the rest further back, smaller, to either side.
-            const front = actors?.boss ? 150 : actors?.craft ? 96 : 118
+            const front = actors?.boss ? (mount ? 136 : 150) : actors?.craft ? 96 : 118
             // Craft fly: higher up, and kept clear of the right edge.
             const spot = actors?.craft
               ? [{ x: 290, h: front, y: 150 }, { x: 340, h: front * 0.7, y: 96 }, { x: 236, h: front * 0.62, y: 88 }][i]
               : [{ x: 300, h: front, y: 197 }, { x: 356, h: front * 0.7, y: 191 }, { x: 236, h: front * 0.62, y: 185 }][i]
-            return <SceneActor key={`${id}-${i}`} id={id} x={spot.x} y={spot.y} height={spot.h} flip />
+            return <SceneActor key={`${id}-${i}`} id={id} x={spot.x} y={spot.y - (actors?.craft ? 0 : lift)} height={spot.h} flip />
           })}
         {(actors?.friends ?? []).slice(0, MAX_FRIENDS).map((id, i) => {
           const fight = !!actors?.foes?.length
-          const spot = fight ? [{ x: 172, h: 74 }, { x: 34, h: 70 }][i]! : [{ x: 214, h: 108 }, { x: 308, h: 104 }][i]!
-          return <SceneActor key={`friend-${id}`} id={id} x={spot.x} y={fight ? 190 : 197} height={spot.h} flip={!fight} />
+          // Riding takes up the left half, so friends keep to the right, or fly above and below in a fight.
+          const spot = mount
+            ? (fight ? [{ x: 218, h: 60, y: 74 }, { x: 212, h: 56, y: 192 }] : [{ x: 252, h: 96, y: 150 }, { x: 340, h: 92, y: 176 }])[i]!
+            : (fight ? [{ x: 172, h: 74, y: 190 }, { x: 34, h: 70, y: 190 }] : [{ x: 214, h: 108, y: 197 }, { x: 308, h: 104, y: 197 }])[i]!
+          return <SceneActor key={`friend-${id}`} id={id} x={spot.x} y={spot.y} height={spot.h} flip={!fight} />
         })}
-        {actors?.hero && <SceneActor id={actors.hero} x={96} y={197} height={112} />}
+        {mount ? <SceneRider src={ridden.src!} onError={ridden.onError} hero={actors?.hero} seat={mount.seat ?? DEFAULT_SEAT} /> : standingHero}
       </svg>
       {icons.map((icon, i) =>
         found[i] ? null : (
