@@ -107,12 +107,14 @@ function LooksChooser({ progress, onLook }: { progress: Progress; onLook: Props[
         return (
           <div key={category} className="look-group">
             <h4>{STYLE_LABELS[category]}</h4>
-            <ul className="token-grid look-grid" role="radiogroup" aria-label={STYLE_LABELS[category]}>
+            <div role="radiogroup" aria-label={STYLE_LABELS[category]}>
+            <ul className="token-grid look-grid">
               {pick(null, 'Campaign’s own')}
               {options.filter((o) => owned.has(o.id)).map((o) => pick(o.id, o.name))}
               {lockedLooks.near.map(locked)}
               <MoreToFind count={lockedLooks.far.length}>{lockedLooks.far.map(locked)}</MoreToFind>
             </ul>
+            </div>
           </div>
         )
       })}

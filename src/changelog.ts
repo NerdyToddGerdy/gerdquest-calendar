@@ -14,6 +14,16 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.80.1',
+    date: '2026-12-24',
+    title: 'Plainer about your rights',
+    changes: [
+      'The Privacy page now sets out your rights over your data and where to complain, and the Terms cover refunds and how to report copied work.',
+      'The menu links to both before you make an account.',
+      'Screen readers now read the date and the lists in Keepsakes properly.',
+    ],
+  },
+  {
     version: '0.80.0',
     date: '2026-12-24',
     title: 'A little life in the pictures',
