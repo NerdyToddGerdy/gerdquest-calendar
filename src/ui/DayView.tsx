@@ -150,6 +150,7 @@ export function DayView({ state, day, dispatch, today, onNext, nextHint, slotId 
       <Scene
         scene={day.scene}
         image={day.image}
+        weather={day.weather}
         icons={day.icons ?? []}
         found={p.icons}
         places={places}

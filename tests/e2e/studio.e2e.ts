@@ -467,6 +467,24 @@ test('a creator adds a friend, puts them in a day\'s scene, and marks a foe as a
   expect(ridden.content.friends[0]!.seat).toEqual({ x: 50, y: 30 })
 })
 
+test('a creator gives a day weather, and sees it on the picture', async ({ page, baseURL }) => {
+  await signedIn(page)
+  const api = await studioApi(page)
+  await page.goto(`${baseURL}create/`)
+  await startCampaign(page, 'Small Company')
+  await page.getByRole('button', { name: 'Days', exact: true }).click()
+  const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
+  await page.getByLabel('Upload a picture').setInputFiles({ name: 'lawn.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') })
+  for (const [label, value] of [['Rain', 'rain'], ['Snow', 'snow'], ['Drifting pollen', 'pollen'], ['Glints of light', 'glints'], ['Smoke or mist', 'smoke']] as const) {
+    await page.getByLabel('Weather').selectOption({ label })
+    await page.locator('.st-preview').scrollIntoViewIfNeeded()
+    await expect(page.locator(`.st-preview .weather-${value}`)).toBeVisible()
+  }
+  await expect.poll(() => (api.saved() as { pages?: { weather?: string }[] } | undefined)?.pages?.[0]?.weather, { timeout: 10_000 }).toBe('smoke')
+  await page.getByLabel('Weather').selectOption({ label: 'None' })
+  await expect(page.locator('.weather')).toHaveCount(0)
+})
+
 test('an admin sorts the campaigns table by any column, both ways', async ({ page, baseURL }) => {
   await signedIn(page)
   const d = (id: string, title: string, ownerEmail: string, problems: number, updated: string) =>

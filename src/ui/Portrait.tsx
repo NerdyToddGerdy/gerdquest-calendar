@@ -46,7 +46,7 @@ export function SceneRider({ src, onError, hero, seat }: { src: string; onError?
   const top = Math.max(RIDE.y, headroom - (RIDE.side * seat.y) / 100)
   const y = top + (RIDE.side * seat.y) / 100
   return (
-    <g className="scene-ride">
+    <g className="scene-ride idle-hover">
       <image href={src} x={RIDE.x} y={top} width={RIDE.side} height={RIDE.side} preserveAspectRatio="xMidYMid meet" onError={onError} />
       {hero && (
         <>
@@ -58,7 +58,7 @@ export function SceneRider({ src, onError, hero, seat }: { src: string; onError?
             <rect x="0" y="-100" width="400" height="300" fill="url(#scene-seat)" />
           </mask>
           <g mask="url(#scene-rider)">
-            <SceneActor id={hero} x={x} y={y + RIDE.rider * 0.36} height={RIDE.rider} />
+            <SceneActor id={hero} x={x} y={y + RIDE.rider * 0.36} height={RIDE.rider} idle={null} />
           </g>
         </>
       )}
@@ -69,9 +69,11 @@ export function SceneRider({ src, onError, hero, seat }: { src: string; onError?
 /**
  * A character standing in a scene (inside the scene's 400x200 SVG). `x` is the
  * center of their feet, `y` the ground line, `height` their drawn height.
- * `flip` turns them to face left (bosses face the hero).
+ * `flip` turns them to face left (bosses face the hero). `idle` is how they
+ * move in a scene with motion: breathing on the ground, hovering in the air, or
+ * not by themselves. `turn` sets them out of step with each other.
  */
-export function SceneActor({ id, x, y, height, flip = false }: { id: string; x: number; y: number; height: number; flip?: boolean }) {
+export function SceneActor({ id, x, y, height, flip = false, idle = 'breathe', turn = 0 }: { id: string; x: number; y: number; height: number; flip?: boolean; idle?: 'breathe' | 'hover' | null; turn?: number }) {
   const { src: img, onError } = usePicture(id)
   const spec = portraitSpec(id)
   if (!img && !spec) return null
@@ -80,6 +82,8 @@ export function SceneActor({ id, x, y, height, flip = false }: { id: string; x: 
   const mirror = flip ? `translate(${x * 2} 0) scale(-1 1)` : ''
   return (
     <g className="scene-actor" transform={mirror}>
+      {/* Inside the mirror: a CSS transform on the mirrored group itself would undo the flip. */}
+      <g className={idle ? `idle-${idle}` : undefined} style={idle && turn ? { animationDelay: `${turn * -1.3}s` } : undefined}>
       {img ? (
         <image href={img} x={x - w / 2} y={y - height} width={w} height={height} preserveAspectRatio="xMidYMax meet" onError={onError} />
       ) : (
@@ -87,6 +91,7 @@ export function SceneActor({ id, x, y, height, flip = false }: { id: string; x: 
           <PortraitArt spec={spec!} />
         </g>
       )}
+      </g>
     </g>
   )
 }

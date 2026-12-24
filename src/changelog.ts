@@ -14,6 +14,16 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.80.0',
+    date: '2026-12-24',
+    title: 'A little life in the pictures',
+    changes: [
+      'Heroes, friends and foes now move a little in each day’s picture, and flying ones hover.',
+      'Prefer them still? Turn off Scene motion in Settings. If your device asks for less motion, they stay still.',
+      'For campaign creators: give a day rain, snow, drifting pollen, glints of light or smoke under Days → Picture.',
+    ],
+  },
+  {
     version: '0.79.0',
     date: '2026-12-23',
     title: 'Up in the air',
