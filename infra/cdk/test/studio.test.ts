@@ -583,6 +583,11 @@ describe('studio API: review', () => {
     expect(packImages({ pages: [], theme: {} })).toEqual([]);
   });
 
+  it("counts a page's other pictures too", () => {
+    const [a, b] = ['a'.repeat(64), 'b'.repeat(64)];
+    expect(packImages({ pages: [{ image: { key: `img/${a}.webp` }, imageIf: [{ if: 'x', key: `img/${b}.webp` }] }] })).toEqual([{ path: 'pages.0', hash: a }, { path: 'pages.0.imageIf.0', hash: b }]);
+  });
+
   it("counts friends' pictures too", () => {
     const h = 'd'.repeat(64);
     expect(packImages({ pages: [], content: { friends: [{ id: 'a', image: { key: `img/${h}.webp`, alt: 'A' } }] } })).toEqual([{ path: 'content.friends.0', hash: h }]);

@@ -918,8 +918,19 @@ export interface PageImage extends DayImage {
   focus?: { x: number; y: number }
 }
 
+/**
+ * Another picture for a page (pack format 9), shown in place of its `image`
+ * when `if` holds: a flag or legacy mark, `won:<pageId>`, `lost:<pageId>`, or
+ * `!id` for its absence, like an Opening's.
+ */
+export interface PageImageIf extends PageImage {
+  if: string
+}
+
 export interface Day {
   image?: PageImage
+  /** Pictures that replace `image`; the first whose `if` holds is shown. */
+  imageIf?: PageImageIf[]
 }
 
 /** A studio-uploaded portrait: shown instead of the drawn one, which stays as the fallback (and offline) art. */

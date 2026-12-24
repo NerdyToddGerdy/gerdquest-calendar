@@ -20,7 +20,7 @@ page is the short version.
 | `id` | Lower-case letters, digits and dashes. It can't change once the campaign is published. Start every other id with it, so ids stay unique across campaigns. |
 | `title`, `blurb` | The name, and one or two sentences for the New Campaign screen. |
 | `rulesetId` | `modern`, `frontier` (ships and dogfights) or `classic`. |
-| `packFormat` | `8`, the newest format. The studio sets it when it saves. |
+| `packFormat` | `9`, the newest format. The studio sets it when it saves. |
 | `authoredYear`, `firstDate` | The year the days are written for, and the date of day 1. Its weekday is the weekday every run starts on. |
 | `weekendPages` | `true`: Saturday and Sunday share one page. |
 | `pageCount` | The number of days in `pages`. |
@@ -55,6 +55,11 @@ banner. The game crops the picture to its frame; `focus: {x, y}` (percent, like 
 `object-position`; default the centre) says which part the crop keeps in view. Set both under
 Days → Picture → Framing. Hidden finds and map pins are placed on the cropped view, so frame
 the picture first.
+
+`imageIf` gives a page other pictures, for a story that can go more than one way. It's a list of
+images, each with an `if`: a story flag, a legacy mark, `won:<page id>` or `lost:<page id>`, or any of
+them with `!` in front for "didn't happen". The first that fits replaces `image`, which the page still
+needs for when none do. Pins and hidden finds stay at the same spots, so keep the same `frame`.
 
 The game draws the player's hero in every scene, and the foes in a fight. `friends` adds up to two
 people from `content.friends` (their ids, the one nearest the hero first), so none of them belong

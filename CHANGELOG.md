@@ -9,6 +9,14 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.81.0] — 2026-12-24
+
+### Added
+- **Other pictures for a page** (pack format 9): a page's `imageIf` lists pictures that replace its `image`, each with an `if` like an opening's (a flag, a legacy mark, `won:`/`lost:<page>`, or `!` for its absence). The first that fits is shown. The pack check wants the page's own `image` too, and an `if` that some page sets; the studio server checks and copies these pictures like any other. The studio edits them under Days → Picture → Other pictures.
+
+### Fixed
+- An option gated by a story flag showed the flag's raw id ("Legacy: some_flag"). It now says "Because of what you did earlier", or "Depends on what you did earlier" while locked. Named chapter marks read as before.
+
 ## [0.80.0] — 2026-12-24
 
 ### Added

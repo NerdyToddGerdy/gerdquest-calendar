@@ -8,7 +8,7 @@ import { enemyHealth, startCombat } from '@questender/engine/combat'
 import { dayLabel, enemy } from '@questender/engine/content'
 import { rules } from '@questender/engine/ruleset'
 import { nextPageLockedUntil } from '@questender/engine/status'
-import { canAdvance, maxRounds, meetsRequirement, openingFor, optionShown, recapFor, stepAvailable, stepLocked, stepsDone, type Action } from '@questender/engine/state'
+import { canAdvance, imageFor, maxRounds, meetsRequirement, openingFor, optionShown, recapFor, stepAvailable, stepLocked, stepsDone, type Action } from '@questender/engine/state'
 import { TRAIT_NAMES } from '@questender/engine/types'
 import { checkFormula } from '@questender/engine/checks'
 import type { Day, GameState, Option } from '@questender/engine/types'
@@ -149,7 +149,7 @@ export function DayView({ state, day, dispatch, today, onNext, nextHint, slotId 
     <article ref={page} className="day">
       <Scene
         scene={day.scene}
-        image={day.image}
+        image={imageFor(state, day)}
         weather={day.weather}
         icons={day.icons ?? []}
         found={p.icons}

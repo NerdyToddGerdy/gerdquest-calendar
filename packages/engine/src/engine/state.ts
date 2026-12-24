@@ -42,6 +42,7 @@ import type {
   JournalEntry,
   Mod,
   Option,
+  PageImage,
   RollSlot,
   ShelvedWhy,
   WoundKind,
@@ -268,6 +269,11 @@ export function recapFor(s: Pick<GameState, 'campaignId' | 'dayIndex' | 'journal
 /** The opening line for the page in play, chosen from what happened earlier in this run (or null). */
 export function openingFor(s: FlagSource, day: Day | undefined): string | null {
   return day?.opening?.find((o) => meetsCondition(s, o.if))?.text ?? null
+}
+
+/** The picture for the page in play: the first `imageIf` that fits what happened earlier in this run, else the page's own. */
+export function imageFor(s: FlagSource, day: Day): PageImage | undefined {
+  return day.imageIf?.find((i) => meetsCondition(s, i.if)) ?? day.image
 }
 
 export function stepsDone(s: GameState): boolean {
