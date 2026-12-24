@@ -99,6 +99,12 @@ describe.each(named(CHAPTERED))('%s: chapters', (id, c) => {
       expect(legacyLabel(s, l.id, false)).toBe(`Legacy: ${l.name}`)
     }
   })
+
+  it('never shows a story flag\'s id on a gated option', () => {
+    const s = newRun(id)
+    for (const requires of ['some_flag', '!some_flag', 'some_*>=3'])
+      for (const locked of [true, false]) expect(legacyLabel(s, requires, locked)).toMatch(/^(Depends on|Because of) what you did earlier$/)
+  })
 })
 
 describe('legacy on a fatal fight', () => {

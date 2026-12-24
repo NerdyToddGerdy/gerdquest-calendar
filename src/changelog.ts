@@ -14,6 +14,15 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.81.0',
+    date: '2026-12-24',
+    title: 'Pictures that remember',
+    changes: [
+      'Choices that depend on something you did earlier now say so in plain words.',
+      'For campaign creators: a day can have other pictures, each shown when the story went a certain way, like a different ending. Add them under Days → Picture → Other pictures.',
+    ],
+  },
+  {
     version: '0.80.0',
     date: '2026-12-24',
     title: 'A little life in the pictures',

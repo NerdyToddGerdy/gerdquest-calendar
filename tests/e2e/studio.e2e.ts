@@ -485,6 +485,27 @@ test('a creator gives a day weather, and sees it on the picture', async ({ page,
   await expect(page.locator('.weather')).toHaveCount(0)
 })
 
+test('a creator gives a day another picture for a different ending', async ({ page, baseURL }) => {
+  await signedIn(page)
+  const api = await studioApi(page)
+  await page.goto(`${baseURL}create/`)
+  await startCampaign(page, 'Small Company')
+  await page.getByRole('button', { name: 'Days', exact: true }).click()
+  const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
+  const file = { name: 'lawn.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') }
+  await page.getByLabel('Upload a picture').setInputFiles(file)
+  // A new campaign has nothing to tell players apart by until it has a fight or a story flag.
+  await expect(page.getByLabel('Add another picture')).toHaveCount(0)
+  await page.getByLabel('What the player does').selectOption({ label: 'Combat' })
+  await page.getByLabel('Add another picture').setInputFiles(file)
+  await page.getByLabel('Describe this picture').fill('The garden, gone wild')
+  await page.getByLabel("Only when that didn't happen").check()
+  type Saved = { pages?: { imageIf?: { if: string; alt: string }[] }[] } | undefined
+  await expect.poll(() => (api.saved() as Saved)?.pages?.[0]?.imageIf?.[0], { timeout: 10_000 }).toMatchObject({ if: expect.stringMatching(/^!./), alt: 'The garden, gone wild' })
+  await page.getByRole('button', { name: 'Remove this picture' }).click()
+  await expect.poll(() => (api.saved() as Saved)?.pages?.[0]?.imageIf, { timeout: 10_000 }).toBeUndefined()
+})
+
 test('an admin sorts the campaigns table by any column, both ways', async ({ page, baseURL }) => {
   await signedIn(page)
   const d = (id: string, title: string, ownerEmail: string, problems: number, updated: string) =>

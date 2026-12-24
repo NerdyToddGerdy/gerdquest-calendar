@@ -42,3 +42,15 @@ export async function toWebp(file: Blob, maxSide = MAX_SIDE): Promise<Uint8Array
   }
   throw new Error('That picture is still over 1 MB after shrinking. Try a simpler one.')
 }
+
+/** A picture file's width / height, or null if the browser can't read it here. */
+export async function shapeOf(file: File): Promise<number | null> {
+  try {
+    const bitmap = await createImageBitmap(file)
+    const shape = bitmap.width / bitmap.height
+    bitmap.close()
+    return shape > 0 ? shape : null
+  } catch {
+    return null
+  }
+}
