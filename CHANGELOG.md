@@ -9,6 +9,13 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.80.0] — 2026-12-24
+
+### Added
+- **Idle motion in day scenes**, for every campaign: characters breathe, and flying ones (enemy craft, a ridden friend and everyone in the air with them) hover. CSS only (`src/styles/05-sheet.css`).
+- **Weather over a page's scene** (pack format 8): a page's `weather` is `rain`, `snow`, `pollen`, `glints` or `smoke`. Its code and styles load only on pages that have some. The studio edits it under Days → Picture, and shows it on the picture there.
+- **Scene motion** in Settings → Appearance. Scenes are also still when the device asks for reduced motion, and stop while off screen (`src/ui/sceneMotion.ts`).
+
 ## [0.79.0] — 2026-12-23
 
 ### Added

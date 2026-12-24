@@ -10,6 +10,7 @@ import { ACTION_LABELS, ACTIONS, actionOf, datePages, datingOf, newDay, pageDate
 import { EffectsEditor, StepsEditor, type Choices } from './steps'
 import type { StudioClient } from './studioClient'
 
+const WEATHER = [['', 'None'], ['rain', 'Rain'], ['snow', 'Snow'], ['pollen', 'Drifting pollen'], ['glints', 'Glints of light'], ['smoke', 'Smoke or mist']] as const
 const SCENES = [
   ['inn', 'Inn'], ['harbor', 'Harbour'], ['tower', 'Tower'], ['cellar', 'Cellar'], ['depths', 'Depths'],
   ['seacave', 'Sea cave'], ['station', 'Station'], ['bridge', 'Ship bridge'], ['space', 'Space'], ['wreck', 'Wreck'],
@@ -170,6 +171,13 @@ function DayEditor({ day, pack, onChange, choices, client, bar }: { day: Day; pa
         </fieldset>
         <DayImage className="st-panel" day={day} onChange={onChange} client={client} explore={kind === 'explore'}>
           <Pick label="Drawn background (when there's no picture)" value={(day.scene as (typeof SCENES)[number][0]) ?? 'inn'} options={SCENES} onChange={(scene) => onChange({ ...day, scene })} />
+          <Pick
+            label="Weather"
+            value={day.weather ?? ''}
+            options={WEATHER}
+            onChange={(w) => onChange({ ...day, weather: w || undefined })}
+            hint="Moves gently over the picture. Players who turn motion off don't see it, so don't rely on it in the text."
+          />
           <MultiSelect
             label="Friends in the scene"
             values={day.friends ?? []}

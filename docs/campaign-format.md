@@ -20,7 +20,7 @@ page is the short version.
 | `id` | Lower-case letters, digits and dashes. It can't change once the campaign is published. Start every other id with it, so ids stay unique across campaigns. |
 | `title`, `blurb` | The name, and one or two sentences for the New Campaign screen. |
 | `rulesetId` | `modern`, `frontier` (ships and dogfights) or `classic`. |
-| `packFormat` | `7`, the newest format. The studio sets it when it saves. |
+| `packFormat` | `8`, the newest format. The studio sets it when it saves. |
 | `authoredYear`, `firstDate` | The year the days are written for, and the date of day 1. Its weekday is the weekday every run starts on. |
 | `weekendPages` | `true`: Saturday and Sunday share one page. |
 | `pageCount` | The number of days in `pages`. |
@@ -63,6 +63,9 @@ in the day's picture itself.
 `mount` names one more friend, whom the hero rides (they can't also be in `friends`). Everyone in the
 scene is then in the air. Give the friend a picture of them flying to the right, and set their `seat`
 (`x` and `y`, percent of the square the picture is centred in) to where the hero sits.
+
+`weather` moves gently over the scene: `rain`, `snow`, `pollen`, `glints` or `smoke`. Players who turn
+motion off don't see it, so the text can't rely on it.
 
 ## Steps, options and effects
 

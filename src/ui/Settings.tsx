@@ -10,6 +10,7 @@ import { FeedbackBody } from './Feedback'
 import { PauseSection } from './rank/PauseControls'
 import { Panel } from './Modal'
 import { dice3dEnabled, setDice3dEnabled } from './dice3d'
+import { motionEnabled, setMotionEnabled } from './sceneMotion'
 import { TUTORIAL_DAYS, readTutorial, restartTutorial, skipTutorial, subscribeTutorial } from './tutorialPrefs'
 
 interface Props {
@@ -43,6 +44,7 @@ export function Settings({ theme, onTheme, sound, onToggleSound, campaigns, onIm
 
   const [optOut, setOptOut] = useState(readAnalyticsOptOut)
   const [dice3d, setDice3d] = useState(dice3dEnabled)
+  const [motion, setMotion] = useState(motionEnabled)
   const signedIn = useSignedIn()
 
   return (
@@ -64,6 +66,17 @@ export function Settings({ theme, onTheme, sound, onToggleSound, campaigns, onIm
               </button>
             ))}
           </div>
+          <label className="small toggle">
+            <input
+              type="checkbox"
+              checked={motion}
+              onChange={(e) => {
+                setMotionEnabled(e.target.checked)
+                setMotion(e.target.checked)
+              }}
+            />
+            Scene motion
+          </label>
         </section>
 
         <section className="settings-section" aria-label="Dice">

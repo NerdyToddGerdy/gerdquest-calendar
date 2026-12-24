@@ -7,7 +7,7 @@
 // enemy, item or hero no pack defines. Objects are strict, so an unknown key
 // (a misspelt field) fails rather than being silently ignored.
 import { z } from 'zod'
-import { EMBLEM_ARTS, MAX_FRIENDS, RIM_MOTIFS, type Campaign, type ContentPack } from './types'
+import { EMBLEM_ARTS, MAX_FRIENDS, WEATHERS, RIM_MOTIFS, type Campaign, type ContentPack } from './types'
 import { fromManifest, fromReleased, isStub, withMonth, type MonthChunk, type MonthRef, type PackManifest } from './packChunks'
 import { IMAGE_KEY } from './images'
 import { tooNewProblems } from './packFormat'
@@ -184,6 +184,7 @@ const day = z.strictObject({
   image: pageImage.optional(),
   friends: z.array(id).max(MAX_FRIENDS).optional(),
   mount: id.optional(),
+  weather: z.enum(WEATHERS).optional(),
 })
 
 const calendar = z.discriminatedUnion('kind', [
@@ -386,7 +387,7 @@ export function referenceProblems(c: Campaign, known: KnownIds): string[] {
     for (const k of p.dock?.crew ?? []) need('crew', k, `${at} dock`)
     for (const u of p.dock?.upgrades ?? []) need('upgrades', u.id, `${at} dock`)
   })
-  out.push(...formatThreeProblems(c), ...formatFourProblems(c), ...formatFiveProblems(c), ...formatSixProblems(c), ...formatSevenProblems(c), ...achievementProblems(c), ...countProblems(c))
+  out.push(...formatThreeProblems(c), ...formatFourProblems(c), ...formatFiveProblems(c), ...formatSixProblems(c), ...formatSevenProblems(c), ...formatEightProblems(c), ...achievementProblems(c), ...countProblems(c))
   const expected = c.pageCount + (c.season?.leapDayPage ? 1 : 0)
   if (expected !== c.pages.length) out.push(`pageCount is ${c.pageCount}${c.season?.leapDayPage ? ' (+1 leap-day page)' : ''} but the pack has ${c.pages.length} pages`)
   if (c.season?.leapDayPage && c.season.month !== 2) out.push('season.leapDayPage needs season.month 2')
@@ -423,6 +424,11 @@ function formatSixProblems(c: Campaign): string[] {
 function formatSevenProblems(c: Campaign): string[] {
   const uses = c.pages.some((p) => p.mount) || c.content?.friends?.some((f) => f.seat)
   return uses && (c.packFormat ?? 1) < 7 ? ['packFormat: riding a friend (mount, seat) needs packFormat 7'] : []
+}
+
+/** Weather in a page's scene needs pack format 8. */
+function formatEightProblems(c: Campaign): string[] {
+  return c.pages.some((p) => p.weather) && (c.packFormat ?? 1) < 8 ? ["packFormat: a page's weather needs packFormat 8"] : []
 }
 
 /** Every flag and legacy mark a pack's pages can set (fight pages add won:/lost:<page>). */

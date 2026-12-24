@@ -57,6 +57,12 @@ describe('friends and bosses in a pack', () => {
     expect(problems((c) => { ride(c); c.pages[1]!.friends = ['fr-b'] })).toContain('take them out of the page')
     expect(problems((c) => { ride(c); c.content!.friends![1]!.seat = { x: 140, y: 30 } })).toMatch(/seat/)
   })
+  it('can have weather over a page, from format 8', () => {
+    const rain = (c: Campaign) => { c.packFormat = 8; c.pages[0]!.weather = 'rain' }
+    expect(problems(rain)).toBe('')
+    expect(problems((c) => { rain(c); c.packFormat = 7 })).toContain("a page's weather needs packFormat 8")
+    expect(problems((c) => { rain(c); c.pages[0]!.weather = 'frogs' as never })).toMatch(/pages\.0\.weather/)
+  })
   it('stay on the server until a released page names them', () => {
     expect(releasePack(pack, 0).content!.friends!.map((f) => f.id)).toEqual(['fr-a', 'fr-b'])
   })
@@ -89,6 +95,15 @@ describe('friends and bosses in a scene', () => {
   })
   it('keeps everyone on the ground when the ridden friend has no picture', () => {
     expect(draw({ hero: 'fr-b', mount: 'fr-bare', foes: ['fr-small'] })).toBe(draw({ hero: 'fr-b', foes: ['fr-small'] }))
+  })
+  it('moves characters inside the flip, so moving never turns them round, and hovers those in the air', () => {
+    const calm = draw({ hero: 'fr-b', friends: ['fr-a'] })
+    expect(calm).toMatch(/scale\(-1 1\)"><g class="idle-breathe"/)
+    const air = draw({ hero: 'fr-b', mount: 'fr-a', foes: ['fr-small'] })
+    expect(air).toMatch(/scale\(-1 1\)"><g class="idle-hover"/)
+    // The pair hover as one: the rider doesn't also move alone.
+    expect(air).toContain('scene-ride idle-hover')
+    expect(air).not.toContain('idle-breathe')
   })
   it('knows a foe the creator marked as a boss', () => {
     expect(isBoss('fr-big')).toBe(true)

@@ -134,6 +134,11 @@
 .prologue-start .pick-portrait { margin: 8px auto; }
 .preview-portrait { width: 120px; height: 140px; border-color: var(--hero, var(--line)); }
 .scene-actor { pointer-events: none; }
+/* Idle motion, only in a scene that may move (src/ui/sceneMotion.ts). Small on purpose: it mustn't draw the eye from the text. */
+.scene-moving :is(.idle-breathe, .idle-hover) { transform-box: fill-box; transform-origin: 50% 100%; animation: breathe 3.2s ease-in-out infinite alternate; }
+.scene-moving .idle-hover { transform-origin: 50% 50%; animation: hover 3.6s ease-in-out infinite alternate; }
+@keyframes breathe { to { transform: scaleY(1.014) rotate(0.35deg); } }
+@keyframes hover { from { transform: translateY(1%) rotate(-0.6deg); } to { transform: translateY(-2%) rotate(0.7deg); } }
 /* ---- sheet pass ---- */
 /* Hero sheet: shown in full, scrolls with the page. */
 .desk .sheet-wrap { position: static; }

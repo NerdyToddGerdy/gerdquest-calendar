@@ -1,0 +1,33 @@
+/* A page's weather (src/ui/SceneWeather.tsx). Two tiled layers, near and far,
+   each larger than the scene by one tile and moved by exactly one tile, so the
+   loop has no seam. Only transform and opacity move, which the graphics card
+   does without repainting. The reduced-motion rule in src/index.css covers
+   this file, and the layer isn't drawn at all when motion is off. */
+.weather { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.weather i { position: absolute; inset: calc(-1 * var(--h)) calc(-1 * var(--w)); background-size: var(--w) var(--h); animation: weather-move var(--t) linear infinite; }
+@keyframes weather-move { to { transform: translate(var(--dx, 0), var(--dy, 0)); } }
+
+.weather-rain { inset: -15%; transform: rotate(9deg); background: rgb(70 88 110 / 0.2); }
+.weather-rain i { --w: 130px; --h: 190px; --dy: var(--h); --t: 0.7s; opacity: 0.75;
+  background-image: radial-gradient(1.4px 24px at 20% 25%, #f4f9fd 55%, transparent), radial-gradient(1.2px 19px at 62% 60%, #f4f9fd 55%, transparent), radial-gradient(1.5px 26px at 85% 18%, #f4f9fd 55%, transparent), radial-gradient(1.2px 20px at 40% 85%, #f4f9fd 55%, transparent); }
+.weather-rain i + i { --w: 90px; --h: 130px; --t: 0.9s; opacity: 0.4; }
+
+/* A thin blue rim keeps the flakes in sight on a pale picture. */
+.weather-snow { background: rgb(90 110 140 / 0.14); }
+.weather-snow i { --w: 190px; --h: 180px; --dx: var(--w); --dy: var(--h); --t: 17s; opacity: 0.95;
+  background-image: radial-gradient(circle at 18% 22%, #fff 2.6px, rgb(120 145 175 / 0.4) 3px, transparent 4px), radial-gradient(circle at 66% 14%, #fff 2px, rgb(120 145 175 / 0.4) 2.4px, transparent 3.4px), radial-gradient(circle at 82% 62%, #fff 3.2px, rgb(120 145 175 / 0.4) 3.6px, transparent 4.8px), radial-gradient(circle at 38% 78%, #fff 2.2px, rgb(120 145 175 / 0.4) 2.6px, transparent 3.6px); }
+.weather-snow i + i { --w: 120px; --h: 130px; --dx: 0; --t: 19s; opacity: 0.55; }
+
+.weather-pollen i { --w: 260px; --h: 210px; --dx: var(--w); --dy: calc(-1 * var(--h)); --t: 38s; opacity: 0.9;
+  background-image: radial-gradient(circle at 15% 30%, #fff6cf 2px, rgb(255 205 70 / 0.65) 3px, transparent 7px), radial-gradient(circle at 58% 18%, #fff6cf 1.4px, rgb(255 205 70 / 0.6) 2.2px, transparent 5px), radial-gradient(circle at 78% 70%, #fff6cf 2.4px, rgb(255 205 70 / 0.65) 3.4px, transparent 8px), radial-gradient(circle at 36% 82%, #fff6cf 1.5px, rgb(255 205 70 / 0.6) 2.3px, transparent 5px); }
+.weather-pollen i + i { --w: 170px; --h: 190px; --dy: var(--h); --t: 47s; opacity: 0.5; }
+
+/* Glints stay where they are and come and go in turn. */
+.weather-glints i { --w: 230px; --h: 170px; --t: 2.6s; animation: weather-glint var(--t) ease-in-out infinite alternate;
+  background-image: radial-gradient(1px 7px at 22% 34%, #fff 30%, transparent), radial-gradient(7px 1px at 22% 34%, #fff 30%, transparent), radial-gradient(1px 5px at 74% 76%, #fff 30%, transparent), radial-gradient(5px 1px at 74% 76%, #fff 30%, transparent); }
+.weather-glints i + i { --w: 310px; --h: 210px; --t: 3.7s; animation-delay: -2s; }
+@keyframes weather-glint { from, 35% { opacity: 0; } to { opacity: 0.95; } }
+
+.weather-smoke i { --w: 620px; --h: 300px; --dx: var(--w); --dy: calc(-1 * var(--h)); --t: 60s; opacity: 0.5;
+  background-image: radial-gradient(190px 60px at 32% 50%, rgb(236 238 240 / 0.5), transparent), radial-gradient(150px 50px at 72% 62%, rgb(236 238 240 / 0.4), transparent); }
+.weather-smoke i + i { --w: 460px; --h: 240px; --dy: 0; --t: 44s; opacity: 0.4; }

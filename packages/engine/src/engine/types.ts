@@ -936,6 +936,9 @@ export interface EnemyDef {
 
 // ---------- Friends on a page (pack format 6) ----------
 
+export const WEATHERS = ['rain', 'snow', 'pollen', 'glints', 'smoke'] as const
+export type Weather = (typeof WEATHERS)[number]
+
 /** The most friends a page can show: there's no room for more beside the hero and the foes. */
 export const MAX_FRIENDS = 2
 
@@ -964,6 +967,8 @@ export interface Day {
   friends?: string[]
   /** The friend the hero rides in this page's scene, in the air with any foes (pack format 7). Not one of `friends`. */
   mount?: string
+  /** What moves in the air over this page's scene (pack format 8). Only a look: no part in the rules. */
+  weather?: Weather
 }
 
 /** When a campaign's own achievement unlocks (any run of the campaign counts). */

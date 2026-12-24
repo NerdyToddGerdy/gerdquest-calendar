@@ -1,5 +1,5 @@
-import { useState, type CSSProperties, type ReactNode } from 'react'
-import { DEFAULT_SEAT, MAX_FRIENDS, type ClassicScene, type HiddenIcon, type PageImage, type Scene as SceneKind } from '@questender/engine/types'
+import { lazy, Suspense, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { DEFAULT_SEAT, MAX_FRIENDS, type ClassicScene, type HiddenIcon, type PageImage, type Scene as SceneKind, type Weather } from '@questender/engine/types'
 import { focusPosition, frameRatio, imageUrl } from './imageUrl'
 import { drawableScene, FALLBACK_SCENE, SKIES } from './sceneSkies'
 import { loadedScene, sceneCampaign, useCampaignArt } from './sceneArt'
@@ -7,6 +7,9 @@ import { friendDef, hasContent } from '@questender/engine/content'
 import { SceneActor, SceneRider } from './Portrait'
 import { usePicture } from './portraits/usePicture'
 import type { MapPlace } from './mapPlaces'
+import { useSceneMotion } from './sceneMotion'
+
+const SceneWeather = lazy(() => import('./SceneWeather'))
 
 interface Props {
   scene: SceneKind
@@ -31,6 +34,8 @@ interface Props {
   image?: PageImage
   /** Map choices: pins for options that have a spot on the picture. */
   places?: MapPlace[]
+  /** What moves in the air over the scene. Not drawn when motion is off. */
+  weather?: Weather
 }
 
 
@@ -39,7 +44,9 @@ interface Props {
  * The art is decorative (aria-hidden): the day's text already describes the
  * place. Hidden finds are real buttons, so keyboard users can tab to them.
  */
-export function Scene({ scene: asked, icons, found, disabled, onFind, actors, image, places = [] }: Props) {
+export function Scene({ scene: asked, icons, found, disabled, onFind, actors, image, places = [], weather }: Props) {
+  const box = useRef<HTMLDivElement>(null)
+  const moving = useSceneMotion(box, !!actors || !!weather)
   const src = image ? imageUrl(image.key) : null
   const [failed, setFailed] = useState<string | null>(null)
   const picture = src && failed !== src ? src : null
@@ -57,7 +64,7 @@ export function Scene({ scene: asked, icons, found, disabled, onFind, actors, im
   const lift = mount ? 24 : 0
   const standingHero = actors?.hero ? <SceneActor id={actors.hero} x={96} y={197} height={112} /> : null
   return (
-    <div className={frame ? 'scene scene-framed' : 'scene'} style={frame ? ({ '--frame': String(frameRatio(frame)) } as CSSProperties) : undefined}>
+    <div ref={box} className={`scene${frame ? ' scene-framed' : ''}${moving ? ' scene-moving' : ''}`} style={frame ? ({ '--frame': String(frameRatio(frame)) } as CSSProperties) : undefined}>
       {picture && <img className="scene-image" src={picture} alt={image!.alt} style={{ objectPosition: focusPosition(image!.focus) }} loading="lazy" decoding="async" onError={() => setFailed(picture)} />}
       {/* In a framed box the actors keep their 2:1 stage along the bottom, whole. */}
       <svg viewBox="0 0 400 200" preserveAspectRatio={frame ? 'xMidYMax meet' : 'xMidYMid slice'} aria-hidden="true">
@@ -84,7 +91,7 @@ export function Scene({ scene: asked, icons, found, disabled, onFind, actors, im
             const spot = actors?.craft
               ? [{ x: 290, h: front, y: 150 }, { x: 340, h: front * 0.7, y: 96 }, { x: 236, h: front * 0.62, y: 88 }][i]
               : [{ x: 300, h: front, y: 197 }, { x: 356, h: front * 0.7, y: 191 }, { x: 236, h: front * 0.62, y: 185 }][i]
-            return <SceneActor key={`${id}-${i}`} id={id} x={spot.x} y={spot.y - (actors?.craft ? 0 : lift)} height={spot.h} flip />
+            return <SceneActor key={`${id}-${i}`} id={id} x={spot.x} y={spot.y - (actors?.craft ? 0 : lift)} height={spot.h} flip idle={actors?.craft || mount ? 'hover' : 'breathe'} turn={i + 1} />
           })}
         {(actors?.friends ?? []).slice(0, MAX_FRIENDS).map((id, i) => {
           const fight = !!actors?.foes?.length
@@ -92,10 +99,15 @@ export function Scene({ scene: asked, icons, found, disabled, onFind, actors, im
           const spot = mount
             ? (fight ? [{ x: 218, h: 60, y: 74 }, { x: 212, h: 56, y: 192 }] : [{ x: 252, h: 96, y: 150 }, { x: 340, h: 92, y: 176 }])[i]!
             : (fight ? [{ x: 172, h: 74, y: 190 }, { x: 34, h: 70, y: 190 }] : [{ x: 214, h: 108, y: 197 }, { x: 308, h: 104, y: 197 }])[i]!
-          return <SceneActor key={`friend-${id}`} id={id} x={spot.x} y={spot.y} height={spot.h} flip={!fight} />
+          return <SceneActor key={`friend-${id}`} id={id} x={spot.x} y={spot.y} height={spot.h} flip={!fight} idle={mount ? 'hover' : 'breathe'} turn={i + 1.5} />
         })}
         {mount ? <SceneRider src={ridden.src!} onError={ridden.onError} hero={actors?.hero} seat={mount.seat ?? DEFAULT_SEAT} /> : standingHero}
       </svg>
+      {weather && moving && (
+        <Suspense fallback={null}>
+          <SceneWeather weather={weather} />
+        </Suspense>
+      )}
       {icons.map((icon, i) =>
         found[i] ? null : (
           <button

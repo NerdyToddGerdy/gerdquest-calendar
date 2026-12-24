@@ -1,11 +1,14 @@
-import { useState } from 'react'
-import type { Day, HiddenIcon, MapSpot, PageImage, PictureFrame } from '@questender/engine/types'
+import { lazy, Suspense, useRef, useState } from 'react'
+import type { Day, HiddenIcon, MapSpot, PageImage, PictureFrame, Weather } from '@questender/engine/types'
 import { focusPosition, frameRatio, imageUrl } from '../ui/imageUrl'
 import { bestFrame, focusAt, framingAxes, nudge, visibleBox, type Focus } from './dayLayout'
 import { Text } from './fields'
 import type { StudioClient } from './studioClient'
 import { useUpload } from './useUpload'
 import { markOf, placeables, withSpot } from './mapSpots'
+import { useSceneMotion } from '../ui/sceneMotion'
+
+const SceneWeather = lazy(() => import('../ui/SceneWeather'))
 
 /**
  * A page's picture: pick a file, it is shrunk to WebP and uploaded, and the
@@ -77,12 +80,12 @@ export function DayImage({ day, onChange, client, explore, className, children }
                 </select>
               </label>
               <button type="button" className="st-preview st-placing" style={boxStyle} onClick={place} aria-label={`Place ${target.label} on the picture (click where it goes)`}>
-                <Preview src={src} image={image} icons={explore ? (day.icons ?? []) : []} spots={spots} onLoad={loaded} />
+                <Preview src={src} image={image} icons={explore ? (day.icons ?? []) : []} spots={spots} weather={day.weather} onLoad={loaded} />
               </button>
             </>
           ) : (
             <div className="st-preview" style={boxStyle}>
-              <Preview src={src} image={image} icons={[]} spots={[]} onLoad={loaded} />
+              <Preview src={src} image={image} icons={[]} spots={[]} weather={day.weather} onLoad={loaded} />
             </div>
           )}
           {src && <Framing src={src} image={image} ratio={ratio?.key === image.key ? ratio.value : null} onChange={setFocus} onFrame={setFrame} />}
@@ -226,10 +229,13 @@ function Framing({ src, image, ratio, onChange, onFrame }: { src: string; image:
   )
 }
 
-function Preview({ src, image, icons, spots, onLoad }: { src: string | null; image: PageImage; icons: HiddenIcon[]; spots: (MapSpot & { mark: string })[]; onLoad: (e: React.SyntheticEvent<HTMLImageElement>) => void }) {
+function Preview({ src, image, icons, spots, weather, onLoad }: { weather?: Weather; src: string | null; image: PageImage; icons: HiddenIcon[]; spots: (MapSpot & { mark: string })[]; onLoad: (e: React.SyntheticEvent<HTMLImageElement>) => void }) {
+  const over = useRef<HTMLSpanElement>(null)
+  const moving = useSceneMotion(over, !!weather)
   return (
     <>
       {src ? <img src={src} alt={image.alt} style={{ objectPosition: focusPosition(image.focus) }} onLoad={onLoad} /> : <span className="st-hint">Uploaded ({image.key}); the preview shows once the image host is set up.</span>}
+      <span ref={over} style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>{weather && moving && <Suspense fallback={null}><SceneWeather weather={weather} /></Suspense>}</span>
       {icons.map((ic, i) => (
         <span key={i} className="st-pin" style={{ left: `${ic.x}%`, top: `${ic.y}%` }} aria-hidden="true">
           {ic.kind === 'pickpocket' ? '¤' : '✦'}
