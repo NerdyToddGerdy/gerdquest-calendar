@@ -499,6 +499,8 @@ test('a creator gives a day another picture for a different ending', async ({ pa
   await page.getByLabel('What the player does').selectOption({ label: 'Combat' })
   await page.getByLabel('Add another picture').setInputFiles(file)
   await page.getByLabel('Describe this picture').fill('The garden, gone wild')
+  // Losing the fight is as much a choice as winning it.
+  await expect(page.getByLabel('Show it when').locator('option', { hasText: 'Lose the fight on' })).toHaveCount(1)
   await page.getByLabel("Only when that didn't happen").check()
   type Saved = { pages?: { imageIf?: { if: string; alt: string }[] }[] } | undefined
   await expect.poll(() => (api.saved() as Saved)?.pages?.[0]?.imageIf?.[0], { timeout: 10_000 }).toMatchObject({ if: expect.stringMatching(/^!./), alt: 'The garden, gone wild' })

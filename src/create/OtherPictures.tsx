@@ -17,7 +17,9 @@ export default function OtherPictures({ day, pack, onChange, client }: { day: Da
   const { busy, error, upload, preview } = useUpload(client)
   const list = day.imageIf ?? []
   const { flags, marks, pages } = unlockChoices(pack)
-  const whens = [...flags.map((id) => [id, describeUnlock({ kind: 'flag', id }, pages)] as const), ...marks.map((id) => [id, describeUnlock({ kind: 'legacy', id }, pages)] as const)]
+  // A lost fight counts too (`lost:<page>`), beside the list's won ones.
+  const lost = pack.pages.flatMap((p) => (p.combat || p.dogfight ? [[`lost:${p.id}`, `Lose the fight on "${p.title}"`] as const] : []))
+  const whens = [...flags.map((id) => [id, describeUnlock({ kind: 'flag', id }, pages)] as const), ...lost, ...marks.map((id) => [id, describeUnlock({ kind: 'legacy', id }, pages)] as const)]
   const put = (next: PageImageIf[]) => onChange({ ...day, imageIf: next.length ? next : undefined })
 
   async function add(file: File | undefined) {
