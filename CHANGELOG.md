@@ -17,6 +17,16 @@ Versions before 0.5.0 were reconstructed after the fact from the code.
 ### Fixed
 - An option gated by a story flag showed the flag's raw id ("Legacy: some_flag"). It now says "Because of what you did earlier", or "Depends on what you did earlier" while locked. Named chapter marks read as before.
 
+## [0.80.1] — 2026-12-24
+
+### Added
+- Privacy page 2.11: rights over your data, storage outside your country, and where to complain. Terms 1.9: refunds (nothing is sold yet), copyright reports, pictures made with AI, consumer rights.
+- The token menu and the studio's sign-in page say what an account agrees to, and that it is for 13 and older.
+
+### Fixed
+- The test that keeps both policies' dates in step compared nothing, and they had drifted apart.
+- Accessibility (axe, WCAG 2.2 AA): the date on a day page has a role for its label, and the choices in Keepsakes are lists inside radio groups.
+
 ## [0.80.0] — 2026-12-24
 
 ### Added

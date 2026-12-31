@@ -305,7 +305,8 @@ export function TokenChooser({ progress, onChoose }: ChooserProps) {
         <p className="muted small">Tokens and borders are earned by playing. Playing a hero earns their token; days played in a campaign earn its borders.</p>
       </div>
       <h4>Tokens</h4>
-      <ul className="token-grid" role="radiogroup" aria-label="Token">
+      <div role="radiogroup" aria-label="Token">
+      <ul className="token-grid">
         {ownedAvatars.map((id) => (
           <li key={id} className="token-opt">
             <button
@@ -323,8 +324,10 @@ export function TokenChooser({ progress, onChoose }: ChooserProps) {
         </li>
         <MoreToFind count={avatarsLocked.far.length}>{avatarsLocked.far.map(locked)}</MoreToFind>
       </ul>
+      </div>
       <h4>Borders</h4>
-      <ul className="token-grid" role="radiogroup" aria-label="Border">
+      <div role="radiogroup" aria-label="Border">
+      <ul className="token-grid">
         {ownedBorders.map((id) => (
           <li key={id} className="token-opt">
             <button
@@ -338,6 +341,7 @@ export function TokenChooser({ progress, onChoose }: ChooserProps) {
         {bordersLocked.near.map(locked)}
         <MoreToFind count={bordersLocked.far.length}>{bordersLocked.far.map(locked)}</MoreToFind>
       </ul>
+      </div>
     </section>
   )
 }

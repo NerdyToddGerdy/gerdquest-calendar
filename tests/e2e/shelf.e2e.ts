@@ -62,11 +62,12 @@ test('starting a campaign grants the hero’s token, which sits top right and is
   expect(bar.x + bar.width - (box.x + box.width)).toBeLessThan(40)
   expect(box.width).toBeGreaterThanOrEqual(36)
 
-  // The token opens a menu: Keepsakes, Settings, What's new (with the version), and Sign in last.
+  // The token opens a menu: Keepsakes, Settings, What's new (with the version), and Sign in last,
+  // with links to what an account agrees to.
   await token.click()
   await expect(token).toHaveAttribute('aria-expanded', 'true')
   const menu = page.getByRole('menu', { name: 'Menu' })
-  await expect(menu.getByRole('menuitem')).toHaveText([/^Keepsakes/, /^Share card/, /^Settings/, /^What’s new.*Version \d+\.\d+\.\d+/, /^Sign in/])
+  await expect(menu.getByRole('menuitem')).toHaveText([/^Keepsakes/, /^Share card/, /^Settings/, /^What’s new.*Version \d+\.\d+\.\d+/, /^Sign in/, 'terms', 'privacy page'])
   await expect(menu.getByRole('menuitem', { name: /^Keepsakes/ })).toBeFocused()
   await page.keyboard.press('ArrowDown')
   await expect(menu.getByRole('menuitem', { name: /^Share card/ })).toBeFocused()

@@ -167,7 +167,8 @@ export function DayView({ state, day, dispatch, today, onNext, nextHint, slotId 
         }}
       />
       <header className="day-header sheet-head">
-        <div className="sheet-date" aria-label={`${sheet.weekday}, ${sheet.month} ${sheet.num}, ${sheet.year}`}>
+        <div className="sheet-date">
+          <span className="sr-only">{`${sheet.weekday}, ${sheet.month} ${sheet.num}, ${sheet.year}`}</span>
           <span className="sheet-num" aria-hidden="true">{sheet.num}</span>
           <span className="sheet-meta" aria-hidden="true">
             <span className="sheet-month">{sheet.month}</span>

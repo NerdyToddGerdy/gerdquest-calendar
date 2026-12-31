@@ -30,7 +30,7 @@
     </header>
     <main class="page prose legal">
       <h1>Privacy</h1>
-      <p class="meta">Version 2.10, 22 December 2026</p>
+      <p class="meta">Version 2.11, 24 December 2026</p>
       <p>Short version: you can play GerdQuest Calendar without an account, and then your progress stays on your device and we cannot see it. Accounts are optional. An account keeps your saves in the cloud so they follow you between devices, and for that we store your email address and your game data. There are no ads and no tracking. The game does count a few things anonymously, with nothing that identifies you, as described under <a href="#counts">Anonymous counts</a>; you can switch that off.</p>
 
       <h2>Playing without an account</h2>
@@ -77,7 +77,7 @@
       <p>When players open a page with a picture, their browser loads it from the image host. Amazon handles that request like any web server; we have not turned on request logging for it, so we do not receive their IP address.</p>
 
       <h2>Deleting your account</h2>
-      <p>You can delete your account yourself: tap your token at the top right, open Settings, then Account, then Delete account. That removes your account and all the game data stored with it straight away, including the campaigns you may play, the start dates of your runs any campaign drafts you wrote in the studio and any request to become a creator, and clears the campaign pages kept on your device. Backups the database keeps for recovery are overwritten within 35 days, after which nothing remains. The copy on your device is yours: deleting the account does not touch it, and clearing site data removes it. Signing out is different: it first makes sure your campaigns, notes and progress are in the cloud, then removes them from this device, so the next person to use it starts with an empty desk. Sign in again and they come back. You can also ask us by email to delete your account or to send you a copy of your data; in the game, Export already gives you a copy of everything on your device.</p>
+      <p>You can delete your account yourself: tap your token at the top right, open Settings, then Account, then Delete account. That removes your account and all the game data stored with it straight away, including the campaigns you may play, the start dates of your runs, any campaign drafts you wrote in the studio and any request to become a creator, and clears the campaign pages kept on your device. Backups the database keeps for recovery are overwritten within 35 days, after which nothing remains. The copy on your device is yours: deleting the account does not touch it, and clearing site data removes it. Signing out is different: it first makes sure your campaigns, notes and progress are in the cloud, then removes them from this device, so the next person to use it starts with an empty desk. Sign in again and they come back. You can also ask us by email to delete your account or to send you a copy of your data; in the game, Export already gives you a copy of everything on your device.</p>
 
       <h2 id="counts">Anonymous counts</h2>
       <p>We count how the game is used so we can tell whether it is working and which campaigns people enjoy. These are plain counters, kept on our own AWS server (US East, N. Virginia), not by an analytics company. Each time one of these things happens, the game sends a tiny message naming only the event, and the server adds 1 to that day's counter for it:</p>
@@ -98,7 +98,7 @@
       <p>Your browser keeps the game's data separately for each address, so campaigns played at the old address are not automatically at the new one. The old address offers to take them along: your campaigns are packed into the link to the new address, after the &ldquo;#&rdquo; sign. Browsers never send that part of a link to any server, so your campaigns go straight from your browser to the new address, without passing through ours, GitHub's or anyone else's. The new address asks before adding them to your desk, and removes them from its address bar straight away. If you have an account, signing in at the new address brings your campaigns back as well.</p>
 
       <h2>Cookies and browser storage</h2>
-      <p>Without an account: no cookies at all (the anonymous counts above use none either). With an account: the sign-in page, run by Amazon Cognito on its own address, sets cookies that are strictly necessary to sign you in, and the game keeps your sign-in tokens in your browser's local storage so you stay signed in. Nothing is used for tracking or advertising, so there is no cookie banner. Besides your game data and sign-in tokens, local storage holds one date: the day of the last anonymous visit count.</p>
+      <p>Without an account: no cookies at all (the anonymous counts above use none either). With an account: the sign-in page, run by Amazon Cognito on its own address, sets cookies that are strictly necessary to sign you in, and the game keeps your sign-in tokens in your browser's local storage so you stay signed in. Nothing is used for tracking or advertising, so there is no cookie banner. Besides your game data, settings and sign-in tokens, local storage holds the day of the last anonymous visit count and, if you switched the counts off, that choice.</p>
 
       <h2>What we do not do</h2>
       <p>No tracking, no advertising, no analytics provider, no fingerprinting, no identifiers in our counts, and no selling or sharing of your data.</p>
@@ -109,6 +109,11 @@
       <p>With an account, AWS stores and processes your account and game data for us as described above, under the <a href="https://aws.amazon.com/privacy/">AWS privacy notice</a>. Campaign pictures are served by Amazon CloudFront, also part of AWS.</p>
       <p>Google handles a sign-in with Google, and the Gmail inbox that receives emails you send us, under <a href="https://policies.google.com/privacy">Google's privacy policy</a>. Feedback sent from the in-game form stays on our AWS server and does not go to Google.</p>
       <p>Pages use two fonts, Besley and Instrument Sans, which are served from this site, so no font request leaves it.</p>
+
+      <h2 id="rights">Your rights over your data</h2>
+      <p>Wherever you live, you can ask us to show you the data we hold about you, correct it, send you a copy or delete it, and you can take back a permission you gave (such as to be emailed about feedback). It is free: email the address under Contact, from your account's email address if you have one. We answer within 30 days. Where the law gives you more rights than this, you have those too.</p>
+      <p>We use account data only to run the account you asked for, a feedback email only because you chose to include it, and the anonymous counts only to see how the game is doing. No decision about you is made automatically. The data is kept in the United States, so if you play from Canada, Europe or anywhere else, it is stored outside your country, where that country's laws apply to it.</p>
+      <p>If you are unhappy with our answer, you can complain to the privacy authority where you live, such as the Office of the Privacy Commissioner in Canada, the Commission d'acc&egrave;s &agrave; l'information in Quebec, or your national data protection authority in Europe.</p>
 
       <h2>Children</h2>
       <p>Anyone can play without an account, and then we collect nothing about them: only the anonymous counts described above, which can be switched off. To create an account you must be at least 13, or older if your country sets a higher age for agreeing to this yourself. If we learn that an account belongs to someone younger, we delete it. A parent or guardian can ask us to by email.</p>

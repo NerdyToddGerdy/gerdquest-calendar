@@ -33,6 +33,7 @@ describe('privacy page', () => {
     ['that uploaded pictures are public by address and not deleted with drafts', /can be seen by anyone who has its web address as soon as it is uploaded.*not deleted when a draft is/],
     ['that drafts go with the account', /any campaign drafts you wrote in the studio/],
     ['a minimum age for accounts', /at least 13/],
+    ['your rights, where the data is, and who to complain to', /show you the data we hold.*correct it.*delete it.*stored outside your country.*privacy authority where you live/],
     ['how to ask about your data', /see, export or delete your data/],
   ])('covers %s', (_, re) => expect(p).toMatch(re))
 
@@ -62,6 +63,17 @@ describe('terms page', () => {
     for (const re of [/at least 13/, /One account per person/, /keep your password to yourself/, /delete your account at any time/, /suspend or close an account/]) expect(t).toMatch(re)
   })
 
+  it('says nothing is sold or refunded yet, how to report copied work, and that some pictures are made with AI', () => {
+    for (const re of [/Nothing in GerdQuest Calendar is for sale today/, /uses your work without permission/, /pictures made with AI tools/]) expect(t).toMatch(re)
+  })
+
+  it('and the privacy page are linked wherever an account can be made', () => {
+    for (const f of ['src/ui/TokenMenu.tsx', 'src/create/Studio.tsx']) {
+      const code = readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')
+      for (const re of [/terms\.html/, /privacy\.html/, /13 or older/]) expect(code, f).toMatch(re)
+    }
+  })
+
   it('no longer says accounts are coming', () => expect(t).not.toMatch(/not available yet/))
 
   it('sets the creator terms: own work only, a licence to publish, payment only by agreement, nothing sold inside, public pictures', () => {
@@ -69,7 +81,8 @@ describe('terms page', () => {
   })
 
   it('carries the same date as the privacy page', () => {
-    const date = (s: string) => /Version [\d.]+, ([^<]+?) </.exec(s)?.[1]
+    const date = (s: string) => /Version [\d.]+, (\d+ \w+ \d{4})/.exec(s)?.[1]
+    expect(date(t)).toBeTruthy()
     expect(date(t)).toBe(date(text('privacy.html')))
   })
 })
