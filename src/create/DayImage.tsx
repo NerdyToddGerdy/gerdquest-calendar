@@ -1,8 +1,9 @@
-import { lazy, Suspense, useRef, useState } from 'react'
+import { lazy, Suspense, useId, useRef, useState } from 'react'
 import type { Day, HiddenIcon, MapSpot, PageImage, PictureFrame, Weather } from '@questender/engine/types'
 import { focusPosition, frameRatio, imageUrl } from '../ui/imageUrl'
 import { bestFrame, focusAt, framingAxes, nudge, visibleBox, type Focus } from './dayLayout'
 import { Text } from './fields'
+import { shapeOf } from './images'
 import type { StudioClient } from './studioClient'
 import { useUpload } from './useUpload'
 import { markOf, placeables, withSpot } from './mapSpots'
@@ -129,18 +130,6 @@ export function DayImage({ day, onChange, client, explore, className, children }
   )
 }
 
-/** A picture file's width / height, or null if the browser can't read it here. */
-async function shapeOf(file: File): Promise<number | null> {
-  try {
-    const bitmap = await createImageBitmap(file)
-    const shape = bitmap.width / bitmap.height
-    bitmap.close()
-    return shape > 0 ? shape : null
-  } catch {
-    return null
-  }
-}
-
 const FRAMES: { frame: PictureFrame | undefined; label: string }[] = [
   { frame: 'wide', label: 'Wide (16:9)' },
   { frame: 'square', label: 'Square' },
@@ -157,7 +146,9 @@ const frameLabel = (frame: PictureFrame | undefined) => FRAMES.find((f) => f.fra
  * picture where the view should be. Hidden finds and map spots sit on the
  * crop, so frame first.
  */
-function Framing({ src, image, ratio, onChange, onFrame }: { src: string; image: PageImage; ratio: number | null; onChange: (f: Focus | undefined) => void; onFrame: (f: PictureFrame | undefined) => void }) {
+export function Framing({ src, image, ratio, onChange, onFrame }: { src: string; image: PageImage; ratio: number | null; onChange: (f: Focus | undefined) => void; onFrame: (f: PictureFrame | undefined) => void }) {
+  // Two pictures on a day can be the same file, so the radio group isn't named after it.
+  const group = useId()
   if (ratio === null) return null
   const frame = frameRatio(image.frame)
   const best = bestFrame(ratio)
@@ -176,7 +167,7 @@ function Framing({ src, image, ratio, onChange, onFrame }: { src: string; image:
         <legend>Shape of the game's view</legend>
         {FRAMES.map((f) => (
           <label key={f.label} className="st-check">
-            <input type="radio" name={`frame-${image.key}`} checked={image.frame === f.frame} onChange={() => onFrame(f.frame)} />
+            <input type="radio" name={group} checked={image.frame === f.frame} onChange={() => onFrame(f.frame)} />
             {f.label}
             {f.frame === best && <span className="st-badge">fits best</span>}
           </label>
@@ -229,7 +220,7 @@ function Framing({ src, image, ratio, onChange, onFrame }: { src: string; image:
   )
 }
 
-function Preview({ src, image, icons, spots, weather, onLoad }: { weather?: Weather; src: string | null; image: PageImage; icons: HiddenIcon[]; spots: (MapSpot & { mark: string })[]; onLoad: (e: React.SyntheticEvent<HTMLImageElement>) => void }) {
+export function Preview({ src, image, icons, spots, weather, onLoad }: { weather?: Weather; src: string | null; image: PageImage; icons: HiddenIcon[]; spots: (MapSpot & { mark: string })[]; onLoad: (e: React.SyntheticEvent<HTMLImageElement>) => void }) {
   const over = useRef<HTMLSpanElement>(null)
   const moving = useSceneMotion(over, !!weather)
   return (

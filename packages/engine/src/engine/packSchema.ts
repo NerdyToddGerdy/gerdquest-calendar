@@ -182,6 +182,7 @@ const day = z.strictObject({
   span: int.min(1).optional(),
   opening: z.array(z.strictObject({ text: text.min(1), if: z.string().min(1).optional() })).min(1).optional(),
   image: pageImage.optional(),
+  imageIf: z.array(pageImage.extend({ if: z.string().min(1) })).min(1).optional(),
   friends: z.array(id).max(MAX_FRIENDS).optional(),
   mount: id.optional(),
   weather: z.enum(WEATHERS).optional(),
@@ -387,7 +388,7 @@ export function referenceProblems(c: Campaign, known: KnownIds): string[] {
     for (const k of p.dock?.crew ?? []) need('crew', k, `${at} dock`)
     for (const u of p.dock?.upgrades ?? []) need('upgrades', u.id, `${at} dock`)
   })
-  out.push(...formatThreeProblems(c), ...formatFourProblems(c), ...formatFiveProblems(c), ...formatSixProblems(c), ...formatSevenProblems(c), ...formatEightProblems(c), ...achievementProblems(c), ...countProblems(c))
+  out.push(...formatThreeProblems(c), ...formatFourProblems(c), ...formatFiveProblems(c), ...formatSixProblems(c), ...formatSevenProblems(c), ...formatEightProblems(c), ...formatNineProblems(c), ...imageIfProblems(c), ...achievementProblems(c), ...countProblems(c))
   const expected = c.pageCount + (c.season?.leapDayPage ? 1 : 0)
   if (expected !== c.pages.length) out.push(`pageCount is ${c.pageCount}${c.season?.leapDayPage ? ' (+1 leap-day page)' : ''} but the pack has ${c.pages.length} pages`)
   if (c.season?.leapDayPage && c.season.month !== 2) out.push('season.leapDayPage needs season.month 2')
@@ -429,6 +430,24 @@ function formatSevenProblems(c: Campaign): string[] {
 /** Weather in a page's scene needs pack format 8. */
 function formatEightProblems(c: Campaign): string[] {
   return c.pages.some((p) => p.weather) && (c.packFormat ?? 1) < 8 ? ["packFormat: a page's weather needs packFormat 8"] : []
+}
+
+/** Other pictures for a page (`imageIf`) need pack format 9. */
+function formatNineProblems(c: Campaign): string[] {
+  return c.pages.some((p) => p.imageIf) && (c.packFormat ?? 1) < 9 ? ["packFormat: a page's other pictures (imageIf) need packFormat 9"] : []
+}
+
+/** A page's other pictures need one to stand in for, and an `if` the pack's pages can set. */
+function imageIfProblems(c: Campaign): string[] {
+  const stubs = c.pages.some(isStub)
+  const { flags, marks } = settable(c)
+  return c.pages.flatMap((p, i) => [
+    ...(p.imageIf && !p.image ? [`pages.${i}.imageIf: the page needs its own image too, for when none of these fit`] : []),
+    ...(stubs ? [] : (p.imageIf ?? []).flatMap((x, j) => {
+      const id = x.if.replace(/^!/, '')
+      return flags.has(id) || marks.has(id) ? [] : [`pages.${i}.imageIf.${j}.if: no page sets "${id}"`]
+    })),
+  ])
 }
 
 /** Every flag and legacy mark a pack's pages can set (fight pages add won:/lost:<page>). */
