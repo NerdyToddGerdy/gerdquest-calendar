@@ -379,6 +379,8 @@ test('a creator edits the campaign JSON in the editor, with the phone toolbar, a
 
 test('a creator moves between months, and frames a day\'s picture for the game\'s scene', async ({ page, baseURL }) => {
   test.setTimeout(60_000)
+  // A new campaign is dated to next year, so the month it runs into depends on today.
+  await page.clock.setFixedTime(new Date(2026, 11, 15, 12, 0, 0))
   await signedIn(page)
   const api = await studioApi(page)
   await page.goto(`${baseURL}create/`)
