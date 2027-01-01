@@ -9,6 +9,11 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.81.1] — 2026-12-31
+
+### Fixed
+- Studio: an upload put its picture on the draft as it was when the file was picked, undoing anything edited meanwhile. It now goes on the newest draft (`useLatest`). If the editor closes first (another day or section), the picture isn't added, where before the whole old draft came back; the uploading note says to stay on the page.
+
 ## [0.81.0] — 2026-12-24
 
 ### Added

@@ -14,6 +14,12 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.81.1',
+    date: '2026-12-31',
+    title: 'Keep typing while a picture uploads',
+    changes: ['In the campaign studio, what you change while a picture uploads is no longer undone when it finishes.'],
+  },
+  {
     version: '0.81.0',
     date: '2026-12-24',
     title: 'Pictures that remember',
