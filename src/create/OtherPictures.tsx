@@ -7,6 +7,7 @@ import { Check, Pick, Text } from './fields'
 import { shapeOf } from './images'
 import { describeUnlock, unlockChoices, type DraftPack } from './model'
 import type { StudioClient } from './studioClient'
+import { useLatest } from './useLatest'
 import { useUpload } from './useUpload'
 
 /**
@@ -16,6 +17,7 @@ import { useUpload } from './useUpload'
 export default function OtherPictures({ day, pack, onChange, client }: { day: Day; pack: DraftPack; onChange: (d: Day) => void; client: StudioClient | null }) {
   const { busy, error, upload, preview } = useUpload(client)
   const list = day.imageIf ?? []
+  const latest = useLatest({ day, onChange })
   const { flags, marks, pages } = unlockChoices(pack)
   // A lost fight counts too (`lost:<page>`), beside the list's won ones.
   const lost = pack.pages.flatMap((p) => (p.combat || p.dogfight ? [[`lost:${p.id}`, `Lose the fight on "${p.title}"`] as const] : []))
@@ -25,8 +27,9 @@ export default function OtherPictures({ day, pack, onChange, client }: { day: Da
   async function add(file: File | undefined) {
     const [key, shape] = await Promise.all([upload(file), file ? shapeOf(file) : null])
     // It starts in the page's own frame, so map pins and hidden finds stay where they were put.
-    const frame = day.image ? day.image.frame : shape ? bestFrame(shape) : undefined
-    if (key) put([...list, { if: whens[0]?.[0] ?? '', key, alt: '', ...(frame ? { frame } : {}) }])
+    const now = latest.current
+    const frame = now?.day.image ? now.day.image.frame : shape ? bestFrame(shape) : undefined
+    if (key && now) now.onChange({ ...now.day, imageIf: [...(now.day.imageIf ?? []), { if: whens[0]?.[0] ?? '', key, alt: '', ...(frame ? { frame } : {}) }] })
   }
 
   return (
@@ -60,7 +63,7 @@ export default function OtherPictures({ day, pack, onChange, client }: { day: Da
           />
         </label>
       )}
-      {busy && <output>Uploading…</output>}
+      {busy && <output>Uploading… Stay on this page until it’s done. You can keep editing.</output>}
       {error && <p role="alert" className="st-error">{error}</p>}
     </fieldset>
   )

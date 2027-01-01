@@ -2,6 +2,7 @@ import type { DayImage } from '@questender/engine/types'
 import { imageUrl } from '../ui/imageUrl'
 import { Text } from './fields'
 import type { StudioClient } from './studioClient'
+import { useLatest } from './useLatest'
 import { useUpload } from './useUpload'
 
 /**
@@ -12,13 +13,15 @@ import { useUpload } from './useUpload'
  */
 export function CoverImage({ cover, firstDay, title, onChange, client }: { cover?: DayImage; firstDay?: DayImage; title: string; onChange: (c: DayImage | undefined) => void; client: StudioClient | null }) {
   const { busy, error, upload, preview } = useUpload(client)
+  const latest = useLatest({ cover, title, onChange })
   const shown = cover ?? firstDay
   const src = shown ? (preview(shown.key) ?? imageUrl(shown.key)) : null
 
   async function pick(file: File | undefined) {
     const key = await upload(file)
     // The title is a fair first description; the creator can say more.
-    if (key) onChange({ key, alt: cover?.alt || `The cover of ${title || 'this campaign'}` })
+    const now = latest.current
+    if (key && now) now.onChange({ key, alt: now.cover?.alt || `The cover of ${now.title || 'this campaign'}` })
   }
 
   return (
@@ -54,7 +57,7 @@ export function CoverImage({ cover, firstDay, title, onChange, client }: { cover
       ) : (
         <p className="st-hint">Uploading needs the studio server.</p>
       )}
-      {busy && <output>Uploading…</output>}
+      {busy && <output>Uploading… Stay on this page until it’s done. You can keep editing.</output>}
       {error && <p role="alert" className="st-error">{error}</p>}
       {cover && (
         <>

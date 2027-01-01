@@ -379,6 +379,8 @@ test('a creator edits the campaign JSON in the editor, with the phone toolbar, a
 
 test('a creator moves between months, and frames a day\'s picture for the game\'s scene', async ({ page, baseURL }) => {
   test.setTimeout(60_000)
+  // A new campaign is dated to next year, so the month it runs into depends on today.
+  await page.clock.setFixedTime(new Date(2026, 11, 15, 12, 0, 0))
   await signedIn(page)
   const api = await studioApi(page)
   await page.goto(`${baseURL}create/`)
@@ -864,4 +866,28 @@ test('an admin approves one creator request and dismisses another, under Incomin
     ['s-rex', { decision: 'dismissed' }],
   ])
   await expect(page.getByText('No one is waiting.')).toBeVisible()
+})
+
+test('what a creator edits while a picture uploads is kept', async ({ page, baseURL }) => {
+  await signedIn(page)
+  const api = await studioApi(page)
+  // Hold each upload open until the test lets it go.
+  let release = () => {}
+  await page.route('https://studio.e2e.invalid/v1/images/**', async (route) => {
+    await new Promise<void>((done) => { release = done })
+    await route.fallback()
+  })
+  await page.goto(`${baseURL}create/`)
+  await startCampaign(page, 'Seven Doors')
+  await page.getByRole('button', { name: 'Days', exact: true }).click()
+  const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
+  const file = { name: 'door.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') }
+
+  await page.getByLabel('Upload a picture').setInputFiles(file)
+  await expect(page.getByText('Stay on this page until it’s done')).toBeVisible()
+  await page.getByLabel('Title', { exact: true }).fill('Typed while it uploaded')
+  release()
+  await expect(page.getByLabel('Describe the picture')).toBeVisible()
+  await expect(page.getByLabel('Title', { exact: true })).toHaveValue('Typed while it uploaded')
+  await expect.poll(() => JSON.stringify(api.saved())).toContain('Typed while it uploaded')
 })
