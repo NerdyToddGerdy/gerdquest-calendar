@@ -5,6 +5,7 @@ import { bestFrame, focusAt, framingAxes, nudge, visibleBox, type Focus } from '
 import { Text } from './fields'
 import { shapeOf } from './images'
 import type { StudioClient } from './studioClient'
+import { useLatest } from './useLatest'
 import { useUpload } from './useUpload'
 import { markOf, placeables, withSpot } from './mapSpots'
 import { useSceneMotion } from '../ui/sceneMotion'
@@ -18,6 +19,7 @@ const SceneWeather = lazy(() => import('../ui/SceneWeather'))
  */
 export function DayImage({ day, onChange, client, explore, className, children }: { day: Day; onChange: (d: Day) => void; client: StudioClient | null; explore: boolean; className?: string; children?: React.ReactNode }) {
   const { busy, error, upload, preview } = useUpload(client)
+  const latest = useLatest({ day, onChange })
   const targets = placeables(day, explore)
   const [targetKey, setTargetKey] = useState(targets[0]?.key ?? '')
   const target = targets.find((t) => t.key === targetKey) ?? targets[0]
@@ -35,7 +37,8 @@ export function DayImage({ day, onChange, client, explore, className, children }
   async function pick(file: File | undefined) {
     const [key, shape] = await Promise.all([upload(file), file ? shapeOf(file) : null])
     // A new picture starts centred, in the frame closest to its shape: the old framing was for the old one.
-    if (key) onChange({ ...day, image: { key, alt: image?.alt ?? '', ...(shape ? { frame: bestFrame(shape) } : {}) } })
+    const now = latest.current
+    if (key && now) now.onChange({ ...now.day, image: { key, alt: now.day.image?.alt ?? '', ...(shape ? { frame: bestFrame(shape) } : {}) } })
   }
   // The preview takes the game's scene box shape (at most 400px tall, like the game's).
   const box = frameRatio(image?.frame)
@@ -64,7 +67,7 @@ export function DayImage({ day, onChange, client, explore, className, children }
       ) : (
         <p className="st-hint">Uploading needs the studio server.</p>
       )}
-      {busy && <output>Uploading…</output>}
+      {busy && <output>Uploading… Stay on this page until it’s done. You can keep editing.</output>}
       {error && <p role="alert" className="st-error">{error}</p>}
       {image && (
         <>

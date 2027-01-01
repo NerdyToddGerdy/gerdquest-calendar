@@ -867,3 +867,27 @@ test('an admin approves one creator request and dismisses another, under Incomin
   ])
   await expect(page.getByText('No one is waiting.')).toBeVisible()
 })
+
+test('what a creator edits while a picture uploads is kept', async ({ page, baseURL }) => {
+  await signedIn(page)
+  const api = await studioApi(page)
+  // Hold each upload open until the test lets it go.
+  let release = () => {}
+  await page.route('https://studio.e2e.invalid/v1/images/**', async (route) => {
+    await new Promise<void>((done) => { release = done })
+    await route.fallback()
+  })
+  await page.goto(`${baseURL}create/`)
+  await startCampaign(page, 'Seven Doors')
+  await page.getByRole('button', { name: 'Days', exact: true }).click()
+  const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
+  const file = { name: 'door.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') }
+
+  await page.getByLabel('Upload a picture').setInputFiles(file)
+  await expect(page.getByText('Stay on this page until it’s done')).toBeVisible()
+  await page.getByLabel('Title', { exact: true }).fill('Typed while it uploaded')
+  release()
+  await expect(page.getByLabel('Describe the picture')).toBeVisible()
+  await expect(page.getByLabel('Title', { exact: true })).toHaveValue('Typed while it uploaded')
+  await expect.poll(() => JSON.stringify(api.saved())).toContain('Typed while it uploaded')
+})
