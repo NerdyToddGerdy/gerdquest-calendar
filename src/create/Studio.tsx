@@ -301,7 +301,7 @@ function Editor({ client, id, readOnly, onClose }: { client: StudioClient; id: s
   const [draft, setDraft] = useState<DraftSummary | null>(null)
   const [problems, setProblems] = useState<string[]>([])
   const [section, setSection] = useState<Section>('campaign')
-  const [dirty, setDirty] = useState(false)
+  const [dirty, showDirty] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const revision = useRef(0)
@@ -310,10 +310,9 @@ function Editor({ client, id, readOnly, onClose }: { client: StudioClient; id: s
 
   // Edits that haven't reached the server yet, from this device: what to do with them.
   const [conflict, setConflict] = useState<{ mine: DraftPack; why: 'unsent' | 'changed' } | null>(null)
+  // Kept in a ref too, right at once: a page coming back reads it before the next render.
   const dirtyRef = useRef(false)
-  useEffect(() => {
-    dirtyRef.current = dirty
-  }, [dirty])
+  const setDirty = useCallback((d: boolean) => showDirty((dirtyRef.current = d)), [])
 
   /** Show the server's copy of the draft. */
   const apply = useCallback(
@@ -328,7 +327,7 @@ function Editor({ client, id, readOnly, onClose }: { client: StudioClient; id: s
     [today],
   )
 
-  // The save under way, if any. It never rejects: a failed save reports its own error.
+  // The latest save, finished or not. It never rejects: a failed save reports its own error.
   const underway = useRef<Promise<void> | null>(null)
   const send = useCallback(async () => {
     const p = latest.current
@@ -342,8 +341,6 @@ function Editor({ client, id, readOnly, onClose }: { client: StudioClient; id: s
       setDraft(r.draft)
       setProblems(r.problemList)
       if (latest.current === p) {
-        // At once, not on the next render: a page coming back may be waiting to read it.
-        dirtyRef.current = false
         setDirty(false)
         dropBackup(id)
       }
@@ -363,14 +360,8 @@ function Editor({ client, id, readOnly, onClose }: { client: StudioClient; id: s
     } finally {
       setSaving(false)
     }
-  }, [client, id, apply])
-  const save = useCallback(() => {
-    const run = send().finally(() => {
-      if (underway.current === run) underway.current = null
-    })
-    underway.current = run
-    return run
-  }, [send])
+  }, [client, id, apply, setDirty])
+  const save = useCallback(() => (underway.current = send()), [send])
 
   useEffect(() => {
     void client.get(id).then(
@@ -398,17 +389,13 @@ function Editor({ client, id, readOnly, onClose }: { client: StudioClient; id: s
   // Another device: save before this page is put away, and pick up newer saves when it comes back.
   useEffect(() => {
     if (readOnly) return
-    const edited = () => dirtyRef.current || !!timer.current
     const refresh = async () => {
       // Back before the save finished: let it, or its edits would count as unsaved and skip the check.
       await underway.current
-      if (edited()) return
-      try {
-        const r = await client.get(id)
-        if (r.draft.revision > revision.current && !edited()) apply(r)
-      } catch {
-        // Offline, or cut off: the next save or return tries again.
-      }
+      if (dirtyRef.current) return
+      // Offline, or cut off: the next save or return tries again.
+      const r = await client.get(id).catch(() => null)
+      if (r && r.draft.revision > revision.current && !dirtyRef.current) apply(r)
     }
     const onVisibility = () => {
       if (document.visibilityState !== 'hidden') void refresh()
