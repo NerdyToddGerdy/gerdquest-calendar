@@ -208,6 +208,7 @@ export function TokenMenu({ token, news, onCustomize, onSettings, onNews }: Prop
             <>
               <hr />
               {acct.email === null ? (
+                <>
                 <button role="menuitem" onClick={choose(() => void account.signIn())}>
                   <Icon name="signIn" />
                   <span>
@@ -215,6 +216,12 @@ export function TokenMenu({ token, news, onCustomize, onSettings, onNews }: Prop
                     <small>Back up and play on any device</small>
                   </span>
                 </button>
+                <p className="token-menu-legal" role="presentation">
+                  Making an account means you agree to the{' '}
+                  <a role="menuitem" href="../terms.html">terms</a> and have read the{' '}
+                  <a role="menuitem" href="../privacy.html">privacy page</a>. You must be 13 or older.
+                </p>
+                </>
               ) : (
                 <>
                   {mayAsk && (

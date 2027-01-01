@@ -29,12 +29,18 @@ export function packImages(pack: unknown): { path: string; hash: string }[] {
   // The Bookshop cover is a picture like any other: checked, and copied when sent on.
   const lists: [string, unknown][] = [['pages', p.pages], ['content.heroes', p.content?.heroes], ['content.enemies', p.content?.enemies], ['content.friends', p.content?.friends], ['theme', p.theme?.cover ? [{ image: p.theme.cover }] : []]];
   const out: { path: string; hash: string }[] = [];
+  const add = (path: string, image: unknown) => {
+    const key = (image as { key?: unknown } | null | undefined)?.key;
+    const hash = typeof key === 'string' ? /^img\/([0-9a-f]{64})\.webp$/.exec(key)?.[1] : undefined;
+    if (hash) out.push({ path, hash });
+  };
   for (const [path, entries] of lists) {
     if (!Array.isArray(entries)) continue;
     for (const [i, x] of entries.entries()) {
-      const key = (x as { image?: { key?: unknown } } | null)?.image?.key;
-      const hash = typeof key === 'string' ? /^img\/([0-9a-f]{64})\.webp$/.exec(key)?.[1] : undefined;
-      if (hash) out.push({ path: `${path}.${i}`, hash });
+      const { image, imageIf } = (x ?? {}) as { image?: unknown; imageIf?: unknown };
+      add(`${path}.${i}`, image);
+      // A page's other pictures (pack format 9).
+      if (Array.isArray(imageIf)) for (const [j, other] of imageIf.entries()) add(`${path}.${i}.imageIf.${j}`, other);
     }
   }
   return out;

@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { lazy, Suspense, useId, useState } from 'react'
 import { WEEKDAY_NAMES, formatLong, weekday } from '@questender/engine/calendar'
 import { MAX_FRIENDS, type Day, type Fight } from '@questender/engine/types'
 import { Area, Check, MultiSelect, Num, Pick, Text } from './fields'
@@ -10,6 +10,10 @@ import { ACTION_LABELS, ACTIONS, actionOf, datePages, datingOf, newDay, pageDate
 import { EffectsEditor, StepsEditor, type Choices } from './steps'
 import type { StudioClient } from './studioClient'
 
+// Only needed on a day with a picture, so it loads then.
+const OtherPictures = lazy(() => import('./OtherPictures'))
+
+const WEATHER = [['', 'None'], ['rain', 'Rain'], ['snow', 'Snow'], ['pollen', 'Drifting pollen'], ['glints', 'Glints of light'], ['smoke', 'Smoke or mist']] as const
 const SCENES = [
   ['inn', 'Inn'], ['harbor', 'Harbour'], ['tower', 'Tower'], ['cellar', 'Cellar'], ['depths', 'Depths'],
   ['seacave', 'Sea cave'], ['station', 'Station'], ['bridge', 'Ship bridge'], ['space', 'Space'], ['wreck', 'Wreck'],
@@ -169,7 +173,19 @@ function DayEditor({ day, pack, onChange, choices, client, bar }: { day: Day; pa
           <Area label="Note (optional)" value={day.note ?? ''} onChange={(note) => onChange({ ...day, note: note || undefined })} rows={2} />
         </fieldset>
         <DayImage className="st-panel" day={day} onChange={onChange} client={client} explore={kind === 'explore'}>
+          {(day.image || day.imageIf) && (
+            <Suspense fallback={null}>
+              <OtherPictures day={day} pack={pack} onChange={onChange} client={client} />
+            </Suspense>
+          )}
           <Pick label="Drawn background (when there's no picture)" value={(day.scene as (typeof SCENES)[number][0]) ?? 'inn'} options={SCENES} onChange={(scene) => onChange({ ...day, scene })} />
+          <Pick
+            label="Weather"
+            value={day.weather ?? ''}
+            options={WEATHER}
+            onChange={(w) => onChange({ ...day, weather: w || undefined })}
+            hint="Moves gently over the picture. Players who turn motion off don't see it, so don't rely on it in the text."
+          />
           <MultiSelect
             label="Friends in the scene"
             values={day.friends ?? []}

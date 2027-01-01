@@ -162,7 +162,7 @@ export function Studio() {
   if (!signedIn)
     return (
       <Shell>
-        <p>The campaign studio is where invited creators write campaigns for GerdQuest Calendar. Sign in with the account you were invited with. Writing here is covered by the <a href="../terms.html#creators">creator terms</a> and the <a href="../privacy.html#creators">privacy page</a>.</p>
+        <p>The campaign studio is where invited creators write campaigns for GerdQuest Calendar. Sign in with the account you were invited with. Writing here is covered by the <a href="../terms.html#creators">creator terms</a> and the <a href="../privacy.html#creators">privacy page</a>. You must be 13 or older.</p>
         {error && <p role="alert" className="st-error">{error}</p>}
         <button type="button" className="st-primary" onClick={() => void signIn(cfg)}>Sign in</button>
       </Shell>

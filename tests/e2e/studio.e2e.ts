@@ -379,6 +379,8 @@ test('a creator edits the campaign JSON in the editor, with the phone toolbar, a
 
 test('a creator moves between months, and frames a day\'s picture for the game\'s scene', async ({ page, baseURL }) => {
   test.setTimeout(60_000)
+  // A new campaign is dated to next year, so the month it runs into depends on today.
+  await page.clock.setFixedTime(new Date(2026, 11, 15, 12, 0, 0))
   await signedIn(page)
   const api = await studioApi(page)
   await page.goto(`${baseURL}create/`)
@@ -465,6 +467,47 @@ test('a creator adds a friend, puts them in a day\'s scene, and marks a foe as a
   const ridden = api.saved() as { pages: { friends?: string[] }[]; content: { friends: { seat?: unknown }[] } }
   expect(ridden.pages[0]!.friends).toBeUndefined()
   expect(ridden.content.friends[0]!.seat).toEqual({ x: 50, y: 30 })
+})
+
+test('a creator gives a day weather, and sees it on the picture', async ({ page, baseURL }) => {
+  await signedIn(page)
+  const api = await studioApi(page)
+  await page.goto(`${baseURL}create/`)
+  await startCampaign(page, 'Small Company')
+  await page.getByRole('button', { name: 'Days', exact: true }).click()
+  const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
+  await page.getByLabel('Upload a picture').setInputFiles({ name: 'lawn.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') })
+  for (const [label, value] of [['Rain', 'rain'], ['Snow', 'snow'], ['Drifting pollen', 'pollen'], ['Glints of light', 'glints'], ['Smoke or mist', 'smoke']] as const) {
+    await page.getByLabel('Weather').selectOption({ label })
+    await page.locator('.st-preview').scrollIntoViewIfNeeded()
+    await expect(page.locator(`.st-preview .weather-${value}`)).toBeVisible()
+  }
+  await expect.poll(() => (api.saved() as { pages?: { weather?: string }[] } | undefined)?.pages?.[0]?.weather, { timeout: 10_000 }).toBe('smoke')
+  await page.getByLabel('Weather').selectOption({ label: 'None' })
+  await expect(page.locator('.weather')).toHaveCount(0)
+})
+
+test('a creator gives a day another picture for a different ending', async ({ page, baseURL }) => {
+  await signedIn(page)
+  const api = await studioApi(page)
+  await page.goto(`${baseURL}create/`)
+  await startCampaign(page, 'Small Company')
+  await page.getByRole('button', { name: 'Days', exact: true }).click()
+  const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
+  const file = { name: 'lawn.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') }
+  await page.getByLabel('Upload a picture').setInputFiles(file)
+  // A new campaign has nothing to tell players apart by until it has a fight or a story flag.
+  await expect(page.getByLabel('Add another picture')).toHaveCount(0)
+  await page.getByLabel('What the player does').selectOption({ label: 'Combat' })
+  await page.getByLabel('Add another picture').setInputFiles(file)
+  await page.getByLabel('Describe this picture').fill('The garden, gone wild')
+  // Losing the fight is as much a choice as winning it.
+  await expect(page.getByLabel('Show it when').locator('option', { hasText: 'Lose the fight on' })).toHaveCount(1)
+  await page.getByLabel("Only when that didn't happen").check()
+  type Saved = { pages?: { imageIf?: { if: string; alt: string }[] }[] } | undefined
+  await expect.poll(() => (api.saved() as Saved)?.pages?.[0]?.imageIf?.[0], { timeout: 10_000 }).toMatchObject({ if: expect.stringMatching(/^!./), alt: 'The garden, gone wild' })
+  await page.getByRole('button', { name: 'Remove this picture' }).click()
+  await expect.poll(() => (api.saved() as Saved)?.pages?.[0]?.imageIf, { timeout: 10_000 }).toBeUndefined()
 })
 
 test('an admin sorts the campaigns table by any column, both ways', async ({ page, baseURL }) => {
@@ -823,4 +866,28 @@ test('an admin approves one creator request and dismisses another, under Incomin
     ['s-rex', { decision: 'dismissed' }],
   ])
   await expect(page.getByText('No one is waiting.')).toBeVisible()
+})
+
+test('what a creator edits while a picture uploads is kept', async ({ page, baseURL }) => {
+  await signedIn(page)
+  const api = await studioApi(page)
+  // Hold each upload open until the test lets it go.
+  let release = () => {}
+  await page.route('https://studio.e2e.invalid/v1/images/**', async (route) => {
+    await new Promise<void>((done) => { release = done })
+    await route.fallback()
+  })
+  await page.goto(`${baseURL}create/`)
+  await startCampaign(page, 'Seven Doors')
+  await page.getByRole('button', { name: 'Days', exact: true }).click()
+  const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
+  const file = { name: 'door.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') }
+
+  await page.getByLabel('Upload a picture').setInputFiles(file)
+  await expect(page.getByText('Stay on this page until it’s done')).toBeVisible()
+  await page.getByLabel('Title', { exact: true }).fill('Typed while it uploaded')
+  release()
+  await expect(page.getByLabel('Describe the picture')).toBeVisible()
+  await expect(page.getByLabel('Title', { exact: true })).toHaveValue('Typed while it uploaded')
+  await expect.poll(() => JSON.stringify(api.saved())).toContain('Typed while it uploaded')
 })

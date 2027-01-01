@@ -8,7 +8,7 @@ import { enemyHealth, startCombat } from '@questender/engine/combat'
 import { dayLabel, enemy } from '@questender/engine/content'
 import { rules } from '@questender/engine/ruleset'
 import { nextPageLockedUntil } from '@questender/engine/status'
-import { canAdvance, maxRounds, meetsRequirement, openingFor, optionShown, recapFor, stepAvailable, stepLocked, stepsDone, type Action } from '@questender/engine/state'
+import { canAdvance, imageFor, maxRounds, meetsRequirement, openingFor, optionShown, recapFor, stepAvailable, stepLocked, stepsDone, type Action } from '@questender/engine/state'
 import { TRAIT_NAMES } from '@questender/engine/types'
 import { checkFormula } from '@questender/engine/checks'
 import type { Day, GameState, Option } from '@questender/engine/types'
@@ -149,7 +149,8 @@ export function DayView({ state, day, dispatch, today, onNext, nextHint, slotId 
     <article ref={page} className="day">
       <Scene
         scene={day.scene}
-        image={day.image}
+        image={imageFor(state, day)}
+        weather={day.weather}
         icons={day.icons ?? []}
         found={p.icons}
         places={places}
@@ -166,7 +167,8 @@ export function DayView({ state, day, dispatch, today, onNext, nextHint, slotId 
         }}
       />
       <header className="day-header sheet-head">
-        <div className="sheet-date" aria-label={`${sheet.weekday}, ${sheet.month} ${sheet.num}, ${sheet.year}`}>
+        <div className="sheet-date">
+          <span className="sr-only">{`${sheet.weekday}, ${sheet.month} ${sheet.num}, ${sheet.year}`}</span>
           <span className="sheet-num" aria-hidden="true">{sheet.num}</span>
           <span className="sheet-meta" aria-hidden="true">
             <span className="sheet-month">{sheet.month}</span>

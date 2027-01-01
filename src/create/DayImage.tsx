@@ -1,11 +1,16 @@
-import { useState } from 'react'
-import type { Day, HiddenIcon, MapSpot, PageImage, PictureFrame } from '@questender/engine/types'
+import { lazy, Suspense, useId, useRef, useState } from 'react'
+import type { Day, HiddenIcon, MapSpot, PageImage, PictureFrame, Weather } from '@questender/engine/types'
 import { focusPosition, frameRatio, imageUrl } from '../ui/imageUrl'
 import { bestFrame, focusAt, framingAxes, nudge, visibleBox, type Focus } from './dayLayout'
 import { Text } from './fields'
+import { shapeOf } from './images'
 import type { StudioClient } from './studioClient'
+import { useLatest } from './useLatest'
 import { useUpload } from './useUpload'
 import { markOf, placeables, withSpot } from './mapSpots'
+import { useSceneMotion } from '../ui/sceneMotion'
+
+const SceneWeather = lazy(() => import('../ui/SceneWeather'))
 
 /**
  * A page's picture: pick a file, it is shrunk to WebP and uploaded, and the
@@ -14,6 +19,7 @@ import { markOf, placeables, withSpot } from './mapSpots'
  */
 export function DayImage({ day, onChange, client, explore, className, children }: { day: Day; onChange: (d: Day) => void; client: StudioClient | null; explore: boolean; className?: string; children?: React.ReactNode }) {
   const { busy, error, upload, preview } = useUpload(client)
+  const latest = useLatest({ day, onChange })
   const targets = placeables(day, explore)
   const [targetKey, setTargetKey] = useState(targets[0]?.key ?? '')
   const target = targets.find((t) => t.key === targetKey) ?? targets[0]
@@ -31,7 +37,8 @@ export function DayImage({ day, onChange, client, explore, className, children }
   async function pick(file: File | undefined) {
     const [key, shape] = await Promise.all([upload(file), file ? shapeOf(file) : null])
     // A new picture starts centred, in the frame closest to its shape: the old framing was for the old one.
-    if (key) onChange({ ...day, image: { key, alt: image?.alt ?? '', ...(shape ? { frame: bestFrame(shape) } : {}) } })
+    const now = latest.current
+    if (key && now) now.onChange({ ...now.day, image: { key, alt: now.day.image?.alt ?? '', ...(shape ? { frame: bestFrame(shape) } : {}) } })
   }
   // The preview takes the game's scene box shape (at most 400px tall, like the game's).
   const box = frameRatio(image?.frame)
@@ -60,7 +67,7 @@ export function DayImage({ day, onChange, client, explore, className, children }
       ) : (
         <p className="st-hint">Uploading needs the studio server.</p>
       )}
-      {busy && <output>Uploading…</output>}
+      {busy && <output>Uploading… Stay on this page until it’s done. You can keep editing.</output>}
       {error && <p role="alert" className="st-error">{error}</p>}
       {image && (
         <>
@@ -77,12 +84,12 @@ export function DayImage({ day, onChange, client, explore, className, children }
                 </select>
               </label>
               <button type="button" className="st-preview st-placing" style={boxStyle} onClick={place} aria-label={`Place ${target.label} on the picture (click where it goes)`}>
-                <Preview src={src} image={image} icons={explore ? (day.icons ?? []) : []} spots={spots} onLoad={loaded} />
+                <Preview src={src} image={image} icons={explore ? (day.icons ?? []) : []} spots={spots} weather={day.weather} onLoad={loaded} />
               </button>
             </>
           ) : (
             <div className="st-preview" style={boxStyle}>
-              <Preview src={src} image={image} icons={[]} spots={[]} onLoad={loaded} />
+              <Preview src={src} image={image} icons={[]} spots={[]} weather={day.weather} onLoad={loaded} />
             </div>
           )}
           {src && <Framing src={src} image={image} ratio={ratio?.key === image.key ? ratio.value : null} onChange={setFocus} onFrame={setFrame} />}
@@ -126,18 +133,6 @@ export function DayImage({ day, onChange, client, explore, className, children }
   )
 }
 
-/** A picture file's width / height, or null if the browser can't read it here. */
-async function shapeOf(file: File): Promise<number | null> {
-  try {
-    const bitmap = await createImageBitmap(file)
-    const shape = bitmap.width / bitmap.height
-    bitmap.close()
-    return shape > 0 ? shape : null
-  } catch {
-    return null
-  }
-}
-
 const FRAMES: { frame: PictureFrame | undefined; label: string }[] = [
   { frame: 'wide', label: 'Wide (16:9)' },
   { frame: 'square', label: 'Square' },
@@ -154,7 +149,9 @@ const frameLabel = (frame: PictureFrame | undefined) => FRAMES.find((f) => f.fra
  * picture where the view should be. Hidden finds and map spots sit on the
  * crop, so frame first.
  */
-function Framing({ src, image, ratio, onChange, onFrame }: { src: string; image: PageImage; ratio: number | null; onChange: (f: Focus | undefined) => void; onFrame: (f: PictureFrame | undefined) => void }) {
+export function Framing({ src, image, ratio, onChange, onFrame }: { src: string; image: PageImage; ratio: number | null; onChange: (f: Focus | undefined) => void; onFrame: (f: PictureFrame | undefined) => void }) {
+  // Two pictures on a day can be the same file, so the radio group isn't named after it.
+  const group = useId()
   if (ratio === null) return null
   const frame = frameRatio(image.frame)
   const best = bestFrame(ratio)
@@ -173,7 +170,7 @@ function Framing({ src, image, ratio, onChange, onFrame }: { src: string; image:
         <legend>Shape of the game's view</legend>
         {FRAMES.map((f) => (
           <label key={f.label} className="st-check">
-            <input type="radio" name={`frame-${image.key}`} checked={image.frame === f.frame} onChange={() => onFrame(f.frame)} />
+            <input type="radio" name={group} checked={image.frame === f.frame} onChange={() => onFrame(f.frame)} />
             {f.label}
             {f.frame === best && <span className="st-badge">fits best</span>}
           </label>
@@ -226,10 +223,13 @@ function Framing({ src, image, ratio, onChange, onFrame }: { src: string; image:
   )
 }
 
-function Preview({ src, image, icons, spots, onLoad }: { src: string | null; image: PageImage; icons: HiddenIcon[]; spots: (MapSpot & { mark: string })[]; onLoad: (e: React.SyntheticEvent<HTMLImageElement>) => void }) {
+export function Preview({ src, image, icons, spots, weather, onLoad }: { weather?: Weather; src: string | null; image: PageImage; icons: HiddenIcon[]; spots: (MapSpot & { mark: string })[]; onLoad: (e: React.SyntheticEvent<HTMLImageElement>) => void }) {
+  const over = useRef<HTMLSpanElement>(null)
+  const moving = useSceneMotion(over, !!weather)
   return (
     <>
       {src ? <img src={src} alt={image.alt} style={{ objectPosition: focusPosition(image.focus) }} onLoad={onLoad} /> : <span className="st-hint">Uploaded ({image.key}); the preview shows once the image host is set up.</span>}
+      <span ref={over} style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>{weather && moving && <Suspense fallback={null}><SceneWeather weather={weather} /></Suspense>}</span>
       {icons.map((ic, i) => (
         <span key={i} className="st-pin" style={{ left: `${ic.x}%`, top: `${ic.y}%` }} aria-hidden="true">
           {ic.kind === 'pickpocket' ? '¤' : '✦'}

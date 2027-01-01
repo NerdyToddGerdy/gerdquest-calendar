@@ -8,6 +8,7 @@ import { KNOWN_IDS, registerContent } from '@questender/engine/content'
 import { BUNDLED_CATALOG } from '@questender/engine/content/bundled'
 import { releasePack } from '@questender/engine/packRelease'
 import { PackError, parsePack } from '@questender/engine/packSchema'
+import { imageFor } from '@questender/engine/state'
 import type { Campaign, EnemyDef, FriendDef } from '@questender/engine/types'
 import { Scene } from '../src/ui/Scene'
 import { isBoss } from '../src/ui/portraits/uploaded'
@@ -57,6 +58,29 @@ describe('friends and bosses in a pack', () => {
     expect(problems((c) => { ride(c); c.pages[1]!.friends = ['fr-b'] })).toContain('take them out of the page')
     expect(problems((c) => { ride(c); c.content!.friends![1]!.seat = { x: 140, y: 30 } })).toMatch(/seat/)
   })
+  it('can have weather over a page, from format 8', () => {
+    const rain = (c: Campaign) => { c.packFormat = 8; c.pages[0]!.weather = 'rain' }
+    expect(problems(rain)).toBe('')
+    expect(problems((c) => { rain(c); c.packFormat = 7 })).toContain("a page's weather needs packFormat 8")
+    expect(problems((c) => { rain(c); c.pages[0]!.weather = 'frogs' as never })).toMatch(/pages\.0\.weather/)
+  })
+  it('can swap a page\'s picture by what happened earlier, from format 9', () => {
+    const img = (n: string) => ({ key: key(n), alt: n })
+    const swap = (c: Campaign) => {
+      c.packFormat = 9
+      c.pages[0]!.steps[0]!.options[0]!.effects = [{ type: 'flag', id: 'fr_wild' }]
+      c.pages[1]!.image = img('a')
+      c.pages[1]!.imageIf = [{ if: 'fr_wild', ...img('b') }, { if: '!fr_wild', ...img('c') }]
+    }
+    expect(problems(swap)).toBe('')
+    expect(problems((c) => { swap(c); c.packFormat = 8 })).toContain('(imageIf) need packFormat 9')
+    expect(problems((c) => { swap(c); delete c.pages[1]!.image })).toContain('pages.1.imageIf: the page needs its own image too')
+    expect(problems((c) => { swap(c); c.pages[1]!.imageIf![0]!.if = 'fr_typo' })).toContain('pages.1.imageIf.0.if: no page sets "fr_typo"')
+    const day = { ...pack.pages[1]!, image: img('a'), imageIf: [{ if: 'fr_wild', ...img('b') }, { if: `won:${pack.pages[0]!.id}`, ...img('c') }] }
+    expect(imageFor({ flags: [] }, day)!.alt).toBe('a')
+    expect(imageFor({ flags: ['fr_wild', `won:${pack.pages[0]!.id}`] }, day)!.alt).toBe('b')
+    expect(imageFor({ flags: [`won:${pack.pages[0]!.id}`] }, day)!.alt).toBe('c')
+  })
   it('stay on the server until a released page names them', () => {
     expect(releasePack(pack, 0).content!.friends!.map((f) => f.id)).toEqual(['fr-a', 'fr-b'])
   })
@@ -89,6 +113,15 @@ describe('friends and bosses in a scene', () => {
   })
   it('keeps everyone on the ground when the ridden friend has no picture', () => {
     expect(draw({ hero: 'fr-b', mount: 'fr-bare', foes: ['fr-small'] })).toBe(draw({ hero: 'fr-b', foes: ['fr-small'] }))
+  })
+  it('moves characters inside the flip, so moving never turns them round, and hovers those in the air', () => {
+    const calm = draw({ hero: 'fr-b', friends: ['fr-a'] })
+    expect(calm).toMatch(/scale\(-1 1\)"><g class="idle-breathe"/)
+    const air = draw({ hero: 'fr-b', mount: 'fr-a', foes: ['fr-small'] })
+    expect(air).toMatch(/scale\(-1 1\)"><g class="idle-hover"/)
+    // The pair hover as one: the rider doesn't also move alone.
+    expect(air).toContain('scene-ride idle-hover')
+    expect(air).not.toContain('idle-breathe')
   })
   it('knows a foe the creator marked as a boss', () => {
     expect(isBoss('fr-big')).toBe(true)

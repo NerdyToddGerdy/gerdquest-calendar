@@ -23,6 +23,9 @@
 // a page's `friends`), and a foe marked as a `boss`.
 // Format 7 (0.79.0): a friend the hero rides in a page's scene (a page's
 // `mount`), and where the rider sits (a friend's `seat`).
+// Format 8 (0.80.0): weather moving over a page's scene (a page's `weather`).
+// Format 9 (0.81.0): other pictures for a page (`imageIf`), each shown when what
+// happened earlier in the run calls for it.
 //
 // The second rule keeps saves safe across pack updates: a run stores page
 // indexes, so a new version of a pack must keep every existing page at the same
@@ -31,7 +34,7 @@
 import { RULESETS } from './ruleset'
 
 /** The newest pack format this engine can run. */
-export const PACK_FORMAT = 7
+export const PACK_FORMAT = 9
 
 /** Why this app can't run a pack (empty if it can). Looks only at `packFormat` and `rulesetId`. */
 export function tooNewProblems(data: unknown): string[] {

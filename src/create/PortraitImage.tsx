@@ -3,6 +3,7 @@ import { imageUrl } from '../ui/imageUrl'
 import { Text } from './fields'
 import { PORTRAIT_SIDE } from './images'
 import type { StudioClient } from './studioClient'
+import { useLatest } from './useLatest'
 import { useUpload } from './useUpload'
 
 /**
@@ -11,12 +12,14 @@ import { useUpload } from './useUpload'
  */
 export function PortraitImage({ image, name, onChange, client, friend = false }: { image?: DayImage; name: string; friend?: boolean; onChange: (i: DayImage | undefined) => void; client: StudioClient | null }) {
   const { busy, error, upload, preview } = useUpload(client, PORTRAIT_SIDE)
+  const latest = useLatest({ image, name, onChange })
   const src = image ? (preview(image.key) ?? imageUrl(image.key)) : null
 
   async function pick(file: File | undefined) {
     const key = await upload(file)
     // The name is a fair first description; the creator can say more.
-    if (key) onChange({ key, alt: image?.alt || name })
+    const now = latest.current
+    if (key && now) now.onChange({ key, alt: now.image?.alt || now.name })
   }
 
   return (
@@ -35,7 +38,7 @@ export function PortraitImage({ image, name, onChange, client, friend = false }:
           ) : (
             <p className="st-hint">Uploading needs the studio server.</p>
           )}
-          {busy && <output>Uploading…</output>}
+          {busy && <output>Uploading… Stay on this page until it’s done. You can keep editing.</output>}
           {error && <p role="alert" className="st-error">{error}</p>}
           {image && (
             <>

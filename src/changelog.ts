@@ -14,6 +14,41 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.81.1',
+    date: '2026-12-31',
+    title: 'Keep typing while a picture uploads',
+    changes: ['In the campaign studio, what you change while a picture uploads is no longer undone when it finishes.'],
+  },
+  {
+    version: '0.81.0',
+    date: '2026-12-24',
+    title: 'Pictures that remember',
+    changes: [
+      'Choices that depend on something you did earlier now say so in plain words.',
+      'For campaign creators: a day can have other pictures, each shown when the story went a certain way, like a different ending. Add them under Days → Picture → Other pictures.',
+    ],
+  },
+  {
+    version: '0.80.1',
+    date: '2026-12-24',
+    title: 'Plainer about your rights',
+    changes: [
+      'The Privacy page now sets out your rights over your data and where to complain, and the Terms cover refunds and how to report copied work.',
+      'The menu links to both before you make an account.',
+      'Screen readers now read the date and the lists in Keepsakes properly.',
+    ],
+  },
+  {
+    version: '0.80.0',
+    date: '2026-12-24',
+    title: 'A little life in the pictures',
+    changes: [
+      'Heroes, friends and foes now move a little in each day’s picture, and flying ones hover.',
+      'Prefer them still? Turn off Scene motion in Settings. If your device asks for less motion, they stay still.',
+      'For campaign creators: give a day rain, snow, drifting pollen, glints of light or smoke under Days → Picture.',
+    ],
+  },
+  {
     version: '0.79.0',
     date: '2026-12-23',
     title: 'Up in the air',

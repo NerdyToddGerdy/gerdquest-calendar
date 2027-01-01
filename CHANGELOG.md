@@ -9,6 +9,36 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.81.1] — 2026-12-31
+
+### Fixed
+- Studio: an upload put its picture on the draft as it was when the file was picked, undoing anything edited meanwhile. It now goes on the newest draft (`useLatest`). If the editor closes first (another day or section), the picture isn't added, where before the whole old draft came back; the uploading note says to stay on the page.
+
+## [0.81.0] — 2026-12-24
+
+### Added
+- **Other pictures for a page** (pack format 9): a page's `imageIf` lists pictures that replace its `image`, each with an `if` like an opening's (a flag, a legacy mark, `won:`/`lost:<page>`, or `!` for its absence). The first that fits is shown. The pack check wants the page's own `image` too, and an `if` that some page sets; the studio server checks and copies these pictures like any other. The studio edits them under Days → Picture → Other pictures.
+
+### Fixed
+- An option gated by a story flag showed the flag's raw id ("Legacy: some_flag"). It now says "Because of what you did earlier", or "Depends on what you did earlier" while locked. Named chapter marks read as before.
+
+## [0.80.1] — 2026-12-24
+
+### Added
+- Privacy page 2.11: rights over your data, storage outside your country, and where to complain. Terms 1.9: refunds (nothing is sold yet), copyright reports, pictures made with AI, consumer rights.
+- The token menu and the studio's sign-in page say what an account agrees to, and that it is for 13 and older.
+
+### Fixed
+- The test that keeps both policies' dates in step compared nothing, and they had drifted apart.
+- Accessibility (axe, WCAG 2.2 AA): the date on a day page has a role for its label, and the choices in Keepsakes are lists inside radio groups.
+
+## [0.80.0] — 2026-12-24
+
+### Added
+- **Idle motion in day scenes**, for every campaign: characters breathe, and flying ones (enemy craft, a ridden friend and everyone in the air with them) hover. CSS only (`src/styles/05-sheet.css`).
+- **Weather over a page's scene** (pack format 8): a page's `weather` is `rain`, `snow`, `pollen`, `glints` or `smoke`. Its code and styles load only on pages that have some. The studio edits it under Days → Picture, and shows it on the picture there.
+- **Scene motion** in Settings → Appearance. Scenes are also still when the device asks for reduced motion, and stop while off screen (`src/ui/sceneMotion.ts`).
+
 ## [0.79.0] — 2026-12-23
 
 ### Added
