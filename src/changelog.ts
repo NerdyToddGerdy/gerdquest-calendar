@@ -14,6 +14,12 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.81.2',
+    date: '2027-01-01',
+    title: 'Up to date on every device',
+    changes: ['In the campaign studio, switching away and quickly back no longer misses changes you saved on another device.'],
+  },
+  {
     version: '0.81.1',
     date: '2026-12-31',
     title: 'Keep typing while a picture uploads',

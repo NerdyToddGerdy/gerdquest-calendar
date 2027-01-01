@@ -9,6 +9,11 @@ Settings → What's new. Add every release to both, and bump `package.json`
 
 Versions before 0.5.0 were reconstructed after the fact from the code.
 
+## [0.81.2] — 2027-01-01
+
+### Fixed
+- Studio: coming back to the page while a save was still on its way skipped the check for another device's newer save, so an older version stayed on screen. The check now waits for the save. Typing in the meantime still wins.
+
 ## [0.81.1] — 2026-12-31
 
 ### Fixed

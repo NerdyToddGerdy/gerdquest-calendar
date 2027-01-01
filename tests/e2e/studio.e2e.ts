@@ -33,6 +33,7 @@ async function studioApi(page: Page, o: { creator?: boolean; sharedPack?: Record
   let submitted: unknown = null
   const shared = !!o.sharedPack
   let puts = 0
+  let held: Promise<void> | null = null
   const draft = () => ({ id: DRAFT, title: String(pack.title), status, revision, problems: 0, updated: '2026-03-18T00:00:00Z', ...(shared ? { shared: true } : { testers }) })
   const json = (route: Route, body: unknown, code = 200) => route.fulfill({ status: code, contentType: 'application/json', body: JSON.stringify(body) })
   await page.route('https://studio.e2e.invalid/**', async (route) => {
@@ -51,7 +52,9 @@ async function studioApi(page: Page, o: { creator?: boolean; sharedPack?: Record
       revision++
       // As the server does: a save takes a sent campaign back to a draft.
       status = 'draft'
-      return json(route, { draft: draft(), pack, problemList: [] })
+      const reply = { draft: draft(), pack, problemList: [] }
+      await held
+      return json(route, reply)
     }
     if (path === `/v1/drafts/${DRAFT}/testers` && r.method() === 'PUT') {
       testers = (r.postDataJSON() as { testers: string[] }).testers
@@ -70,6 +73,17 @@ async function studioApi(page: Page, o: { creator?: boolean; sharedPack?: Record
     testers: () => testers,
     submitted: () => submitted,
     puts: () => puts,
+    /** Saves reach the server, but their replies wait until the returned function is called. */
+    holdReplies: () => {
+      let release = () => {}
+      held = new Promise((done) => {
+        release = done
+      })
+      return () => {
+        held = null
+        release()
+      }
+    },
     /** Another device saves the draft. */
     elsewhere: (p: Record<string, unknown>) => {
       pack = p
@@ -774,6 +788,36 @@ test('putting the page away saves at once, and coming back shows what another de
   api.elsewhere({ ...api.saved(), title: 'Seven Doors, Renamed Elsewhere' })
   await seen(page, 'visible')
   await expect(page.getByLabel('Title', { exact: true })).toHaveValue('Seven Doors, Renamed Elsewhere')
+})
+
+test('coming back before the save has finished still shows what another device saved', async ({ page, baseURL }) => {
+  await signedIn(page)
+  const api = await studioApi(page)
+  await openStarted(page, baseURL)
+  const release = api.holdReplies()
+  await page.getByLabel('Title', { exact: true }).fill('Seven Doors Ajar')
+  await seen(page, 'hidden')
+  await expect.poll(() => api.saved().title).toBe('Seven Doors Ajar')
+  api.elsewhere({ ...api.saved(), title: 'Seven Doors, Renamed Elsewhere' })
+  await seen(page, 'visible')
+  release()
+  await expect(page.getByLabel('Title', { exact: true })).toHaveValue('Seven Doors, Renamed Elsewhere')
+})
+
+test('typing on after coming back is kept, not replaced by the check for newer saves', async ({ page, baseURL }) => {
+  await signedIn(page)
+  const api = await studioApi(page)
+  await openStarted(page, baseURL)
+  const release = api.holdReplies()
+  await page.getByLabel('Title', { exact: true }).fill('Seven Doors Ajar')
+  await seen(page, 'hidden')
+  await expect.poll(() => api.saved().title).toBe('Seven Doors Ajar')
+  await seen(page, 'visible')
+  await page.getByLabel('Title', { exact: true }).fill('Seven Doors Wide Open')
+  release()
+  await expect.poll(() => api.saved().title).toBe('Seven Doors Wide Open')
+  await expect(page.getByLabel('Title', { exact: true })).toHaveValue('Seven Doors Wide Open')
+  await expect(page.getByText('All changes saved')).toBeVisible()
 })
 
 test('a draft saved on another device in the meantime asks which version to keep', async ({ page, baseURL, problems }) => {
